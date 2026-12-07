@@ -58,6 +58,23 @@ window + model + theme, optionally with the camera. Built-in: Touring, Wind load
 saved with "+", updated or deleted when selected, and exported/imported as JSON. The current look is restored on start.
 All in localStorage (`snowy.views`, `snowy.current`).
 
+### Map controls and legend
+
+Top right: zoom, compass/tilt, **3D** (terrain on/off; off also flattens the view), location. The legend (bottom right)
+holds the scale ruler and the map scale (1:N at the centre of the view). Minimised it shows just that and the active
+layer's colours on one line; expanded it shows every layer on screen plus base map, zoom, tilt and bearing.
+
+### Freezing level on the terrain
+
+The freezing level is drawn against the terrain, not as colours: the freezing-level height is compared with the
+elevation under every pixel (from the same elevation tiles as slope and danger, so it works from offline packs too). Terrain above
+it (below 0 °C) is shaded, and a black line with a white halo marks where the terrain crosses it. Core only knows a
+height per grid cell. How it is drawn is the map adapter's choice (`apps/app/src/map/fieldRenderers.ts`: `colour` for
+most fields, `terrain-threshold` for heights); the pixel work is the `snowy-field://` protocol in `analysisProtocol.ts`.
+Open-Meteo gives the freezing level for ICON and GFS only. For MET Nordic and ECMWF the Open-Meteo adapter derives it
+from the temperature profile (2 m plus 1000–500 hPa levels at their heights). When the whole column is below 0 °C it
+extrapolates below ground with the standard lapse rate, but never below sea level.
+
 ### iOS (Capacitor)
 
 ```bash

@@ -1,12 +1,16 @@
 // Legend: built from the same scale and symbol objects the map uses, so it can't drift from what's drawn.
+// Compact: map scale and the active field's colours on one line. Expanded: every layer on screen, and map details.
+import { useState } from 'react';
 import { rgbaCss, scaleColor, type FieldLayerId, type FieldResult, type Scale } from '@snowy/core';
-import { TbNavigation } from 'react-icons/tb';
+import { TbChevronDown, TbChevronUp, TbNavigation } from 'react-icons/tb';
+import type { FieldRenderer } from '../map/fieldRenderers';
+import type { Camera } from '../map/MapView';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } from './symbols';
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}k` : String(v));
 
 /** Stops shown evenly spaced: what matters is which colour means which amount, not a linear axis. */
-function ScaleBar({ scale }: { scale: Scale }) {
+function ScaleBar({ scale, compact }: { scale: Scale; compact?: boolean }) {
   if (scale.mode === 'classes')
     return (
       <div className="classes">
@@ -23,24 +27,74 @@ function ScaleBar({ scale }: { scale: Scale }) {
     const mid = rgbaCss(scaleColor(scale, (v + v2) / 2));
     return `linear-gradient(to right, ${c}, ${mid}, ${c2}), #fff`;
   });
+  const first = scale.stops[0][0], last = scale.stops[scale.stops.length - 1][0];
   return (
-    <>
+    <div className={compact ? 'scalebar compact' : 'scalebar'}>
+      {compact && <span className="end">{fmt(first)}</span>}
       <div className="bar">{segs.map((bg, i) => <span key={i} style={{ background: bg }} />)}</div>
-      <div className="ticks">
-        {scale.stops.map(([v]) => <span key={v}>{fmt(v)}</span>)}
-      </div>
-    </>
+      {compact
+        ? <span className="end">{fmt(last)}</span>
+        : <div className="ticks">{scale.stops.map(([v]) => <span key={v}>{fmt(v)}</span>)}</div>}
+    </div>
+  );
+}
+
+/** Swatch + line for a field drawn against the terrain (e.g. freezing level). */
+function ThresholdKey({ r, range, unit, compact }: {
+  r: Extract<FieldRenderer, { kind: 'terrain-threshold' }>;
+  range?: [number, number];
+  unit: string;
+  compact?: boolean;
+}) {
+  const span = range && (range[0] === range[1] ? `${range[0]} ${unit}` : `${range[0]}–${range[1]} ${unit}`);
+  const line = <i className="line" style={{ background: r.line, boxShadow: `0 0 0 1.5px ${r.halo}` }} />;
+  if (compact) return <span className="thr">{line}{span}</span>;
+  return (
+    <div className="thr-key">
+      <span>{line}{r.labels.line}{span && <b>{span}</b>}</span>
+      <span><i className="sw" style={{ background: r.above }} />{r.labels.above}</span>
+    </div>
   );
 }
 
 const WINDOW_TEXT: Record<number, string> = { 24: '24 h', 72: '3 days', 168: '7 days', 336: '14 days' };
 
+/** Map scale at the centre of the view, as a "1:50 000" ratio (96 dpi screen). Rounded to 2 significant digits. */
+function ratio(c: Camera) {
+  const mpp = (40075016.686 * Math.cos((c.center[1] * Math.PI) / 180)) / (512 * 2 ** c.zoom);
+  const r = mpp / 0.0254 * 96;
+  const p = 10 ** Math.floor(Math.log10(r) - 1);
+  return `1:${(Math.round(r / p) * p).toLocaleString('nb-NO')}`;
+}
+
+const range = (v: ArrayLike<number | null>, step = 50): [number, number] | undefined => {
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < v.length; k++) {
+    const x = v[k];
+    if (x == null || Number.isNaN(x)) continue;
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+  }
+  return lo <= hi ? [Math.floor(lo / step) * step, Math.ceil(hi / step) * step] : undefined;
+};
+
+const LEGEND_KEY = 'snowy.legend.open';
+
 export function Legend(p: {
-  field?: { id: FieldLayerId; scale: Scale; result?: FieldResult; kind: 'instant' | 'amount' | 'state'; windowH: number };
+  field?: { id: FieldLayerId; scale: Scale; result?: FieldResult; kind: 'instant' | 'amount' | 'state'; windowH: number; renderer: FieldRenderer };
   overlays: Record<OverlayId, boolean>;
   scales: { slope: Scale; danger: Scale };
   arrowsKind?: 'forecast' | 'history';
+  camera?: Camera;
+  basemapName: string;
+  /** The map draws its scale ruler into this element. */
+  scaleSlot: (el: HTMLDivElement | null) => void;
 }) {
+  const [open, setOpen] = useState(() => localStorage.getItem(LEGEND_KEY) !== 'false');
+  const toggle = () => {
+    localStorage.setItem(LEGEND_KEY, String(!open));
+    setOpen(!open);
+  };
   const f = p.field;
   const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
   const note = f && (
@@ -51,14 +105,39 @@ export function Legend(p: {
         f.result.source.kind === 'mixed' ? 'history + forecast' : '',
       ].filter(Boolean).join(' · ')
   );
+  const thr = f?.renderer.kind === 'terrain-threshold' ? f.renderer : undefined;
+  const thrRange = thr && f?.result ? range(f.result.values) : undefined;
   const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon;
+  const Toggle = open ? TbChevronDown : TbChevronUp;
+
+  const mapLine = (
+    <div className="mapline">
+      <div ref={p.scaleSlot} className="scale-slot" />
+      {p.camera && <span className="ratio" title="Map scale at the centre of the view">{ratio(p.camera)}</span>}
+      <button className="ib small fold" title={open ? 'Minimise legend' : 'Expand legend'} aria-expanded={open} onClick={toggle}><Toggle /></button>
+    </div>
+  );
+
+  if (!open)
+    return (
+      <div className="panel legend-box compact">
+        {f && FieldIcon && (
+          <div className="item row1" title={`${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`}>
+            <FieldIcon size={15} />
+            {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} compact /> : <ScaleBar scale={f.scale} compact />}
+            <span className="u">{f.scale.unit}</span>
+          </div>
+        )}
+        {mapLine}
+      </div>
+    );
 
   return (
     <div className="panel legend-box">
       {f && FieldIcon && (
         <div className="item">
           <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
-          <ScaleBar scale={f.scale} />
+          {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
           <div className="note">{note}</div>
         </div>
       )}
@@ -86,6 +165,12 @@ export function Legend(p: {
           ))}
         </div>
       ) : null}
+      <div className="note details">
+        {p.basemapName}
+        {p.camera && <> · zoom {p.camera.zoom.toFixed(1)} · tilt {p.camera.pitch}°{p.camera.bearing ? ` · ${(p.camera.bearing + 360) % 360}° bearing` : ''}</>}
+        {p.overlays.terrain3d ? ' · 3D' : ''}
+      </div>
+      {mapLine}
     </div>
   );
 }

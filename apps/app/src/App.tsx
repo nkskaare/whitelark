@@ -3,6 +3,7 @@ import {
   ASPECTS,
   DEFAULT_SCALES,
   FIELDS,
+  basemap,
   dayOf,
   fieldAt,
   sampleGrid,
@@ -18,6 +19,7 @@ import {
 import { TbLayersSubtract, TbMapPin, TbMoon, TbStack2, TbSun, TbWifiOff } from 'react-icons/tb';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
 import { LayerPanel } from './ui/LayerPanel';
+import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { analysisStyle } from './map/analysisProtocol';
@@ -90,6 +92,8 @@ export function App() {
   const [views, setViews] = useState<SavedView[]>(loadViews);
   const [camera, setCamera] = useState<Camera & { key: string }>();
   const cameraRef = useRef<() => Camera>(undefined);
+  const [liveCamera, setLiveCamera] = useState<Camera>();
+  const [scaleSlot, setScaleSlot] = useState<HTMLDivElement | null>(null);
   const [time, setTime] = useState(() => Math.round(Date.now() / HOUR) * HOUR);
   const [playing, setPlaying] = useState(false);
   const [pick, setPick] = useState<{ lat: number; lon: number }>();
@@ -129,7 +133,7 @@ export function App() {
   const result = useMemo(() => (bundle && field ? fieldAt(bundle, field, grid, t, windowH) : undefined), [bundle, field, grid, t, windowH]);
   const wind = useMemo(() => (bundle ? windAt(bundle, grid, t) : undefined), [bundle, grid, t]);
 
-  const mapField: FieldLayer | undefined = result && scale && { key: `${field}/${modelId}/${t}/${windowH}/${bundle?.generatedAt}`, grid: result.grid, values: result.values, scale };
+  const mapField: FieldLayer | undefined = result && scale && { key: `${field}/${modelId}/${t}/${windowH}/${bundle?.generatedAt}`, layer: field!, grid: result.grid, values: result.values, scale };
   const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${bundle?.generatedAt}`, ...wind };
 
   const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
@@ -146,7 +150,8 @@ export function App() {
   return (
     <>
       <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows}
-        layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack} pick={pick} onPick={setPick} onObservation={setObs} />
+        layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
+        onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={setPick} onObservation={setObs} />
 
       <aside className="panel side">
         <header>
@@ -271,10 +276,13 @@ export function App() {
         windowH={spec?.kind === 'amount' ? windowH : undefined} />
 
       <Legend
-        field={field && scale && spec ? { id: field, scale, result, kind: spec.kind, windowH } : undefined}
+        field={field && scale && spec ? { id: field, scale, result, kind: spec.kind, windowH, renderer: rendererFor(field) } : undefined}
         overlays={layers}
         scales={analysisStyle}
         arrowsKind={wind?.kind}
+        camera={liveCamera}
+        basemapName={pack ? `Offline pack: ${pack.manifest.name}` : basemap(look.basemap).name}
+        scaleSlot={setScaleSlot}
       />
 
       {obs && (

@@ -17,12 +17,14 @@ import {
   scaleColor,
   type AreaBundle,
   type AvalancheForecast,
+  type FieldLayerId,
   type GridGeometry,
   type Observation,
   type Scale,
 } from '@snowy/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { DEM_URL, dangerContext, onlineDem, registerAnalysisProtocols, setDemProvider } from './analysisProtocol';
+import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtocols, setDemProvider } from './analysisProtocol';
+import { rendererFor } from './fieldRenderers';
 
 export type LayerToggles = {
   slope: boolean;
@@ -40,7 +42,7 @@ export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather
 export type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number };
 
 /** A value per grid cell, drawn as a smooth colour layer. `key` changes when the content does. */
-export type FieldLayer = { key: string; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale };
+export type FieldLayer = { key: string; layer: FieldLayerId; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale };
 /** Arrows per grid cell. dir: where the wind comes from, degrees. */
 export type ArrowLayer = { key: string; grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null> };
 
@@ -58,6 +60,12 @@ type Props = {
   camera?: Camera & { key: string };
   /** Filled in by the map: reads the current camera (saving a view). */
   cameraRef?: { current?: () => Camera };
+  /** The 3D button in the map controls. */
+  onToggle3d: () => void;
+  /** The scale ruler is drawn into this element (the legend), not on the map. */
+  scaleSlot?: HTMLElement | null;
+  /** Camera after each move: zoom and latitude give the map scale in the legend. */
+  onCameraChange?: (c: Camera) => void;
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
@@ -137,6 +145,27 @@ function arrowImage(): ImageData {
 
 const vis = (on: boolean) => (on ? 'visible' : 'none');
 
+/** One button in MapLibre's control style (top-right, next to zoom and compass). */
+class ToggleControl implements maplibregl.IControl {
+  readonly button = document.createElement('button');
+  private container = document.createElement('div');
+  constructor(label: string, title: string, onClick: () => void) {
+    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+    this.button.type = 'button';
+    this.button.className = 'snowy-ctrl';
+    this.button.textContent = label;
+    this.button.title = title;
+    this.button.addEventListener('click', onClick);
+    this.container.append(this.button);
+  }
+  onAdd() { return this.container; }
+  onRemove() { this.container.remove(); }
+  set(on: boolean) {
+    this.button.classList.toggle('on', on);
+    this.button.setAttribute('aria-pressed', String(on));
+  }
+}
+
 export function MapView(p: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
@@ -144,6 +173,8 @@ export function MapView(p: Props) {
   const props = useRef(p);
   props.current = p;
   const marker = useRef<maplibregl.Marker | null>(null);
+  const toggle3d = useRef<ToggleControl | null>(null);
+  const scaleEl = useRef<HTMLElement | null>(null);
 
   // Create the map once.
   useEffect(() => {
@@ -167,8 +198,18 @@ export function MapView(p: Props) {
       },
     });
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-    m.addControl(new maplibregl.ScaleControl(), 'top-right');
+    toggle3d.current = new ToggleControl('3D', '3D terrain', () => props.current.onToggle3d());
+    m.addControl(toggle3d.current, 'top-right');
     m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
+    // Not added as a control: its element is moved into the legend (scaleSlot).
+    scaleEl.current = new maplibregl.ScaleControl({ maxWidth: 90 }).onAdd(m);
+    scaleEl.current.remove();
+    const camera = () => {
+      const c = m.getCenter();
+      return { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)] as [number, number], zoom: +m.getZoom().toFixed(2), pitch: Math.round(m.getPitch()), bearing: Math.round(m.getBearing()) };
+    };
+    m.on('moveend', () => props.current.onCameraChange?.(camera()));
+    m.once('idle', () => props.current.onCameraChange?.(camera()));
 
     m.on('load', () => {
       m.addImage('arrow', arrowImage());
@@ -224,10 +265,7 @@ export function MapView(p: Props) {
       sync(m, props.current, true);
     });
     map.current = m;
-    if (props.current.cameraRef) props.current.cameraRef.current = () => {
-      const c = m.getCenter();
-      return { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +m.getZoom().toFixed(2), pitch: Math.round(m.getPitch()), bearing: Math.round(m.getBearing()) };
-    };
+    if (props.current.cameraRef) props.current.cameraRef.current = camera;
     if (import.meta.env.DEV) (window as unknown as { __snowyMap: MlMap }).__snowyMap = m; // debugging
     return () => {
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
@@ -240,6 +278,12 @@ export function MapView(p: Props) {
   useEffect(() => {
     if (map.current && loaded.current) sync(map.current, p, false);
   });
+
+  useEffect(() => toggle3d.current?.set(p.layers.terrain3d), [p.layers.terrain3d]);
+
+  useEffect(() => {
+    if (p.scaleSlot && scaleEl.current) p.scaleSlot.append(scaleEl.current);
+  }, [p.scaleSlot]);
 
   useEffect(() => {
     const m = map.current;
@@ -258,7 +302,8 @@ function sync(m: MlMap, p: Props, first: boolean) {
   const keys = lastKeys.get(m) ?? {};
   const changed = (k: string, v: string) => (keys[k] === v ? false : ((keys[k] = v), true));
 
-  m.setLayoutProperty('weather', 'visibility', vis(!!p.field));
+  const renderer = p.field && rendererFor(p.field.layer);
+  m.setLayoutProperty('weather', 'visibility', vis(renderer?.kind === 'colour'));
   m.setLayoutProperty('wind', 'visibility', vis(p.layers.arrows && !!p.arrows));
   m.setLayoutProperty('obs', 'visibility', vis(p.layers.observations));
   for (const id of ['regions-fill', 'regions-line', 'regions-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
@@ -274,12 +319,14 @@ function sync(m: MlMap, p: Props, first: boolean) {
   if (changed('basemap', provider.id) || packChanged) applyBasemap(m, p.pack ? undefined : provider);
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
+  m.setLayoutProperty('field-terrain', 'visibility', vis(renderer?.kind === 'terrain-threshold'));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
   if (changed('opacity', JSON.stringify(o)) || packChanged) {
     for (const id of ['base', 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
     for (const id of ['hillshade', 'hillshade-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
+    m.setPaintProperty('field-terrain', 'raster-opacity', o.weather);
     m.setPaintProperty('slope', 'raster-opacity', o.slope);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
   }
@@ -288,8 +335,15 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.flyTo({ center, zoom, pitch, bearing, duration: 1200 });
   }
 
-  if (changed('terrain', `${p.layers.terrain3d}/${packId}`))
+  const was3d = keys.terrain?.startsWith('true');
+  if (changed('terrain', `${p.layers.terrain3d}/${packId}`)) {
     m.setTerrain(p.layers.terrain3d ? { source: p.pack ? 'dem-pack' : 'dem', exaggeration: 1.2 } : null);
+    // The 3D button also tilts: flat map when off, a tilted view when turned on from flat.
+    if (!first && was3d !== undefined && was3d !== p.layers.terrain3d) {
+      if (!p.layers.terrain3d) m.easeTo({ pitch: 0, duration: 600 });
+      else if (m.getPitch() < 20) m.easeTo({ pitch: 55, duration: 600 });
+    }
+  }
   // After the terrain switch: changing terrain cancels a running camera animation.
   if (packChanged && p.pack) {
     const bb = p.pack.manifest.bbox;
@@ -325,8 +379,14 @@ function sync(m: MlMap, p: Props, first: boolean) {
       })),
     });
 
-  if (p.field && changed('field', p.field.key))
-    (m.getSource('weather') as ImageSource).updateImage({ url: fieldImage(p.field), coordinates: corners(p.field.grid) });
+  if (p.field && renderer && changed('field', p.field.key)) {
+    if (renderer.kind === 'colour')
+      (m.getSource('weather') as ImageSource).updateImage({ url: fieldImage(p.field), coordinates: corners(p.field.grid) });
+    else {
+      Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, style: renderer, version: fieldContext.version + 1 });
+      (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
+    }
+  }
   if (p.arrows && changed('arrows', p.arrows.key))
     (m.getSource('wind') as GeoJSONSource).setData(windPoints(p.arrows));
   lastKeys.set(m, keys);
@@ -347,9 +407,9 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
  * In pack mode nothing here touches the network.
  */
 function applyBase(m: MlMap, pack?: OpenPack) {
-  for (const id of ['danger', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
+  for (const id of ['field-terrain', 'danger', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
   m.setTerrain(null);
-  for (const id of ['danger', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
+  for (const id of ['field-terrain', 'danger', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
 
   let analysis: { maxzoom: number; bounds?: [number, number, number, number] } = { maxzoom: onlineDem.maxZoom };
   if (pack) {
@@ -374,6 +434,8 @@ function applyBase(m: MlMap, pack?: OpenPack) {
 
   m.addSource('slope', { type: 'raster', tiles: ['snowy-slope://{z}/{x}/{y}'], tileSize: 256, ...analysis });
   m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: 256, ...analysis });
+  m.addSource('field-terrain', { type: 'raster', tiles: [`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: 256, ...analysis });
+  m.addLayer({ id: 'field-terrain', type: 'raster', source: 'field-terrain', paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
 }

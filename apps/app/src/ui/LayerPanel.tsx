@@ -16,7 +16,7 @@ const ROWS: Row[] = [
   { id: 'weather', icon: TbPalette, label: 'Weather colours', opacity: 'weather' },
   { id: 'slope', ...OVERLAY_SYMBOLS.slope, toggle: 'slope', opacity: 'slope' },
   { id: 'danger', ...OVERLAY_SYMBOLS.danger, label: 'Avalanche danger', toggle: 'danger', opacity: 'danger' },
-  ...(['arrows', 'observations', 'regions', 'terrain3d'] as const).map((k): Row => ({ id: k, ...OVERLAY_SYMBOLS[k], toggle: k })),
+  ...(['arrows', 'observations', 'regions'] as const).map((k): Row => ({ id: k, ...OVERLAY_SYMBOLS[k], toggle: k })),
 ];
 
 export function LayerPanel({ area, state, onChange, packMode }: {

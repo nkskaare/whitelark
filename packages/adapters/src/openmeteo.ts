@@ -28,7 +28,45 @@ const VARS: Record<WeatherVariable, string> = {
 const AMOUNTS = new Set<WeatherVariable>(['precipitation', 'rain', 'snowfall']);
 const round = (x: number | null | undefined) => (x == null ? NaN : Math.round(x * 10) / 10);
 
-type OmPoint = { hourly: Record<string, (number | null)[]> & { time: string[] } };
+type OmPoint = { elevation?: number; hourly: Record<string, (number | null)[]> & { time: string[] } };
+
+/**
+ * Freezing level: Open-Meteo gives `freezing_level_height` for ICON and GFS only. For the other models we derive it
+ * from the temperature profile: 2 m at the model's ground height, then pressure levels at their geopotential heights.
+ * The freezing level is the highest height where it goes from above 0 °C (below) to 0 °C or colder (above). When the
+ * whole column is below 0 °C, it lies below the ground: extrapolated down from the surface with the standard lapse
+ * rate (not below sea level, like GFS), so the map still shows all terrain as "above". Core only ever sees a height in metres.
+ */
+const PROFILE_LEVELS = [1000, 925, 850, 700, 500];
+const PROFILE_VARS = ['temperature_2m', ...PROFILE_LEVELS.flatMap((l) => [`temperature_${l}hPa`, `geopotential_height_${l}hPa`])];
+const LAPSE = 0.0065; // K per m
+
+export function freezingLevelFromProfile(r: OmPoint, i: number): number | null {
+  const ground = r.elevation ?? 0;
+  const t2 = r.hourly.temperature_2m?.[i];
+  if (t2 == null) return null;
+  const col: [number, number][] = [[ground + 2, t2]];
+  for (const l of PROFILE_LEVELS) {
+    const t = r.hourly[`temperature_${l}hPa`]?.[i], z = r.hourly[`geopotential_height_${l}hPa`]?.[i];
+    if (t != null && z != null && z > ground + 2) col.push([z, t]);
+  }
+  col.sort((a, b) => a[0] - b[0]);
+  for (let k = col.length - 1; k > 0; k--) {
+    const [z0, t0] = col[k - 1], [z1, t1] = col[k];
+    if (t0 > 0 && t1 <= 0) return Math.round(z0 + ((z1 - z0) * t0) / (t0 - t1));
+  }
+  if (t2 <= 0) return Math.max(0, Math.round(ground + t2 / LAPSE)); // whole column frozen: below ground (not below sea level)
+  const [zt, tt] = col[col.length - 1];
+  return Math.round(zt + tt / LAPSE); // whole column above 0 °C (not in Norway in winter)
+}
+
+/** Fill gaps in variables a model doesn't provide, from ones it does. */
+function deriveMissing(results: OmPoint[]) {
+  for (const r of results) {
+    const fl = (r.hourly.freezing_level_height ??= r.hourly.time.map(() => null));
+    for (let i = 0; i < fl.length; i++) if (fl[i] == null) fl[i] = freezingLevelFromProfile(r, i);
+  }
+}
 
 const CHUNK = 100; // locations per request
 
@@ -46,7 +84,8 @@ export class OpenMeteoAdapter implements WeatherModelSource {
     const { bbox, dLat, dLon } = req;
     const { nx, ny, points, bbox: extent } = gridPoints(bbox, dLat, dLon);
 
-    const hourly = req.variables.map((v) => VARS[v]).join(',');
+    const wantsFl = req.variables.includes('freezingLevel');
+    const hourly = [...new Set([...req.variables.map((v) => VARS[v]), ...(wantsFl ? PROFILE_VARS : [])])].join(',');
     const results: OmPoint[] = [];
     for (let k = 0; k < points.length; k += CHUNK) {
       const chunk = points.slice(k, k + CHUNK);
@@ -58,6 +97,8 @@ export class OpenMeteoAdapter implements WeatherModelSource {
       const res = await getJson<OmPoint | OmPoint[]>(url);
       results.push(...(Array.isArray(res) ? res : [res]));
     }
+
+    if (wantsFl) deriveMissing(results);
 
     const allTimes = results[0].hourly.time.map((t) => `${t}:00Z`);
     // Hourly for the first `hourlyFor` hours, then every 3rd hour (on 00, 03, 06 … UTC). Smaller bundle,

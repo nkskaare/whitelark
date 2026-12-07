@@ -84,6 +84,8 @@ depth, new snow).
 2. ✅ **Map providers** (port + satellite) and the layer panel, then saved views. Code: `packages/core/src/basemaps.ts`,
    `apps/app/src/{views.ts,ViewsPanel.tsx,ui/LayerPanel.tsx}`. Not yet: offline packs per provider (packs are
    Kartverket topo only), Norge i bilder orthophoto (needs a Geonorge agreement), a labels layer over imagery.
+   ✅ Also: 3D as a map control, scale ruler in a minimisable legend, freezing level drawn against the terrain
+   (field renderers in the map module; freezing level derived in the Open-Meteo adapter where the model lacks it).
 3. **Point card** with elevation/slope/danger, weather at time, meteogram.
 4. **Routes:** drawing, GPX, profile, distance, Munter timing, weather along route.
 5. **Wind rendering options** and the customisation UI (scale editor, themes).
