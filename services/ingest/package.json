@@ -1,0 +1,8 @@
+{
+  "name": "@snowy/ingest",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx src/main.ts", "typecheck": "tsc -p ." },
+  "dependencies": { "@snowy/core": "workspace:*", "@snowy/adapters": "workspace:*" },
+  "devDependencies": { "tsx": "^4", "@types/node": "^24" }
+}

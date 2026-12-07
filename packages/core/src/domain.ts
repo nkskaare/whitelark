@@ -1,0 +1,188 @@
+// Domain types. Our vocabulary, independent of any upstream API.
+
+export type LatLon = { lat: number; lon: number };
+export type BBox = { south: number; west: number; north: number; east: number };
+
+/** Every piece of fetched data says where it came from and when. */
+export type Provenance = { source: string; fetchedAt: string };
+
+export type Area = {
+  id: string;
+  name: string;
+  bbox: BBox;
+  center: LatLon;
+};
+
+// ---------- Avalanche ----------
+
+/** Order matches the 8-sector compass: N, NE, E, SE, S, SW, W, NW. */
+export const ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+export type Aspect = (typeof ASPECTS)[number];
+
+export type ElevationBand =
+  | { kind: 'all' }
+  | { kind: 'above'; m: number }
+  | { kind: 'below'; m: number }
+  | { kind: 'between'; lower: number; upper: number }
+  | { kind: 'outside'; lower: number; upper: number };
+
+export type AvalancheProblem = {
+  type: string; // normalised slug, e.g. 'wind-slab'
+  label: string; // human label from the source
+  aspects: Aspect[];
+  elevation: ElevationBand;
+  trigger?: string;
+  probability?: string;
+  size?: string;
+  cause?: string;
+};
+
+export type ForecastRegion = {
+  id: string;
+  name: string;
+  /** Outer ring as [lon, lat] pairs (GeoJSON order). */
+  polygon: [number, number][];
+};
+
+export type AvalancheForecast = Provenance & {
+  regionId: string;
+  regionName: string;
+  validFrom: string;
+  validTo: string;
+  dangerLevel: number; // 0 = not assessed, 1..5
+  summary: string;
+  problems: AvalancheProblem[];
+};
+
+// ---------- Observations ----------
+
+export type Observation = Provenance & {
+  id: string;
+  time: string;
+  position: LatLon;
+  elevation?: number;
+  kinds: string[]; // e.g. ['danger-sign', 'avalanche', 'snow-profile']
+  title: string;
+  summary: string;
+  observer?: string;
+  url?: string;
+};
+
+// ---------- Weather ----------
+
+export type WeatherVariable =
+  | 'temperature'
+  | 'windSpeed'
+  | 'windGust'
+  | 'windDirection'
+  | 'precipitation'
+  | 'rain'
+  | 'snowfall'
+  | 'cloudCover'
+  | 'freezingLevel';
+
+export const WEATHER_UNITS: Record<WeatherVariable, string> = {
+  temperature: '°C',
+  windSpeed: 'm/s',
+  windGust: 'm/s',
+  windDirection: '°',
+  precipitation: 'mm/h',
+  rain: 'mm',
+  snowfall: 'cm/h',
+  cloudCover: '%',
+  freezingLevel: 'm',
+};
+
+export type WeatherModel = {
+  id: string; // stable id we use everywhere, e.g. 'met-nordic'
+  name: string;
+  provider: string;
+  resolutionKm: number;
+};
+
+/**
+ * A regular lat/lon grid. Cell (i, j) is at
+ * lat = bbox.south + j * dLat, lon = bbox.west + i * dLon.
+ * values[variable][t][j * nx + i]; NaN where missing.
+ */
+export type WeatherGrid = Provenance & {
+  model: WeatherModel;
+  bbox: BBox;
+  nx: number;
+  ny: number;
+  /** ISO UTC. Steps may widen (hourly, then 3-hourly). Amounts (precipitation, rain, snowfall) are totals since the previous time. */
+  times: string[];
+  values: Partial<Record<WeatherVariable, number[][]>>;
+};
+
+// ---------- Daily conditions: recent history plus the next days ----------
+// Snowpack and weather history matter as much as the forecast for avalanche judgement:
+// where wind loaded snow, rain on snow, warming. Daily values on the same kind of grid as WeatherGrid.
+
+export type DailyVariable =
+  | 'snowfallSum' // cm of new snow (model)
+  | 'rainSum' // mm
+  | 'windSpeedMax' // m/s
+  | 'windGustMax' // m/s
+  | 'windDirectionDominant' // degrees, where the wind comes from
+  | 'temperatureMax' // °C
+  | 'temperatureMin' // °C
+  | 'snowDepth' // cm (snow model)
+  | 'newSnowDepth' // cm in the last 24 h (snow model)
+  | 'snowWetness' // % liquid water in the snowpack
+  | 'driftIndex'; // cm, extra snow depth a drift model expects in lee slopes
+
+export type DailyProduct = { id: string; name: string; provider: string; resolutionKm: number };
+
+/** values[variable][d][j * nx + i]. days[d] is a date (YYYY-MM-DD); days from forecastFrom on are forecasts. */
+export type DailyGrid = Provenance & {
+  product: DailyProduct;
+  bbox: BBox;
+  nx: number;
+  ny: number;
+  days: string[];
+  forecastFrom?: string;
+  values: Partial<Record<DailyVariable, number[][]>>;
+};
+
+// ---------- Bundle shipped to the app ----------
+
+export type AreaBundle = {
+  version: 1;
+  generatedAt: string;
+  area: Area;
+  regions: ForecastRegion[];
+  forecasts: AvalancheForecast[];
+  observations: Observation[];
+  weather: WeatherGrid[];
+  /** Missing in bundles written before daily conditions existed. */
+  daily?: DailyGrid[];
+  errors: { source: string; message: string }[];
+};
+
+// ---------- Bundle as parts: the device picks which to download and keep ----------
+
+export type BundlePartKind = 'core' | 'weather' | 'daily';
+
+export type BundlePart = {
+  /** 'core', 'weather:<modelId>', 'daily:<productId>'. */
+  id: string;
+  kind: BundlePartKind;
+  label: string;
+  /** What the part covers, e.g. '7 days, hourly to 72 h' or '14 days back, 2 ahead'. */
+  detail: string;
+  file: string;
+  /** Download size (gzipped). */
+  bytes: number;
+};
+
+/** data/<area>/index.json. Core is always needed; everything else is optional. */
+export type BundleIndex = {
+  version: 2;
+  generatedAt: string;
+  area: Area;
+  errors: AreaBundle['errors'];
+  parts: BundlePart[];
+};
+
+export type CorePart = Pick<AreaBundle, 'regions' | 'forecasts' | 'observations'>;

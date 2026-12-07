@@ -1,0 +1,9 @@
+{
+  "name": "@snowy/adapters",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": { "@snowy/core": "workspace:*" }
+}

@@ -1,0 +1,136 @@
+// Ingest: run every adapter for an area and write one AreaBundle JSON.
+// Usage: pnpm ingest [areaId]
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  AREAS,
+  type AreaBundle,
+  type BundleIndex,
+  type BundlePart,
+  type CorePart,
+  type AvalancheForecastSource,
+  type DailyConditionsSource,
+  type ObservationSource,
+  type WeatherModelSource,
+  type WeatherVariable,
+} from '@snowy/core';
+import { OpenMeteoAdapter, OpenMeteoDailyAdapter, RegobsAdapter, SeNorgeAdapter, VarsomAdapter } from '@snowy/adapters';
+
+// Wiring: swap or add adapters here, nothing else changes.
+const avalanche: AvalancheForecastSource = new VarsomAdapter();
+const observations: ObservationSource[] = [new RegobsAdapter()];
+const weatherSources: WeatherModelSource[] = [new OpenMeteoAdapter()];
+const dailySources: DailyConditionsSource[] = [new OpenMeteoDailyAdapter(), new SeNorgeAdapter()];
+
+const VARIABLES: WeatherVariable[] = [
+  'temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'rain', 'snowfall', 'cloudCover', 'freezingLevel',
+];
+const HOURS = 168; // 7 days
+const HOURLY_FOR = 72; // then 3-hourly
+const PAST_DAYS = 14;
+const FORECAST_DAYS = 2;
+const GRID = { dLat: 0.08, dLon: 0.15 }; // ≈ 9 × 8 km
+
+const OUT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../apps/app/public/data');
+
+async function attempt<T>(source: string, errors: AreaBundle['errors'], fn: () => Promise<T>, fallback: T) {
+  const t0 = Date.now();
+  try {
+    const r = await fn();
+    console.log(`  ✓ ${source} (${Date.now() - t0} ms)`);
+    return r;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.warn(`  ✗ ${source}: ${message}`);
+    errors.push({ source, message });
+    return fallback;
+  }
+}
+
+async function inSeries<T>(jobs: (() => Promise<T>)[]): Promise<T[]> {
+  const out: T[] = [];
+  for (const j of jobs) out.push(await j());
+  return out;
+}
+
+async function main() {
+  const areaId = process.argv[2] ?? AREAS[0].id;
+  const area = AREAS.find((a) => a.id === areaId);
+  if (!area) throw new Error(`Unknown area ${areaId}. Known: ${AREAS.map((a) => a.id).join(', ')}`);
+  console.log(`Ingesting ${area.name}`);
+
+  const errors: AreaBundle['errors'] = [];
+  const today = new Date();
+  const dayAfter = new Date(today.getTime() + 2 * 86400e3);
+  const weekAgo = new Date(today.getTime() - 7 * 86400e3);
+
+  const regions = await attempt(`${avalanche.id}:regions`, errors, () => avalanche.regions(area.bbox), []);
+  const [forecasts, obs, weather, daily] = await Promise.all([
+    attempt(`${avalanche.id}:forecasts`, errors,
+      () => avalanche.forecasts(regions.map((r) => r.id), today, dayAfter), []),
+    Promise.all(observations.map((s) => attempt(s.id, errors, () => s.search(area.bbox, weekAgo), []))),
+    // One request per source at a time: Open-Meteo counts every location as a call and rate-limits per minute.
+    inSeries(weatherSources.flatMap((s) => s.models().map((m) => () =>
+      attempt(`${s.id}:${m.id}`, errors,
+        () => s.grid(m.id, { bbox: area.bbox, ...GRID, hours: HOURS, hourlyFor: HOURLY_FOR, variables: VARIABLES }), null)))),
+    Promise.all(
+      dailySources.map((s) =>
+        attempt(`${s.id}`, errors,
+          () => s.daily({ bbox: area.bbox, ...GRID, pastDays: PAST_DAYS, forecastDays: FORECAST_DAYS }), null),
+      ),
+    ),
+  ]);
+
+  const generatedAt = new Date().toISOString();
+  const core: CorePart = {
+    regions,
+    forecasts,
+    observations: obs.flat().sort((a, b) => b.time.localeCompare(a.time)),
+  };
+  const grids = weather.filter((w) => w !== null);
+  const dailies = daily.filter((d) => d !== null);
+
+  // One gzipped JSON file per part, so a device can choose what to download and keep offline.
+  // Grids of numbers compress ~5x; the app decompresses with DecompressionStream.
+  const dir = resolve(OUT_DIR, area.id);
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+  const parts: BundlePart[] = [];
+  const write = async (part: Omit<BundlePart, 'file' | 'bytes'>, data: unknown) => {
+    const file = `${part.id.replace(':', '.')}.json.gz`;
+    const json = JSON.stringify(data, (_k, v) => (typeof v === 'number' && Number.isNaN(v) ? null : v));
+    const gz = gzipSync(json, { level: 9 });
+    await writeFile(resolve(dir, file), gz);
+    parts.push({ ...part, file, bytes: gz.length });
+  };
+  const days = (n: number) => `${Math.round(n / 24)} days`;
+  await write({ id: 'core', kind: 'core', label: 'Avalanche forecasts, regions, observations', detail: 'required' }, core);
+  for (const g of grids) {
+    const span = Date.parse(g.times[g.times.length - 1]) - Date.parse(g.times[0]);
+    await write({
+      id: `weather:${g.model.id}`, kind: 'weather', label: `${g.model.name} forecast`,
+      detail: `${days(span / 3600e3)}, hourly to ${HOURLY_FOR} h · ${g.model.resolutionKm} km`,
+    }, g);
+  }
+  for (const d of dailies)
+    await write({
+      id: `daily:${d.product.id}`, kind: 'daily', label: d.product.name,
+      detail: `${PAST_DAYS} days back, ${FORECAST_DAYS} ahead · ${Object.keys(d.values).length} variables`,
+    }, d);
+
+  const index: BundleIndex = { version: 2, generatedAt, area, errors, parts };
+  await writeFile(resolve(dir, 'index.json'), JSON.stringify(index, null, 2));
+  for (const old of [`${area.id}.json`, `${area.id}.json.gz`]) await rm(resolve(OUT_DIR, old), { force: true });
+
+  const total = parts.reduce((s, p) => s + p.bytes, 0);
+  console.log(`Wrote ${dir}/ (${(total / 1024).toFixed(0)} KB in ${parts.length} parts):`);
+  for (const p of parts) console.log(`  ${(p.bytes / 1024).toFixed(0).padStart(5)} KB  ${p.id}`);
+  console.log(`  ${regions.length} regions, ${forecasts.length} forecasts, ${core.observations.length} observations`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

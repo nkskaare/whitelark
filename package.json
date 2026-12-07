@@ -1,0 +1,13 @@
+{
+  "name": "snowy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ingest": "pnpm --filter @snowy/ingest start",
+    "dev": "pnpm --filter @snowy/app dev",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

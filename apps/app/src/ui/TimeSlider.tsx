@@ -1,0 +1,122 @@
+// The main control: one instant drives every layer, the forecast day and (later) route timing.
+// Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
+import { useEffect, useRef } from 'react';
+import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
+import type { TimeRange } from '@snowy/core';
+
+const HOUR = 3600e3;
+
+const fmtWhen = (t: number) =>
+  new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function relative(t: number, now: number) {
+  const h = Math.round((t - now) / HOUR);
+  if (h === 0) return 'now';
+  const sign = h > 0 ? '+' : '−', a = Math.abs(h);
+  return a < 48 ? `${sign}${a} h` : `${sign}${Math.floor(a / 24)} d ${a % 24 ? `${a % 24} h` : ''}`.trim();
+}
+
+export function TimeSlider(p: {
+  range: TimeRange;
+  time: number;
+  onTime: (t: number) => void;
+  playing: boolean;
+  onPlay: (on: boolean) => void;
+  /** Hours summed by amount layers (shown as a bracket before the thumb), if one is active. */
+  windowH?: number;
+}) {
+  const { start, end, now, forecastStart } = p.range;
+  const track = useRef<HTMLDivElement>(null);
+  const pct = (t: number) => `${((t - start) / (end - start)) * 100}%`;
+  const clamp = (t: number) => Math.min(end, Math.max(start, Math.round(t / HOUR) * HOUR));
+  const set = (t: number) => p.onTime(clamp(t));
+
+  const fromX = (clientX: number) => {
+    const r = track.current!.getBoundingClientRect();
+    return start + ((clientX - r.left) / r.width) * (end - start);
+  };
+
+  // Play: an hour per tick; stop at the end.
+  const time = useRef(p.time);
+  time.current = p.time;
+  useEffect(() => {
+    if (!p.playing) return;
+    const id = setInterval(() => {
+      if (time.current >= end) return p.onPlay(false);
+      p.onTime(clamp(time.current + HOUR));
+    }, 350);
+    return () => clearInterval(id);
+  }, [p.playing, end]);
+
+  // Local midnights for ticks and labels.
+  const days: number[] = [];
+  for (let d = new Date(start); d.getTime() <= end; d.setDate(d.getDate() + 1)) {
+    d.setHours(0, 0, 0, 0);
+    if (d.getTime() >= start) days.push(d.getTime());
+  }
+  const dayW = 100 / ((end - start) / (24 * HOUR)); // % per day, to thin out labels
+  const labelEvery = dayW < 3.5 ? 3 : dayW < 7 ? 2 : 1;
+
+  const past = p.time < forecastStart;
+
+  return (
+    <div className="panel timebar">
+      <div className="top">
+        <button className="ib small" title={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
+          {p.playing ? <TbPlayerPauseFilled /> : <TbPlayerPlayFilled />}
+        </button>
+        <button className="ib small" title="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronLeft /></button>
+        <button className="ib small" title="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronRight /></button>
+        <span className="when">{fmtWhen(p.time)}</span>
+        <button className="chip" title="Jump to now" onClick={() => set(now)}>{relative(p.time, now)}</button>
+        <span className="src" title={past ? 'History: observed and analysed' : 'Forecast'}>
+          {past ? <TbHistory size={16} /> : <TbClock size={16} />}
+        </span>
+      </div>
+      <div
+        ref={track}
+        className="track"
+        tabIndex={0}
+        role="slider"
+        aria-valuemin={start}
+        aria-valuemax={end}
+        aria-valuenow={p.time}
+        aria-valuetext={fmtWhen(p.time)}
+        onPointerDown={(e) => {
+          track.current!.setPointerCapture(e.pointerId);
+          set(fromX(e.clientX));
+        }}
+        onPointerMove={(e) => {
+          if (track.current!.hasPointerCapture(e.pointerId)) set(fromX(e.clientX));
+        }}
+        onKeyDown={(e) => {
+          const step = (e.shiftKey ? 24 : 1) * HOUR;
+          if (e.key === 'ArrowLeft') set(p.time - step);
+          else if (e.key === 'ArrowRight') set(p.time + step);
+          else if (e.key === 'Home') set(start);
+          else if (e.key === 'End') set(end);
+          else if (e.key === ' ') p.onPlay(!p.playing);
+          else return;
+          e.preventDefault();
+        }}
+      >
+        <div className="past" style={{ left: 0, width: pct(forecastStart) }} />
+        {days.map((d, i) => (
+          <div key={d}>
+            <div className={`tick ${new Date(d).getDay() === 1 ? 'major' : ''}`} style={{ left: pct(d) }} />
+            {i % labelEvery === 0 && d + 12 * HOUR <= end && (
+              <div className="daylbl" style={{ left: pct(d + 12 * HOUR) }}>
+                {new Date(d).toLocaleDateString('en-GB', { weekday: 'narrow', day: 'numeric' })}
+              </div>
+            )}
+          </div>
+        ))}
+        {p.windowH && (
+          <div className="win" style={{ left: pct(Math.max(start, p.time - p.windowH * HOUR)), width: `calc(${pct(p.time)} - ${pct(Math.max(start, p.time - p.windowH * HOUR))})` }} />
+        )}
+        <div className="now" style={{ left: pct(now) }} title="Now" />
+        <div className="thumb" style={{ left: pct(p.time) }} />
+      </div>
+    </div>
+  );
+}

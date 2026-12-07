@@ -1,0 +1,6 @@
+[project]
+name = "snowy-packs"
+version = "0.1.0"
+description = "Builds offline area packs (PMTiles) for Snowy"
+requires-python = ">=3.12"
+dependencies = ["rasterio", "numpy", "pillow", "pmtiles", "mercantile", "pyproj", "requests"]

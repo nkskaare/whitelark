@@ -1,0 +1,345 @@
+// The only React component that knows about MapLibre. It takes plain domain data as props.
+// Replacing the map engine means rewriting this folder, not the app.
+import { useEffect, useRef } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
+import type { Feature, FeatureCollection } from 'geojson';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { Protocol } from 'pmtiles';
+// MapLibre 6 finds its worker next to its own module, but only for http(s) pages. In the iOS app the page is
+// capacitor://localhost, so we embed the worker source and start it from a blob: URL instead (works everywhere).
+import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
+import type { OpenPack } from '../data/packStore';
+import {
+  gridCellCoord,
+  sampleField,
+  scaleColor,
+  type AreaBundle,
+  type AvalancheForecast,
+  type GridGeometry,
+  type Observation,
+  type Scale,
+} from '@snowy/core';
+import { OBSERVATION_KINDS } from '../ui/symbols';
+import { DEM_URL, dangerContext, onlineDem, registerAnalysisProtocols, setDemProvider } from './analysisProtocol';
+
+export type LayerToggles = {
+  slope: boolean;
+  danger: boolean;
+  arrows: boolean;
+  observations: boolean;
+  regions: boolean;
+  terrain3d: boolean;
+};
+
+/** A value per grid cell, drawn as a smooth colour layer. `key` changes when the content does. */
+export type FieldLayer = { key: string; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale };
+/** Arrows per grid cell. dir: where the wind comes from, degrees. */
+export type ArrowLayer = { key: string; grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null> };
+
+type Props = {
+  bundle: AreaBundle;
+  forecasts: AvalancheForecast[]; // for the selected day
+  /** Weather or history field: the map doesn't care which. */
+  field?: FieldLayer;
+  arrows?: ArrowLayer;
+  layers: LayerToggles;
+  /** When set, the map reads base map and terrain only from this offline pack. */
+  pack?: OpenPack;
+  pick?: { lat: number; lon: number };
+  onPick: (p: { lat: number; lon: number }) => void;
+  onObservation: (o: Observation) => void;
+};
+
+maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+registerAnalysisProtocols();
+const pmtiles = new Protocol();
+maplibregl.addProtocol('pmtiles', pmtiles.tile);
+
+const DANGER_FILL = ['#999', '#4fb446', '#f8d225', '#f47a1f', '#dc1e1e', '#300'];
+
+function fieldImage({ grid: g, values, scale }: FieldLayer): string {
+  const w = (g.nx - 1) * 8, h = (g.ny - 1) * 8;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(w, h);
+  for (let py = 0; py < h; py++) {
+    const lat = g.bbox.north - ((py + 0.5) / h) * (g.bbox.north - g.bbox.south);
+    for (let px = 0; px < w; px++) {
+      const lon = g.bbox.west + ((px + 0.5) / w) * (g.bbox.east - g.bbox.west);
+      img.data.set(scaleColor(scale, sampleField(g, values, lat, lon)), 4 * (py * w + px));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL();
+}
+
+function corners(g: GridGeometry): [[number, number], [number, number], [number, number], [number, number]] {
+  const { west, east, north, south } = g.bbox;
+  return [[west, north], [east, north], [east, south], [west, south]];
+}
+
+function windPoints({ grid: g, dir, spd }: ArrowLayer): FeatureCollection {
+  const features: Feature[] = [];
+  for (let j = 0; j < g.ny; j++)
+      for (let i = 0; i < g.nx; i++) {
+        const k = j * g.nx + i;
+        const d = dir[k], v = spd[k];
+        if (d == null || v == null || Number.isNaN(d) || Number.isNaN(v)) continue;
+        const { lat, lon } = gridCellCoord(g, i, j);
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [lon, lat] },
+          properties: { dir: (d + 180) % 360, spd: v }, // arrow points where the wind blows to
+        });
+      }
+  return { type: 'FeatureCollection', features };
+}
+
+/** A slim arrow: black core, white outline, readable on any background. Points up; rotated per feature. */
+function arrowImage(): ImageData {
+  const s = 48, c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d')!;
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(24, 6); ctx.lineTo(24, 42); // shaft
+    ctx.moveTo(16, 15); ctx.lineTo(24, 5); ctx.lineTo(32, 15); // head
+  };
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 6;
+  path();
+  ctx.stroke();
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2.5;
+  path();
+  ctx.stroke();
+  return ctx.getImageData(0, 0, s, s);
+}
+
+const vis = (on: boolean) => (on ? 'visible' : 'none');
+
+export function MapView(p: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<MlMap | null>(null);
+  const loaded = useRef(false);
+  const props = useRef(p);
+  props.current = p;
+  const marker = useRef<maplibregl.Marker | null>(null);
+
+  // Create the map once.
+  useEffect(() => {
+    const { bundle } = props.current;
+    const m = new maplibregl.Map({
+      container: el.current!,
+      center: [bundle.area.center.lon, bundle.area.center.lat],
+      zoom: 10,
+      pitch: 55,
+      maxPitch: 80,
+      style: {
+        version: 8,
+        sources: {
+          topo: {
+            type: 'raster',
+            tiles: ['https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png'],
+            tileSize: 256,
+            maxzoom: 18,
+            attribution: '© Kartverket',
+          },
+          dem: { type: 'raster-dem', tiles: [DEM_URL], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Terrain: Mapzen/AWS' },
+          hillshadeDem: { type: 'raster-dem', tiles: [DEM_URL], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+        },
+        layers: [
+          { id: 'topo', type: 'raster', source: 'topo' },
+          { id: 'hillshade', type: 'hillshade', source: 'hillshadeDem', paint: { 'hillshade-exaggeration': 0.35 } },
+        ],
+      },
+    });
+    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    m.addControl(new maplibregl.ScaleControl(), 'top-right');
+    m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
+
+    m.on('load', () => {
+      m.addImage('arrow', arrowImage());
+      m.addSource('regions', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      m.addLayer({ id: 'regions-fill', type: 'fill', source: 'regions', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0 } });
+      m.addLayer({ id: 'regions-line', type: 'line', source: 'regions', paint: { 'line-color': '#000', 'line-width': 1.2, 'line-dasharray': [4, 2] } });
+      m.addLayer({
+        id: 'regions-label', type: 'symbol', source: 'regions',
+        layout: { 'text-field': ['concat', ['get', 'name'], '  ', ['get', 'level']], 'text-size': 13, 'symbol-placement': 'point' },
+        paint: { 'text-color': '#000', 'text-halo-color': '#fff', 'text-halo-width': 2 },
+      });
+
+      m.addSource('weather', { type: 'image', url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]] });
+      // Scale colours carry their own alpha, so the layer is drawn at full opacity.
+      m.addLayer({ id: 'weather', type: 'raster', source: 'weather', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'regions-fill');
+
+      m.addSource('wind', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({
+        id: 'wind', type: 'symbol', source: 'wind',
+        layout: {
+          'icon-image': 'arrow', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
+          // Length grows with speed; calm air gets no arrow.
+          'icon-size': ['interpolate', ['linear'], ['get', 'spd'], 1, 0.25, 8, 0.5, 20, 0.85],
+        },
+        filter: ['>=', ['get', 'spd'], 1],
+      });
+
+      m.addSource('obs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({
+        id: 'obs', type: 'circle', source: 'obs',
+        paint: {
+          'circle-radius': 6, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#000',
+          'circle-color': ['match', ['get', 'kind'], ...OBSERVATION_KINDS.flatMap((k) => [k.kind, k.color]), '#777'] as unknown as maplibregl.ExpressionSpecification,
+        },
+      });
+      m.on('click', 'obs', (e) => {
+        const id = e.features?.[0]?.properties?.id;
+        const o = props.current.bundle.observations.find((x) => x.id === id);
+        if (o) props.current.onObservation(o);
+      });
+      m.on('mouseenter', 'obs', () => (m.getCanvas().style.cursor = 'pointer'));
+      m.on('mouseleave', 'obs', () => (m.getCanvas().style.cursor = ''));
+      m.on('click', (e) => {
+        if (m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
+        props.current.onPick({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+      });
+
+      loaded.current = true;
+      sync(m, props.current, true);
+    });
+    map.current = m;
+    if (import.meta.env.DEV) (window as unknown as { __snowyMap: MlMap }).__snowyMap = m; // debugging
+    return () => {
+      loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
+      map.current = null;
+      m.remove();
+    };
+  }, []);
+
+  // Push prop changes into the map.
+  useEffect(() => {
+    if (map.current && loaded.current) sync(map.current, p, false);
+  });
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    if (!p.pick) return void marker.current?.remove();
+    marker.current ??= new maplibregl.Marker({ color: '#2255cc' });
+    marker.current.setLngLat([p.pick.lon, p.pick.lat]).addTo(m);
+  }, [p.pick]);
+
+  return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
+}
+
+// Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.
+const lastKeys = new WeakMap<MlMap, Record<string, string>>();
+function sync(m: MlMap, p: Props, first: boolean) {
+  const keys = lastKeys.get(m) ?? {};
+  const changed = (k: string, v: string) => (keys[k] === v ? false : ((keys[k] = v), true));
+
+  m.setLayoutProperty('weather', 'visibility', vis(!!p.field));
+  m.setLayoutProperty('wind', 'visibility', vis(p.layers.arrows && !!p.arrows));
+  m.setLayoutProperty('obs', 'visibility', vis(p.layers.observations));
+  for (const id of ['regions-fill', 'regions-line', 'regions-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
+
+  const packId = p.pack?.manifest.id ?? '';
+  const packChanged = changed('pack', packId);
+  if (packChanged) {
+    applyBase(m, p.pack);
+    delete keys.terrain;
+    first = true; // re-push forecasts into the new danger source
+  }
+  m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
+  m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
+
+  if (changed('terrain', `${p.layers.terrain3d}/${packId}`))
+    m.setTerrain(p.layers.terrain3d ? { source: p.pack ? 'dem-pack' : 'dem', exaggeration: 1.2 } : null);
+  // After the terrain switch: changing terrain cancels a running camera animation.
+  if (packChanged && p.pack) {
+    const bb = p.pack.manifest.bbox;
+    m.fitBounds([bb.west, bb.south, bb.east, bb.north], { padding: 40, pitch: 55, duration: 1500 });
+  }
+
+  const fcKey = p.forecasts.map((f) => `${f.regionId}:${f.validFrom}`).join();
+  if (changed('forecasts', fcKey) || first) {
+    dangerContext.regions = p.bundle.regions;
+    dangerContext.forecasts = p.forecasts;
+    dangerContext.version++;
+    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
+    (m.getSource('regions') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: p.bundle.regions.map((r) => {
+        const f = p.forecasts.find((x) => x.regionId === r.id);
+        return {
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [r.polygon] },
+          properties: { name: r.name, level: f ? String(f.dangerLevel) : '?', color: DANGER_FILL[f?.dangerLevel ?? 0] },
+        };
+      }),
+    });
+  }
+
+  if (changed('obs', String(p.bundle.generatedAt)) || first)
+    (m.getSource('obs') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: p.bundle.observations.map((o) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [o.position.lon, o.position.lat] },
+        properties: { id: o.id, kind: o.kinds[0] },
+      })),
+    });
+
+  if (p.field && changed('field', p.field.key))
+    (m.getSource('weather') as ImageSource).updateImage({ url: fieldImage(p.field), coordinates: corners(p.field.grid) });
+  if (p.arrows && changed('arrows', p.arrows.key))
+    (m.getSource('wind') as GeoJSONSource).setData(windPoints(p.arrows));
+  lastKeys.set(m, keys);
+}
+
+/**
+ * Base map, terrain and analysis sources: online, or from an offline pack.
+ * In pack mode nothing here touches the network.
+ */
+function applyBase(m: MlMap, pack?: OpenPack) {
+  for (const id of ['danger', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
+  m.setTerrain(null);
+  for (const id of ['danger', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
+
+  let analysis: { maxzoom: number; bounds?: [number, number, number, number] } = { maxzoom: onlineDem.maxZoom };
+  if (pack) {
+    const { bbox, zooms } = pack.manifest;
+    const bounds: [number, number, number, number] = [bbox.west, bbox.south, bbox.east, bbox.north];
+    pmtiles.add(pack.archives.topo);
+    pmtiles.add(pack.archives.dem);
+    const url = (k: 'topo' | 'dem') => `pmtiles://${pack.archives[k].source.getKey()}/{z}/{x}/{y}`;
+    m.addSource('topo-pack', { type: 'raster', tiles: [url('topo')], tileSize: 256, bounds, minzoom: zooms.topo[0], maxzoom: zooms.topo[1], attribution: '© Kartverket' });
+    m.addSource('dem-pack', { type: 'raster-dem', tiles: [url('dem')], encoding: 'terrarium', tileSize: 256, bounds, minzoom: zooms.dem[0], maxzoom: zooms.dem[1], attribution: 'DTM 10 m © Kartverket' });
+    m.addLayer({ id: 'topo-pack', type: 'raster', source: 'topo-pack' }, 'hillshade');
+    m.addLayer({ id: 'hillshade-pack', type: 'hillshade', source: 'dem-pack', paint: { 'hillshade-exaggeration': 0.35 } }, 'hillshade');
+    setDemProvider({
+      id: `pack:${pack.manifest.id}`,
+      maxZoom: zooms.dem[1],
+      tile: async (z, x, y, signal) => (await pack.archives.dem.getZxy(z, x, y, signal))?.data,
+    });
+    analysis = { maxzoom: zooms.dem[1], bounds };
+  } else {
+    setDemProvider(onlineDem);
+  }
+  m.setLayoutProperty('topo', 'visibility', vis(!pack));
+  m.setLayoutProperty('hillshade', 'visibility', vis(!pack));
+
+  m.addSource('slope', { type: 'raster', tiles: ['snowy-slope://{z}/{x}/{y}'], tileSize: 256, ...analysis });
+  m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: 256, ...analysis });
+  m.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }, 'regions-fill');
+  m.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
+}

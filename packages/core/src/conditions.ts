@@ -1,0 +1,168 @@
+// One time model for every map layer. Given an instant t (and a window for amounts), pick the right data:
+// hourly model forecast where it exists, daily history before that, the snow model for snowpack state.
+import type { AreaBundle, DailyGrid, DailyVariable, WeatherGrid, WeatherVariable } from './domain';
+import { combineDays } from './daily';
+import type { GridGeometry } from './grid';
+import type { ScaleId } from './scales';
+
+export type FieldLayerId =
+  | 'wind' | 'gust' | 'temperature' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel';
+
+export type FieldSpec = {
+  id: FieldLayerId;
+  scale: ScaleId;
+  /**
+   * instant: value at t (history: the day's extreme).
+   * amount: total over the window ending at t.
+   * state: snowpack state at t (snow model, daily).
+   */
+  kind: 'instant' | 'amount' | 'state';
+  hourly?: WeatherVariable;
+  daily?: DailyVariable;
+};
+
+export const FIELDS: Record<FieldLayerId, FieldSpec> = {
+  wind: { id: 'wind', scale: 'wind', kind: 'instant', hourly: 'windSpeed', daily: 'windSpeedMax' },
+  gust: { id: 'gust', scale: 'wind', kind: 'instant', hourly: 'windGust', daily: 'windGustMax' },
+  temperature: { id: 'temperature', scale: 'temperature', kind: 'instant', hourly: 'temperature', daily: 'temperatureMax' },
+  snow: { id: 'snow', scale: 'snow', kind: 'amount', hourly: 'snowfall', daily: 'snowfallSum' },
+  rain: { id: 'rain', scale: 'rain', kind: 'amount', hourly: 'rain', daily: 'rainSum' },
+  snowDepth: { id: 'snowDepth', scale: 'snowDepth', kind: 'state', daily: 'snowDepth' },
+  wetness: { id: 'wetness', scale: 'wetness', kind: 'state', daily: 'snowWetness' },
+  cloud: { id: 'cloud', scale: 'cloud', kind: 'instant', hourly: 'cloudCover' },
+  freezingLevel: { id: 'freezingLevel', scale: 'freezingLevel', kind: 'instant', hourly: 'freezingLevel' },
+};
+
+const HOUR = 3600e3, DAY = 24 * HOUR;
+
+/** Local midnight that starts a YYYY-MM-DD day. */
+export const dayStart = (d: string) => new Date(`${d}T00:00`).getTime();
+/** Local calendar day of an instant. */
+export const dayOf = (t: number) => new Date(t).toLocaleDateString('sv');
+
+export type TimeRange = { start: number; now: number; forecastStart: number; end: number };
+
+/** The span the time slider covers: daily history start → end of the hourly forecast. */
+export function timeRange(b: AreaBundle, grid?: WeatherGrid): TimeRange {
+  const now = Date.now();
+  const days = (b.daily ?? []).flatMap((d) => d.days);
+  const hourly = grid?.times.map(Date.parse) ?? [];
+  const start = days.length ? Math.min(...days.map(dayStart)) : hourly[0] ?? now;
+  const forecastStart = hourly[0] ?? now;
+  const end = Math.max(hourly[hourly.length - 1] ?? now, ...days.map((d) => dayStart(d) + DAY - HOUR));
+  return { start, now, forecastStart, end };
+}
+
+export type FieldResult = {
+  grid: GridGeometry;
+  values: number[];
+  /** Which data answered: for the legend ("MET Nordic forecast", "daily max", …). */
+  source: { kind: 'forecast' | 'history' | 'snow-model' | 'mixed'; name: string };
+};
+
+/**
+ * Index of the forecast step nearest to t, or -1 if t is outside the forecast. Steps can widen (hourly, then
+ * 3-hourly), so "near" means within half the local step.
+ */
+export function timeIndex(times: string[], t: number): number {
+  let best = -1, dist = Infinity;
+  times.forEach((x, i) => {
+    const d = Math.abs(Date.parse(x) - t);
+    if (d < dist) (dist = d), (best = i);
+  });
+  if (best < 0) return -1;
+  const step = Math.max(
+    best > 0 ? Date.parse(times[best]) - Date.parse(times[best - 1]) : 0,
+    best < times.length - 1 ? Date.parse(times[best + 1]) - Date.parse(times[best]) : 0,
+    HOUR,
+  );
+  return dist <= step / 2 ? best : -1;
+}
+
+const nearestHour = (g: WeatherGrid, t: number) => timeIndex(g.times, t);
+
+const sameGrid = (a: GridGeometry, b: GridGeometry) => a.nx === b.nx && a.ny === b.ny;
+
+/**
+ * The field for a layer at instant t. `grid` is the selected hourly model; `windowH` the hours summed for amounts.
+ * Returns undefined when no data covers t (e.g. cloud cover in the past).
+ */
+export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | undefined, t: number, windowH: number): FieldResult | undefined {
+  const spec = FIELDS[layer];
+  const daily = b.daily ?? [];
+  const hist = spec.daily && daily.find((d) => d.values[spec.daily!]);
+  const forecastStart = grid ? Date.parse(grid.times[0]) - HOUR : Infinity;
+
+  if (spec.kind === 'state') {
+    if (!hist) return undefined;
+    // Snow model values are dated 06:00: the latest one at or before t.
+    let di = -1;
+    hist.days.forEach((d, i) => { if (dayStart(d) + 6 * HOUR <= t) di = i; });
+    if (di < 0) di = 0;
+    const values = hist.values[spec.daily!]![di];
+    return { grid: hist, values, source: { kind: 'snow-model', name: hist.product.name } };
+  }
+
+  if (spec.kind === 'instant') {
+    if (grid && spec.hourly && t >= forecastStart) {
+      const i = nearestHour(grid, t);
+      const values = i >= 0 ? grid.values[spec.hourly]?.[i] : undefined;
+      if (values) return { grid, values, source: { kind: 'forecast', name: grid.model.name } };
+    }
+    if (hist) {
+      const di = hist.days.indexOf(dayOf(t));
+      if (di >= 0) return { grid: hist, values: hist.values[spec.daily!]![di], source: { kind: 'history', name: hist.product.name } };
+    }
+    return undefined;
+  }
+
+  // amount: window (t - windowH, t]. Hourly forecast where available, daily totals (pro rata) before it.
+  const from = t - windowH * HOUR;
+  let out: number[] | undefined;
+  let usedHourly = false, usedDaily = false;
+  const add = (vals: ArrayLike<number | null>, f = 1) => {
+    out ??= new Array(vals.length).fill(0);
+    for (let k = 0; k < vals.length; k++) {
+      const v = vals[k];
+      if (v != null && !Number.isNaN(v)) out[k] += v * f;
+    }
+  };
+  if (grid && spec.hourly) {
+    grid.times.forEach((x, i) => {
+      const h = Date.parse(x); // value at h = amount in the hour before h
+      if (h > from && h <= t) {
+        const v = grid.values[spec.hourly!]?.[i];
+        if (v) add(v), (usedHourly = true);
+      }
+    });
+  }
+  if (hist && (!grid || sameGrid(hist, grid))) {
+    hist.days.forEach((d, i) => {
+      const s = dayStart(d), e = s + DAY;
+      // The part of this day inside the window and before the hourly forecast starts.
+      const overlap = Math.max(0, Math.min(e, t, forecastStart) - Math.max(s, from));
+      if (overlap > 0) add(hist.values[spec.daily!]![i], overlap / DAY), (usedDaily = true);
+    });
+  }
+  if (!out) return undefined;
+  const g: GridGeometry = grid ?? hist!;
+  const kind = usedHourly && usedDaily ? 'mixed' : usedHourly ? 'forecast' : 'history';
+  const name = kind === 'history' ? hist!.product.name : grid!.model.name;
+  return { grid: g, values: out, source: { kind, name } };
+}
+
+export type ArrowsResult = { grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null>; kind: 'forecast' | 'history' };
+
+/** Wind arrows at t: the hourly forecast, or the day's prevailing strong wind in history. */
+export function windAt(b: AreaBundle, grid: WeatherGrid | undefined, t: number): ArrowsResult | undefined {
+  if (grid && t >= Date.parse(grid.times[0]) - HOUR) {
+    const i = nearestHour(grid, t);
+    const dir = grid.values.windDirection?.[i], spd = grid.values.windSpeed?.[i];
+    if (i >= 0 && dir && spd) return { grid, dir, spd, kind: 'forecast' };
+  }
+  const wg: DailyGrid | undefined = (b.daily ?? []).find((d) => d.values.windDirectionDominant && d.values.windSpeedMax);
+  const di = wg?.days.indexOf(dayOf(t)) ?? -1;
+  if (!wg || di < 0) return undefined;
+  const dir = combineDays(wg, 'windDirectionDominant', [di]), spd = combineDays(wg, 'windSpeedMax', [di]);
+  return dir && spd ? { grid: wg, dir, spd, kind: 'history' } : undefined;
+}

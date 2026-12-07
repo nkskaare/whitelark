@@ -1,0 +1,57 @@
+// Ports: what the app needs from the outside world. Adapters implement these.
+import type {
+  AvalancheForecast,
+  BBox,
+  DailyGrid,
+  DailyProduct,
+  ForecastRegion,
+  Observation,
+  WeatherGrid,
+  WeatherModel,
+  WeatherVariable,
+} from './domain';
+
+export interface AvalancheForecastSource {
+  readonly id: string;
+  /** Forecast regions that intersect the bbox. */
+  regions(bbox: BBox): Promise<ForecastRegion[]>;
+  forecasts(regionIds: string[], from: Date, to: Date): Promise<AvalancheForecast[]>;
+}
+
+export interface ObservationSource {
+  readonly id: string;
+  search(bbox: BBox, since: Date): Promise<Observation[]>;
+}
+
+export type GridRequest = {
+  bbox: BBox;
+  /** Grid spacing in degrees. */
+  dLat: number;
+  dLon: number;
+  hours: number;
+  /** Keep hourly steps for this many hours, then every 3 hours (amounts summed). Default: all hourly. */
+  hourlyFor?: number;
+  variables: WeatherVariable[];
+};
+
+export interface WeatherModelSource {
+  readonly id: string;
+  models(): WeatherModel[];
+  grid(modelId: string, req: GridRequest): Promise<WeatherGrid>;
+}
+
+export type DailyRequest = {
+  bbox: BBox;
+  dLat: number;
+  dLon: number;
+  /** Days before today, and days after today, to include. */
+  pastDays: number;
+  forecastDays: number;
+};
+
+/** Daily history (and a few forecast days) of weather or snowpack, on a grid. */
+export interface DailyConditionsSource {
+  readonly id: string;
+  readonly product: DailyProduct;
+  daily(req: DailyRequest): Promise<DailyGrid>;
+}
