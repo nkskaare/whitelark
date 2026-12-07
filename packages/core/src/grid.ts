@@ -40,3 +40,29 @@ export function pointInRing(lon: number, lat: number, ring: [number, number][]):
   }
   return inside;
 }
+
+/**
+ * A value at a place and an instant: bilinear in space, linear in time between the two forecast steps around t.
+ * Amounts (snow, rain) are per step, so they're returned as a rate per hour of the step that contains t.
+ * NaN outside the forecast.
+ */
+export function sampleAt(g: WeatherGrid, v: WeatherVariable, t: number, lat: number, lon: number, amount = false): number {
+  const ts = g.times;
+  const first = Date.parse(ts[0]), last = Date.parse(ts[ts.length - 1]);
+  if (t < first - 3600e3 || t > last) return NaN;
+  let i = 0;
+  while (i < ts.length - 1 && Date.parse(ts[i]) < t) i++; // first step at or after t
+  if (amount) {
+    const step = i === 0 ? 3600e3 : Date.parse(ts[i]) - Date.parse(ts[i - 1]);
+    return sampleGrid(g, v, i, lat, lon) / (step / 3600e3);
+  }
+  if (i === 0) return sampleGrid(g, v, 0, lat, lon);
+  const t0 = Date.parse(ts[i - 1]), t1 = Date.parse(ts[i]);
+  const f = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  const a = sampleGrid(g, v, i - 1, lat, lon), b = sampleGrid(g, v, i, lat, lon);
+  if (v === 'windDirection') {
+    const d = ((((b - a) % 360) + 540) % 360) - 180; // shortest way round
+    return (a + d * f + 360) % 360;
+  }
+  return a + (b - a) * f;
+}

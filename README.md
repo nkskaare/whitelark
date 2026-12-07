@@ -86,6 +86,21 @@ elevation) and the last two weeks day by day (new snow and rain, snow depth, str
 temperature range). Tap or drag on a graph to move the time slider. Charts are plain SVG (`apps/app/src/ui/chart.ts`).
 Weather values are at the model's ground height, not the point's: no elevation correction yet.
 
+### Routes
+
+"Routes" in the side panel: **+** starts a route (tap the map to add points; drag to move; double-click or right-click
+to remove), or import a GPX file (recorded tracks are simplified to a few hundred points). The route card shows
+distance, climb, descent and time by the **Munter method** (effort units per hour: 1 km, or 100 m up / 200 m down;
+default 4 up, 10 down, editable per route). The start time is the time slider's time: drag the slider to replan the day.
+The line on the map is coloured by the slope under it.
+
+The profile shows, on one distance axis: arrival hours, elevation with the freezing level *at the time you get there*
+(blue = below 0 °C), slope classes, where the slope matches that day's avalanche problem for its region (in the danger
+colour), and temperature, wind (with direction) and precipitation at arrival. Touch it for the numbers; a dot follows on
+the map. Legs list distance, climb, descent, time and arrival. GPX export has the route points plus a timed track with
+elevations. Core: `packages/core/src/route.ts` (densify, Munter, stats, simplify, GPX) and `sampleAt` (place + time).
+Routes are stored in localStorage (`snowy.routes`).
+
 ### iOS (Capacitor)
 
 ```bash

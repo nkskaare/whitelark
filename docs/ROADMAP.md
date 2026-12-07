@@ -88,7 +88,8 @@ depth, new snow).
    (field renderers in the map module; freezing level derived in the Open-Meteo adapter where the model lacks it).
 3. ✅ **Point card** with elevation/slope/danger, weather at time, meteogram. Code: `apps/app/src/PointCard.tsx`,
    `apps/app/src/ui/{Meteogram,DayStrip,chart}`. Not yet: temperature corrected to the point's elevation.
-4. **Routes:** drawing, GPX, profile, distance, Munter timing, weather along route.
+4. ✅ **Routes:** drawing, GPX, profile, distance, Munter timing, weather along route. Code: `packages/core/src/route.ts`,
+   `apps/app/src/route/`. Not yet: inserting a point mid-route, snapping to trails, separate pace for flat/foot.
 5. **Wind rendering options** and the customisation UI (scale editor, themes).
 
 Phone layout comes after this.

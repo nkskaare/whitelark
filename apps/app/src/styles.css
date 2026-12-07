@@ -112,6 +112,21 @@ tr.fc td { color: var(--muted); }
 .key .ln { display: inline-block; width: 14px; height: 0; border-top: 1.5px solid var(--fg); }
 .key .ln.dots { border-top-style: dotted; } .key .ln.ghost { border-top-color: var(--muted); border-top-width: 1px; }
 
+/* Route card */
+.route-card header .name { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; border: none; border-bottom: 1px dashed var(--soft);
+  background: transparent; padding: 2px 0; }
+.route-card .tools { display: flex; gap: 4px; align-items: center; padding: 6px 0; }
+.route-card .pace { display: inline-flex; align-items: center; gap: 2px; }
+.route-card .pace input { width: 38px; padding: 3px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); }
+.route-card .stats { gap: 12px; font-size: 16px; padding: 6px 0 2px; } .route-card .stats .u { font-size: 11px; color: var(--muted); }
+.route-card .readout { font-size: 11px; min-height: 30px; padding: 3px 0; border-bottom: 1px solid var(--soft); }
+.legs { display: grid; gap: 1px; margin-top: 6px; font-size: 11px; }
+.leg { display: grid; grid-template-columns: 38px 1fr 44px 44px 36px 40px; gap: 4px; padding: 2px 0; border-top: 1px solid var(--soft); }
+.leg .n { font-weight: 700; } .leg .at { text-align: right; color: var(--muted); }
+.route-pt { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #000; display: grid; place-items: center;
+  font: 700 10px/1 system-ui, sans-serif; color: #000; cursor: default; }
+.route-pt.edit { cursor: grab; }
+
 /* Charts */
 .chart { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: none; user-select: none; }
 .chart .ax { font-size: 8.5px; fill: var(--muted); } .chart .ax.today { fill: var(--fg); font-weight: 700; }
@@ -128,6 +143,11 @@ tr.fc td { color: var(--muted); }
 .chart .cursor { stroke: var(--fg); stroke-width: 1.5; }
 .chart .coarse { fill: var(--hatch); }
 .chart .selday { fill: var(--soft); }
+.chart .terrain { fill: var(--soft); opacity: .9; }
+.chart .fl { fill: none; stroke: #1d4ed8; stroke-width: 1.2; stroke-dasharray: 3 2; }
+.chart .leg { stroke: var(--muted); stroke-width: .6; stroke-dasharray: 2 2; }
+.chart .frame { fill: none; stroke: var(--fg); stroke-width: .6; }
+.chart .ax.strong { fill: var(--fg); font-weight: 700; }
 
 /* Time bar */
 .timebar { left: 352px; right: 292px; bottom: 30px; padding: 8px 10px 6px; }

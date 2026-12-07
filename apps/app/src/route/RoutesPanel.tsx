@@ -1,0 +1,41 @@
+// Routes in the side panel: saved routes as chips, a new one, or one from a GPX file.
+import { useRef, useState } from 'react';
+import { MUNTER_SKI, parseGpx, type Route } from '@snowy/core';
+import { TbFileImport, TbPlus, TbRoute } from 'react-icons/tb';
+import { newRoute } from './store';
+
+export function RoutesPanel({ routes, activeId, onSelect, onAdd }: {
+  routes: Route[];
+  activeId?: string;
+  onSelect: (id: string) => void;
+  /** A new route, to be edited straight away. */
+  onAdd: (r: Route, edit: boolean) => void;
+}) {
+  const file = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string>();
+  return (
+    <section>
+      <h2><TbRoute size={14} /> Routes</h2>
+      <div className="chips">
+        {routes.map((r) => (
+          <button key={r.id} className={`chip ${r.id === activeId ? 'on' : ''}`} onClick={() => onSelect(r.id)}>{r.name}</button>
+        ))}
+        <button className="ib small" title="New route: tap the map to add points" onClick={() => onAdd(newRoute(routes.length + 1), true)}><TbPlus /></button>
+        <button className="ib small" title="Import GPX" onClick={() => file.current?.click()}><TbFileImport /></button>
+        <input ref={file} type="file" accept=".gpx,application/gpx+xml" hidden onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          try {
+            setError(undefined);
+            const g = parseGpx(await f.text());
+            onAdd({ id: crypto.randomUUID(), name: g.name ?? f.name.replace(/\.gpx$/i, ''), points: g.points, pace: MUNTER_SKI }, false);
+          } catch (err) {
+            setError(`Import failed: ${err instanceof Error ? err.message : err}`);
+          }
+        }} />
+      </div>
+      {error && <p className="hint">{error}</p>}
+    </section>
+  );
+}

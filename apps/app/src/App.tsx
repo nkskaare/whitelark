@@ -10,7 +10,9 @@ import {
   windAt,
   type ElevationBand,
   type FieldLayerId,
+  type LatLon,
   type Observation,
+  type Route,
 } from '@snowy/core';
 import { TbLayersSubtract, TbMoon, TbStack2, TbSun, TbWifiOff } from 'react-icons/tb';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
@@ -24,6 +26,10 @@ import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
 import { PointCard } from './PointCard';
+import { RouteCard } from './route/RouteCard';
+import { RoutesPanel } from './route/RoutesPanel';
+import { loadRoutes, saveRoutes } from './route/store';
+import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
 import { Legend } from './ui/Legend';
@@ -69,6 +75,12 @@ export function App() {
   const [time, setTime] = useState(() => Math.round(Date.now() / HOUR) * HOUR);
   const [playing, setPlaying] = useState(false);
   const [pick, setPick] = useState<{ lat: number; lon: number }>();
+  const [routes, setRoutes] = useState<Route[]>(loadRoutes);
+  const [routeId, setRouteId] = useState<string>();
+  const [editing, setEditing] = useState(false);
+  const [routeCursor, setRouteCursor] = useState<LatLon>();
+  /** The top-right card: the active route, or the picked point. Whichever was touched last. */
+  const [card, setCard] = useState<'route' | 'point'>('point');
   const [obs, setObs] = useState<Observation>();
   const [pack, setPack] = useState<OpenPack>();
 
@@ -77,6 +89,15 @@ export function App() {
   }, [theme]);
   useEffect(() => saveCurrent(look), [look]);
   useEffect(() => saveViews(views), [views]);
+  useEffect(() => saveRoutes(routes), [routes]);
+  const route = routes.find((r) => r.id === routeId);
+  const routeProfile = useRouteProfile(route?.points ?? [], pack?.manifest.id ?? 'online');
+  const updateRoute = (r: Route) => setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x)));
+  const onMapTap = (p: LatLon) => {
+    if (route && editing && card === 'route') return updateRoute({ ...route, points: [...route.points, p] });
+    setPick(p);
+    setCard('point');
+  };
 
   const applyView = (v: SavedView) => {
     const { camera: c, ...rest } = v.state;
@@ -122,7 +143,10 @@ export function App() {
     <>
       <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows}
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
-        onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={setPick} onObservation={setObs} />
+        onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={card === 'point' ? pick : undefined} onPick={onMapTap}
+        route={route && { points: route.points, profile: routeProfile, editable: editing && card === 'route', cursor: routeCursor }}
+        onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
+        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={setObs} />
 
       <aside className="panel side">
         <header>
@@ -166,6 +190,10 @@ export function App() {
             </select>
           </div>
         </section>
+
+        <RoutesPanel routes={routes} activeId={routeId}
+          onSelect={(id) => { setRouteId(id); setCard('route'); setEditing(false); }}
+          onAdd={(r, edit) => { setRoutes([...routes, r]); setRouteId(r.id); setCard('route'); setEditing(edit); }} />
 
         <ViewsPanel state={look} views={views} onViews={setViews} onApply={applyView}
           current={() => ({ ...look, camera: cameraRef.current?.() })} />
@@ -216,8 +244,14 @@ export function App() {
         <DataPanel index={loaded.index} skip={skip} kept={loaded.kept} onChange={setSkip} />
       </aside>
 
-      {pick && (
-        <PointCard bundle={bundle} grid={grid} point={pick} time={t} onTime={(x) => { setPlaying(false); setTime(x); }}
+      {route && card === 'route' && (
+        <RouteCard route={route} profile={routeProfile} onChange={updateRoute} editing={editing} onEditing={setEditing}
+          onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); setRouteId(undefined); setEditing(false); setRouteCursor(undefined); }}
+          onClose={() => { setRouteId(undefined); setEditing(false); setRouteCursor(undefined); }}
+          bundle={bundle} grid={grid} start={t} onCursor={setRouteCursor} />
+      )}
+      {pick && card === 'point' && (
+        <PointCard onBack={route ? () => setCard('route') : undefined} bundle={bundle} grid={grid} point={pick} time={t} onTime={(x) => { setPlaying(false); setTime(x); }}
           windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => setPick(undefined)} />
       )}
 

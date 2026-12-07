@@ -12,6 +12,7 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
+  DEFAULT_SCALES,
   gridCellCoord,
   sampleField,
   scaleColor,
@@ -19,6 +20,7 @@ import {
   type AvalancheForecast,
   type FieldLayerId,
   type GridGeometry,
+  type LatLon,
   type Observation,
   type Scale,
 } from '@snowy/core';
@@ -38,6 +40,15 @@ export type LayerToggles = {
 /** Opacity per layer, 0–1. Base fades the base map, to let overlays stand out. */
 export type LayerOpacity = { base: number; hillshade: number; weather: number; slope: number; danger: number };
 export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather: 1, slope: 0.75, danger: 0.7 };
+
+/** A route on the map. With a profile, the line is coloured by the terrain's slope under it. */
+export type RouteLayer = {
+  points: LatLon[];
+  profile?: (LatLon & { slopeDeg: number })[];
+  /** A position highlighted from the profile chart. */
+  cursor?: LatLon;
+  editable: boolean;
+};
 
 export type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number };
 
@@ -66,6 +77,9 @@ type Props = {
   scaleSlot?: HTMLElement | null;
   /** Camera after each move: zoom and latitude give the map scale in the legend. */
   onCameraChange?: (c: Camera) => void;
+  route?: RouteLayer;
+  onRoutePointMove?: (i: number, p: LatLon) => void;
+  onRoutePointRemove?: (i: number) => void;
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
@@ -261,6 +275,16 @@ export function MapView(p: Props) {
         props.current.onPick({ lat: e.lngLat.lat, lon: e.lngLat.lng });
       });
 
+      // Route: white casing, line coloured by slope class (black where gentler than the first class).
+      m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#fff', 'line-width': 7 } });
+      m.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } });
+      m.addSource('route-cursor', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({ id: 'route-cursor', type: 'circle', source: 'route-cursor',
+        paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#000', 'circle-stroke-width': 2.5 } });
+
       loaded.current = true;
       sync(m, props.current, true);
     });
@@ -280,6 +304,45 @@ export function MapView(p: Props) {
   });
 
   useEffect(() => toggle3d.current?.set(p.layers.terrain3d), [p.layers.terrain3d]);
+
+  // Route points: numbered markers, draggable while editing. Double-click or right-click removes one.
+  const routeMarkers = useRef<maplibregl.Marker[]>([]);
+  const routeKey = JSON.stringify([p.route?.points, p.route?.editable]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const pts = p.route?.points ?? [];
+    const ms = routeMarkers.current;
+    while (ms.length > pts.length) ms.pop()!.remove();
+    while (ms.length < pts.length) {
+      const i = ms.length;
+      const el = document.createElement('div');
+      el.className = 'route-pt';
+      const marker = new maplibregl.Marker({ element: el, draggable: true });
+      marker.on('dragend', () => {
+        const ll = marker.getLngLat();
+        props.current.onRoutePointMove?.(i, { lat: ll.lat, lon: ll.lng });
+      });
+      const remove = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (props.current.route?.editable) props.current.onRoutePointRemove?.(i);
+      };
+      el.addEventListener('dblclick', remove);
+      el.addEventListener('contextmenu', remove);
+      el.addEventListener('click', (e) => e.stopPropagation());
+      ms.push(marker.setLngLat([pts[i].lon, pts[i].lat]).addTo(m));
+    }
+    ms.forEach((mk, i) => {
+      mk.setLngLat([pts[i].lon, pts[i].lat]);
+      mk.setDraggable(!!p.route?.editable);
+      const el = mk.getElement();
+      el.textContent = i === 0 ? 'S' : i === pts.length - 1 ? 'E' : String(i);
+      el.classList.toggle('edit', !!p.route?.editable);
+      el.title = p.route?.editable ? 'Drag to move · double-click to remove' : '';
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
 
   useEffect(() => {
     if (p.scaleSlot && scaleEl.current) p.scaleSlot.append(scaleEl.current);
@@ -387,9 +450,49 @@ function sync(m: MlMap, p: Props, first: boolean) {
       (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
     }
   }
+  const r = p.route;
+  if (changed('route', JSON.stringify([r?.points, r?.profile?.length, r?.profile?.[1]?.slopeDeg])) || first)
+    (m.getSource('route') as GeoJSONSource).setData(routeLines(r));
+  if (changed('routeCursor', JSON.stringify(r?.cursor ?? null)) || first)
+    (m.getSource('route-cursor') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: r?.cursor ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [r.cursor.lon, r.cursor.lat] }, properties: {} }] : [],
+    });
+
   if (p.arrows && changed('arrows', p.arrows.key))
     (m.getSource('wind') as GeoJSONSource).setData(windPoints(p.arrows));
   lastKeys.set(m, keys);
+}
+
+const opaque = (hex: string) => hex.slice(0, 7);
+
+/** Route as line pieces: per profile sample, coloured by slope class; or straight legs before the profile is in. */
+function routeLines(r?: RouteLayer): FeatureCollection {
+  if (!r || r.points.length < 2) return { type: 'FeatureCollection', features: [] };
+  const line = (a: LatLon, b: LatLon, color: string): Feature => ({
+    type: 'Feature', geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] }, properties: { color },
+  });
+  if (!r.profile) return { type: 'FeatureCollection', features: r.points.slice(1).map((b, i) => line(r.points[i], b, '#000')) };
+  const stops = DEFAULT_SCALES.slope.stops;
+  const colorOf = (deg: number) => {
+    let c = '#000000';
+    for (const [v, col] of stops) if (deg >= v) c = opaque(col);
+    return c;
+  };
+  // Merge runs of the same colour: fewer features, smoother joins.
+  const features: Feature[] = [];
+  let run: number[][] = [], color = '';
+  r.profile.forEach((s, i) => {
+    const c = i === 0 ? colorOf(s.slopeDeg) : colorOf(Math.max(s.slopeDeg, r.profile![i - 1].slopeDeg));
+    if (c !== color && run.length) {
+      features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [...run, [s.lon, s.lat]] }, properties: { color } });
+      run = [run[run.length - 1]];
+    }
+    color = c;
+    run.push([s.lon, s.lat]);
+  });
+  if (run.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: run }, properties: { color } });
+  return { type: 'FeatureCollection', features };
 }
 
 /** The online base map: one raster source + layer, swapped when the provider changes. None in pack mode. */

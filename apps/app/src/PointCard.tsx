@@ -5,7 +5,7 @@ import {
   DEFAULT_SCALES, FIELDS, aspectSector, fieldAt, matchingProblems, pointInRing, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type TerrainCell, type WeatherGrid,
 } from '@snowy/core';
-import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbX } from 'react-icons/tb';
+import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbX } from 'react-icons/tb';
 import { terrainAt } from './map/analysisProtocol';
 import { AspectRose } from './ui/AspectRose';
 import { DayStrip } from './ui/DayStrip';
@@ -27,9 +27,11 @@ type Props = {
   /** Changes when the elevation source does (offline pack on/off): terrain is read again. */
   demKey: string;
   onClose: () => void;
+  /** Back to the route card, when a route is open. */
+  onBack?: () => void;
 };
 
-export function PointCard({ bundle, grid, point, time, onTime, windowH, forecasts, demKey, onClose }: Props) {
+export function PointCard({ bundle, grid, point, time, onTime, windowH, forecasts, demKey, onClose, onBack }: Props) {
   const [terrain, setTerrain] = useState<TerrainCell | null>();
   useEffect(() => {
     let live = true;
@@ -72,6 +74,7 @@ export function PointCard({ bundle, grid, point, time, onTime, windowH, forecast
       <header>
         <TbMapPin size={16} />
         <span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>
+        {onBack && <button className="ib small" title="Back to the route" onClick={onBack}><TbRoute /></button>}
         <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
       </header>
 
