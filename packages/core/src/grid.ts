@@ -30,3 +30,13 @@ export function sampleField(g: GridGeometry, field: ArrayLike<number | null> | u
     q(x0, y1) * (1 - tx) * ty + q(x1, y1) * tx * ty
   );
 }
+
+/** Ray casting: is (lon, lat) inside a closed ring of [lon, lat] points? */
+export function pointInRing(lon: number, lat: number, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}

@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ASPECTS,
   DEFAULT_SCALES,
   FIELDS,
   basemap,
   dayOf,
   fieldAt,
-  sampleGrid,
-  timeIndex,
+  pointInRing,
   timeRange,
   windAt,
-  type AvalancheProblem,
   type ElevationBand,
   type FieldLayerId,
   type Observation,
-  type WeatherVariable,
 } from '@snowy/core';
-import { TbLayersSubtract, TbMapPin, TbMoon, TbStack2, TbSun, TbWifiOff } from 'react-icons/tb';
+import { TbLayersSubtract, TbMoon, TbStack2, TbSun, TbWifiOff } from 'react-icons/tb';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
 import { LayerPanel } from './ui/LayerPanel';
 import { rendererFor } from './map/fieldRenderers';
@@ -27,8 +23,9 @@ import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
-import { PointHistory } from './History';
+import { PointCard } from './PointCard';
 import { TimeSlider } from './ui/TimeSlider';
+import { AspectRose } from './ui/AspectRose';
 import { Legend } from './ui/Legend';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS } from './ui/symbols';
 
@@ -48,31 +45,6 @@ function bandText(b: ElevationBand) {
     case 'between': return `${b.lower}–${b.upper} m`;
     case 'outside': return `< ${b.lower} m, > ${b.upper} m`;
   }
-}
-
-function AspectRose({ aspects }: { aspects: AvalancheProblem['aspects'] }) {
-  return (
-    <svg viewBox="-22 -22 44 44" width={48} height={48}>
-      {ASPECTS.map((a, i) => {
-        const a0 = ((i * 45 - 22.5 - 90) * Math.PI) / 180, a1 = ((i * 45 + 22.5 - 90) * Math.PI) / 180;
-        const r = 18;
-        return (
-          <path key={a} d={`M0 0 L${r * Math.cos(a0)} ${r * Math.sin(a0)} A${r} ${r} 0 0 1 ${r * Math.cos(a1)} ${r * Math.sin(a1)} Z`}
-            fill={aspects.includes(a) ? 'var(--fg)' : 'var(--bg)'} stroke="var(--fg)" strokeWidth={0.8} />
-        );
-      })}
-      <text y={-19.5} textAnchor="middle" fontSize={6} fill="var(--fg)" stroke="var(--bg)" strokeWidth={2} paintOrder="stroke">N</text>
-    </svg>
-  );
-}
-
-function pointInRing(lon: number, lat: number, ring: [number, number][]) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
 }
 
 const dangerBg = (level: number) => DEFAULT_SCALES.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
@@ -144,7 +116,6 @@ export function App() {
   if (!bundle || !grid || !range) return <div className="panel" style={{ padding: 16 }}>Loading…</div>;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
-  const hourIdx = timeIndex(grid.times, t);
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon;
 
   return (
@@ -227,33 +198,6 @@ export function App() {
           ))}
         </section>
 
-        {pick && (
-          <section>
-            <h2><TbMapPin size={14} /> {pick.lat.toFixed(3)}, {pick.lon.toFixed(3)}</h2>
-            {hourIdx >= 0 && (
-              <table>
-                <thead><tr><th>Model</th><th>°C</th><th>m/s</th><th>gust</th><th>cm</th><th>0° m</th></tr></thead>
-                <tbody>
-                  {bundle.weather.map((g) => {
-                    const ti = timeIndex(g.times, t);
-                    const s = (v: WeatherVariable, d = 0) => {
-                      const x = ti < 0 ? NaN : sampleGrid(g, v, ti, pick.lat, pick.lon);
-                      return Number.isNaN(x) ? '–' : x.toFixed(d);
-                    };
-                    return (
-                      <tr key={g.model.id} className={g.model.id === grid.model.id ? 'sel' : ''}>
-                        <td>{g.model.name}</td><td>{s('temperature', 1)}</td><td>{s('windSpeed')}</td>
-                        <td>{s('windGust')}</td><td>{s('snowfall', 1)}</td><td>{s('freezingLevel')}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-            <h3>Day by day</h3>
-            <PointHistory daily={bundle.daily ?? []} point={pick} day={day} />
-          </section>
-        )}
 
         <section>
           <h2><ObsIcon size={14} /> Observations, 7 days · {bundle.observations.length}</h2>
@@ -271,6 +215,11 @@ export function App() {
         <OfflinePanel active={pack} onUse={setPack} />
         <DataPanel index={loaded.index} skip={skip} kept={loaded.kept} onChange={setSkip} />
       </aside>
+
+      {pick && (
+        <PointCard bundle={bundle} grid={grid} point={pick} time={t} onTime={(x) => { setPlaying(false); setTime(x); }}
+          windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => setPick(undefined)} />
+      )}
 
       <TimeSlider range={range} time={t} onTime={setTime} playing={playing} onPlay={setPlaying}
         windowH={spec?.kind === 'amount' ? windowH : undefined} />

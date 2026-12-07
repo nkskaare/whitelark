@@ -10,7 +10,9 @@ import {
   DEFAULT_SCALES,
   hexToRgba,
   matchingProblems,
+  pointInRing,
   sampleField,
+  type TerrainCell,
   type GridGeometry,
   scaleColor,
   type AvalancheForecast,
@@ -93,15 +95,6 @@ const tileLat = (y: number, z: number) => {
 };
 const tileLon = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
 
-function pointInRing(lon: number, lat: number, ring: [number, number][]) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
 function parse(url: string) {
   const m = url.match(/:\/\/(\d+)\/(\d+)\/(\d+)/);
   if (!m) throw new Error(`Bad tile url ${url}`);
@@ -124,6 +117,38 @@ async function analyse(url: string, signal: AbortSignal) {
   const pixelSizeM = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (SIZE * 2 ** z);
   return { elev, lat, lon, ...analyseTerrain({ width: SIZE, height: SIZE, data: elev, pixelSizeM }) };
 }
+
+/**
+ * Elevation, slope and aspect at one point, from the same elevation tiles as the overlays (online or offline pack).
+ * Slope uses Horn's method over the 3×3 pixels around the point at ~10 m per pixel (zoom 13 in Norway).
+ */
+export async function terrainAt(lat: number, lon: number): Promise<TerrainCell | undefined> {
+  const z = Math.min(dem.maxZoom, 13), n = 2 ** z;
+  const fx = ((lon + 180) / 360) * n;
+  const fy = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+  const x = Math.floor(fx), y = Math.floor(fy);
+  const px = Math.min(SIZE - 1, Math.floor((fx - x) * SIZE)), py = Math.min(SIZE - 1, Math.floor((fy - y) * SIZE));
+  let elev: Float32Array | undefined;
+  for (let attempt = 0; attempt < 2 && !elev; attempt++) {
+    try {
+      elev = await loadDem(z, x, y, new AbortController().signal);
+      if (!elev) return undefined; // outside the pack
+    } catch {
+      // A shared download aborted by the map: try once more.
+    }
+  }
+  if (!elev) return undefined;
+  const at = (dx: number, dy: number) =>
+    elev![Math.min(SIZE - 1, Math.max(0, py + dy)) * SIZE + Math.min(SIZE - 1, Math.max(0, px + dx))];
+  const win = new Float32Array(9);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) win[(dy + 1) * 3 + dx + 1] = at(dx, dy);
+  const pixelSizeM = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (SIZE * n);
+  const { slope, aspect } = analyseTerrain({ width: 3, height: 3, data: win, pixelSizeM });
+  return { elevation: Math.round(at(0, 0)), slopeDeg: slope[4], aspectDeg: aspect[4] };
+}
+
+/** Changes whenever the elevation source does (pack on/off), so cached point terrain can be refreshed. */
+export const demSourceId = () => dem.id;
 
 /**
  * Terrain against a height field: shade where terrain is above the field, and a haloed line where it crosses it.

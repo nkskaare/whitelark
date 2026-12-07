@@ -75,6 +75,17 @@ Open-Meteo gives the freezing level for ICON and GFS only. For MET Nordic and EC
 from the temperature profile (2 m plus 1000–500 hPa levels at their heights). When the whole column is below 0 °C it
 extrapolates below ground with the standard lapse rate, but never below sea level.
 
+### Point card
+
+Tap the map: a card with the terrain under the point (elevation, slope at ~10 m, aspect, from the same elevation tiles
+as the overlays, so it works from offline packs), the avalanche forecast for that exact slope (which problems match its
+aspect and elevation, and whether it is steep enough to matter), and the conditions at the slider's time (same time
+logic as the map: forecast ahead, daily history behind). Below, two graphs: the forecast ahead (temperature with the other
+models in grey, snow and rain per hour, wind in the absolute wind colours with gusts, freezing level against the point's
+elevation) and the last two weeks day by day (new snow and rain, snow depth, strongest wind and where it blew,
+temperature range). Tap or drag on a graph to move the time slider. Charts are plain SVG (`apps/app/src/ui/chart.ts`).
+Weather values are at the model's ground height, not the point's: no elevation correction yet.
+
 ### iOS (Capacitor)
 
 ```bash
