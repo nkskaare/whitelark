@@ -6,3 +6,4 @@ export * from './areas';
 export * from './daily';
 export * from './scales';
 export * from './conditions';
+export * from './basemaps';

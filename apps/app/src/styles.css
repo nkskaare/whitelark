@@ -45,6 +45,21 @@ select { flex: 1; padding: 4px; border: 1px solid var(--line); background: var(-
 .btn { padding: 4px 10px; border: 1px solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 5px; }
 
+/* Base maps, layers, views */
+.basemaps { margin-bottom: 8px; }
+.tile { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; padding: 5px 6px 4px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 3px; cursor: pointer; font-size: 11px; }
+.tile.on { background: var(--fg); color: var(--bg); }
+.tile:disabled { opacity: .35; cursor: default; }
+.layers { display: grid; gap: 3px; }
+.layer { display: grid; grid-template-columns: 28px 1fr 96px; gap: 8px; align-items: center; font-size: 12px; }
+.layer .static { border-color: var(--soft); cursor: default; }
+.layer input[type=range] { width: 96px; accent-color: var(--fg); }
+.layer input[type=range]:disabled { opacity: .3; }
+.chip.edited { border-style: dashed; }
+.row.name input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--line); background: var(--bg); border-radius: 3px; }
+.row.name { margin-top: 0; flex: 1 1 100%; }
+
 /* Avalanche forecast */
 details { border-top: 1px solid var(--soft); padding: 6px 0; }
 summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }

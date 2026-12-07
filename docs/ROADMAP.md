@@ -81,7 +81,9 @@ depth, new snow).
 1. ✅ **Foundations:** theme tokens and the high-contrast restyle (light + dark), global time model + time slider,
    scales as data, legend box, icons. Code: `packages/core/src/{scales,conditions}.ts`, `apps/app/src/ui/`.
    ✅ 7-day forecast; the conditions bundle in parts, with a per-part offline choice and sizes.
-2. **Map providers** (port + satellite) and the layer panel, then saved views.
+2. ✅ **Map providers** (port + satellite) and the layer panel, then saved views. Code: `packages/core/src/basemaps.ts`,
+   `apps/app/src/{views.ts,ViewsPanel.tsx,ui/LayerPanel.tsx}`. Not yet: offline packs per provider (packs are
+   Kartverket topo only), Norge i bilder orthophoto (needs a Geonorge agreement), a labels layer over imagery.
 3. **Point card** with elevation/slope/danger, weather at time, meteogram.
 4. **Routes:** drawing, GPX, profile, distance, Munter timing, weather along route.
 5. **Wind rendering options** and the customisation UI (scale editor, themes).

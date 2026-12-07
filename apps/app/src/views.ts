@@ -1,0 +1,93 @@
+// Saved views: a map + layer combination the user can come back to. Stored locally, exportable as JSON.
+import { DEFAULT_BASEMAP, type FieldLayerId } from '@snowy/core';
+import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
+
+/** Everything a view sets. Time is not part of it: a view is "how to look", not "when". */
+export type ViewState = {
+  basemap: string;
+  field: FieldLayerId | null;
+  windowH: number;
+  modelId: string;
+  layers: LayerToggles;
+  opacity: LayerOpacity;
+  theme: 'light' | 'dark';
+  /** Absent: the view keeps the current camera (built-in views work anywhere). */
+  camera?: Camera;
+};
+
+export type SavedView = { id: string; name: string; builtin?: boolean; state: ViewState };
+
+export const DEFAULT_STATE: ViewState = {
+  basemap: DEFAULT_BASEMAP,
+  field: 'wind',
+  windowH: 72,
+  modelId: 'met-nordic',
+  layers: { slope: false, danger: true, arrows: true, observations: true, regions: true, terrain3d: true },
+  opacity: DEFAULT_OPACITY,
+  theme: 'light',
+};
+
+const L = DEFAULT_STATE.layers;
+export const BUILTIN_VIEWS: SavedView[] = [
+  {
+    id: 'touring', name: 'Touring', builtin: true,
+    state: { ...DEFAULT_STATE, field: null, layers: { ...L, slope: true, danger: true, arrows: false }, opacity: { ...DEFAULT_OPACITY, danger: 0.8 } },
+  },
+  {
+    id: 'wind-loading', name: 'Wind loading', builtin: true,
+    state: { ...DEFAULT_STATE, basemap: 'esri-imagery', field: 'wind', layers: { ...L, danger: false, arrows: true, observations: false },
+      opacity: { ...DEFAULT_OPACITY, weather: 0.8 } },
+  },
+  {
+    id: 'snow', name: 'Snow', builtin: true,
+    state: { ...DEFAULT_STATE, basemap: 'kartverket-grey', field: 'snowDepth', layers: { ...L, danger: false, arrows: false } },
+  },
+  {
+    id: 'new-snow', name: 'New snow', builtin: true,
+    state: { ...DEFAULT_STATE, basemap: 'kartverket-grey', field: 'snow', windowH: 72, layers: { ...L, danger: false, arrows: true } },
+  },
+];
+
+const VIEWS_KEY = 'snowy.views', CURRENT_KEY = 'snowy.current';
+
+const read = <T,>(key: string, fallback: T): T => {
+  try {
+    const s = localStorage.getItem(key);
+    return s ? (JSON.parse(s) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+/** Fill in fields added after a view was saved. */
+export const complete = (s: Partial<ViewState>): ViewState => ({
+  ...DEFAULT_STATE, ...s,
+  layers: { ...DEFAULT_STATE.layers, ...s.layers },
+  opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },
+});
+
+export const loadViews = (): SavedView[] => read<SavedView[]>(VIEWS_KEY, []).map((v) => ({ ...v, state: complete(v.state) }));
+export const saveViews = (v: SavedView[]) => localStorage.setItem(VIEWS_KEY, JSON.stringify(v));
+/** The state the app was left in, restored on start. */
+export const loadCurrent = (): ViewState => complete(read<Partial<ViewState>>(CURRENT_KEY, {}));
+export const saveCurrent = (s: ViewState) => localStorage.setItem(CURRENT_KEY, JSON.stringify(s));
+
+export const sameLook = (a: ViewState, b: ViewState) => {
+  const { camera: _a, ...x } = a, { camera: _b, ...y } = b;
+  return JSON.stringify(x) === JSON.stringify(y);
+};
+
+export function exportViews(views: SavedView[]) {
+  const blob = new Blob([JSON.stringify({ app: 'snowy', kind: 'views', version: 1, views }, null, 2)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'snowy-views.json' });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export async function importViews(file: File): Promise<SavedView[]> {
+  const data = JSON.parse(await file.text());
+  const list: SavedView[] = Array.isArray(data) ? data : data.views;
+  if (!Array.isArray(list)) throw new Error('not a views file');
+  return list.filter((v) => v && typeof v.name === 'string' && v.state)
+    .map((v) => ({ id: crypto.randomUUID(), name: v.name, state: complete(v.state) }));
+}

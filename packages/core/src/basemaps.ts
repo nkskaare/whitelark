@@ -1,0 +1,77 @@
+// Base map providers as data, like the data sources: adding a country or a map style is one entry here.
+// The picker shows the providers whose coverage meets the area; the map engine reads `tiles`.
+import type { BBox } from './domain';
+
+export type BasemapKind = 'topo' | 'satellite' | 'grey';
+
+export type BasemapProvider = {
+  id: string;
+  name: string;
+  kind: BasemapKind;
+  /** Where it has data. The picker hides providers that don't cover the area. */
+  coverage: BBox[];
+  tiles: { url: string; tileSize: number; minzoom?: number; maxzoom: number };
+  attribution: string;
+  /** Draw our hillshade on top (topo maps without their own relief). Off for imagery. */
+  hillshade: boolean;
+  /** Possible to put in an offline pack (technically; licences aside in the POC). */
+  packable: boolean;
+  /** Needs an API key we don't have yet: listed as an example of scaling out, not selectable. */
+  needsKey?: boolean;
+  note?: string;
+};
+
+const WORLD: BBox = { south: -85, west: -180, north: 85, east: 180 };
+const NORWAY: BBox = { south: 57.9, west: 4.0, north: 71.3, east: 31.2 };
+const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
+const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
+const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
+
+const kartverket = (layer: string) => `https://cache.kartverket.no/v1/wmts/1.0.0/${layer}/default/webmercator/{z}/{y}/{x}.png`;
+
+export const BASEMAPS: BasemapProvider[] = [
+  {
+    id: 'kartverket-topo', name: 'Topo', kind: 'topo', coverage: [NORWAY, SVALBARD],
+    tiles: { url: kartverket('topo'), tileSize: 256, maxzoom: 18 },
+    attribution: '© Kartverket', hillshade: true, packable: true,
+  },
+  {
+    id: 'kartverket-grey', name: 'Topo grey', kind: 'grey', coverage: [NORWAY, SVALBARD],
+    tiles: { url: kartverket('topograatone'), tileSize: 256, maxzoom: 18 },
+    attribution: '© Kartverket', hillshade: true, packable: true,
+    note: 'Greyscale: weather colours stand out',
+  },
+  {
+    id: 'esri-imagery', name: 'Satellite', kind: 'satellite', coverage: [WORLD],
+    tiles: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', tileSize: 256, maxzoom: 19 },
+    attribution: 'Imagery © Esri, Maxar, Earthstar Geographics', hillshade: false, packable: true,
+    note: 'High resolution; free for development only',
+  },
+  {
+    id: 's2-cloudless', name: 'Sentinel-2', kind: 'satellite', coverage: [WORLD],
+    tiles: { url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg', tileSize: 256, maxzoom: 14 },
+    attribution: 'Sentinel-2 cloudless 2024 © EOX (Copernicus data)', hillshade: false, packable: true,
+    note: '10 m, summer mosaic: good overview, blurry close up',
+  },
+  // Examples of scaling out: other countries' national maps. Hidden while the area is in Norway.
+  {
+    id: 'swisstopo', name: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND],
+    tiles: { url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', tileSize: 256, maxzoom: 18 },
+    attribution: '© swisstopo', hillshade: false, packable: true,
+  },
+  {
+    id: 'lantmateriet-topowebb', name: 'Lantmäteriet', kind: 'topo', coverage: [SWEDEN],
+    tiles: { url: 'https://api.lantmateriet.se/open/topowebb-ccby/v1/wmts/token/{key}/1.0.0/topowebb/default/3857/{z}/{y}/{x}.png', tileSize: 256, maxzoom: 17 },
+    attribution: '© Lantmäteriet', hillshade: true, packable: true, needsKey: true,
+    note: 'Topowebb, the base of the Swedish Tourist Association maps. Needs a free API key.',
+  },
+];
+
+export const DEFAULT_BASEMAP = 'kartverket-topo';
+
+const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
+
+/** Providers usable for an area: covering it, and not waiting for a key. */
+export const basemapsFor = (area: BBox) => BASEMAPS.filter((p) => !p.needsKey && p.coverage.some((c) => meets(c, area)));
+
+export const basemap = (id: string) => BASEMAPS.find((p) => p.id === id) ?? BASEMAPS.find((p) => p.id === DEFAULT_BASEMAP)!;

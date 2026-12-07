@@ -11,6 +11,7 @@ import { Protocol } from 'pmtiles';
 import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
+  basemap,
   gridCellCoord,
   sampleField,
   scaleColor,
@@ -32,6 +33,12 @@ export type LayerToggles = {
   terrain3d: boolean;
 };
 
+/** Opacity per layer, 0–1. Base fades the base map, to let overlays stand out. */
+export type LayerOpacity = { base: number; hillshade: number; weather: number; slope: number; danger: number };
+export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather: 1, slope: 0.75, danger: 0.7 };
+
+export type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number };
+
 /** A value per grid cell, drawn as a smooth colour layer. `key` changes when the content does. */
 export type FieldLayer = { key: string; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale };
 /** Arrows per grid cell. dir: where the wind comes from, degrees. */
@@ -44,6 +51,13 @@ type Props = {
   field?: FieldLayer;
   arrows?: ArrowLayer;
   layers: LayerToggles;
+  /** Base map provider id (see BASEMAPS in core). An offline pack replaces it with the pack's own map. */
+  basemap: string;
+  opacity: LayerOpacity;
+  /** Move the camera here when `key` changes (applying a saved view). */
+  camera?: Camera & { key: string };
+  /** Filled in by the map: reads the current camera (saving a view). */
+  cameraRef?: { current?: () => Camera };
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
@@ -143,18 +157,11 @@ export function MapView(p: Props) {
       style: {
         version: 8,
         sources: {
-          topo: {
-            type: 'raster',
-            tiles: ['https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png'],
-            tileSize: 256,
-            maxzoom: 18,
-            attribution: '© Kartverket',
-          },
           dem: { type: 'raster-dem', tiles: [DEM_URL], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Terrain: Mapzen/AWS' },
           hillshadeDem: { type: 'raster-dem', tiles: [DEM_URL], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
         },
         layers: [
-          { id: 'topo', type: 'raster', source: 'topo' },
+          { id: 'background', type: 'background', paint: { 'background-color': '#ffffff' } },
           { id: 'hillshade', type: 'hillshade', source: 'hillshadeDem', paint: { 'hillshade-exaggeration': 0.35 } },
         ],
       },
@@ -217,6 +224,10 @@ export function MapView(p: Props) {
       sync(m, props.current, true);
     });
     map.current = m;
+    if (props.current.cameraRef) props.current.cameraRef.current = () => {
+      const c = m.getCenter();
+      return { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +m.getZoom().toFixed(2), pitch: Math.round(m.getPitch()), bearing: Math.round(m.getBearing()) };
+    };
     if (import.meta.env.DEV) (window as unknown as { __snowyMap: MlMap }).__snowyMap = m; // debugging
     return () => {
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
@@ -259,8 +270,23 @@ function sync(m: MlMap, p: Props, first: boolean) {
     delete keys.terrain;
     first = true; // re-push forecasts into the new danger source
   }
+  const provider = basemap(p.basemap);
+  if (changed('basemap', provider.id) || packChanged) applyBasemap(m, p.pack ? undefined : provider);
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
+  m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
+  const o = p.opacity;
+  if (changed('opacity', JSON.stringify(o)) || packChanged) {
+    for (const id of ['base', 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
+    for (const id of ['hillshade', 'hillshade-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
+    m.setPaintProperty('weather', 'raster-opacity', o.weather);
+    m.setPaintProperty('slope', 'raster-opacity', o.slope);
+    m.setPaintProperty('danger', 'raster-opacity', o.danger);
+  }
+  if (p.camera && changed('camera', p.camera.key) && !first) {
+    const { center, zoom, pitch, bearing } = p.camera;
+    m.flyTo({ center, zoom, pitch, bearing, duration: 1200 });
+  }
 
   if (changed('terrain', `${p.layers.terrain3d}/${packId}`))
     m.setTerrain(p.layers.terrain3d ? { source: p.pack ? 'dem-pack' : 'dem', exaggeration: 1.2 } : null);
@@ -306,6 +332,16 @@ function sync(m: MlMap, p: Props, first: boolean) {
   lastKeys.set(m, keys);
 }
 
+/** The online base map: one raster source + layer, swapped when the provider changes. None in pack mode. */
+function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
+  if (m.getLayer('base')) m.removeLayer('base');
+  if (m.getSource('base')) m.removeSource('base');
+  if (!provider) return;
+  const { url, tileSize, minzoom, maxzoom } = provider.tiles;
+  m.addSource('base', { type: 'raster', tiles: [url], tileSize, minzoom, maxzoom, attribution: provider.attribution });
+  m.addLayer({ id: 'base', type: 'raster', source: 'base' }, m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade');
+}
+
 /**
  * Base map, terrain and analysis sources: online, or from an offline pack.
  * In pack mode nothing here touches the network.
@@ -335,8 +371,6 @@ function applyBase(m: MlMap, pack?: OpenPack) {
   } else {
     setDemProvider(onlineDem);
   }
-  m.setLayoutProperty('topo', 'visibility', vis(!pack));
-  m.setLayoutProperty('hillshade', 'visibility', vis(!pack));
 
   m.addSource('slope', { type: 'raster', tiles: ['snowy-slope://{z}/{x}/{y}'], tileSize: 256, ...analysis });
   m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: 256, ...analysis });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ASPECTS,
   DEFAULT_SCALES,
@@ -15,8 +15,11 @@ import {
   type Observation,
   type WeatherVariable,
 } from '@snowy/core';
-import { TbMapPin, TbMoon, TbStack2, TbSun, TbWifiOff } from 'react-icons/tb';
-import { MapView, type ArrowLayer, type FieldLayer, type LayerToggles } from './map/MapView';
+import { TbLayersSubtract, TbMapPin, TbMoon, TbStack2, TbSun, TbWifiOff } from 'react-icons/tb';
+import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
+import { LayerPanel } from './ui/LayerPanel';
+import { ViewsPanel } from './ViewsPanel';
+import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { analysisStyle } from './map/analysisProtocol';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
 import { DataPanel } from './DataPanel';
@@ -25,7 +28,7 @@ import { OfflinePanel } from './OfflinePanel';
 import { PointHistory } from './History';
 import { TimeSlider } from './ui/TimeSlider';
 import { Legend } from './ui/Legend';
-import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } from './ui/symbols';
+import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS } from './ui/symbols';
 
 const HOUR = 3600e3;
 const WINDOWS: { h: number; label: string }[] = [{ h: 24, label: '24h' }, { h: 72, label: '3d' }, { h: 168, label: '7d' }, { h: 336, label: '14d' }];
@@ -76,23 +79,34 @@ export function App() {
   const [loaded, setLoaded] = useState<LoadedBundle>();
   const [error, setError] = useState<string>();
   const [skip, setSkip] = useState(loadSkipped);
-  const [modelId, setModelId] = useState('met-nordic');
-  const [field, setField] = useState<FieldLayerId | null>('wind');
-  const [windowH, setWindowH] = useState(72);
+  // How the map looks (base map, layers, field, theme): one object, so it can be saved as a view and restored.
+  const [look, setLook] = useState<ViewState>(loadCurrent);
+  const set = (s: Partial<ViewState>) => setLook((l) => ({ ...l, ...s }));
+  const { modelId, field, windowH, theme, layers } = look;
+  const setModelId = (modelId: string) => set({ modelId });
+  const setField = (field: FieldLayerId | null) => set({ field });
+  const setWindowH = (windowH: number) => set({ windowH });
+  const setTheme = (theme: ViewState['theme']) => set({ theme });
+  const [views, setViews] = useState<SavedView[]>(loadViews);
+  const [camera, setCamera] = useState<Camera & { key: string }>();
+  const cameraRef = useRef<() => Camera>(undefined);
   const [time, setTime] = useState(() => Math.round(Date.now() / HOUR) * HOUR);
   const [playing, setPlaying] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => (localStorage.getItem('snowy.theme') as 'dark') ?? 'light');
   const [pick, setPick] = useState<{ lat: number; lon: number }>();
   const [obs, setObs] = useState<Observation>();
   const [pack, setPack] = useState<OpenPack>();
-  const [layers, setLayers] = useState<LayerToggles>({
-    slope: false, danger: true, arrows: true, observations: true, regions: true, terrain3d: true,
-  });
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem('snowy.theme', theme);
   }, [theme]);
+  useEffect(() => saveCurrent(look), [look]);
+  useEffect(() => saveViews(views), [views]);
+
+  const applyView = (v: SavedView) => {
+    const { camera: c, ...rest } = v.state;
+    setLook(rest);
+    if (c) setCamera({ ...c, key: `${v.id}/${Date.now()}` });
+  };
 
   useEffect(() => {
     saveSkipped(skip);
@@ -127,13 +141,12 @@ export function App() {
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
   const hourIdx = timeIndex(grid.times, t);
-  const toggle = (k: OverlayId) => setLayers({ ...layers, [k]: !layers[k] });
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon;
 
   return (
     <>
       <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows}
-        layers={layers} pack={pack} pick={pick} onPick={setPick} onObservation={setObs} />
+        layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack} pick={pick} onPick={setPick} onObservation={setObs} />
 
       <aside className="panel side">
         <header>
@@ -178,18 +191,12 @@ export function App() {
           </div>
         </section>
 
+        <ViewsPanel state={look} views={views} onViews={setViews} onApply={applyView}
+          current={() => ({ ...look, camera: cameraRef.current?.() })} />
+
         <section>
-          <h2>Map</h2>
-          <div className="ibar">
-            {(Object.keys(OVERLAY_SYMBOLS) as OverlayId[]).map((k) => {
-              const { icon: Icon, label } = OVERLAY_SYMBOLS[k];
-              return (
-                <button key={k} className={`ib ${layers[k] ? 'on' : ''}`} title={label} aria-pressed={layers[k]} onClick={() => toggle(k)}>
-                  <Icon />
-                </button>
-              );
-            })}
-          </div>
+          <h2><TbLayersSubtract size={14} /> Map</h2>
+          <LayerPanel area={bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
         </section>
 
         <section>

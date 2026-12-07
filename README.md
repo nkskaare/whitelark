@@ -46,6 +46,18 @@ The time slider at the bottom covers the 14 days of history and the forecast: pa
 the snow model, future shows the selected forecast model. Amount layers (new snow, rain) total over a window (Σ 24 h to
 14 d) ending at the slider's time. Colour scales are absolute and live in `packages/core/src/scales.ts`.
 
+### Base maps, layers and views
+
+Base maps are a provider list in `packages/core/src/basemaps.ts` (`BasemapProvider`: tiles, coverage, attribution,
+whether to draw our relief shading, packable). The picker shows the ones covering the area: Kartverket topo, Kartverket
+grey (weather colours stand out), Esri satellite (sharp; development use only), Sentinel-2 cloudless (10 m, open).
+swisstopo and Lantmäteriet (needs a key) are in the list as examples of other countries and stay hidden in Norway.
+
+The Map section sets each layer on/off and its opacity. A **view** is base map + layers + opacities + weather field +
+window + model + theme, optionally with the camera. Built-in: Touring, Wind loading, Snow, New snow. Your own views are
+saved with "+", updated or deleted when selected, and exported/imported as JSON. The current look is restored on start.
+All in localStorage (`snowy.views`, `snowy.current`).
+
 ### iOS (Capacitor)
 
 ```bash
