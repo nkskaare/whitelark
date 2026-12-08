@@ -110,6 +110,16 @@ export type WeatherModel = {
  * lat = bbox.south + j * dLat, lon = bbox.west + i * dLon.
  * values[variable][t][j * nx + i]; NaN where missing.
  */
+/** Wind by height at one place and hour: from near the ground up through the pressure levels. */
+export type WindProfile = Provenance & {
+  model: string;
+  time: string;
+  /** The model's ground height here (m). */
+  ground: number;
+  /** Rising heights (m above sea level), with speed (m/s) and where the wind comes from (° from north). */
+  levels: { z: number; speed: number; fromDeg: number; label: string }[];
+};
+
 export type WeatherGrid = Provenance & {
   model: WeatherModel;
   bbox: BBox;

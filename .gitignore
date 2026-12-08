@@ -3,3 +3,4 @@ dist
 apps/app/public/data/
 .DS_Store
 apps/app/public/packs/
+.cache/

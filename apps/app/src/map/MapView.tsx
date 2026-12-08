@@ -30,6 +30,8 @@ import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtoc
 import { rendererFor } from './fieldRenderers';
 import { addBarbImages, barbId, WindParticles, type WindStyle } from './wind';
 import { useHotkeys } from '../ui/hotkeys';
+import { addWindModelLayers, setWindModel } from './windModelLayer';
+import type { WindModelResult } from '../windModel';
 import { getScales, scalesVersion, solid } from '../scales';
 
 export type LayerToggles = {
@@ -108,6 +110,8 @@ type Props = {
   onObservation: (o: Observation) => void;
   /** The sun layer has drawn every visible tile for this time (paces the sun animation). */
   onSunDrawn?: (time: number) => void;
+  /** The local wind model: its box and, once solved, the result. */
+  windModel?: { result?: WindModelResult; show: { speed: boolean; lines: boolean } };
 };
 
 maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
@@ -183,6 +187,11 @@ function arrowImage(): ImageData {
 
 const vis = (on: boolean) => (on ? 'visible' : 'none');
 
+/** A number per wind model result, so a new answer redraws even when it looks the same. */
+const resultIds = new WeakMap<object, number>();
+let nextResultId = 1;
+const resultId = (r?: object) => (r ? (resultIds.get(r) ?? (resultIds.set(r, nextResultId++), nextResultId - 1)) : 0);
+
 /** One button in MapLibre's control style (top-right, next to zoom and compass). */
 class ToggleControl implements maplibregl.IControl {
   readonly button = document.createElement('button');
@@ -247,6 +256,7 @@ export function MapView(p: Props) {
     m.addControl(layersButton, 'top-right');
     setLayersCtl(layersButton);
     m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
+    if (import.meta.env.DEV) (window as unknown as { snowyMap: MlMap }).snowyMap = m; // for debugging from the console
     m.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
     // Not added as a control: its element is moved into the legend (scaleSlot).
     scaleEl.current = new maplibregl.ScaleControl({ maxWidth: 90 }).onAdd(m);
@@ -284,6 +294,7 @@ export function MapView(p: Props) {
       // Scale colours carry their own alpha, so the layer is drawn at full opacity.
       m.addLayer({ id: 'weather', type: 'raster', source: 'weather', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'regions-fill');
 
+      addWindModelLayers(m);
       m.addSource('wind', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addLayer({
         id: 'wind', type: 'symbol', source: 'wind',
@@ -465,6 +476,8 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
+  if (changed('windModel', [resultId(p.windModel?.result), JSON.stringify(p.windModel?.show), scalesVersion()].join('|')))
+    setWindModel(m, p.windModel?.result, getScales().wind, p.windModel?.show ?? { speed: false, lines: false });
   if (changed('radar', p.radar?.tiles ?? '')) applyRadar(m, p.radar);
   if (m.getLayer('radar')) m.setLayoutProperty('radar', 'visibility', vis(!!p.radar));
   if (p.sun && changed('sun', p.sun.key)) {

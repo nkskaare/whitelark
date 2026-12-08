@@ -1,7 +1,7 @@
 // Adapter: Open-Meteo → WeatherModelSource. One adapter, many models.
 import type {
   DailyConditionsSource, DailyGrid, DailyRequest, DailyVariable, GridRequest, WeatherGrid, WeatherModel, WeatherModelSource,
-  WeatherVariable,
+  WeatherVariable, WindProfile,
 } from '@snowy/core';
 import { getJson } from './http';
 import { addDays, gridPoints, isoDay } from './grid';
@@ -172,6 +172,36 @@ export class OpenMeteoAdapter implements WeatherModelSource {
       nx, ny, times, values,
     };
   }
+}
+
+const WIND_HEIGHTS = [10, 80, 120, 180];
+const WIND_LEVELS = [1000, 925, 850, 700, 600, 500];
+
+/**
+ * Wind by height at one place and hour: 10–180 m above the model's ground, then pressure levels at their
+ * geopotential heights (levels under the ground are left out). Heights the model lacks are skipped.
+ */
+export async function windProfile(lat: number, lon: number, time: number, modelId: string, base = 'https://api.open-meteo.com/v1/forecast'): Promise<WindProfile> {
+  const model = MODELS.find((m) => m.id === modelId) ?? MODELS[0];
+  const hour = new Date(Math.floor(time / 3600e3) * 3600e3).toISOString().slice(0, 13) + ':00';
+  const hourly = [
+    ...WIND_HEIGHTS.flatMap((h) => [`wind_speed_${h}m`, `wind_direction_${h}m`]),
+    ...WIND_LEVELS.flatMap((l) => [`wind_speed_${l}hPa`, `wind_direction_${l}hPa`, `geopotential_height_${l}hPa`]),
+  ].join(',');
+  const r = await getJson<OmPoint>(`${base}?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&hourly=${hourly}` +
+    `&models=${model.apiId}&wind_speed_unit=ms&timezone=UTC&start_hour=${hour}&end_hour=${hour}`);
+  const ground = r.elevation ?? 0, at = (k: string) => r.hourly[k]?.[0];
+  const levels: WindProfile['levels'] = [];
+  for (const h of WIND_HEIGHTS) {
+    const s = at(`wind_speed_${h}m`), d = at(`wind_direction_${h}m`);
+    if (s != null && d != null) levels.push({ z: ground + h, speed: s, fromDeg: d, label: `${h} m` });
+  }
+  for (const l of WIND_LEVELS) {
+    const s = at(`wind_speed_${l}hPa`), d = at(`wind_direction_${l}hPa`), z = at(`geopotential_height_${l}hPa`);
+    if (s != null && d != null && z != null && z > ground + 200) levels.push({ z, speed: s, fromDeg: d, label: `${l} hPa` });
+  }
+  levels.sort((a, b) => a.z - b.z);
+  return { source: 'open-meteo', fetchedAt: new Date().toISOString(), model: model.id, time: `${hour}:00Z`, ground, levels };
 }
 
 const DAILY_VARS: Partial<Record<DailyVariable, string>> = {

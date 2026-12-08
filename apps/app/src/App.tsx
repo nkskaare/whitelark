@@ -6,6 +6,7 @@ import {
   dayOf,
   fieldAt,
   pointInRing,
+  sampleField,
   timeRange,
   windAt,
   type ElevationBand,
@@ -26,6 +27,9 @@ import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
 import { PointCard, useTerrain } from './PointCard';
 import { PointDrawer } from './PointDrawer';
+import { sunSeries, useSky } from './sunHours';
+import { fetchWindModel, type WindModelResult } from './windModel';
+import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
 import { RouteCard } from './route/RouteCard';
 import { RouteDrawer } from './route/RouteDrawer';
 import { useRouteTiming } from './route/timing';
@@ -141,6 +145,7 @@ export function App() {
   const onMapTap = (p: LatLon) => {
     setMenuOpen(false);
     setDetails(false);
+    if (sideOpen && tab === 'wind') return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
     if (route && editing && tab === 'route') return updateRoute({ ...route, points: [...route.points, p] });
     setPick(p);
     show('point');
@@ -184,6 +189,37 @@ export function App() {
   const sunFine = field === 'sun' && (sunModel === 'light' || (prefs.sunGpu && hasWebGpu()));
   const sunTime = sunFine ? tExact : sunHour;
   const mapSun = field === 'sun' ? { key: `${sunTime}/${sunModel}/${prefs.sunGpu}/${modelId}/${bundle?.generatedAt}/${scalesVersion()}`, time: sunTime, model: sunModel, gpu: prefs.sunGpu, cloud: sunCloud } : undefined;
+
+  // Sun through time at one place (the picked point, else the map centre): a strip and hours per day on the timeline.
+  const skyAt = field === 'sun' ? (pick ?? (liveCamera && { lat: liveCamera.center[1], lon: liveCamera.center[0] })) : undefined;
+  const sky = useSky(skyAt && { lat: +skyAt.lat.toFixed(3), lon: +skyAt.lon.toFixed(3) });
+  const sunAlong = useMemo(() => {
+    if (!sky || !range || !grid) return undefined;
+    const times = grid.times.map((x) => Date.parse(x)), cloud = grid.values.cloudCover;
+    const cloudAt = (tt: number) => {
+      let best = -1, dist = Infinity;
+      for (let i = 0; i < times.length; i++) { const d = Math.abs(times[i] - tt); if (d < dist) { dist = d; best = i; } }
+      return best >= 0 && dist <= 1.5 * HOUR && cloud ? sampleField(grid, cloud[best], sky.lat, sky.lon) : NaN;
+    };
+    return { ...sunSeries(sky, range.start, range.end, scales.sun, cloudAt), where: pick ? 'at the picked point' : 'at the map centre' };
+  }, [sky, range, grid, scales.sun, !!pick]);
+
+  // The local wind model: a box at a place, fed the forecast wind there at the hour shown (or wind set by hand).
+  const [windSetup, setWindSetup] = useState<WindSetup>();
+  const [windResult, setWindResult] = useState<WindModelResult>();
+  const [windStatus, setWindStatus] = useState<{ running: boolean; error?: string }>({ running: false });
+  const windKey = windSetup && JSON.stringify([windSetup.lat, windSetup.lon, windSetup.sizeKm, windSetup.stable, windSetup.manual, t, modelId]);
+  useEffect(() => {
+    if (!windSetup) return setWindResult(undefined);
+    const ac = new AbortController();
+    const id = setTimeout(() => {
+      setWindStatus({ running: true });
+      fetchWindModel({ lat: windSetup.lat, lon: windSetup.lon, sizeKm: windSetup.sizeKm, time: t, model: modelId, stable: windSetup.stable, manual: windSetup.manual }, ac.signal)
+        .then((r) => { if (!ac.signal.aborted) { setWindResult(r); setWindStatus({ running: false }); } })
+        .catch((e) => { if (!ac.signal.aborted) setWindStatus({ running: false, error: String(e?.message ?? e) }); });
+    }, 250);
+    return () => { clearTimeout(id); ac.abort(); };
+  }, [windKey]);
 
   // The sun animation: while playing, the next 10-minute step comes once the map has drawn this one (never ahead
   // of the tiles), or after 1.5 s if a draw never reports.
@@ -275,7 +311,7 @@ export function App() {
 
   const closeRoute = () => { setRouteId(undefined); setEditing(false); setCursor(undefined); setTab('layers'); };
   const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route;
-  const available = new Set<SideTab>(['layers', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : [])]);
+  const available = new Set<SideTab>(['layers', 'wind', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : [])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   const pins = rail.map((item) => {
@@ -390,7 +426,10 @@ export function App() {
     </>
   );
 
-  const body = routeTab
+  const body = tab === 'wind'
+    ? <WindModelPanel setup={windSetup} onSetup={setWindSetup} result={windResult} status={windStatus} pick={pick}
+        onCentre={() => liveCamera && setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })} />
+    : routeTab
     ? <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
         onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
     : pointTab
@@ -410,6 +449,7 @@ export function App() {
     radar: field === 'radar' ? { frame: radarFrame, error: radar.error } : undefined,
     sun: field === 'sun' ? { scale: scales.sun, time: sunTime, clouds: !!sunCloud, shadows: sunModel === 'shadows' } : undefined,
     aspect: scales.aspect,
+    windModel: windSetup?.show.speed && windResult ? { scale: scales.wind, agl: Math.round(windResult.surface.agl) } : undefined,
     overlays: layers,
     scales: { slope: scales.slope, danger: scales.danger },
     arrowsKind: wind?.kind,
@@ -424,6 +464,7 @@ export function App() {
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
         onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
+        windModel={windSetup && { result: windResult, show: windSetup.show }}
         layersMenu={{
           open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,
           content: <LayerPanel area={bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />,
@@ -442,7 +483,7 @@ export function App() {
         <Footer mode={footer} onMode={setFooter} drawer={drawer}
           slider={(compact) => (
             <TimeSlider range={range} time={sunFine ? tExact : t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
-              step={sunFine ? SUN_STEP : HOUR} paced={sunFine}
+              step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}
               windowH={spec?.kind === 'amount' ? windowH : undefined} />
           )}
           legend={<Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => setDetails(true)} />} />

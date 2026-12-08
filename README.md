@@ -7,6 +7,7 @@ Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 pnpm install
 pnpm ingest   # Varsom, regObs, 4 weather models, 14 days of history + seNorge snow → apps/app/public/data/<area>/ (~40 s)
 pnpm dev      # http://localhost:5199
+pnpm wind     # the local wind model service, http://localhost:5200 (optional)
 ```
 
 ### Offline packs
@@ -116,6 +117,14 @@ above) and **light**: which way slopes face, whether the sun is up, and cloud co
 under a ridge can show as sunny; in December, when the sun stays low, that is a big difference). **Auto** picks light
 on touch-first devices with 4 cores or fewer.
 
+**Sun along the timeline**: with sun exposure on, the time track carries a thin strip of the sun at one place (the
+picked point, else the map centre) every 10 minutes, in the same colours as the map (night, facing away, behind
+terrain, in sun; faded under cloud). Colours only; the hours are on the cards: the **point card** has the hours of
+direct sun on that slope by the slider's time and in the whole day, the **route card** the time in direct sun as you
+walk it (Munter timing, 24 places along the way). A place's horizon is worked out once: for 120 directions, the
+highest angle terrain reaches within 15 km (`pointHorizon` in `map/analysisProtocol.ts`); then each step is the sun's
+position against it and the slope's own facing (`apps/app/src/sunHours.ts`, `route/routeSun.ts`). Cloud aside.
+
 **Aspect** colours slopes of 10° and more by the way they face, in 8 sectors (cold north blue to warm south red).
 
 ### Wind on the map
@@ -124,6 +133,33 @@ Wind direction (on/off in the weather section or W, over any weather layer) is d
 **barbs** (where it comes from; half feather 5 kt, feather 10 kt, flag 50 kt, a ring when calm) and **particles**
 drifting with the wind (dark on maps, white on imagery). Particles move in map coordinates, so they follow the
 terrain in 3D, at the same screen speed at every zoom. `apps/app/src/map/wind.ts`.
+
+### Local wind model (a small CFD)
+
+The windmill on the rail opens it; tap the map (or use the map centre or the picked point) to place a box, 2–12 km a
+side. It shows the wind ~25 m above the ground in the wind colours, with streamlines, and the inflow wind by height in
+the panel. It re-solves as you move the time slider (by the hour) or change the box.
+
+It runs in its own service, not on the phone: `pnpm wind` (`services/wind`, port 5200; the dev server proxies
+`/api/wind` to it). For a box the service:
+
+1. fetches the forecast wind **by height** at the box centre and hour (`windProfile` in the Open-Meteo adapter:
+   10–180 m above the model's ground and the 1000–500 hPa levels at their geopotential heights) and keeps the levels
+   100 m and more above the model's ground as the free-air wind;
+2. fetches the terrain (Terrarium tiles at zoom 12, decoded with Node's zlib, cached in `services/wind/.cache`);
+3. turns the box to face the mean wind of the lowest 1.5 km above the terrain and solves it (128 × 128 × ~60 cells of
+   ~47 m for 6 km, ~2 s), and answers with the surface wind, streamlines and the profile it used. Answers are cached.
+
+Wind set by hand (one direction at every height, a speed 10 m above ground) skips the forecast.
+
+The solver is its own package, `packages/windmodel` (pure TypeScript, no dependencies). It is mass-consistent, like
+WindNinja's: start from the inflow wind everywhere (the profile by altitude, slowed near the ground by a log profile),
+then correct it by the gradient of a potential so that no cell gains or loses air, with the terrain as a staircase of
+solid cells. Boundaries: the upwind face takes the given wind, the ground and the lid (1.5 km or more above the
+highest terrain) let nothing through, the sides and back let air in or out freely (wind that turns with height crosses
+the sides). That is a Poisson equation, solved by red-black SOR from coarse grids to fine. **Stable** air weighs
+vertical motion down (×0.15), so the wind goes around and along valleys rather than over. No momentum, so no lee eddies
+or separation: it shows speed-up over crests, channelling and convergence, not turbulence. `WIND_CELLS` sets the grid.
 
 ### Settings
 
@@ -236,6 +272,8 @@ map from the pack). Notes:
 | `packages/core` | Domain types, **ports** (`AvalancheForecastSource`, `ObservationSource`, `WeatherModelSource`, `DailyConditionsSource`), pure terrain/danger/grid logic |
 | `packages/adapters` | One adapter per upstream API: `varsom`, `regobs`, `openmeteo` (MET Nordic, ECMWF, ICON, GFS; daily history), `senorge` |
 | `services/ingest` | Wires adapters together and writes an `AreaBundle` |
+| `packages/windmodel` | The local wind model's solver (mass-consistent, SOR), pure TypeScript |
+| `services/wind` | HTTP service that runs the wind model for a box: terrain, forecast wind by height, solve |
 | `pipeline/packs` | Python (uv): builds offline area packs |
 | `apps/app` | React UI. All MapLibre code is in `src/map/`. Local storage ports: `src/data/bundleStore.ts`, `src/data/packStore.ts` |
 

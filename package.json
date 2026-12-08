@@ -5,7 +5,8 @@
   "scripts": {
     "ingest": "pnpm --filter @snowy/ingest start",
     "dev": "pnpm --filter @snowy/app dev",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "wind": "pnpm --filter @snowy/wind dev"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

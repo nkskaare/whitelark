@@ -3,7 +3,7 @@
 // Clicking it opens the details for what is on the map; the settings have the full legend, colours and hotkeys.
 import type { ReactNode } from 'react';
 import { rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type RadarFrame, type Scale } from '@snowy/core';
-import { TbCloud, TbInfoCircle, TbX } from 'react-icons/tb';
+import { TbCloud, TbInfoCircle, TbWindmill, TbX } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
@@ -156,6 +156,8 @@ export type LegendProps = {
   basemapName: string;
   radar?: { frame?: RadarFrame; error?: string };
   sun?: { scale: Scale; time: number; clouds: boolean; shadows: boolean };
+  /** The local wind model's speed near the ground, when it is drawn. */
+  windModel?: { scale: Scale; agl: number };
   aspect: Scale;
 };
 
@@ -187,6 +189,8 @@ function WeatherLine({ p, d }: { p: LegendProps; d: ReturnType<typeof describe> 
   const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
   if (p.radar) return <div className="item row1" title={FIELD_SYMBOLS.radar.label}><Radar size={15} /><RadarKey {...p.radar} compact /></div>;
   if (p.sun) return <div className="item row1" title={sunNote}><Sun size={15} /><SunKey scale={p.sun.scale} shadows={p.sun.shadows} compact /></div>;
+  if ((!f || !FieldIcon) && p.windModel)
+    return <div className="item row1" title={`Local wind model: speed ${p.windModel.agl} m above ground`}><TbWindmill size={15} /><ScaleBar scale={p.windModel.scale} compact /><span className="u">m/s</span></div>;
   if (!f || !FieldIcon) return null;
   return (
     <div className="item row1" title={`${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`}>
@@ -251,6 +255,13 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
           <div className="item">
             <div className="head"><Radar size={16} />{FIELD_SYMBOLS.radar.label}</div>
             <RadarKey {...p.radar} />
+          </div>
+        )}
+        {p.windModel && (
+          <div className="item">
+            <div className="head"><TbWindmill size={16} />Local wind model<span className="u">m/s</span></div>
+            <ScaleBar scale={p.windModel.scale} />
+            <div className="note">Speed {p.windModel.agl} m above the ground, in the box. Lines follow the wind there; the solid edge is where it comes in.</div>
           </div>
         )}
         {p.sun && (

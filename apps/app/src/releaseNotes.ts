@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.10', date: '2026-12-08', title: 'Sun hours, local wind model',
+    items: [
+      'With sun exposure on, the timeline shows the sun at the picked point (or the map centre) in colour through every day. The point card has the hours of sun on that slope; the route card the time in sun as you walk it.',
+      'Local wind model (the windmill on the rail): put a box on the map and see how the wind flows over and around the terrain: where it speeds up, slows and channels. Fed by the forecast wind at every height, solved on the server; or set the wind by hand; neutral or stable air.',
+    ],
+  },
+  {
     id: '0.9', date: '2026-12-08', title: 'Shadows on the GPU, sun in motion',
     items: [
       'Cast shadows are worked out on the graphics card (WebGPU) at full resolution: about 10× faster, and the map never stalls. The CPU takes over where WebGPU is missing (Settings → Advanced).',

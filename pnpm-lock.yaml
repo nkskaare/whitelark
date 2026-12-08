@@ -72,6 +72,8 @@ importers:
 
   packages/core: {}
 
+  packages/windmodel: {}
+
   services/ingest:
     dependencies:
       '@snowy/adapters':
@@ -80,6 +82,25 @@ importers:
       '@snowy/core':
         specifier: workspace:*
         version: link:../../packages/core
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.4
+      tsx:
+        specifier: ^4
+        version: 4.23.15
+
+  services/wind:
+    dependencies:
+      '@snowy/adapters':
+        specifier: workspace:*
+        version: link:../../packages/adapters
+      '@snowy/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@snowy/windmodel':
+        specifier: workspace:*
+        version: link:../../packages/windmodel
     devDependencies:
       '@types/node':
         specifier: ^24

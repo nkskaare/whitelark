@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeRange } from '@snowy/core';
 import { useWidth } from './useWidth';
+import type { SunSeries } from '../sunHours';
 
 const HOUR = 3600e3;
 
@@ -34,6 +35,8 @@ export function TimeSlider(p: {
   step?: number;
   /** Play is driven from outside (the sun animation, paced by drawing): no timer here. */
   paced?: boolean;
+  /** Sun at a point through time: a strip of colour along the track. */
+  sun?: SunSeries & { where: string };
 }) {
   const { start, end, now, forecastStart } = p.range;
   const [track, trackW] = useWidth<HTMLDivElement>();
@@ -111,6 +114,7 @@ export function TimeSlider(p: {
       }}
     >
       <div className="past" style={{ left: 0, width: pct(forecastStart) }} />
+      {p.sun && <SunStrip s={p.sun} left={pct(p.sun.start)} width={`${((p.sun.colours.length * p.sun.step) / (end - start)) * 100}%`} />}
       {days.map((d, i) => (
         <div key={d}>
           <div className={`tick ${new Date(d).getDay() === 1 ? 'major' : ''}`} style={{ left: pct(d) }} />
@@ -145,4 +149,20 @@ export function TimeSlider(p: {
         </>)}
     </div>
   );
+}
+
+/** The sun at a point, every 10 minutes, as one row of pixels stretched along the track. */
+function SunStrip({ s, left, width }: { s: SunSeries & { where: string }; left: string; width: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current!;
+    c.width = s.colours.length;
+    c.height = 1;
+    const img = new ImageData(s.colours.length, 1);
+    // Scale colours are made to lie over terrain; on the footer they need more body.
+    s.colours.forEach(([r, g, b, a], i) => img.data.set([r, g, b, Math.min(255, a * 2)], 4 * i));
+    c.getContext('2d')!.putImageData(img, 0, 0);
+  }, [s]);
+  return <canvas ref={ref} className="sunstrip" style={{ left, width }}
+    title={`Sun ${s.where}: blue facing away, violet behind terrain, amber in sun; faded under cloud.`} />;
 }

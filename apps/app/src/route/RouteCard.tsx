@@ -3,11 +3,12 @@
 // Tap the map to add points while editing; drag them; double-click removes one.
 import { toGpx, type Route } from '@snowy/core';
 import {
-  TbArrowBackUp, TbArrowDownRight, TbArrowUpRight, TbArrowsExchange, TbClock, TbFileExport, TbPencil, TbRoute, TbRuler, TbTrash, TbX,
+  TbArrowBackUp, TbArrowDownRight, TbArrowUpRight, TbArrowsExchange, TbClock, TbFileExport, TbPencil, TbRoute, TbRuler, TbSun, TbTrash, TbX,
 } from 'react-icons/tb';
 import type { RouteProfilePoint } from './profile';
 import { download } from './store';
 import { clock, dayClock, hm, km, type RouteTiming } from './timing';
+import { useRouteSun } from './routeSun';
 
 export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing }: {
   route: Route;
@@ -21,6 +22,7 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
 }) {
   const { stats, along, legs, legEnds, start } = timing;
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
+  const sun = useRouteSun(profile, along?.time);
 
   return (
     <div className="card route-card">
@@ -56,6 +58,7 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
           <div title="Climb"><TbArrowUpRight size={17} /><b>{stats.ascent}</b><span className="u">m</span></div>
           <div title="Descent"><TbArrowDownRight size={17} /><b>{stats.descent}</b><span className="u">m</span></div>
           <div title={`Munter: ${route.pace.up} up, ${route.pace.down} down`}><TbClock size={17} /><b>{hm(stats.hours)}</b></div>
+          {sun && <div title="In direct sun along the way, as you pass each place at the timed hour (terrain and the slope; cloud aside)"><TbSun size={17} /><b>{hm(sun.sun)}</b></div>}
         </div>
       )}
       {stats && along && (

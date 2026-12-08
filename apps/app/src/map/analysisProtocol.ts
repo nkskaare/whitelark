@@ -484,3 +484,52 @@ export function registerAnalysisProtocols() {
     return { data: await toPng(out) };
   });
 }
+
+/**
+ * Elevation at any point inside a box, from the same tiles as the overlays (online or offline pack), bilinear between
+ * pixels. For models that need terrain away from map tiles: the point horizon (sun hours) and the local wind model.
+ * NaN where there is no tile.
+ */
+export async function elevationSampler(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal) {
+  z = Math.min(z, dem.maxZoom);
+  const m = await mosaic(z, west, south, east, north, signal);
+  const n = 2 ** z * SIZE;
+  const at = (lat: number, lon: number) => {
+    const gx = ((lon + 180) / 360) * n - 0.5;
+    const gy = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n - 0.5;
+    const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
+    const a = mosaicAt(m, x0, y0), b = mosaicAt(m, x0 + 1, y0), c = mosaicAt(m, x0, y0 + 1), d = mosaicAt(m, x0 + 1, y0 + 1);
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  };
+  return { at, max: m.max, pixelM: (40075016.686 * Math.cos((((south + north) / 2) * Math.PI) / 180)) / n };
+}
+
+/** Azimuth steps of a point horizon (every 3°). */
+export const HORIZON_STEPS = 120;
+
+/**
+ * The horizon around a point: for each azimuth (HORIZON_STEPS, clockwise from north), the tangent of the highest
+ * angle terrain reaches within 15 km (~75 m elevation, zoom 11). The sun is behind terrain when tan(altitude) is
+ * below it. With the point's own elevation, slope and aspect (zoom 13).
+ */
+export async function pointHorizon(lat: number, lon: number, signal: AbortSignal) {
+  const R = 15000, cosLat = Math.cos((lat * Math.PI) / 180);
+  const dLat = R / M_PER_DEG, dLon = R / (M_PER_DEG * cosLat);
+  const [s, here] = await Promise.all([
+    elevationSampler(11, lon - dLon, lat - dLat, lon + dLon, lat + dLat, signal),
+    terrainAt(lat, lon),
+  ]);
+  const z0 = (here?.elevation ?? s.at(lat, lon)) + 2;
+  const tan = new Float32Array(HORIZON_STEPS);
+  for (let a = 0; a < HORIZON_STEPS; a++) {
+    const az = (a * 2 * Math.PI) / HORIZON_STEPS, de = Math.sin(az), dn = Math.cos(az);
+    let best = -Infinity;
+    for (let d = 60; d <= R; d += 30 * (1 + d / 1500)) {
+      const e = s.at(lat + (dn * d) / M_PER_DEG, lon + (de * d) / (M_PER_DEG * cosLat));
+      if (Number.isNaN(e) || (s.max - z0) / d <= best) break; // nothing further can rise higher
+      best = Math.max(best, (e - z0) / d);
+    }
+    tan[a] = best;
+  }
+  return { tan, elevation: z0 - 2, slopeDeg: here?.slopeDeg ?? 0, aspectDeg: here?.aspectDeg ?? 0 };
+}

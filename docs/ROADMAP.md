@@ -110,7 +110,13 @@ depth, new snow).
    Not yet: rebinding hotkeys, per-theme custom accents.
 8. ✅ **Sun shadows on the GPU.** WebGPU compute per tile with an elevation atlas; ~10× faster than the CPU and off
    the main thread; the sun animates in 10-minute steps while playing. Not yet: a WebGL2 fallback (WebGPU-less
-   browsers use the CPU), sun hours per day (horizon maps), reusing the GPU setup for a small wind (CFD) model.
+   browsers use the CPU).
+9. ✅ **Sun hours and a local wind model.** The timeline carries the sun at a place (colours); sun hours on the point
+   and route cards. A mass-consistent wind model in a box turned to the wind, fed by the forecast's wind by height,
+   solved in a service (`services/wind`, solver in `packages/windmodel`). Not yet: momentum (lee eddies, separation:
+   would need a real Navier-Stokes solver), a vertical cross-section view, particles in the box, wind at heights
+   other than ~25 m, feeding the model's wind into the point card or route timing, the service deployed somewhere
+   the phone can reach (today: the dev machine), solving in a worker so requests don't queue.
 
 Phone layout comes after this: the small-screen basics are in (rail, minimised footer, compact legend), still to do
 are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.

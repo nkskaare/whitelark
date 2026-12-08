@@ -7,6 +7,7 @@
 // the caller falls back to the CPU.
 
 import { SUN_BANDS, SUN_CONTRAST_STEPS } from '@snowy/core';
+import { gpuDevice } from './gpu';
 
 const SIZE = 256;
 // WebGPU flag values (fixed by the spec; TypeScript's DOM types have the interfaces but not these constants).
@@ -249,16 +250,10 @@ let engine: Promise<GpuSun | null> | undefined;
 
 /** The shared GPU engine, or null without WebGPU (or if it fails to start). */
 export function gpuSun(): Promise<GpuSun | null> {
-  engine ??= (async () => {
-    try {
-      const adapter = await navigator.gpu?.requestAdapter();
-      if (!adapter) return null;
-      const device = await adapter.requestDevice();
-      device.lost.then(() => { engine = undefined; }); // a lost device: start again on the next tile
-      return new GpuSun(device);
-    } catch {
-      return null;
-    }
-  })();
+  engine ??= gpuDevice().then((d) => {
+    if (!d) return null;
+    d.lost.then(() => { engine = undefined; }); // a lost device: start again on the next tile
+    return new GpuSun(d);
+  });
   return engine;
 }

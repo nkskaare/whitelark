@@ -5,7 +5,8 @@ import {
   FIELDS, aspectSector, fieldAt, matchingProblems, pointInRing, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type TerrainCell, type WeatherGrid,
 } from '@snowy/core';
-import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbX } from 'react-icons/tb';
+import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbSun, TbX } from 'react-icons/tb';
+import { dayStart, fmtHours, sunHours, useSky } from './sunHours';
 import { terrainAt } from './map/analysisProtocol';
 import { AspectRose } from './ui/AspectRose';
 import { FIELD_SYMBOLS } from './ui/symbols';
@@ -44,6 +45,9 @@ export function useTerrain(point: { lat: number; lon: number } | undefined, demK
 export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack }: Props) {
   const S = useScales();
   const terrain = useTerrain(point, demKey);
+  const sky = useSky(point);
+  const day = dayStart(time);
+  const sunSoFar = sky && sunHours(sky, day, time), sunDay = sky && sunHours(sky, day, day + 24 * 3600e3);
   const dangerBg = (level: number) => S.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
 
   const region = bundle.regions.find((r) => pointInRing(point.lon, point.lat, r.polygon));
@@ -99,6 +103,9 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
           {terrain && terrain.slopeDeg >= 5
             ? <><AspectRose aspects={[aspectSector(terrain.aspectDeg)]} size={30} /><b>{aspectSector(terrain.aspectDeg)}</b></>
             : <span className="muted">flat</span>}
+        </div>
+        <div title={sky ? `Direct sun on this slope (terrain and its facing; cloud aside): ${fmtHours(sunSoFar!)} h by ${new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} of ${fmtHours(sunDay!)} h this day` : 'Sun hours'}>
+          <TbSun size={18} /><b>{sky ? fmtHours(sunSoFar!) : '…'}</b>{sky && <span className="u">/ {fmtHours(sunDay!)} h</span>}
         </div>
       </div>
 

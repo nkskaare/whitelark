@@ -120,7 +120,8 @@ tr.fc td { color: var(--muted); }
   border-bottom: 1px solid var(--line); z-index: 1; }
 .card header .coords { flex: 1; font-size: 12px; color: var(--muted); }
 .card .terrain { display: flex; gap: 14px; align-items: center; padding: 8px 0; font-size: 18px; }
-.card .terrain > div { display: inline-flex; align-items: center; gap: 5px; }
+.card .terrain > div { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.card .terrain { flex-wrap: wrap; row-gap: 4px; }
 .card .swatch { display: inline-block; width: 10px; height: 14px; border: 1px solid var(--line); }
 .card .danger-here { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--soft); font-size: 12px; }
 .card .danger-here .hit { font-weight: 700; }
@@ -221,6 +222,7 @@ tr.fc td { color: var(--muted); }
 .timebar .src { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
 .track { position: relative; height: 26px; margin-top: -1px; cursor: pointer; touch-action: none; user-select: none; border-top: 1px solid var(--line); }
 .track .past { position: absolute; top: 0; bottom: 12px; background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
+.track .sunstrip { position: absolute; top: 0; height: 5px; image-rendering: auto; pointer-events: auto; }
 .track .tick { position: absolute; top: 0; height: 10px; border-left: 1px solid var(--soft); }
 .track .tick.major { border-left-color: var(--line); }
 .track .daylbl { position: absolute; bottom: 0; font-size: 10px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
@@ -379,3 +381,21 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
   .settings-body { padding: 0 12px 12px; }
 }
 .check { display: flex; gap: 8px; align-items: flex-start; } .check input { margin-top: 3px; }
+
+/* Local wind model panel */
+.wind-model .tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.wind-model .row { display: grid; grid-template-columns: 48px 1fr 56px; align-items: center; gap: 8px; font-size: 12px; margin: 4px 0; }
+.wind-model .row b { text-align: right; }
+.wind-model h4 { margin: 12px 0 4px; font-size: 12px; }
+.wind-model .wind-in { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; }
+.wind-model .check { font-size: 12px; margin: 3px 0; }
+.wind-model .wind-out { border-top: 1px solid var(--soft); margin-top: 10px; padding-top: 8px; font-size: 12px; display: grid; gap: 3px; }
+.wind-profile { width: 100%; max-width: 320px; display: block; margin: 2px 0 4px; }
+.wind-profile .terrain { fill: var(--soft); }
+.wind-profile .lid { stroke: var(--fg); stroke-dasharray: 3 2; stroke-width: 1; }
+.wind-profile .axis { stroke: var(--line); stroke-width: 1; }
+.wind-profile .lbl { font-size: 9px; fill: var(--muted); }
+.wind-profile .speed { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.wind-profile .dot { fill: var(--fg); }
+.wind-profile .arrow { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wind-profile .above { opacity: .35; }

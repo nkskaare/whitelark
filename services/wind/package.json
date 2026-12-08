@@ -1,0 +1,19 @@
+{
+  "name": "@snowy/wind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p .",
+    "dev": "tsx watch src/main.ts"
+  },
+  "dependencies": {
+    "@snowy/core": "workspace:*",
+    "@snowy/adapters": "workspace:*",
+    "@snowy/windmodel": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4",
+    "@types/node": "^24"
+  }
+}
