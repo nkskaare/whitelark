@@ -34,7 +34,7 @@ import { useHotkeys } from './ui/hotkeys';
 import { SidePanel, type SideTab } from './ui/SidePanel';
 import { Settings, type SettingsTab } from './ui/Settings';
 import { hasUnseenNotes } from './releaseNotes';
-import { sunModelOf, usePrefs } from './prefs';
+import { hasWebGpu, sunModelOf, usePrefs } from './prefs';
 import { loadRail, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { RoutesPanel } from './route/RoutesPanel';
@@ -47,6 +47,8 @@ import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, isGridField, type We
 import { Section } from './ui/Section';
 
 const HOUR = 3600e3;
+/** The sun animates in steps of this (when it can draw fast enough). */
+const SUN_STEP = 10 * 60e3;
 const WINDOWS: { h: number; label: string }[] = [{ h: 24, label: '24h' }, { h: 72, label: '3d' }, { h: 168, label: '7d' }, { h: 336, label: '14d' }];
 
 const ago = (iso: string) => {
@@ -158,7 +160,9 @@ export function App() {
   const bundle = loaded?.bundle;
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
   const range = useMemo(() => (bundle ? timeRange(bundle, grid) : undefined), [bundle, grid]);
-  const t = range ? Math.min(range.end, Math.max(range.start, time)) : time;
+  // tExact may fall between hours (the sun animates in 10-minute steps); everything else reads the hour.
+  const tExact = range ? Math.min(range.end, Math.max(range.start, time)) : time;
+  const t = Math.floor(tExact / HOUR) * HOUR;
 
   // The avalanche forecast for the slider's day (nearest day with a forecast).
   const fcDays = useMemo(() => [...new Set(bundle?.forecasts.map((f) => f.validFrom.slice(0, 10)))].sort(), [bundle]);
@@ -175,8 +179,32 @@ export function App() {
   const radarFrame = field === 'radar' ? frameAt(radar.frames, t) : undefined;
   const sunHour = Math.round(t / HOUR) * HOUR;
   const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', grid, sunHour, 1) : undefined), [bundle, field, grid, sunHour]);
-  const sunModel = sunModelOf(usePrefs().sunModel);
-  const mapSun = field === 'sun' ? { key: `${sunHour}/${sunModel}/${modelId}/${bundle?.generatedAt}/${scalesVersion()}`, time: sunHour, model: sunModel, cloud: sunCloud } : undefined;
+  const prefs = usePrefs(), sunModel = sunModelOf(prefs.sunModel);
+  // Fast enough to move in minutes: the light model, or cast shadows on the GPU.
+  const sunFine = field === 'sun' && (sunModel === 'light' || (prefs.sunGpu && hasWebGpu()));
+  const sunTime = sunFine ? tExact : sunHour;
+  const mapSun = field === 'sun' ? { key: `${sunTime}/${sunModel}/${prefs.sunGpu}/${modelId}/${bundle?.generatedAt}/${scalesVersion()}`, time: sunTime, model: sunModel, gpu: prefs.sunGpu, cloud: sunCloud } : undefined;
+
+  // The sun animation: while playing, the next 10-minute step comes once the map has drawn this one (never ahead
+  // of the tiles), or after 1.5 s if a draw never reports.
+  const sunStep = useRef<number | undefined>(undefined);
+  const nextSunStep = (drawn: number) => {
+    if (!playing || !sunFine || !range || drawn !== sunTime) return;
+    clearTimeout(sunStep.current);
+    sunStep.current = window.setTimeout(() => {
+      if (tExact >= range.end) return setPlaying(false);
+      setTime(Math.min(range.end, tExact + SUN_STEP));
+    }, 60);
+  };
+  // When each step began: the fallback counts from there, and play starts at once (this time is drawn already).
+  const stepBegan = useRef({ time: NaN, at: 0, playing: false });
+  if (stepBegan.current.time !== sunTime || stepBegan.current.playing !== playing)
+    stepBegan.current = { time: sunTime, playing, at: playing && !stepBegan.current.playing ? performance.now() - 1400 : performance.now() };
+  useEffect(() => {
+    if (!playing || !sunFine) return;
+    const id = window.setTimeout(() => nextSunStep(sunTime), Math.max(0, 1500 - (performance.now() - stepBegan.current.at)));
+    return () => clearTimeout(id);
+  });
   const wind = useMemo(() => (bundle ? windAt(bundle, grid, t) : undefined), [bundle, grid, t]);
 
   const mapField: FieldLayer | undefined = result && scale && gridField && {
@@ -380,7 +408,7 @@ export function App() {
   const legend: LegendProps = {
     field: gridField && scale && spec ? { id: gridField, scale, result, kind: spec.kind, windowH, renderer: rendererFor(gridField) } : undefined,
     radar: field === 'radar' ? { frame: radarFrame, error: radar.error } : undefined,
-    sun: field === 'sun' ? { scale: scales.sun, time: sunHour, clouds: !!sunCloud, shadows: sunModel === 'shadows' } : undefined,
+    sun: field === 'sun' ? { scale: scales.sun, time: sunTime, clouds: !!sunCloud, shadows: sunModel === 'shadows' } : undefined,
     aspect: scales.aspect,
     overlays: layers,
     scales: { slope: scales.slope, danger: scales.danger },
@@ -402,7 +430,8 @@ export function App() {
         }}
         route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
-        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={setObs} />
+        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={setObs}
+        onSunDrawn={nextSunStep} />
 
       <div className="ui">
         <SidePanel open={sideOpen} onOpen={setSideOpen} tab={tab} onTab={setTab} available={available} pins={pins}
@@ -412,7 +441,8 @@ export function App() {
 
         <Footer mode={footer} onMode={setFooter} drawer={drawer}
           slider={(compact) => (
-            <TimeSlider range={range} time={t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
+            <TimeSlider range={range} time={sunFine ? tExact : t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
+              step={sunFine ? SUN_STEP : HOUR} paced={sunFine}
               windowH={spec?.kind === 'amount' ? windowH : undefined} />
           )}
           legend={<Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => setDetails(true)} />} />

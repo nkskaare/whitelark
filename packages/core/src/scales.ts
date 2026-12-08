@@ -28,6 +28,8 @@ export type Scale = {
   /** continuous: interpolate between stops. classes: each stop's colour applies from its value up to the next. */
   mode: 'continuous' | 'classes';
   stops: ScaleStop[];
+  /** Bumped when what the values mean changes: saved edits from an older meaning are dropped. */
+  rev?: number;
 };
 
 export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
@@ -78,10 +80,13 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
     stops: [[0, '#1d4ed8b0'], [22.5, '#0891b2b0'], [67.5, '#16a34ab0'], [112.5, '#ca8a04b0'], [157.5, '#dc2626b0'],
       [202.5, '#db2777b0'], [247.5, '#9333eab0'], [292.5, '#4f46e5b0'], [337.5, '#1d4ed8b0']],
   },
-  // Direct sun on the ground (terrain shadows × clouds): 0 = shade, 1 = full sun.
+  // Sun on the terrain, in bands (see SUN_BANDS in sun.ts): night, facing away (blue), a ridge's cast shadow (violet),
+  // direct sun (pale to amber by how squarely it hits). Cloud fades every band towards diffuse (0.5: a pale veil of
+  // flat light under overcast).
   sun: {
-    id: 'sun', unit: '', mode: 'continuous',
-    stops: [[0, '#1e3a8a70'], [0.25, '#64748b40'], [0.5, '#ffffff00'], [0.75, '#fde04750'], [1, '#facc1590']],
+    id: 'sun', unit: '', mode: 'continuous', rev: 3,
+    stops: [[0, '#0f172a99'], [0.12, '#1e3a8ab8'], [0.28, '#3b82f670'], [0.34, '#7c3aed80'], [0.46, '#a21cafc0'],
+      [0.5, '#e2e8f040'], [0.55, '#fef08a38'], [0.8, '#facc1580'], [1, '#f59e0bb8']],
   },
   // Slope classes used in avalanche terrain maps (ATES / Varsom bratthetskart).
   slope: {

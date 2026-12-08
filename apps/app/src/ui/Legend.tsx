@@ -2,8 +2,8 @@
 // In the footer it stays lean: one line per layer on screen (minimised: the weather layer's colours and the ruler).
 // Clicking it opens the details for what is on the map; the settings have the full legend, colours and hotkeys.
 import type { ReactNode } from 'react';
-import { rgbaCss, scaleColor, sunPosition, type FieldLayerId, type FieldResult, type RadarFrame, type Scale } from '@snowy/core';
-import { TbInfoCircle, TbX } from 'react-icons/tb';
+import { rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type RadarFrame, type Scale } from '@snowy/core';
+import { TbCloud, TbInfoCircle, TbX } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
@@ -87,6 +87,36 @@ export function RadarKey({ frame, error, compact }: { frame?: RadarFrame; error?
 
 const ASPECT_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 /** Eight sectors in the aspect scale's colours. */
+/**
+ * Sun on the terrain by band (night, facing away, a ridge's shadow, sun), each with the scale's own colours. In full it
+ * is two-dimensional: down the rows, cloud cover fades every band towards the same flat light.
+ */
+export function SunKey({ scale, compact, shadows = true }: { scale: Scale; compact?: boolean; shadows?: boolean }) {
+  const B = SUN_BANDS;
+  const bands = [
+    { label: 'Night', a: B.night, b: B.night, title: 'The sun is below the horizon' },
+    { label: 'Facing away', a: B.away[0], b: B.away[1], title: 'The slope faces away from the sun: darkest facing straight away' },
+    ...(shadows ? [{ label: 'Ridge shadow', a: B.shadow[0], b: B.shadow[1], title: 'Faces the sun, but terrain between blocks it: strongest where the sun would hit squarely' }] : []),
+    { label: 'Sun', a: B.lit[0], b: B.lit[1], title: 'In direct sun: brighter the more squarely it hits' },
+  ];
+  const bg = (x: { a: number; b: number }, k: number) => {
+    const c = (v: number) => rgbaCss(sunColor(scale, v, k));
+    return `linear-gradient(to right, ${c(x.a)}, ${c((x.a + x.b) / 2)}, ${c(x.b)}), #fff`;
+  };
+  const rows = compact ? [{ label: '', cover: 0 }] : [{ label: 'Clear', cover: 0 }, { label: '50 %', cover: 0.5 }, { label: 'Overcast', cover: 1 }];
+  return (
+    <div className={compact ? 'sunkey compact' : 'sunkey'}
+      style={compact ? undefined : { gridTemplateColumns: `auto ${bands.map((x) => (x.label === 'Sun' ? '2fr' : x.label === 'Night' ? '1fr' : '1.4fr')).join(' ')}` }}>
+      {!compact && <span className="corner"><TbCloud size={12} /></span>}
+      {!compact && bands.map((x) => <span key={x.label} className="col" title={x.title}>{x.label}</span>)}
+      {rows.map((r) => [
+        !compact && <span key={r.label} className="rowlabel">{r.label}</span>,
+        ...bands.map((x) => <i key={r.label + x.label} title={`${x.label}${r.label ? `, ${r.label.toLowerCase()}` : ''}: ${x.title}`} style={{ background: bg(x, sunContrast(r.cover)) }} />),
+      ])}
+    </div>
+  );
+}
+
 export function AspectKey({ scale }: { scale: Scale }) {
   return (
     <div className="classes">
@@ -156,7 +186,7 @@ function WeatherLine({ p, d }: { p: LegendProps; d: ReturnType<typeof describe> 
   const { f, note, thr, thrRange, sunNote } = d;
   const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
   if (p.radar) return <div className="item row1" title={FIELD_SYMBOLS.radar.label}><Radar size={15} /><RadarKey {...p.radar} compact /></div>;
-  if (p.sun) return <div className="item row1" title={sunNote}><Sun size={15} /><ScaleBar scale={p.sun.scale} compact /><span className="u">shade · sun</span></div>;
+  if (p.sun) return <div className="item row1" title={sunNote}><Sun size={15} /><SunKey scale={p.sun.scale} shadows={p.sun.shadows} compact /></div>;
   if (!f || !FieldIcon) return null;
   return (
     <div className="item row1" title={`${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`}>
@@ -225,8 +255,8 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
         )}
         {p.sun && (
           <div className="item">
-            <div className="head"><Sun size={16} />Sun on the terrain<span className="u">shade → full sun</span></div>
-            <ScaleBar scale={p.sun.scale} />
+            <div className="head"><Sun size={16} />Sun on the terrain</div>
+            <SunKey scale={p.sun.scale} shadows={p.sun.shadows} />
             <div className="note">{sunNote}</div>
           </div>
         )}

@@ -1,6 +1,8 @@
 // The sun: where it is at a time and place, and whether it reaches a piece of terrain (facing it, and not behind a
 // ridge). Pure functions; the map adapter feeds them elevation tiles.
 
+import { scaleColor, type Rgba, type Scale } from './scales';
+
 const RAD = Math.PI / 180;
 
 /**
@@ -43,4 +45,46 @@ export function inShadow(elevAt: (distM: number) => number, z0: number, altitude
     if (z > z0 + dist * tanA + 2) return true;
   }
   return false;
+}
+
+/**
+ * Sun on the terrain in two dimensions: a band value (which kind of light) and contrast (how much cloud lets the
+ * difference show). Band values, each with their own colours in the 'sun' scale:
+ * - 0: night (the sun below the horizon).
+ * - away 0.12–0.28: the slope faces away from the sun (deepest where it faces straight away).
+ * - shadow 0.34–0.46: the slope faces the sun but a ridge blocks it (stronger where the sun would hit squarely).
+ * - lit 0.55–1: in direct sun, by how squarely it hits.
+ * - diffuse 0.5: the colour every band fades to as cloud thickens: under overcast, sun and shade look alike
+ *   (flat light).
+ */
+export const SUN_BANDS = { night: 0, away: [0.12, 0.28], shadow: [0.34, 0.46], diffuse: 0.5, lit: [0.55, 1] } as const;
+/** Steps of contrast in the colour table (rows of 256 band values each). */
+export const SUN_CONTRAST_STEPS = 16;
+
+/** `inc`: cos of the angle between sun and slope normal (negative facing away); `full`: inc that counts as full sun;
+ * `blocked`: in a cast shadow. */
+export function sunValue(inc: number, full: number, blocked: boolean): number {
+  const B = SUN_BANDS;
+  if (inc <= 0) return B.away[1] + (B.away[1] - B.away[0]) * Math.max(-1, inc);
+  const q = Math.min(1, inc / full);
+  if (blocked) return B.shadow[0] + (B.shadow[1] - B.shadow[0]) * q;
+  return B.lit[0] + (B.lit[1] - B.lit[0]) * q;
+}
+
+/** How much of the sun/shade contrast cloud cover (0–1) leaves: thin cloud barely matters, overcast flattens it. */
+export const sunContrast = (cover: number) => 1 - Math.min(1, Math.max(0, cover)) ** 1.5;
+
+/** The colour for a band value at a contrast: the band's colour faded towards diffuse light (night stays night). */
+export function sunColor(scale: Scale, v: number, contrast: number): Rgba {
+  const c = scaleColor(scale, v);
+  if (v < SUN_BANDS.away[0] || contrast >= 1) return c;
+  const d = scaleColor(scale, SUN_BANDS.diffuse), t = Math.max(0, contrast);
+  return [0, 1, 2, 3].map((i) => Math.round(d[i] + (c[i] - d[i]) * t)) as Rgba;
+}
+
+/** The whole sun colour table: SUN_CONTRAST_STEPS rows (contrast 0 → 1) of 256 band values, as RGBA words. */
+export function sunTable(scale: Scale): Uint32Array<ArrayBuffer> {
+  const n = SUN_CONTRAST_STEPS, lut = new Uint32Array(256 * n), bytes = new Uint8ClampedArray(lut.buffer);
+  for (let r = 0; r < n; r++) for (let i = 0; i < 256; i++) bytes.set(sunColor(scale, i / 255, r / (n - 1)), 4 * (r * 256 + i));
+  return lut;
 }

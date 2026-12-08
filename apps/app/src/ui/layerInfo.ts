@@ -17,7 +17,7 @@ export const WEATHER_INFO: Record<WeatherLayerId, LayerInfo> = {
   freezingLevel: { scale: 'freezingLevel', text: 'The height where the air is 0 °C, drawn on the terrain: terrain above it is shaded, and the line is where the terrain crosses it.' },
   cloudBase: { scale: 'cloudBase', text: 'The lowest cloud layer, from cloud cover on pressure levels (base and top where it crosses 50 %). Terrain inside it is shaded grey (whiteout); peaks above a sea of fog stay clear. An estimate: the levels are 500–1500 m apart.' },
   radar: { text: 'Precipitation seen by radar (RainViewer composite): the last 2 hours in 10-minute frames, online only. Its own colours: the tiles can’t be recoloured.' },
-  sun: { scale: 'sun', text: 'Sun or shade on the terrain at the hour shown. Slopes facing away and slopes in a ridge’s shadow are shade; lit slopes are brighter the more squarely the sun hits them. Dimmed by cloud cover.' },
+  sun: { scale: 'sun', text: 'Sun or shade on the terrain at the time shown, in four kinds: night; slopes facing away from the sun (blue, darkest facing straight away); slopes that face the sun but lie in a ridge’s shadow (violet, strongest where the sun would otherwise hit squarely); and direct sun (pale to amber by how squarely it hits). Cloud cover is the second dimension: the thicker it is, the more every kind fades towards the same pale flat light, as sun and shade look alike under overcast.' },
 };
 
 export const FEATURE_INFO: Partial<Record<OverlayId, LayerInfo>> = {

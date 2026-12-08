@@ -107,7 +107,10 @@ depth, new snow).
 7. ✅ **Footer, hotkeys, settings.** Time track on the footer's top edge; lean legend with details; desktop hotkeys;
    a settings dialog (appearance, full legend with editable colours, rail, hotkeys, release notes). Sun exposure made
    ~10× faster (no main-thread stalls). A light sun model (no cast shadows) for small devices.
-   Not yet: rebinding hotkeys, sun work off the main thread (Worker or GPU), per-theme custom accents.
+   Not yet: rebinding hotkeys, per-theme custom accents.
+8. ✅ **Sun shadows on the GPU.** WebGPU compute per tile with an elevation atlas; ~10× faster than the CPU and off
+   the main thread; the sun animates in 10-minute steps while playing. Not yet: a WebGL2 fallback (WebGPU-less
+   browsers use the CPU), sun hours per day (horizon maps), reusing the GPU setup for a small wind (CFD) model.
 
 Phone layout comes after this: the small-screen basics are in (rail, minimised footer, compact legend), still to do
 are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.

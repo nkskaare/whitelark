@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.9', date: '2026-12-08', title: 'Shadows on the GPU, sun in motion',
+    items: [
+      'Cast shadows are worked out on the graphics card (WebGPU) at full resolution: about 10× faster, and the map never stalls. The CPU takes over where WebGPU is missing (Settings → Advanced).',
+      'Press play with sun exposure on: the sun moves in 10-minute steps and the mountains’ shadows sweep across the valleys.',
+      'Sun exposure tells shade apart: slopes facing away (blue), a ridge’s shadow (violet), direct sun (pale to amber) and night. Cloud fades the difference to flat light, as under a real overcast sky.',
+      'A light sun model for small devices, and one button on the rail for the side panel.',
+    ],
+  },
+  {
     id: '0.8', date: '2026-12-08', title: 'Settings, faster sun',
     items: [
       'Settings: appearance (theme, how wind is drawn), the full legend with every symbol explained and its colours editable, the rail, hotkeys, and these notes. Open with the gear on the rail or ,',

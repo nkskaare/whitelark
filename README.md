@@ -87,6 +87,10 @@ time (within 35 minutes). Online only, its own colours (their tiles can't be rec
 **Sun exposure** is sun or shade on the terrain at the slider's hour, computed on the device from the elevation tiles:
 the sun's position (`sunPosition` in core), whether each slope faces it, and cast shadows (walking towards the sun
 over ~75 m elevation). Dimmed by the model's cloud cover. Play the slider to watch the shadows move through the day.
+Each pixel falls in one band of the `sun` scale (`SUN_BANDS`/`sunValue` in core, shared by the CPU and the GPU):
+night, facing away (blue), a ridge's cast shadow (violet), direct sun (pale to amber). Cloud is a second dimension:
+it lowers the contrast (`sunContrast`), fading every band towards the same pale flat light, so the colours come
+from a band × contrast table (`sunTable`).
 
 It is the heaviest layer, so it is built to stay light (`map/analysisProtocol.ts`): only slopes facing the sun are
 ray-marched; a ray stops once it is above the highest terrain around; elevation is read from the DEM tiles by integer
@@ -94,6 +98,18 @@ index, stepping in pixel coordinates (Mercator keeps bearings); slope and aspect
 per tile and hour; each tile yields to the browser between steps, so the map and slider stay responsive while it
 draws. Each tile carries its hour in its URL, so a tile never mixes two hours. Stepping an hour: ~0.4 s of work in
 tasks under 0.1 s each (was ~12 s, up to 4 s blocking); an hour already seen: ~0.06 s.
+
+**On the GPU** (`apps/app/src/map/gpuSun.ts`, WebGPU compute): the same model per tile, at full resolution. Elevation
+tiles live on the GPU in a texture-array atlas (160 layers, uploaded once, least recently used out); a tile's render
+uploads only its parameters (sun, ray reach and step, the horizon tiles' atlas slots, the colour table, a 17 × 17 cloud
+grid), runs one compute pass (slope and aspect by Horn, incidence, the march, cloud, colour) and reads the pixels back.
+Measured on 25 tiles (M-series Mac): GPU 22–62 ms, CPU ~400 ms (all on the main thread); the two agree on 96–98 % of
+pixels (the GPU's full resolution against the CPU's half). Where WebGPU is missing or fails, the CPU path runs; a
+setting turns the GPU off.
+
+**The sun in motion**: with the GPU (or the light model) the time slider moves in 10-minute steps while sun exposure
+is on; play waits for the map to draw each step before the next (a 1.5 s fallback), so the shadows sweep across the
+valleys as fast as the device can draw them. Weather layers keep reading the hour.
 
 Two models (settings → Advanced, kept per device in `snowy.prefs`, `apps/app/src/prefs.ts`): **cast shadows** (the
 above) and **light**: which way slopes face, whether the sun is up, and cloud cover, with no ray march (a north face

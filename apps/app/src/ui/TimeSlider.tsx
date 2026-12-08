@@ -30,11 +30,16 @@ export function TimeSlider(p: {
   windowH?: number;
   /** One row: buttons, time and track side by side (the minimised footer). */
   compact?: boolean;
+  /** Snap and play step (default an hour). */
+  step?: number;
+  /** Play is driven from outside (the sun animation, paced by drawing): no timer here. */
+  paced?: boolean;
 }) {
   const { start, end, now, forecastStart } = p.range;
   const [track, trackW] = useWidth<HTMLDivElement>();
   const pct = (t: number) => `${((t - start) / (end - start)) * 100}%`;
-  const clamp = (t: number) => Math.min(end, Math.max(start, Math.round(t / HOUR) * HOUR));
+  const step = p.step ?? HOUR;
+  const clamp = (t: number) => Math.min(end, Math.max(start, Math.round(t / step) * step));
   const set = (t: number) => p.onTime(clamp(t));
 
   const fromX = (clientX: number) => {
@@ -42,17 +47,17 @@ export function TimeSlider(p: {
     return start + ((clientX - r.left) / r.width) * (end - start);
   };
 
-  // Play: an hour per tick; stop at the end.
+  // Play: a step per tick; stop at the end. (Paced play is driven from outside.)
   const time = useRef(p.time);
   time.current = p.time;
   useEffect(() => {
-    if (!p.playing) return;
+    if (!p.playing || p.paced) return;
     const id = setInterval(() => {
       if (time.current >= end) return p.onPlay(false);
-      p.onTime(clamp(time.current + HOUR));
+      p.onTime(clamp(time.current + step));
     }, 350);
     return () => clearInterval(id);
-  }, [p.playing, end]);
+  }, [p.playing, p.paced, end, step]);
 
   // Local midnights for ticks and labels.
   const days: number[] = [];

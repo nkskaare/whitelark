@@ -7,6 +7,7 @@
 // The analysis itself lives in @snowy/core (pure functions). This file only adapts it
 // to MapLibre's tile protocol, so it is the only part to rewrite for another map engine.
 import * as maplibregl from 'maplibre-gl';
+import { gpuSun, type GpuSun } from './gpuSun';
 import {
   analyseTerrain,
   hexToRgba,
@@ -19,6 +20,10 @@ import {
   scaleColor,
   incidence,
   sunPosition,
+  sunValue,
+  sunContrast,
+  sunTable,
+  SUN_CONTRAST_STEPS,
   type AvalancheForecast,
   type ForecastRegion,
 } from '@snowy/core';
@@ -69,9 +74,10 @@ export const fieldContext: {
 } = { version: 0 };
 
 /** Mutable context for the sun overlay: the time, the model (cast shadows or light), cloud cover then (0–100 per cell). */
-export const sunContext: { time: number; model: 'shadows' | 'light'; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
+export const sunContext: { time: number; model: 'shadows' | 'light'; gpu: boolean; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
   time: Date.now(),
   model: 'shadows',
+  gpu: true,
   version: 0,
 };
 
@@ -254,7 +260,7 @@ function maxOf(e: Float32Array) {
   return m;
 }
 
-async function mosaic(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal): Promise<Mosaic> {
+async function mosaic(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal): Promise<Mosaic & { keys: string[] }> {
   const n = 2 ** z;
   const tx = (lon: number) => ((lon + 180) / 360) * n;
   const ty = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
@@ -266,7 +272,8 @@ async function mosaic(z: number, west: number, south: number, east: number, nort
   );
   let max = -Infinity;
   for (const t of tiles) if (t) max = Math.max(max, maxOf(t));
-  return { x0, y0, nx, ny, tiles, max };
+  const keys = tiles.map((_, i) => `${dem.id}/${z}/${x0 + (i % nx)}/${y0 + Math.floor(i / nx)}`);
+  return { x0, y0, nx, ny, tiles, max, keys };
 }
 
 /** Elevation at global pixel (gx, gy) of a mosaic; NaN outside it. */
@@ -283,24 +290,14 @@ const M_PER_DEG = 111320;
 /** Let the browser draw and handle input between heavy tiles: tiles resolved together would otherwise run as one task. */
 const yieldToBrowser = () => new Promise<void>((r) => setTimeout(r, 0));
 
-/** Shadow masks by tile and hour: scrubbing back to an hour, or a cloud or colour change, reuses them. */
-const shadeCache = new Map<string, Uint8Array>();
-
 /**
- * Cast shadows for one tile on a half-resolution grid (1 = shade). Only points facing the sun are marched (the rest are
- * in shade anyway). Each ray steps towards the sun over coarser elevation (zoom ≤ 11, ~75 m), the step growing with
- * distance (far ridges cast wide shadows), and stops once it is above the highest terrain around.
+ * What a cast-shadow march needs for one tile (CPU and GPU alike): the coarser elevation around it towards the sun
+ * (zoom ≤ 11, ~75 m), how far a shadow can reach, and the ray's step in that elevation's global pixels.
  */
-async function shadeMask(z: number, x: number, y: number, time: number, a: Analysis,
-  sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
-  const key = `${dem.id}/${z}/${x}/${y}/${time}`;
-  const hit = shadeCache.get(key);
-  if (hit) return hit;
-  const { elev, slope, aspect, lat } = a;
-  const H = SIZE / 2, shade = new Uint8Array(H * H);
+async function horizonSetup(z: number, x: number, y: number, a: Analysis, sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
+  const { elev, lat } = a;
   const tanA = Math.tan((sun.altitude * Math.PI) / 180);
   const cosLat = Math.cos((lat * Math.PI) / 180), az = (sun.azimuth * Math.PI) / 180;
-
   // Enough distance for the highest ground around to shade the lowest point in the tile.
   let lo = Infinity;
   for (let k = 0; k < elev.length; k += 7) if (elev[k] < lo) lo = elev[k];
@@ -310,17 +307,38 @@ async function shadeMask(z: number, x: number, y: number, time: number, a: Analy
   const zh = Math.min(z, 11, dem.maxZoom);
   const m = await mosaic(zh, Math.min(w, w + dLon), Math.min(s, s + dLat), Math.max(e, e + dLon), Math.max(n, n + dLat), signal);
   const maxDist = Math.min(reach, Math.max(0, (m.max - lo) / tanA));
-
   // Steps in global pixels at zh: east = +x, north = −y. Mercator keeps bearings, so the ray is a straight line.
   const pxM = (40075016.686 * cosLat) / (SIZE * 2 ** zh); // metres per pixel at zh
-  const dxM = Math.sin(az) / pxM, dyM = -Math.cos(az) / pxM;
-  const step0 = Math.max(pxM, 30), f = 2 ** (zh - z); // tile pixel → global pixel at zh
+  return {
+    m, tanA, maxDist, zh,
+    dxM: Math.sin(az) / pxM, dyM: -Math.cos(az) / pxM,
+    step0: Math.max(pxM, 30), f: 2 ** (zh - z), // tile pixel → global pixel at zh
+    pixM: (40075016.686 * cosLat) / (SIZE * 2 ** z),
+  };
+}
+
+/** Shadow masks by tile and hour: scrubbing back to an hour, or a cloud or colour change, reuses them. */
+const shadeCache = new Map<string, Uint8Array>();
+
+/**
+ * Cast shadows for one tile on a half-resolution grid (1 = a ridge blocks the sun). Only points facing the sun are
+ * marched (the rest face away: that is no cast shadow, and the paint tells it apart). Each ray steps towards the sun over coarser elevation (zoom ≤ 11, ~75 m), the step growing with
+ * distance (far ridges cast wide shadows), and stops once it is above the highest terrain around.
+ */
+async function shadeMask(z: number, x: number, y: number, time: number, a: Analysis,
+  sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
+  const key = `${dem.id}/${z}/${x}/${y}/${time}`;
+  const hit = shadeCache.get(key);
+  if (hit) return hit;
+  const { elev, slope, aspect } = a;
+  const H = SIZE / 2, shade = new Uint8Array(H * H);
+  const { m, tanA, maxDist, dxM, dyM, step0, f } = await horizonSetup(z, x, y, a, sun, signal);
   await yieldToBrowser();
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   for (let qy = 0; qy < H; qy++)
     for (let qx = 0; qx < H; qx++) {
       const k = 2 * qy * SIZE + 2 * qx;
-      if (incidence(slope[k], aspect[k], sun) <= 0) { shade[qy * H + qx] = 1; continue; }
+      if (incidence(slope[k], aspect[k], sun) <= 0) continue;
       const z0 = elev[k], gx = (x * SIZE + 2 * qx + 1) * f, gy = (y * SIZE + 2 * qy + 1) * f;
       for (let dist = step0; dist <= maxDist; dist += step0 * (1 + dist / 2500)) {
         const ray = z0 + dist * tanA + 2;
@@ -334,10 +352,11 @@ async function shadeMask(z: number, x: number, y: number, time: number, a: Analy
 }
 
 /**
- * Sun or shade on each pixel at the tile's own time (?t= in its URL, so a tile never mixes two hours): 0 = shade (facing away, behind a ridge, or night), else 0.6–1 by how
- * squarely the sun hits the slope, then dimmed by cloud cover.
+ * Sun or shade on each pixel at the tile's own time (?t= in its URL, so a tile never mixes two hours), in the bands of
+ * SUN_BANDS: night, facing away, a ridge's shadow, or lit by how squarely the sun hits (cloud pulls it to diffuse).
  */
-async function sunTile(url: string, signal: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
+/** Exported for diagnostics and benchmarks (e.g. comparing the GPU and CPU paths from the console). */
+export async function sunTile(url: string, signal: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
   const out = new Uint8ClampedArray(SIZE * SIZE * 4);
   const a = await analyse(url, signal);
   if (!a) return out;
@@ -351,15 +370,19 @@ async function sunTile(url: string, signal: AbortSignal): Promise<Uint8ClampedAr
     for (let k = 0; k < SIZE * SIZE; k++) out.set(night, 4 * k);
     return out;
   }
+  const params = new URL(url).searchParams, light = params.get('m') === 'light';
+  if (!light && params.get('g') === '1') {
+    const gpu = await gpuSun();
+    if (gpu) return sunTileGpu(gpu, z, x, y, a, sun, signal);
+  }
   // Light model: no cast shadows, only which way slopes face, the sun's height and cloud.
-  const shade = new URL(url).searchParams.get('m') === 'light' ? new Uint8Array(SIZE * SIZE / 4) : await shadeMask(z, x, y, time, a, sun, signal);
+  const shade = light ? new Uint8Array(SIZE * SIZE / 4) : await shadeMask(z, x, y, time, a, sun, signal);
   await yieldToBrowser();
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   const H = SIZE / 2, cloud = sunContext.cloud;
   const full = Math.sin(((sun.altitude + 30) * Math.PI) / 180);
-  // The scale as a 256-step table, written a whole pixel at a time (no colour lookup per pixel).
-  const lut = new Uint32Array(256), lutBytes = new Uint8ClampedArray(lut.buffer);
-  for (let i = 0; i < 256; i++) lutBytes.set(scaleColor(scale, i / 255), 4 * i);
+  // Colours as a table (contrast rows × 256 band values), written a whole pixel at a time (no colour maths per pixel).
+  const lut = sunLut(), top = SUN_CONTRAST_STEPS - 1;
   const px32 = new Uint32Array(out.buffer);
   // Incidence without trig per pixel: cos(zenith)·cos(slope) + sin(zenith)·sin(slope)·cos(sun azimuth − aspect).
   const R = Math.PI / 180, cz = Math.sin(sun.altitude * R), sz = Math.cos(sun.altitude * R);
@@ -367,23 +390,56 @@ async function sunTile(url: string, signal: AbortSignal): Promise<Uint8ClampedAr
   for (let py = 0; py < SIZE; py++) {
     const plat = tileLat(y + (py + 0.5) / SIZE, z);
     // Cloud changes slowly across a tile: sample it every 16 pixels along the row.
-    let cc = NaN;
+    let row = top;
     for (let px = 0; px < SIZE; px++) {
       const k = py * SIZE + px;
-      let v = 0;
-      if (!shade[(py >> 1) * H + (px >> 1)]) {
-        const sl = slope[k] * R, as = aspect[k] * R;
-        const inc = cz * Math.cos(sl) + sz * Math.sin(sl) * (ca * Math.cos(as) + sa * Math.sin(as));
-        if (inc > 0) v = 0.6 + 0.4 * Math.min(1, inc / full);
+      const sl = slope[k] * R, as = aspect[k] * R;
+      const inc = cz * Math.cos(sl) + sz * Math.sin(sl) * (ca * Math.cos(as) + sa * Math.sin(as));
+      const blocked = inc > 0 && shade[(py >> 1) * H + (px >> 1)] === 1;
+      if (cloud && (px & 15) === 0) {
+        const cc = sampleField(cloud.grid, cloud.values, plat, tileLon(x + (px + 0.5) / SIZE, z));
+        row = Number.isFinite(cc) ? Math.round(sunContrast(cc / 100) * top) : top;
       }
-      if (v > 0 && cloud) {
-        if ((px & 15) === 0 || Number.isNaN(cc)) cc = sampleField(cloud.grid, cloud.values, plat, tileLon(x + (px + 0.5) / SIZE, z));
-        if (Number.isFinite(cc)) v *= 1 - cc / 100;
-      }
-      px32[k] = lut[Math.round(v * 255)];
+      px32[k] = lut[row * 256 + Math.round(sunValue(inc, full, blocked) * 255)];
     }
   }
   return out;
+}
+
+/** The sun colours as a table (see sunTable in core), rebuilt only when the scale changes. */
+let lutFor: { scale: unknown; lut: Uint32Array<ArrayBuffer> } | undefined;
+function sunLut() {
+  if (lutFor?.scale !== analysisStyle.sun) lutFor = { scale: analysisStyle.sun, lut: sunTable(analysisStyle.sun) };
+  return lutFor.lut;
+}
+
+/** Contrast left by cloud (sunContrast) at every 16th pixel of a tile, 17 × 17, for the GPU to blend between. */
+function cloudGrid(z: number, x: number, y: number) {
+  const cloud = sunContext.cloud;
+  if (!cloud) return undefined;
+  const g = new Float32Array(17 * 17);
+  for (let j = 0; j <= 16; j++) {
+    const lat = tileLat(y + j / 16, z);
+    for (let i = 0; i <= 16; i++) {
+      const cc = sampleField(cloud.grid, cloud.values, lat, tileLon(x + i / 16, z));
+      g[j * 17 + i] = Number.isFinite(cc) ? sunContrast(cc / 100) : 1;
+    }
+  }
+  return g;
+}
+
+/** The same tile on the GPU, at full resolution (see gpuSun.ts). */
+async function sunTileGpu(gpu: GpuSun, z: number, x: number, y: number, a: Analysis, sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
+  const h = await horizonSetup(z, x, y, a, sun, signal);
+  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+  return gpu.render({
+    tile: { key: `${dem.id}/${z}/${x}/${y}`, elev: a.elev },
+    horizon: h.m,
+    gx0: x * SIZE * h.f, gy0: y * SIZE * h.f, f: h.f, pixM: h.pixM,
+    tanA: h.tanA, maxDist: h.maxDist, step0: h.step0, dx: h.dxM, dy: h.dyM,
+    sun, full: Math.sin(((sun.altitude + 30) * Math.PI) / 180),
+    lut: sunLut(), cloud: cloudGrid(z, x, y),
+  });
 }
 
 /** Slopes below this get no aspect colour: on flat ground the way it faces means little. */

@@ -10,14 +10,14 @@ import type { Scale, ScaleId } from '@snowy/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
-import { autoSunModel, setPrefs, usePrefs, type SunModelPref } from '../prefs';
+import { autoSunModel, hasWebGpu, setPrefs, usePrefs, type SunModelPref } from '../prefs';
 import { markNotesSeen, RELEASES } from '../releaseNotes';
 import { isEdited, resetScale, useScales } from '../scales';
 import { THEMES, type ThemeId } from '../themes';
 import { HOTKEYS } from './hotkeys';
 import { FEATURE_INFO, SCALE_USERS, WEATHER_INFO } from './layerInfo';
 import { WIND_STYLES } from './LayerPanel';
-import { AspectKey, RadarKey, ScaleBar, ThresholdKey } from './Legend';
+import { AspectKey, RadarKey, ScaleBar, SunKey, ThresholdKey } from './Legend';
 import { ScaleEditor } from './ScaleEditor';
 import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
 
@@ -107,7 +107,7 @@ function ScaleRow({ id, scales }: { id: ScaleId; scales: Record<ScaleId, Scale> 
   return (
     <>
       <div className="scale-row">
-        {id === 'aspect' ? <AspectKey scale={scales.aspect} /> : <ScaleBar scale={scales[id]} />}
+        {id === 'aspect' ? <AspectKey scale={scales.aspect} /> : id === 'sun' ? <SunKey scale={scales.sun} /> : <ScaleBar scale={scales[id]} />}
         <span className="u">{scales[id].unit}</span>
       </div>
       <div className="scale-tools">
@@ -218,6 +218,12 @@ function Advanced() {
           </button>
         ))}
       </div>
+      <h4>Cast shadows on the GPU</h4>
+      <label className="check">
+        <input type="checkbox" checked={prefs.sunGpu} disabled={!hasWebGpu()} onChange={(e) => setPrefs({ sunGpu: e.target.checked })} />
+        <span>Work the shadows out on the graphics card (WebGPU), at full resolution: about 10× faster than the CPU, and it lets the sun move in 10-minute steps when you press play.
+          {hasWebGpu() ? '' : ' Not available in this browser: the CPU does it.'} Off: always the CPU.</span>
+      </label>
       <p className="hint">Kept on this device, not in saved views.</p>
     </>
   );
