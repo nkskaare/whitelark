@@ -128,6 +128,22 @@ export type WeatherGrid = Provenance & {
   /** ISO UTC. Steps may widen (hourly, then 3-hourly). Amounts (precipitation, rain, snowfall) are totals since the previous time. */
   times: string[];
   values: Partial<Record<WeatherVariable, number[][]>>;
+  /** Wind aloft on pressure levels, at the same times and cells. Missing in older bundles. */
+  aloft?: WindAloft;
+};
+
+/**
+ * Wind on pressure levels over a grid: a wind profile in every cell. Heights are one per level and time (the mean
+ * over the grid: within an area they differ by tens of metres), wind per level, time and cell.
+ */
+export type WindAloft = {
+  /** Pressure levels (hPa), from the lowest altitude up. */
+  levels: number[];
+  /** Height of each level (m above sea level), [level][time]. */
+  height: number[][];
+  /** [level][time][cell]: speed (m/s) and where the wind comes from (° from north). */
+  speed: number[][][];
+  fromDeg: number[][][];
 };
 
 // ---------- Daily conditions: recent history plus the next days ----------

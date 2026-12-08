@@ -31,6 +31,8 @@ import { rendererFor } from './fieldRenderers';
 import { addBarbImages, barbId, WindParticles, type WindStyle } from './wind';
 import { useHotkeys } from '../ui/hotkeys';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
+import { WindAloftLayer } from './windAloftLayer';
+import type { AloftView } from '../windAloft';
 import type { WindModelResult } from '../windModel';
 import { getScales, scalesVersion, solid } from '../scales';
 
@@ -112,7 +114,11 @@ type Props = {
   onSunDrawn?: (time: number) => void;
   /** The local wind model: its box and, once solved, the result. */
   windModel?: { result?: WindModelResult; show: { speed: boolean; lines: boolean } };
+  /** Wind aloft as 3D arrows (drawn only over 3D terrain). */
+  aloft?: AloftView;
 };
+
+const aloftLayers = new WeakMap<MlMap, WindAloftLayer>();
 
 maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
 registerAnalysisProtocols();
@@ -306,6 +312,9 @@ export function MapView(p: Props) {
         },
         filter: ['>=', ['get', 'spd'], 1],
       });
+      const aloft = new WindAloftLayer();
+      aloftLayers.set(m, aloft);
+      m.addLayer(aloft);
 
       m.addSource('obs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addLayer({
@@ -476,6 +485,13 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
+  // Wind aloft follows the wind direction setting: arrows, barbs or particles, like the wind on the ground.
+  const aloft = aloftLayers.get(m), al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
+  if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}` : '')) {
+    if (!al) aloft.clear();
+    else if (p.windStyle === 'particles') aloft.setParticles(al.field, getScales().wind);
+    else aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, al.lengthM, m.getTerrain()?.exaggeration ?? 1.2);
+  }
   if (changed('windModel', [resultId(p.windModel?.result), JSON.stringify(p.windModel?.show), scalesVersion()].join('|')))
     setWindModel(m, p.windModel?.result, getScales().wind, p.windModel?.show ?? { speed: false, lines: false });
   if (changed('radar', p.radar?.tiles ?? '')) applyRadar(m, p.radar);

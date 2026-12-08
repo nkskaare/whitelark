@@ -28,6 +28,8 @@ import { OfflinePanel } from './OfflinePanel';
 import { PointCard, useTerrain } from './PointCard';
 import { PointDrawer } from './PointDrawer';
 import { sunSeries, useSky } from './sunHours';
+import { useAloft } from './windAloft';
+import { AltitudeBand } from './ui/AltitudeBand';
 import { fetchWindModel, type WindModelResult } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
 import { RouteCard } from './route/RouteCard';
@@ -249,6 +251,8 @@ export function App() {
   };
   const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${bundle?.generatedAt}`, ...wind };
 
+  const aloft = useAloft(grid, t, look.wind3d, liveCamera?.zoom ?? 8, look.wind3d.on && look.layers.arrows && look.layers.terrain3d);
+
   const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');
   const timing = useRouteTiming(route, routeProfile, bundle, grid, t);
   const setCursor = (i: number | undefined) => {
@@ -464,7 +468,7 @@ export function App() {
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
         onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
-        windModel={windSetup && { result: windResult, show: windSetup.show }}
+        windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
         layersMenu={{
           open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,
           content: <LayerPanel area={bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />,
@@ -473,6 +477,7 @@ export function App() {
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={setObs}
         onSunDrawn={nextSunStep} />
+      {aloft && <AltitudeBand lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
       <div className="ui">
         <SidePanel open={sideOpen} onOpen={setSideOpen} tab={tab} onTab={setTab} available={available} pins={pins}
@@ -493,6 +498,7 @@ export function App() {
       {settings && (
         <Settings tab={settings} onTab={setSettings} onClose={() => { setSettings(undefined); setNews(hasUnseenNotes()); }}
           theme={theme} onTheme={setTheme} windStyle={look.windStyle} onWindStyle={(windStyle) => set({ windStyle })}
+          wind3d={look.wind3d.on} onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
           rail={rail} onRail={setRail} />
       )}
 

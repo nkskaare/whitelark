@@ -399,3 +399,14 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .wind-profile .dot { fill: var(--fg); }
 .wind-profile .arrow { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wind-profile .above { opacity: .35; }
+
+/* Altitude band of the 3D wind: a vertical range on the map's right edge, under the map controls. */
+.alt-band { position: fixed; right: 10px; top: 290px; z-index: 3; padding: 12px 8px 6px 34px; display: grid; justify-items: center; gap: 6px; touch-action: none; }
+.alt-track { position: relative; width: 6px; background: var(--soft); border-radius: 3px; cursor: pointer; }
+.alt-range { position: absolute; left: -3px; right: -3px; background: var(--fg); border-radius: 6px; cursor: grab; }
+.alt-handle { position: absolute; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
+  background: var(--bg); border: 3px solid var(--fg); cursor: ns-resize; box-sizing: border-box; }
+.alt-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.alt-tick { position: absolute; right: 14px; transform: translateY(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.alt-tick.in { color: var(--fg); font-weight: 700; }
+.alt-unit { font-size: 11px; color: var(--muted); margin-left: -26px; }

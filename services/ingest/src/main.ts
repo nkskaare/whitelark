@@ -32,6 +32,8 @@ const HOURLY_FOR = 72; // then 3-hourly
 const PAST_DAYS = 14;
 const FORECAST_DAYS = 2;
 const GRID = { dLat: 0.08, dLon: 0.15 }; // ≈ 9 × 8 km
+/** Wind aloft (the 3D wind view): pressure levels from ~800 m to ~5.5 km. */
+const ALOFT = [925, 850, 700, 600, 500];
 
 const OUT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../apps/app/public/data');
 
@@ -74,7 +76,7 @@ async function main() {
     // One request per source at a time: Open-Meteo counts every location as a call and rate-limits per minute.
     inSeries(weatherSources.flatMap((s) => s.models().map((m) => () =>
       attempt(`${s.id}:${m.id}`, errors,
-        () => s.grid(m.id, { bbox: area.bbox, ...GRID, hours: HOURS, hourlyFor: HOURLY_FOR, variables: VARIABLES }), null)))),
+        () => s.grid(m.id, { bbox: area.bbox, ...GRID, hours: HOURS, hourlyFor: HOURLY_FOR, variables: VARIABLES, aloft: ALOFT }), null)))),
     Promise.all(
       dailySources.map((s) =>
         attempt(`${s.id}`, errors,

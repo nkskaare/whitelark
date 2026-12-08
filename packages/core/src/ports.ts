@@ -32,6 +32,8 @@ export type GridRequest = {
   /** Keep hourly steps for this many hours, then every 3 hours (amounts summed). Default: all hourly. */
   hourlyFor?: number;
   variables: WeatherVariable[];
+  /** Also the wind aloft on these pressure levels (hPa). */
+  aloft?: number[];
 };
 
 export interface WeatherModelSource {

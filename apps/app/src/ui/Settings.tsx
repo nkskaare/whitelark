@@ -40,6 +40,8 @@ export function Settings(p: {
   onTheme: (t: ThemeId) => void;
   windStyle: WindStyle;
   onWindStyle: (w: WindStyle) => void;
+  wind3d: boolean;
+  onWind3d: (on: boolean) => void;
   rail: RailItem[];
   onRail: (r: RailItem[]) => void;
 }) {
@@ -72,7 +74,7 @@ export function Settings(p: {
   );
 }
 
-function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyle: WindStyle; onWindStyle: (w: WindStyle) => void }) {
+function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyle: WindStyle; onWindStyle: (w: WindStyle) => void; wind3d: boolean; onWind3d: (on: boolean) => void }) {
   return (
     <>
       <h4>Theme</h4>
@@ -95,6 +97,10 @@ function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyl
         ))}
       </div>
       <p className="hint">Turn wind direction on and off in the weather section of the side panel, or with W.</p>
+      <label className="check">
+        <input type="checkbox" checked={p.wind3d} onChange={(e) => p.onWind3d(e.target.checked)} />
+        <span>Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider to pick the altitude band</span>
+      </label>
     </>
   );
 }

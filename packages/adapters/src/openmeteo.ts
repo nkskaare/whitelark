@@ -124,9 +124,11 @@ export class OpenMeteoAdapter implements WeatherModelSource {
 
     const wantsFl = req.variables.includes('freezingLevel');
     const wantsCloud = req.variables.includes('cloudBase') || req.variables.includes('cloudTop');
+    const aloft = req.aloft ?? [];
+    const aloftVars = aloft.flatMap((l) => [`wind_speed_${l}hPa`, `wind_direction_${l}hPa`, `geopotential_height_${l}hPa`]);
     const hourly = [...new Set([
       ...req.variables.filter((v) => !DERIVED.has(v)).map((v) => VARS[v]),
-      ...(wantsFl ? PROFILE_VARS : []), ...(wantsCloud ? CLOUD_VARS : []),
+      ...(wantsFl ? PROFILE_VARS : []), ...(wantsCloud ? CLOUD_VARS : []), ...aloftVars,
     ])].join(',');
     const results: OmPoint[] = [];
     for (let k = 0; k < points.length; k += CHUNK) {
@@ -164,12 +166,24 @@ export class OpenMeteoAdapter implements WeatherModelSource {
         return seen ? Math.round(sum * 10) / 10 : NaN;
       }));
     }
+    // Wind aloft: per level, time and cell; one height per level and time (the grid's mean).
+    const series = (k: string) => keep.map((i) => results.map((r) => round(r.hourly[k]?.[i])));
+    const levels = aloft.filter((l) => results[0].hourly[`wind_speed_${l}hPa`]);
+    const windAloft = levels.length ? {
+      levels,
+      height: levels.map((l) => keep.map((i) => {
+        const zs = results.map((r) => r.hourly[`geopotential_height_${l}hPa`]?.[i]).filter((z): z is number => z != null);
+        return zs.length ? Math.round(zs.reduce((a, b) => a + b, 0) / zs.length) : NaN;
+      })),
+      speed: levels.map((l) => series(`wind_speed_${l}hPa`)),
+      fromDeg: levels.map((l) => keep.map((i) => results.map((r) => Math.round(r.hourly[`wind_direction_${l}hPa`]?.[i] ?? NaN)))),
+    } : undefined;
     return {
       source: this.id,
       fetchedAt: new Date().toISOString(),
       model: this.models().find((m) => m.id === modelId)!,
       bbox: extent,
-      nx, ny, times, values,
+      nx, ny, times, values, aloft: windAloft,
     };
   }
 }

@@ -16,6 +16,8 @@ export type ViewState = {
   opacity: LayerOpacity;
   /** How wind direction is drawn when the wind layer is on. */
   windStyle: WindStyle;
+  /** Wind aloft as 3D arrows, between lo and hi metres above sea level. */
+  wind3d: { on: boolean; lo: number; hi: number };
   theme: ThemeId;
   /** Absent: the view keeps the current camera (built-in views work anywhere). */
   camera?: Camera;
@@ -31,6 +33,7 @@ export const DEFAULT_STATE: ViewState = {
   layers: { slope: false, aspect: false, danger: true, arrows: true, observations: true, regions: true, terrain3d: true },
   opacity: DEFAULT_OPACITY,
   windStyle: 'arrows',
+  wind3d: { on: false, lo: 0, hi: 6000 },
   theme: 'light',
 };
 
