@@ -14,7 +14,7 @@ Regobs (`api.regobs.no/v5/Search`) gives a snow profile as structured fields, no
 
 - **Layers** (`SnowProfile2.StratProfile.Layers`), top down: `DepthTop` and `Thickness` in **metres**,
   `GrainFormPrimaryTName` (`RG`, `MFcr`, `FC`, `FCxr`, `DF`, `PP`, `SH`, `RGxf`, `FCsf`, `IF`, `DH`…; sometimes a class,
-  sometimes a subclass), `GrainSizeAvg`/`GrainSizeAvgMax` (metres), `HardnessTName` and `HardnessBottomTName`,
+  sometimes a subclass), `GrainSizeAvg`/`GrainSizeAvgMax` (×100 = mm: 0.005 is 0.5 mm, not metres), `HardnessTName` and `HardnessBottomTName`,
   `WetnessTName`, `CriticalLayerTName` (`Hele laget` = whole layer, `Øvre del` = upper part), comment.
 - **Temperatures** (`SnowTemp.Layers`: depth in metres, °C), **densities** (`SnowDensity`), `IsProfileToGround`,
   `Exposition` (degrees), `SlopeAngle`, `TotalDepth` (metres).
@@ -256,7 +256,9 @@ the observation. It replaces today's modal. Tapping an observation marker on the
 
 - Ingest keeps 7 days. Structured parts make observations bigger. In the 300-registration sample about a third had a
   profile, which comes to roughly 2–5 KB each in JSON.
-- Split the bundle: list fields stay in `core`, details go to a new `observations` part. It stays optional like the
+- **Measured (December 2026):** 40 observations over 7 days, 24 with a profile, made the core bundle grow from 14 to
+  29 KB gzipped. Details stay in `core` for now; split them into their own part when areas or the time window grow.
+- Later, if needed, split the bundle: list fields stay in `core`, details go to a new `observations` part. It stays optional like the
   other parts, and is included in offline packs. Photos are only links; offline shows "photo not available offline".
 - Wider areas and other countries later: another `ObservationSource` adapter that produces the same model.
 

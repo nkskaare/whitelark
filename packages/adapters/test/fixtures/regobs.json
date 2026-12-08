@@ -1,0 +1,2883 @@
+[
+ {
+  "RegId": 472998,
+  "ExternalReferenceId": "18ba540f-3f0e-4fe8-885d-69cf5e6e727a",
+  "GeoHazardName": "Snow",
+  "DtRegTime": "2026-12-08T17:23:16+01:00",
+  "DtChangeTime": "2026-12-08T17:23:16+01:00",
+  "SourceName": "Not given",
+  "Observer": {
+   "NickName": "observer"
+  },
+  "ObsLocation": {
+   "ForecastRegionTID": 3028,
+   "ForecastRegionName": "Jotunheimen",
+   "Height": 1197,
+   "MunicipalName": "Vang",
+   "MunicipalNo": "3454",
+   "CountryId": 578,
+   "CountryName": "Norway",
+   "UTMSourceName": "Click in map in regObs-app",
+   "Title": "Jotunheimen / Vang / Jotunheimen",
+   "ObsLocationID": 303364,
+   "LocationName": "Vang / Jotunheimen",
+   "LocationDescription": "Vang / Jotunheimen",
+   "Latitude": 61.278108820512884,
+   "Longitude": 8.17651748657228,
+   "UTMSourceTID": 35,
+   "Uncertainty": null
+  },
+  "Attachments": [
+   {
+    "AttachmentId": 544337,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Notes",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/d2bbc148-aabe-4ff4-9bb9-16ed5fcc93cf.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/d2bbc148-aabe-4ff4-9bb9-16ed5fcc93cf.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/d2bbc148-aabe-4ff4-9bb9-16ed5fcc93cf.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/d2bbc148-aabe-4ff4-9bb9-16ed5fcc93cf.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/d2bbc148-aabe-4ff4-9bb9-16ed5fcc93cf.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/d2bbc148-aabe-4ff4-9bb9-16ed5fcc93cf.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 10,
+    "Comment": null,
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   }
+  ],
+  "AvalancheActivityObs2": [],
+  "AvalancheEvalProblem2": [
+   {
+    "AvalProbabilityName": "Not given",
+    "AvalTriggerSimpleName": "Difficult to trigger",
+    "AvalCauseDepthName": "Over one meter",
+    "ExposedHeightComboName": "Bottom white",
+    "AvalancheExtName": "Dry slab avalanche",
+    "AvalCauseName": "Buried weak layer of faceted snow near the ground",
+    "DestructiveSizeName": "1 - Small",
+    "AvalPropagationName": "Few steep slopes",
+    "AvalCauseAttributeLightName": null,
+    "AvalCauseAttributeThinName": null,
+    "AvalCauseAttributeSoftName": null,
+    "AvalCauseAttributeCrystalName": "A big and identifiable crystal in the weak layer.",
+    "AvalProbabilityTID": 0,
+    "AvalPropagationTID": 1,
+    "AvalTriggerSimpleTID": 40,
+    "AvalCauseDepthTID": 3,
+    "ValidExposition": "11111000",
+    "ExposedHeight1": 1200,
+    "ExposedHeight2": null,
+    "ExposedHeightComboTID": 1,
+    "AvalancheExtTID": 20,
+    "Comment": "Fikk et litt ujevnt brudd, men heile blokka sklei ut.",
+    "AvalCauseTID": 16,
+    "AvalCauseAttributeLightTID": 0,
+    "AvalCauseAttributeThinTID": 0,
+    "AvalCauseAttributeSoftTID": 0,
+    "AvalCauseAttributeCrystalTID": 8,
+    "DestructiveSizeTID": 1
+   },
+   {
+    "AvalProbabilityName": "Not given",
+    "AvalTriggerSimpleName": "Difficult to trigger",
+    "AvalCauseDepthName": "Within half a meter",
+    "ExposedHeightComboName": "Bottom white",
+    "AvalancheExtName": "Dry slab avalanche",
+    "AvalCauseName": "Buried weak layer of new snow",
+    "DestructiveSizeName": "1 - Small",
+    "AvalPropagationName": "Few steep slopes",
+    "AvalCauseAttributeLightName": null,
+    "AvalCauseAttributeThinName": null,
+    "AvalCauseAttributeSoftName": null,
+    "AvalCauseAttributeCrystalName": null,
+    "AvalProbabilityTID": 0,
+    "AvalPropagationTID": 1,
+    "AvalTriggerSimpleTID": 40,
+    "AvalCauseDepthTID": 1,
+    "ValidExposition": "11111000",
+    "ExposedHeight1": null,
+    "ExposedHeight2": null,
+    "ExposedHeightComboTID": 1,
+    "AvalancheExtTID": 20,
+    "Comment": "Tydelig løsere nedøyket snø under fokksnøen, men virker å ha stabilisert seg og er vanskelig å løse ut.",
+    "AvalCauseTID": 10,
+    "AvalCauseAttributeLightTID": 0,
+    "AvalCauseAttributeThinTID": 0,
+    "AvalCauseAttributeSoftTID": 0,
+    "AvalCauseAttributeCrystalTID": 0,
+    "DestructiveSizeTID": 1
+   }
+  ],
+  "AvalancheEvaluation3": {
+   "AvalancheDangerName": "1 Low",
+   "ForecastCorrectName": "Forecast correct",
+   "AvalancheDangerTID": 1,
+   "AvalancheEvaluation": null,
+   "AvalancheDevelopment": null,
+   "ForecastCorrectTID": 1,
+   "ForecastComment": "Vanskelig å vurdere, var for lite snø der vi gravde for str. 2 skred. Svært tynt snødekke. \nMen ser ut som det er meir snø på toppene vi såg på avstand."
+  },
+  "AvalancheObs": null,
+  "CompressionTest": [
+   {
+    "CompressionTestName": "N/A",
+    "PropagationName": "ECTP",
+    "StabilityEvalName": "Medium",
+    "ComprTestFractureName": "Q2",
+    "CompressionTestTID": 0,
+    "TapsFracture": 21,
+    "TapsFullPropagation": null,
+    "PropagationTID": 22,
+    "FractureDepth": 1,
+    "PstX": null,
+    "PstY": null,
+    "StabilityEvalTID": 2,
+    "ComprTestFractureTID": 2,
+    "RbRelease": null,
+    "Comment": "Går over kantkornlaget ved bakken.",
+    "IncludeInSnowProfile": true
+   }
+  ],
+  "DangerObs": [
+   {
+    "GeoHazardName": "Snow",
+    "DangerSignName": "No signs observed",
+    "GeoHazardTID": 10,
+    "DangerSignTID": 1,
+    "Comment": null
+   }
+  ],
+  "GeneralObservation": {
+   "GeoHazardName": "Snow",
+   "Urls": [],
+   "GeoHazardTID": 10,
+   "ObsComment": "Kantkorn ved bakken, ser ut til å begynnes å avrundes der eg gravde.",
+   "ObsHeader": null,
+   "Comment": null
+  },
+  "IceCoverObs": null,
+  "IceThickness": null,
+  "Incident": null,
+  "LandSlideObs": null,
+  "SnowProfile2": {
+   "TotalDepth": 1.23,
+   "StratProfile": {
+    "TotalDepth": 1.23,
+    "Layers": [
+     {
+      "GrainFormPrimaryTName": "SH",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0,
+      "Thickness": 0.01,
+      "GrainFormPrimaryTID": 32,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.02,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 2,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "DF",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "1F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.01,
+      "Thickness": 0.15,
+      "GrainFormPrimaryTID": 14,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.003,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 10,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "RG",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "P",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.16,
+      "Thickness": 0.2,
+      "GrainFormPrimaryTID": 17,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.003,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 14,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "RG",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "4F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.36,
+      "Thickness": 0.05,
+      "GrainFormPrimaryTID": 17,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.003,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 6,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "RG",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "P",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.41,
+      "Thickness": 0.6,
+      "GrainFormPrimaryTID": 17,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.003,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 14,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "MFcr",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "P",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 1.01,
+      "Thickness": 0.02,
+      "GrainFormPrimaryTID": 40,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.001,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 14,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "FCxr",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": "Hele laget",
+      "DepthTop": 1.03,
+      "Thickness": 0.2,
+      "GrainFormPrimaryTID": 25,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.01,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 2,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": 13,
+      "Comment": null,
+      "SortOrder": 0
+     }
+    ]
+   },
+   "Comment": null,
+   "IsProfileToGround": true,
+   "Exposition": 0,
+   "SlopeAngle": 15,
+   "SnowTemp": {
+    "Layers": [
+     {
+      "Depth": 0,
+      "SnowTemp": -8.8
+     },
+     {
+      "Depth": 0.1,
+      "SnowTemp": -6.9
+     },
+     {
+      "Depth": 0.2,
+      "SnowTemp": -4.7
+     },
+     {
+      "Depth": 0.3,
+      "SnowTemp": -3.5
+     },
+     {
+      "Depth": 0.4,
+      "SnowTemp": -2.6
+     },
+     {
+      "Depth": 0.5,
+      "SnowTemp": -2.4
+     },
+     {
+      "Depth": 0.6,
+      "SnowTemp": -2.3
+     },
+     {
+      "Depth": 0.7,
+      "SnowTemp": -2.3
+     },
+     {
+      "Depth": 0.8,
+      "SnowTemp": -1.5
+     },
+     {
+      "Depth": 0.9,
+      "SnowTemp": -0.9
+     },
+     {
+      "Depth": 1,
+      "SnowTemp": -0.8
+     },
+     {
+      "Depth": 1.1,
+      "SnowTemp": -0.8
+     },
+     {
+      "Depth": 1.2,
+      "SnowTemp": -0.8
+     }
+    ]
+   },
+   "SnowDensity": []
+  },
+  "SnowSurfaceObservation": null,
+  "WeatherObservation": {
+   "PrecipitationName": "No precipitation",
+   "WindDirectionName": "NW",
+   "PrecipitationTID": 1,
+   "AirTemperature": null,
+   "WindSpeed": 3,
+   "WindDirection": 315,
+   "CloudCover": 30,
+   "Comment": null
+  },
+  "WaterLevel2": null,
+  "DamageObs": [],
+  "Summaries": [
+   {
+    "RegistrationTID": 13,
+    "RegistrationName": "Danger Sign",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Danger type",
+        "value": "No signs observed"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Danger type",
+      "Value": "No signs observed"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 21,
+    "RegistrationName": "Weather",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Precipitation type",
+        "value": "No precipitation"
+       },
+       {
+        "title": "Wind",
+        "value": "3 m/s from NW ↘"
+       },
+       {
+        "title": "Cloud cover",
+        "value": "30% clouds"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Precipitation type",
+      "Value": "No precipitation"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Wind",
+      "Value": "3 m/s from NW ↘"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Cloud cover",
+      "Value": "30% clouds"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 25,
+    "RegistrationName": "Tests",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Test",
+        "value": "ECTP21@100cm(Q2)"
+       },
+       {
+        "title": "Stability",
+        "value": "Medium"
+       },
+       {
+        "title": "Comment",
+        "value": "Går over kantkornlaget ved bakken."
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Test",
+      "Value": "ECTP21@100cm(Q2)"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Stability",
+      "Value": "Medium"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Går over kantkornlaget ved bakken."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 36,
+    "RegistrationName": "Snow Profile",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Tests",
+        "value": "1 test connected to snow profile"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Stratigraphy layers",
+        "value": "Persistent weak layer: thin layer, below slab, near surface"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Temperature",
+        "value": "13 temperature points observed"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Aspect",
+      "Value": "N"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Slope angle",
+      "Value": "15°"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Tests",
+      "Value": "1 test connected to snow profile"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Stratigraphy layers",
+      "Value": "Persistent weak layer: thin layer, below slab, near surface"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Temperature",
+      "Value": "13 temperature points observed"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 32,
+    "RegistrationName": "Avalanche Problems",
+    "AdaptiveElements": [
+     {
+      "type": "TextBlock",
+      "size": "large",
+      "weight": "bolder",
+      "text": "Buried weak layer of faceted snow near the ground"
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Avalanche Type",
+        "value": "Dry slab avalanche"
+       },
+       {
+        "title": "Distance from surface to weak layer",
+        "value": "Over one meter"
+       },
+       {
+        "title": "Unfavorable properties of the weak layer",
+        "value": "A big and identifiable crystal in the weak layer."
+       },
+       {
+        "title": "Expected load to trigger avalanche",
+        "value": "Difficult to trigger"
+       },
+       {
+        "title": "Size of expected avalanche",
+        "value": "1 - Small"
+       },
+       {
+        "title": "Hazard distribution",
+        "value": "Few steep slopes"
+       }
+      ]
+     },
+     {
+      "type": "ColumnSet",
+      "columns": [
+       {
+        "type": "Column",
+        "items": [
+         {
+          "type": "Exposition",
+          "value": "11111000",
+          "text": "N, NE, E, SE, S",
+          "fallback": {
+           "type": "Image",
+           "url": "https://api.regobs.no/static/svg/exp/11111000.svg"
+          }
+         }
+        ]
+       },
+       {
+        "type": "Column",
+        "items": [
+         {
+          "type": "ExposedHeight",
+          "exposedHeight1": 1200,
+          "exposedHeight2": null,
+          "exposedHeightComboTid": 1
+         }
+        ],
+        "verticalContentAlignment": "center"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Comment",
+        "value": "Fikk et litt ujevnt brudd, men heile blokka sklei ut."
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Avalanche Type",
+      "Value": "Dry slab avalanche"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Type of weak layer",
+      "Value": "Buried weak layer of faceted snow near the ground"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Distance from surface to weak layer",
+      "Value": "Over one meter"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Unfavorable properties of the weak layer",
+      "Value": "A big and identifiable crystal in the weak layer."
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Expected load to trigger avalanche",
+      "Value": "Difficult to trigger"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Size of expected avalanche",
+      "Value": "1 - Small"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Hazard distribution",
+      "Value": "Few steep slopes N, NE, E, SE, S above 1200 masl"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Fikk et litt ujevnt brudd, men heile blokka sklei ut."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 32,
+    "RegistrationName": "Avalanche Problems",
+    "AdaptiveElements": [
+     {
+      "type": "TextBlock",
+      "size": "large",
+      "weight": "bolder",
+      "text": "Buried weak layer of new snow"
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Avalanche Type",
+        "value": "Dry slab avalanche"
+       },
+       {
+        "title": "Distance from surface to weak layer",
+        "value": "Within half a meter"
+       },
+       {
+        "title": "Expected load to trigger avalanche",
+        "value": "Difficult to trigger"
+       },
+       {
+        "title": "Size of expected avalanche",
+        "value": "1 - Small"
+       },
+       {
+        "title": "Hazard distribution",
+        "value": "Few steep slopes"
+       }
+      ]
+     },
+     {
+      "type": "ColumnSet",
+      "columns": [
+       {
+        "type": "Column",
+        "items": [
+         {
+          "type": "Exposition",
+          "value": "11111000",
+          "text": "N, NE, E, SE, S",
+          "fallback": {
+           "type": "Image",
+           "url": "https://api.regobs.no/static/svg/exp/11111000.svg"
+          }
+         }
+        ]
+       },
+       {
+        "type": "Column",
+        "items": [
+         {
+          "type": "ExposedHeight",
+          "exposedHeight1": null,
+          "exposedHeight2": null,
+          "exposedHeightComboTid": 1
+         }
+        ],
+        "verticalContentAlignment": "center"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Comment",
+        "value": "Tydelig løsere nedøyket snø under fokksnøen, men virker å ha stabilisert seg og er vanskelig å løse ut."
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Avalanche Type",
+      "Value": "Dry slab avalanche"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Type of weak layer",
+      "Value": "Buried weak layer of new snow"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Distance from surface to weak layer",
+      "Value": "Within half a meter"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Expected load to trigger avalanche",
+      "Value": "Difficult to trigger"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Size of expected avalanche",
+      "Value": "1 - Small"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Hazard distribution",
+      "Value": "Few steep slopes N, NE, E, SE, S above unknown masl"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Tydelig løsere nedøyket snø under fokksnøen, men virker å ha stabilisert seg og er vanskelig å løse ut."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 31,
+    "RegistrationName": "Avalanche Danger Assessment",
+    "AdaptiveElements": [
+     {
+      "type": "Container",
+      "items": [
+       {
+        "type": "TextBlock",
+        "weight": "bolder",
+        "text": "Danger level"
+       },
+       {
+        "type": "ColumnSet",
+        "columns": [
+         {
+          "type": "Column",
+          "width": "auto",
+          "items": [
+           {
+            "type": "Image",
+            "url": "https://api.regobs.no/static/svg/Icon-Avalanche-Danger-Level-Dry-Snow-1-EAWS.svg",
+            "width": "72px"
+           }
+          ]
+         },
+         {
+          "type": "Column",
+          "width": "stretch",
+          "items": [
+           {
+            "type": "TextBlock",
+            "text": "1 Low"
+           }
+          ],
+          "verticalContentAlignment": "center",
+          "height": "stretch"
+         }
+        ]
+       }
+      ],
+      "fallback": {
+       "type": "FactSet",
+       "facts": [
+        {
+         "title": "Danger level",
+         "value": "1 Low"
+        }
+       ]
+      }
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Forecast feedback",
+        "value": "Forecast correct"
+       },
+       {
+        "title": "Comment",
+        "value": "Vanskelig å vurdere, var for lite snø der vi gravde for str. 2 skred. Svært tynt snødekke. \nMen ser ut som det er meir snø på toppene vi såg på avstand."
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Danger level",
+      "Value": "1 Low"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Forecast feedback",
+      "Value": "Forecast correct"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Vanskelig å vurdere, var for lite snø der vi gravde for str. 2 skred. Svært tynt snødekke. \nMen ser ut som det er meir snø på toppene vi såg på avstand."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 10,
+    "RegistrationName": "Notes",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Text",
+        "value": "Kantkorn ved bakken, ser ut til å begynnes å avrundes der eg gravde."
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Text",
+      "Value": "Kantkorn ved bakken, ser ut til å begynnes å avrundes der eg gravde."
+     }
+    ]
+   }
+  ],
+  "AttachmentSummaries": [
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Notes"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "magnush@met"
+     }
+    ]
+   }
+  ],
+  "SnowProfile": null,
+  "AvalancheEvaluation": null,
+  "AvalancheActivityObs": null,
+  "AvalancheDangerObs": [],
+  "AvalancheEvalProblem": [],
+  "AvalancheEvaluation2": null,
+  "SnowCoverObs": null,
+  "WaterLevel": null,
+  "GeoHazardTID": 10,
+  "SourceTID": 0,
+  "DtObsTime": "2026-12-08T16:54:07+01:00",
+  "Anonymous": false
+ },
+ {
+  "RegId": 472950,
+  "ExternalReferenceId": "1eb3deec-12a4-42b9-8742-2b2f66c5fa13",
+  "GeoHazardName": "Snow",
+  "DtRegTime": "2026-12-08T12:46:01+01:00",
+  "DtChangeTime": "2026-12-08T12:46:01+01:00",
+  "SourceName": "Not given",
+  "Observer": {
+   "NickName": "observer"
+  },
+  "ObsLocation": {
+   "ForecastRegionTID": 3022,
+   "ForecastRegionName": "Trollheimen",
+   "Height": 1098,
+   "MunicipalName": "Oppdal",
+   "MunicipalNo": "5021",
+   "CountryId": 578,
+   "CountryName": "Norway",
+   "UTMSourceName": "Click in map in regObs-app",
+   "Title": "Trollheimen / Oppdal",
+   "ObsLocationID": 303333,
+   "LocationName": null,
+   "LocationDescription": "Oppdal / Trollheimen",
+   "Latitude": 62.642914166803735,
+   "Longitude": 9.586303715596342,
+   "UTMSourceTID": 35,
+   "Uncertainty": null
+  },
+  "Attachments": [
+   {
+    "AttachmentId": 544253,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Profile",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/10b1d936-12a5-48f7-8f49-fd15c60a8514.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/10b1d936-12a5-48f7-8f49-fd15c60a8514.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/10b1d936-12a5-48f7-8f49-fd15c60a8514.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/10b1d936-12a5-48f7-8f49-fd15c60a8514.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/10b1d936-12a5-48f7-8f49-fd15c60a8514.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/10b1d936-12a5-48f7-8f49-fd15c60a8514.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 36,
+    "Comment": null,
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544254,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Danger Sign",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/450ebee0-5358-4134-835e-2c2747b795be.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/450ebee0-5358-4134-835e-2c2747b795be.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/450ebee0-5358-4134-835e-2c2747b795be.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/450ebee0-5358-4134-835e-2c2747b795be.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/450ebee0-5358-4134-835e-2c2747b795be.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/450ebee0-5358-4134-835e-2c2747b795be.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 13,
+    "Comment": "40 cm nysnø i skogen",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544255,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Danger Sign",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/4f097004-9784-4da3-a119-39485779759f.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/4f097004-9784-4da3-a119-39485779759f.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/4f097004-9784-4da3-a119-39485779759f.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/4f097004-9784-4da3-a119-39485779759f.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/4f097004-9784-4da3-a119-39485779759f.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/4f097004-9784-4da3-a119-39485779759f.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 13,
+    "Comment": null,
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544256,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Danger Sign",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/f4a9af12-0ca5-451b-ac43-8420a6b04330.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/f4a9af12-0ca5-451b-ac43-8420a6b04330.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/f4a9af12-0ca5-451b-ac43-8420a6b04330.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/f4a9af12-0ca5-451b-ac43-8420a6b04330.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/f4a9af12-0ca5-451b-ac43-8420a6b04330.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/f4a9af12-0ca5-451b-ac43-8420a6b04330.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 13,
+    "Comment": "Skytende sprekker i nysnøen",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544257,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Avalanche Activity",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/aabc7e75-d7b5-4d42-bf0b-9be013d5efb9.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/aabc7e75-d7b5-4d42-bf0b-9be013d5efb9.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/aabc7e75-d7b5-4d42-bf0b-9be013d5efb9.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/aabc7e75-d7b5-4d42-bf0b-9be013d5efb9.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/aabc7e75-d7b5-4d42-bf0b-9be013d5efb9.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/aabc7e75-d7b5-4d42-bf0b-9be013d5efb9.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 33,
+    "Comment": null,
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544258,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Weather",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/c1b08218-5c95-4374-815f-ef40a7948692.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/c1b08218-5c95-4374-815f-ef40a7948692.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/c1b08218-5c95-4374-815f-ef40a7948692.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/c1b08218-5c95-4374-815f-ef40a7948692.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/c1b08218-5c95-4374-815f-ef40a7948692.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/c1b08218-5c95-4374-815f-ef40a7948692.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 21,
+    "Comment": null,
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544259,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Cover",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/01a1fc6a-90ba-4138-9a3d-e90f38cae28a.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/01a1fc6a-90ba-4138-9a3d-e90f38cae28a.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/01a1fc6a-90ba-4138-9a3d-e90f38cae28a.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/01a1fc6a-90ba-4138-9a3d-e90f38cae28a.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/01a1fc6a-90ba-4138-9a3d-e90f38cae28a.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/01a1fc6a-90ba-4138-9a3d-e90f38cae28a.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 22,
+    "Comment": "Fortsatt mye stein og busker",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544260,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Cover",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/45d6393e-86ef-49d7-9eb3-26c80f157879.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/45d6393e-86ef-49d7-9eb3-26c80f157879.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/45d6393e-86ef-49d7-9eb3-26c80f157879.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/45d6393e-86ef-49d7-9eb3-26c80f157879.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/45d6393e-86ef-49d7-9eb3-26c80f157879.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/45d6393e-86ef-49d7-9eb3-26c80f157879.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 22,
+    "Comment": null,
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544261,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Cover",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/8fd9e16c-7c6d-4f24-af46-57163e50dcf8.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/8fd9e16c-7c6d-4f24-af46-57163e50dcf8.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/8fd9e16c-7c6d-4f24-af46-57163e50dcf8.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/8fd9e16c-7c6d-4f24-af46-57163e50dcf8.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/8fd9e16c-7c6d-4f24-af46-57163e50dcf8.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/8fd9e16c-7c6d-4f24-af46-57163e50dcf8.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 22,
+    "Comment": "Buskat",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544262,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Cover",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/ed641b3d-704c-4e23-8cff-facaed275c33.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/ed641b3d-704c-4e23-8cff-facaed275c33.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/ed641b3d-704c-4e23-8cff-facaed275c33.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/ed641b3d-704c-4e23-8cff-facaed275c33.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/ed641b3d-704c-4e23-8cff-facaed275c33.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/ed641b3d-704c-4e23-8cff-facaed275c33.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 22,
+    "Comment": "Veldig lite snø mot V",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544263,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Cover",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/3937d937-c88e-4f80-aee8-406e171aaf9d.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/3937d937-c88e-4f80-aee8-406e171aaf9d.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/3937d937-c88e-4f80-aee8-406e171aaf9d.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/3937d937-c88e-4f80-aee8-406e171aaf9d.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/3937d937-c88e-4f80-aee8-406e171aaf9d.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/3937d937-c88e-4f80-aee8-406e171aaf9d.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 22,
+    "Comment": "V har ikke skiføre",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544264,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Cover",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/92d1f783-80ba-43c1-ac93-86bdf57d16ef.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/92d1f783-80ba-43c1-ac93-86bdf57d16ef.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/92d1f783-80ba-43c1-ac93-86bdf57d16ef.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/92d1f783-80ba-43c1-ac93-86bdf57d16ef.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/92d1f783-80ba-43c1-ac93-86bdf57d16ef.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/92d1f783-80ba-43c1-ac93-86bdf57d16ef.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 22,
+    "Comment": "Terrenget/kratter ikke dekket i skogen",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544265,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Snow Cover",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/33cbe9a4-c523-459d-8b41-bc8be7013790.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/33cbe9a4-c523-459d-8b41-bc8be7013790.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/33cbe9a4-c523-459d-8b41-bc8be7013790.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/33cbe9a4-c523-459d-8b41-bc8be7013790.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/33cbe9a4-c523-459d-8b41-bc8be7013790.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/33cbe9a4-c523-459d-8b41-bc8be7013790.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": null,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 22,
+    "Comment": "Aller finest inn og ut av sporet på jordet😅",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   }
+  ],
+  "AvalancheActivityObs2": [
+   {
+    "EstimatedNumName": "No avalanche activity",
+    "ExposedHeightComboName": "Not given",
+    "AvalancheExtName": "Not given",
+    "AvalCauseName": "Not given",
+    "AvalTriggerSimpleName": "Not given",
+    "DestructiveSizeName": "Not given",
+    "AvalPropagationName": "Not given",
+    "EstimatedNumTID": 1,
+    "DtStart": "2026-12-08T00:00:00+01:00",
+    "DtEnd": "2026-12-08T23:59:00+01:00",
+    "ValidExposition": null,
+    "ExposedHeight1": null,
+    "ExposedHeight2": null,
+    "ExposedHeightComboTID": 0,
+    "AvalancheExtTID": 0,
+    "AvalCauseTID": 0,
+    "AvalTriggerSimpleTID": 0,
+    "DestructiveSizeTID": 0,
+    "AvalPropagationTID": 0,
+    "Comment": "Dårlig sikt"
+   }
+  ],
+  "AvalancheEvalProblem2": [
+   {
+    "AvalProbabilityName": "Not given",
+    "AvalTriggerSimpleName": "Easy to trigger",
+    "AvalCauseDepthName": "Within half a meter",
+    "ExposedHeightComboName": "Bottom white",
+    "AvalancheExtName": "Dry slab avalanche",
+    "AvalCauseName": "Buried weak layer of new snow",
+    "DestructiveSizeName": "2 - Medium",
+    "AvalPropagationName": "Few steep slopes",
+    "AvalCauseAttributeLightName": "The weak layer collapses easily and clean (easy propagation).",
+    "AvalCauseAttributeThinName": null,
+    "AvalCauseAttributeSoftName": "The overlying slab is soft.",
+    "AvalCauseAttributeCrystalName": "A big and identifiable crystal in the weak layer.",
+    "AvalProbabilityTID": 0,
+    "AvalPropagationTID": 1,
+    "AvalTriggerSimpleTID": 50,
+    "AvalCauseDepthTID": 1,
+    "ValidExposition": "01111000",
+    "ExposedHeight1": 800,
+    "ExposedHeight2": null,
+    "ExposedHeightComboTID": 1,
+    "AvalancheExtTID": 20,
+    "Comment": "Lite hind her i indre. I ytre er det nok noen heng som er aktuelt. Mengde snø gir nok høy 2 i ytre i hvert fall.",
+    "AvalCauseTID": 10,
+    "AvalCauseAttributeLightTID": 1,
+    "AvalCauseAttributeThinTID": 0,
+    "AvalCauseAttributeSoftTID": 4,
+    "AvalCauseAttributeCrystalTID": 8,
+    "DestructiveSizeTID": 2
+   }
+  ],
+  "AvalancheEvaluation3": {
+   "AvalancheDangerName": "2 Moderate",
+   "ForecastCorrectName": "Forecast correct",
+   "AvalancheDangerTID": 2,
+   "AvalancheEvaluation": "Skredproblemet finnes i mandagens fokksnøflak. Flakene er lette å påvirke i heng som ligger i le for nordvestlig vind selv om det i indre ikke har vært veldig mye vind i snøen. Det var svært lite snø i fjellet fra før, likevel ventes det at noen få skred kan bli middels store.\n\nVær oppmerksom på at tynt snødekke og oppstikkende stein medfører at selv små skred kan få alvorlig konsekvens.\nDet ventes høyest skredfare i Sunndalsfjella og mot Oppdal.",
+   "AvalancheDevelopment": "Bra med snø tilgjengelig for transport. Litt roligere vær i morgen før det øker på igjen på tors. FG 3 på tors ser det ut til nå. Ytre drar opp.",
+   "ForecastCorrectTID": 1,
+   "ForecastComment": null
+  },
+  "AvalancheObs": null,
+  "CompressionTest": [
+   {
+    "CompressionTestName": "N/A",
+    "PropagationName": "LBT",
+    "StabilityEvalName": "Not given",
+    "ComprTestFractureName": "Sudden collapse (SC)",
+    "CompressionTestTID": 0,
+    "TapsFracture": null,
+    "TapsFullPropagation": null,
+    "PropagationTID": 5,
+    "FractureDepth": 0.18,
+    "PstX": null,
+    "PstY": null,
+    "StabilityEvalTID": 0,
+    "ComprTestFractureTID": 11,
+    "RbRelease": null,
+    "Comment": "Lett og glatt. Det skytende sprekkene går",
+    "IncludeInSnowProfile": false
+   }
+  ],
+  "DangerObs": [
+   {
+    "GeoHazardName": "Snow",
+    "DangerSignName": "Large snowfall",
+    "GeoHazardTID": 10,
+    "DangerSignTID": 5,
+    "Comment": "Område: Generelt på fjellet. Beskrivelse: Et ganske bra snøfall. Litt midt på treet av store NV Snøfall"
+   },
+   {
+    "GeoHazardName": "Snow",
+    "DangerSignName": "Shooting cracks",
+    "GeoHazardTID": 10,
+    "DangerSignTID": 14,
+    "Comment": "Område: I denne fjellsiden"
+   }
+  ],
+  "GeneralObservation": null,
+  "IceCoverObs": null,
+  "IceThickness": null,
+  "Incident": null,
+  "LandSlideObs": null,
+  "SnowProfile2": {
+   "TotalDepth": 1.1,
+   "StratProfile": {
+    "TotalDepth": 1.1,
+    "Layers": [
+     {
+      "GrainFormPrimaryTName": "PP",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0,
+      "Thickness": 0.08,
+      "GrainFormPrimaryTID": 1,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.025,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 2,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "DF",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "4F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.08,
+      "Thickness": 0.1,
+      "GrainFormPrimaryTID": 14,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.015,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 6,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "PP",
+      "GrainFormSecondaryTName": "DF",
+      "HardnessTName": "F",
+      "HardnessBottomTName": "4F",
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.18,
+      "Thickness": 0.5,
+      "GrainFormPrimaryTID": 1,
+      "GrainFormSecondaryTID": 14,
+      "GrainSizeAvg": 0.015,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 2,
+      "HardnessBottomTID": 6,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "RG",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "1F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.68,
+      "Thickness": 0.27,
+      "GrainFormPrimaryTID": 17,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.005,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 10,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     },
+     {
+      "GrainFormPrimaryTName": "MF",
+      "GrainFormSecondaryTName": null,
+      "HardnessTName": "1F",
+      "HardnessBottomTName": null,
+      "WetnessTName": "D",
+      "CriticalLayerTName": null,
+      "DepthTop": 0.95,
+      "Thickness": 0.15,
+      "GrainFormPrimaryTID": 36,
+      "GrainFormSecondaryTID": null,
+      "GrainSizeAvg": 0.015,
+      "GrainSizeAvgMax": null,
+      "HardnessTID": 10,
+      "HardnessBottomTID": null,
+      "WetnessTID": 1,
+      "CriticalLayerTID": null,
+      "Comment": null,
+      "SortOrder": 0
+     }
+    ]
+   },
+   "Comment": null,
+   "IsProfileToGround": true,
+   "Exposition": 3,
+   "SlopeAngle": null,
+   "SnowTemp": {
+    "Layers": [
+     {
+      "Depth": 0,
+      "SnowTemp": -3.8
+     },
+     {
+      "Depth": 0.1,
+      "SnowTemp": -4.1
+     },
+     {
+      "Depth": 0.2,
+      "SnowTemp": -4.3
+     },
+     {
+      "Depth": 0.3,
+      "SnowTemp": -4.3
+     },
+     {
+      "Depth": 0.4,
+      "SnowTemp": -3.9
+     },
+     {
+      "Depth": 0.5,
+      "SnowTemp": -3.8
+     }
+    ]
+   },
+   "SnowDensity": []
+  },
+  "SnowSurfaceObservation": {
+   "SnowWindDepth24": null,
+   "SurfaceWaterContentName": "Dry",
+   "SnowDriftName": "Some snow drift",
+   "SnowSurfaceName": "Very much loose snow (>30cm)",
+   "SkiConditionsTID": 10,
+   "SkiConditionsName": "Bad",
+   "SurfaceRougnessTID": 0,
+   "SurfaceRougnessName": "Not observed",
+   "FootPenetration": null,
+   "SnowDepth": 0.5,
+   "NewSnowDepth24": 0.25,
+   "NewSnowLine": null,
+   "SurfaceWaterContentTID": 2,
+   "SnowDriftTID": 2,
+   "SnowSurfaceTID": 101,
+   "Comment": "Et bra snø dump på ingen såle. En går og kjører tilnærmet nede på bakken som gir tungt gå-føre og dårlig skiføre. Det er nok bedre lenger vest der det har blåst mere. \nDet er uansett en vesentlig forbedring enn det har vært. Mer vind og snø på torsdag vil hjelpe veldig på.",
+   "HeightLimitLayeredSnow": null,
+   "SnowLine": null
+  },
+  "WeatherObservation": {
+   "PrecipitationName": "Snow",
+   "WindDirectionName": "NW",
+   "PrecipitationTID": 5,
+   "AirTemperature": -4.3,
+   "WindSpeed": null,
+   "WindDirection": 315,
+   "CloudCover": 100,
+   "Comment": "Begynte med regn i går midt på dagen, så sludd deretter snø! Noe vind i går kveld og kom på greit med snø på kvelden. Aller mest snø gjennom natten. Er i ferd med å lette litt 12:30"
+  },
+  "WaterLevel2": null,
+  "DamageObs": [],
+  "Summaries": [
+   {
+    "RegistrationTID": 13,
+    "RegistrationName": "Danger Sign",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Danger type",
+        "value": "Large snowfall"
+       },
+       {
+        "title": "Comment",
+        "value": "Område: Generelt på fjellet. Beskrivelse: Et ganske bra snøfall. Litt midt på treet av store NV Snøfall"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Danger type",
+      "Value": "Large snowfall"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Område: Generelt på fjellet. Beskrivelse: Et ganske bra snøfall. Litt midt på treet av store NV Snøfall"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 13,
+    "RegistrationName": "Danger Sign",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Danger type",
+        "value": "Shooting cracks"
+       },
+       {
+        "title": "Comment",
+        "value": "Område: I denne fjellsiden"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Danger type",
+      "Value": "Shooting cracks"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Område: I denne fjellsiden"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 33,
+    "RegistrationName": "Avalanche Activity",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Time",
+        "value": "8. Dec. During the day (+01:00)"
+       },
+       {
+        "title": "Number, size and trigger",
+        "value": "No avalanche activity"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Comment",
+        "value": "Dårlig sikt"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Time",
+      "Value": "8. Dec. During the day (+01:00)"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Number, size and trigger",
+      "Value": "No avalanche activity"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Dårlig sikt"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 21,
+    "RegistrationName": "Weather",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Precipitation type",
+        "value": "Snow"
+       },
+       {
+        "title": "Air Temperature",
+        "value": "-4.3 °C"
+       },
+       {
+        "title": "Wind",
+        "value": "from NW ↘"
+       },
+       {
+        "title": "Cloud cover",
+        "value": "100% clouds"
+       },
+       {
+        "title": "Comment",
+        "value": "Begynte med regn i går midt på dagen, så sludd deretter snø! Noe vind i går kveld og kom på greit med snø på kvelden. Aller mest snø gjennom natten. Er i ferd med å lette litt 12:30"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Precipitation type",
+      "Value": "Snow"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Air Temperature",
+      "Value": "-4.3 °C"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Wind",
+      "Value": "from NW ↘"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Cloud cover",
+      "Value": "100% clouds"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Begynte med regn i går midt på dagen, så sludd deretter snø! Noe vind i går kveld og kom på greit med snø på kvelden. Aller mest snø gjennom natten. Er i ferd med å lette litt 12:30"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 22,
+    "RegistrationName": "Snow Cover",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Snow depth",
+        "value": "50 cm"
+       },
+       {
+        "title": "Snow drift",
+        "value": "Some snow drift"
+       },
+       {
+        "title": "New snow in last 24 hours",
+        "value": "25 cm"
+       },
+       {
+        "title": "Snow surface hardness",
+        "value": "Very much loose snow (>30cm)"
+       },
+       {
+        "title": "Snow water content",
+        "value": "Dry"
+       },
+       {
+        "title": "Ski conditions",
+        "value": "Bad"
+       },
+       {
+        "title": "Comment",
+        "value": "Et bra snø dump på ingen såle. En går og kjører tilnærmet nede på bakken som gir tungt gå-føre og dårlig skiføre. Det er nok bedre lenger vest der det har blåst mere. \nDet er uansett en vesentlig forbedring enn det har vært. Mer vind og snø på torsdag vil hjelpe veldig på."
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Snow depth",
+      "Value": "50 cm"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Snow drift",
+      "Value": "Some snow drift"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "New snow in last 24 hours",
+      "Value": "25 cm"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Snow surface hardness",
+      "Value": "Very much loose snow (>30cm)"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Snow water content",
+      "Value": "Dry"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Ski conditions",
+      "Value": "Bad"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Et bra snø dump på ingen såle. En går og kjører tilnærmet nede på bakken som gir tungt gå-føre og dårlig skiføre. Det er nok bedre lenger vest der det har blåst mere. \nDet er uansett en vesentlig forbedring enn det har vært. Mer vind og snø på torsdag vil hjelpe veldig på."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 25,
+    "RegistrationName": "Tests",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Test",
+        "value": "LBT@18cm(SC)"
+       },
+       {
+        "title": "Comment",
+        "value": "Lett og glatt. Det skytende sprekkene går"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Test",
+      "Value": "LBT@18cm(SC)"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Lett og glatt. Det skytende sprekkene går"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 36,
+    "RegistrationName": "Snow Profile",
+    "AdaptiveElements": [
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Aspect",
+        "value": "SE"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Stratigraphy layers",
+        "value": "5 Stratigraphy layers"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Temperature",
+        "value": "6 temperature points observed"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Aspect",
+      "Value": "SE"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Stratigraphy layers",
+      "Value": "5 Stratigraphy layers"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Temperature",
+      "Value": "6 temperature points observed"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 32,
+    "RegistrationName": "Avalanche Problems",
+    "AdaptiveElements": [
+     {
+      "type": "TextBlock",
+      "size": "large",
+      "weight": "bolder",
+      "text": "Buried weak layer of new snow"
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Avalanche Type",
+        "value": "Dry slab avalanche"
+       },
+       {
+        "title": "Distance from surface to weak layer",
+        "value": "Within half a meter"
+       },
+       {
+        "title": "Unfavorable properties of the weak layer",
+        "value": "The weak layer collapses easily and clean (easy propagation). The overlying slab is soft. A big and identifiable crystal in the weak layer."
+       },
+       {
+        "title": "Expected load to trigger avalanche",
+        "value": "Easy to trigger"
+       },
+       {
+        "title": "Size of expected avalanche",
+        "value": "2 - Medium"
+       },
+       {
+        "title": "Hazard distribution",
+        "value": "Few steep slopes"
+       }
+      ]
+     },
+     {
+      "type": "ColumnSet",
+      "columns": [
+       {
+        "type": "Column",
+        "items": [
+         {
+          "type": "Exposition",
+          "value": "01111000",
+          "text": "NE, E, SE, S",
+          "fallback": {
+           "type": "Image",
+           "url": "https://api.regobs.no/static/svg/exp/01111000.svg"
+          }
+         }
+        ]
+       },
+       {
+        "type": "Column",
+        "items": [
+         {
+          "type": "ExposedHeight",
+          "exposedHeight1": 800,
+          "exposedHeight2": null,
+          "exposedHeightComboTid": 1
+         }
+        ],
+        "verticalContentAlignment": "center"
+       }
+      ]
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Comment",
+        "value": "Lite hind her i indre. I ytre er det nok noen heng som er aktuelt. Mengde snø gir nok høy 2 i ytre i hvert fall."
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Avalanche Type",
+      "Value": "Dry slab avalanche"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Type of weak layer",
+      "Value": "Buried weak layer of new snow"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Distance from surface to weak layer",
+      "Value": "Within half a meter"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Unfavorable properties of the weak layer",
+      "Value": "The weak layer collapses easily and clean (easy propagation). The overlying slab is soft. A big and identifiable crystal in the weak layer."
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Expected load to trigger avalanche",
+      "Value": "Easy to trigger"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Size of expected avalanche",
+      "Value": "2 - Medium"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Hazard distribution",
+      "Value": "Few steep slopes NE, E, SE, S above 800 masl"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Lite hind her i indre. I ytre er det nok noen heng som er aktuelt. Mengde snø gir nok høy 2 i ytre i hvert fall."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 31,
+    "RegistrationName": "Avalanche Danger Assessment",
+    "AdaptiveElements": [
+     {
+      "type": "Container",
+      "items": [
+       {
+        "type": "TextBlock",
+        "weight": "bolder",
+        "text": "Danger level"
+       },
+       {
+        "type": "ColumnSet",
+        "columns": [
+         {
+          "type": "Column",
+          "width": "auto",
+          "items": [
+           {
+            "type": "Image",
+            "url": "https://api.regobs.no/static/svg/Icon-Avalanche-Danger-Level-Dry-Snow-2-EAWS.svg",
+            "width": "72px"
+           }
+          ]
+         },
+         {
+          "type": "Column",
+          "width": "stretch",
+          "items": [
+           {
+            "type": "TextBlock",
+            "text": "2 Moderate"
+           }
+          ],
+          "verticalContentAlignment": "center",
+          "height": "stretch"
+         }
+        ]
+       }
+      ],
+      "fallback": {
+       "type": "FactSet",
+       "facts": [
+        {
+         "title": "Danger level",
+         "value": "2 Moderate"
+        }
+       ]
+      }
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Evaluation",
+        "value": "Skredproblemet finnes i mandagens fokksnøflak. Flakene er lette å påvirke i heng som ligger i le for nordvestlig vind selv om det i indre ikke har vært veldig mye vind i snøen. Det var svært lite snø i fjellet fra før, likevel ventes det at noen få skred kan bli middels store.\n\nVær oppmerksom på at tynt snødekke og oppstikkende stein medfører at selv små skred kan få alvorlig konsekvens.\nDet ventes høyest skredfare i Sunndalsfjella og mot Oppdal."
+       },
+       {
+        "title": "Development",
+        "value": "Bra med snø tilgjengelig for transport. Litt roligere vær i morgen før det øker på igjen på tors. FG 3 på tors ser det ut til nå. Ytre drar opp."
+       },
+       {
+        "title": "Forecast feedback",
+        "value": "Forecast correct"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Evaluation",
+      "Value": "Skredproblemet finnes i mandagens fokksnøflak. Flakene er lette å påvirke i heng som ligger i le for nordvestlig vind selv om det i indre ikke har vært veldig mye vind i snøen. Det var svært lite snø i fjellet fra før, likevel ventes det at noen få skred kan bli middels store.\n\nVær oppmerksom på at tynt snødekke og oppstikkende stein medfører at selv små skred kan få alvorlig konsekvens.\nDet ventes høyest skredfare i Sunndalsfjella og mot Oppdal."
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Development",
+      "Value": "Bra med snø tilgjengelig for transport. Litt roligere vær i morgen før det øker på igjen på tors. FG 3 på tors ser det ut til nå. Ytre drar opp."
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Danger level",
+      "Value": "2 Moderate"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Forecast feedback",
+      "Value": "Forecast correct"
+     }
+    ]
+   }
+  ],
+  "AttachmentSummaries": [
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Profile"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "40 cm nysnø i skogen"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Danger Sign"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "40 cm nysnø i skogen"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Danger Sign"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Skytende sprekker i nysnøen"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Danger Sign"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Skytende sprekker i nysnøen"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Avalanche Activity"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Weather"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Fortsatt mye stein og busker"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Cover"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Fortsatt mye stein og busker"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Cover"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Buskat"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Cover"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Buskat"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Veldig lite snø mot V"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Cover"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Veldig lite snø mot V"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "V har ikke skiføre"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Cover"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "V har ikke skiføre"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Terrenget/kratter ikke dekket i skogen"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Cover"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Terrenget/kratter ikke dekket i skogen"
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Aller finest inn og ut av sporet på jordet😅"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Snow Cover"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Pål@obskorps/NORTIND"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Aller finest inn og ut av sporet på jordet😅"
+     }
+    ]
+   }
+  ],
+  "SnowProfile": null,
+  "AvalancheEvaluation": null,
+  "AvalancheActivityObs": null,
+  "AvalancheDangerObs": [],
+  "AvalancheEvalProblem": [],
+  "AvalancheEvaluation2": null,
+  "SnowCoverObs": null,
+  "WaterLevel": null,
+  "GeoHazardTID": 10,
+  "SourceTID": 0,
+  "DtObsTime": "2026-12-08T10:22:02+01:00",
+  "Anonymous": false
+ },
+ {
+  "RegId": 472873,
+  "ExternalReferenceId": "920162d1-fd83-4aae-9503-e2257e0952c1",
+  "GeoHazardName": "Snow",
+  "DtRegTime": "2026-12-08T01:34:43+01:00",
+  "DtChangeTime": "2026-12-08T01:34:43+01:00",
+  "SourceName": "Have seen this myself",
+  "Observer": {
+   "NickName": "observer"
+  },
+  "ObsLocation": {
+   "ForecastRegionTID": 3010,
+   "ForecastRegionName": "Lyngen",
+   "Height": null,
+   "MunicipalName": "Tromsø",
+   "MunicipalNo": "5501",
+   "CountryId": 578,
+   "CountryName": "Norway",
+   "UTMSourceName": "Unknown",
+   "Title": "Lyngen / Tromsø",
+   "ObsLocationID": 303288,
+   "LocationName": null,
+   "LocationDescription": null,
+   "Latitude": 69.4982,
+   "Longitude": 19.717,
+   "UTMSourceTID": 0,
+   "Uncertainty": 0
+  },
+  "Attachments": [
+   {
+    "AttachmentId": 544139,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Avalanche Observation",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/726d24b1-8c51-43b9-8c9b-df6f9e0672ba.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/726d24b1-8c51-43b9-8c9b-df6f9e0672ba.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/726d24b1-8c51-43b9-8c9b-df6f9e0672ba.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/726d24b1-8c51-43b9-8c9b-df6f9e0672ba.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/726d24b1-8c51-43b9-8c9b-df6f9e0672ba.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/726d24b1-8c51-43b9-8c9b-df6f9e0672ba.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": 135,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 26,
+    "Comment": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura.",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544140,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Avalanche Observation",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/d7c35060-f5be-412a-ac42-1ba2212cd682.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/d7c35060-f5be-412a-ac42-1ba2212cd682.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/d7c35060-f5be-412a-ac42-1ba2212cd682.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/d7c35060-f5be-412a-ac42-1ba2212cd682.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/d7c35060-f5be-412a-ac42-1ba2212cd682.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/d7c35060-f5be-412a-ac42-1ba2212cd682.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": 135,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 26,
+    "Comment": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura.",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   },
+   {
+    "AttachmentId": 544141,
+    "GeoHazardName": "Snow",
+    "RegistrationName": "Avalanche Observation",
+    "UrlFormats": {
+     "Original": "https://api.regobs.no/Attachments/Original/b556572d-dd03-4597-9ac4-a887a07b03d2.jpg",
+     "Large": "https://api.regobs.no/Attachments/Large/b556572d-dd03-4597-9ac4-a887a07b03d2.jpg",
+     "Medium": "https://api.regobs.no/Attachments/Medium/b556572d-dd03-4597-9ac4-a887a07b03d2.jpg",
+     "Raw": "https://api.regobs.no/Attachments/Raw/b556572d-dd03-4597-9ac4-a887a07b03d2.jpg",
+     "Thumbnail": "https://api.regobs.no/Attachments/Thumbnail/b556572d-dd03-4597-9ac4-a887a07b03d2.jpg"
+    },
+    "Url": "https://api.regobs.no/Attachments/Original/b556572d-dd03-4597-9ac4-a887a07b03d2.jpg",
+    "Photographer": null,
+    "Copyright": "photographer",
+    "Aspect": 135,
+    "GeoHazardTID": 10,
+    "RegistrationTID": 26,
+    "Comment": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura.",
+    "AttachmentMimeType": "image/jpeg",
+    "IsMainAttachment": false
+   }
+  ],
+  "AvalancheActivityObs2": [],
+  "AvalancheEvalProblem2": [],
+  "AvalancheEvaluation3": null,
+  "AvalancheObs": {
+   "DestructiveSizeName": "Unknown",
+   "AvalancheTriggerName": "Naturaly released",
+   "AvalancheName": "Unknown",
+   "TerrainStartZoneName": "Steep slope",
+   "AvalCauseName": "Not given",
+   "DtAvalancheTime": "2026-12-08T01:32:45+01:00",
+   "DtEarliestAvalancheTime": null,
+   "Aspect": null,
+   "HeightStartZone": 1028,
+   "HeightStopZone": 675,
+   "DestructiveSizeTID": 9,
+   "AvalancheTriggerTID": 10,
+   "AvalancheTID": 99,
+   "TerrainStartZoneTID": 10,
+   "SnowLine": null,
+   "ValidExposition": "00000010",
+   "AvalCauseTID": 0,
+   "FractureHeight": null,
+   "FractureWidth": null,
+   "Trajectory": "Tjeldvågbukta eller Storura",
+   "StartLat": 69.4805671973,
+   "StartLong": 19.7708742113,
+   "StopLat": 69.4822743543,
+   "StopLong": 19.7590850487,
+   "RemotelyTriggered": null,
+   "Extent": null,
+   "StartExtent": null,
+   "StopExtent": null,
+   "Comment": "Skredet er automatisk detektert, og egenskaper og koordinater er estimert. Maksimal hastighet ble målt til ca. 45 km/h, og skredet varte i 50 sekunder.\n"
+  },
+  "CompressionTest": [],
+  "DangerObs": [],
+  "GeneralObservation": null,
+  "IceCoverObs": null,
+  "IceThickness": null,
+  "Incident": null,
+  "LandSlideObs": null,
+  "SnowProfile2": null,
+  "SnowSurfaceObservation": null,
+  "WeatherObservation": null,
+  "WaterLevel2": null,
+  "DamageObs": [],
+  "Summaries": [
+   {
+    "RegistrationTID": 26,
+    "RegistrationName": "Avalanche Observation",
+    "AdaptiveElements": [
+     {
+      "type": "StartStopMap",
+      "startLat": 69.4805671973,
+      "startLon": 19.7708742113,
+      "startLabel": "Avalanche start position",
+      "stopLat": 69.4822743543,
+      "stopLon": 19.7590850487,
+      "stopLabel": "Avalanche stop position"
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Time",
+        "value": "8. Dec 01:32"
+       },
+       {
+        "title": "Type",
+        "value": "Unknown"
+       },
+       {
+        "title": "Size",
+        "value": "Unknown"
+       },
+       {
+        "title": "Trigger",
+        "value": "Naturaly released"
+       },
+       {
+        "title": "Elevation of release area",
+        "value": "Avalanche release at 1028 masl and ended at 675 masl"
+       },
+       {
+        "title": "Terrain start zone",
+        "value": "Steep slope"
+       },
+       {
+        "title": "Avalanche path",
+        "value": "Tjeldvågbukta eller Storura"
+       }
+      ]
+     },
+     {
+      "type": "Exposition",
+      "value": "00000010",
+      "text": "W-facing",
+      "fallback": {
+       "type": "Image",
+       "url": "https://api.regobs.no/static/svg/exp/00000010.svg"
+      }
+     },
+     {
+      "type": "FactSet",
+      "facts": [
+       {
+        "title": "Comment",
+        "value": "Skredet er automatisk detektert, og egenskaper og koordinater er estimert. Maksimal hastighet ble målt til ca. 45 km/h, og skredet varte i 50 sekunder.\n"
+       }
+      ]
+     }
+    ],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Time",
+      "Value": "8. Dec 01:32"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Type",
+      "Value": "Unknown"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Size",
+      "Value": "Unknown"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Trigger",
+      "Value": "Naturaly released"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Exposition",
+      "Value": "W-facing"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Elevation of release area",
+      "Value": "Avalanche release at 1028 masl and ended at 675 masl"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Terrain start zone",
+      "Value": "Steep slope"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Avalanche path",
+      "Value": "Tjeldvågbukta eller Storura"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Skredet er automatisk detektert, og egenskaper og koordinater er estimert. Maksimal hastighet ble målt til ca. 45 km/h, og skredet varte i 50 sekunder.\n"
+     }
+    ]
+   }
+  ],
+  "AttachmentSummaries": [
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura."
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Avalanche Observation"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Photographer",
+      "Value": "skreddeteksjon@TromsFK"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Troms og Finnmark fylkeskommune"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Orientation",
+      "Value": "SE"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura."
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Avalanche Observation"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Photographer",
+      "Value": "skreddeteksjon@TromsFK"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Troms og Finnmark fylkeskommune"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Orientation",
+      "Value": "SE"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura."
+     }
+    ]
+   },
+   {
+    "RegistrationTID": 12,
+    "RegistrationName": "Picture",
+    "AdaptiveElements": [],
+    "Summaries": [
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura."
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Picture of",
+      "Value": "Avalanche Observation"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Photographer",
+      "Value": "skreddeteksjon@TromsFK"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Copyright",
+      "Value": "Troms og Finnmark fylkeskommune"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Orientation",
+      "Value": "SE"
+     },
+     {
+      "Kind": 1,
+      "KindType": "Text",
+      "Header": "Comment",
+      "Value": "Bildet er lastet opp automatisk som følge av skreddeteksjon i Holmbuktura."
+     }
+    ]
+   }
+  ],
+  "SnowProfile": null,
+  "AvalancheEvaluation": null,
+  "AvalancheActivityObs": null,
+  "AvalancheDangerObs": [],
+  "AvalancheEvalProblem": [],
+  "AvalancheEvaluation2": null,
+  "SnowCoverObs": null,
+  "WaterLevel": null,
+  "GeoHazardTID": 10,
+  "SourceTID": 10,
+  "DtObsTime": "2026-12-08T01:32:45+01:00",
+  "Anonymous": false
+ }
+]

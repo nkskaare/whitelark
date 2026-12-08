@@ -9,6 +9,7 @@ import {
   type ForecastRegion,
 } from '@snowy/core';
 import { getJson } from './http';
+import { nveAspects, nveBand } from './nve';
 
 const BASE = 'https://api01.nve.no/hydrology/forecast/avalanche/v6.3.0/api';
 
@@ -47,26 +48,12 @@ type VarsomWarning = {
   AvalancheProblems?: VarsomProblem[];
 };
 
-// ExposedHeightFill: 1 above H1, 2 below H1, 3 above H1 and below H2 (outside the band),
-// 4 between H2 and H1. Verify 3/4 against real forecasts when they show up.
-function band(p: VarsomProblem): ElevationBand {
-  const lo = Math.min(p.ExposedHeight1, p.ExposedHeight2 || p.ExposedHeight1);
-  const hi = Math.max(p.ExposedHeight1, p.ExposedHeight2 || p.ExposedHeight1);
-  switch (p.ExposedHeightFill) {
-    case 1: return { kind: 'above', m: p.ExposedHeight1 };
-    case 2: return { kind: 'below', m: p.ExposedHeight1 };
-    case 3: return { kind: 'outside', lower: lo, upper: hi };
-    case 4: return { kind: 'between', lower: lo, upper: hi };
-    default: return { kind: 'all' };
-  }
-}
-
 function problem(p: VarsomProblem): AvalancheProblem {
   return {
     type: PROBLEM_TYPES[p.AvalancheProblemTypeId] ?? `varsom-${p.AvalancheProblemTypeId}`,
     label: p.AvalancheProblemTypeName,
-    aspects: ASPECTS.filter((_, i) => p.ValidExpositions?.[i] === '1'),
-    elevation: band(p),
+    aspects: nveAspects(p.ValidExpositions),
+    elevation: nveBand(p.ExposedHeightFill, p.ExposedHeight1, p.ExposedHeight2),
     trigger: p.AvalTriggerSimpleName,
     probability: p.AvalProbabilityName,
     size: p.DestructiveSizeName,

@@ -1,4 +1,5 @@
 // Domain types. Our vocabulary, independent of any upstream API.
+import type { Range, SnowProfile, StabilityTest, Wetness } from './snowpack';
 
 export type LatLon = { lat: number; lon: number };
 export type BBox = { south: number; west: number; north: number; east: number };
@@ -63,9 +64,46 @@ export type Observation = Provenance & {
   elevation?: number;
   kinds: string[]; // e.g. ['danger-sign', 'avalanche', 'snow-profile']
   title: string;
+  /** Plain text of everything observed, for sources without structured parts. */
   summary: string;
   observer?: string;
   url?: string;
+  /** The structured parts, where the source has them. Free text stays in the observer's language. */
+  detail?: ObservationDetail;
+};
+
+export type ObservationDetail = {
+  dangerSigns?: { sign: string; comment?: string }[];
+  /** Avalanche activity over a period: how many, what kind, where. */
+  activity?: {
+    count: string; type?: string; size?: number; trigger?: string;
+    aspects: Aspect[]; elevation?: ElevationBand; from?: string; to?: string; comment?: string;
+  }[];
+  /** Single avalanches. */
+  avalanches?: {
+    time?: string; start?: LatLon; stop?: LatLon; startM?: number; stopM?: number;
+    aspects: Aspect[]; type?: string; trigger?: string; size?: number; terrain?: string; comment?: string;
+  }[];
+  /** The observer's own assessment of the danger. */
+  assessment?: { danger?: number; forecastRight?: boolean; comment?: string };
+  /** Avalanche problems as the observer saw them, with the weak layer's "lemons" where given. */
+  problems?: (AvalancheProblem & {
+    depth?: string;
+    /** Weak-layer warning signs: it collapses easily and cleanly, it is thin, the slab over it is soft, its crystals are big. */
+    lemons?: { easy?: boolean; thin?: boolean; soft?: boolean; crystal?: boolean };
+    comment?: string;
+  })[];
+  weather?: { precipitation?: string; windMs?: number; windFromDeg?: number; airC?: number; cloudPct?: number; comment?: string };
+  surface?: {
+    type?: string; drift?: string; wetness?: Range<Wetness>; newSnowCm?: number; snowDepthCm?: number;
+    /** Lowest elevation with snow (m). */
+    snowLineM?: number; skiing?: string; comment?: string;
+  };
+  profile?: SnowProfile;
+  /** Stability tests not drawn into a profile. */
+  tests?: StabilityTest[];
+  photos?: { thumb: string; large: string; credit?: string; caption?: string }[];
+  comment?: string;
 };
 
 // ---------- Weather ----------
