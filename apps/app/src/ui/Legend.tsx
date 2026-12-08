@@ -125,7 +125,7 @@ export type LegendProps = {
   camera?: Camera;
   basemapName: string;
   radar?: { frame?: RadarFrame; error?: string };
-  sun?: { scale: Scale; time: number; clouds: boolean };
+  sun?: { scale: Scale; time: number; clouds: boolean; shadows: boolean };
   aspect: Scale;
 };
 
@@ -144,7 +144,7 @@ function describe(p: LegendProps) {
   const thrRange = thr && f?.result ? range(f.result.values) : undefined;
   const sunAlt = p.sun && p.camera ? sunPosition(p.sun.time, p.camera.center[1], p.camera.center[0]).altitude : undefined;
   const sunNote = p.sun && (sunAlt !== undefined && sunAlt <= 0 ? 'Sun below the horizon'
-    : `Sun ${sunAlt !== undefined ? `${Math.round(sunAlt)}° up` : ''} · terrain shadows${p.sun.clouds ? ' · dimmed by cloud cover' : ''}`);
+    : `Sun ${sunAlt !== undefined ? `${Math.round(sunAlt)}° up` : ''} · ${p.sun.shadows ? 'terrain shadows' : 'no cast shadows (light model)'}${p.sun.clouds ? ' · dimmed by cloud cover' : ''}`);
   return { f, note, thr, thrRange, sunNote };
 }
 

@@ -68,9 +68,10 @@ export const fieldContext: {
   version: number;
 } = { version: 0 };
 
-/** Mutable context for the sun overlay: the time, and cloud cover then (0–100 per cell) to dim the sun. */
-export const sunContext: { time: number; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
+/** Mutable context for the sun overlay: the time, the model (cast shadows or light), cloud cover then (0–100 per cell). */
+export const sunContext: { time: number; model: 'shadows' | 'light'; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
   time: Date.now(),
+  model: 'shadows',
   version: 0,
 };
 
@@ -350,7 +351,8 @@ async function sunTile(url: string, signal: AbortSignal): Promise<Uint8ClampedAr
     for (let k = 0; k < SIZE * SIZE; k++) out.set(night, 4 * k);
     return out;
   }
-  const shade = await shadeMask(z, x, y, time, a, sun, signal);
+  // Light model: no cast shadows, only which way slopes face, the sun's height and cloud.
+  const shade = new URL(url).searchParams.get('m') === 'light' ? new Uint8Array(SIZE * SIZE / 4) : await shadeMask(z, x, y, time, a, sun, signal);
   await yieldToBrowser();
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   const H = SIZE / 2, cloud = sunContext.cloud;

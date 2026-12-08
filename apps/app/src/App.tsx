@@ -34,6 +34,7 @@ import { useHotkeys } from './ui/hotkeys';
 import { SidePanel, type SideTab } from './ui/SidePanel';
 import { Settings, type SettingsTab } from './ui/Settings';
 import { hasUnseenNotes } from './releaseNotes';
+import { sunModelOf, usePrefs } from './prefs';
 import { loadRail, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { RoutesPanel } from './route/RoutesPanel';
@@ -174,7 +175,8 @@ export function App() {
   const radarFrame = field === 'radar' ? frameAt(radar.frames, t) : undefined;
   const sunHour = Math.round(t / HOUR) * HOUR;
   const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', grid, sunHour, 1) : undefined), [bundle, field, grid, sunHour]);
-  const mapSun = field === 'sun' ? { key: `${sunHour}/${modelId}/${bundle?.generatedAt}/${scalesVersion()}`, time: sunHour, cloud: sunCloud } : undefined;
+  const sunModel = sunModelOf(usePrefs().sunModel);
+  const mapSun = field === 'sun' ? { key: `${sunHour}/${sunModel}/${modelId}/${bundle?.generatedAt}/${scalesVersion()}`, time: sunHour, model: sunModel, cloud: sunCloud } : undefined;
   const wind = useMemo(() => (bundle ? windAt(bundle, grid, t) : undefined), [bundle, grid, t]);
 
   const mapField: FieldLayer | undefined = result && scale && gridField && {
@@ -378,7 +380,7 @@ export function App() {
   const legend: LegendProps = {
     field: gridField && scale && spec ? { id: gridField, scale, result, kind: spec.kind, windowH, renderer: rendererFor(gridField) } : undefined,
     radar: field === 'radar' ? { frame: radarFrame, error: radar.error } : undefined,
-    sun: field === 'sun' ? { scale: scales.sun, time: sunHour, clouds: !!sunCloud } : undefined,
+    sun: field === 'sun' ? { scale: scales.sun, time: sunHour, clouds: !!sunCloud, shadows: sunModel === 'shadows' } : undefined,
     aspect: scales.aspect,
     overlays: layers,
     scales: { slope: scales.slope, danger: scales.danger },

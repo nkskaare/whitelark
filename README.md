@@ -50,8 +50,9 @@ the snow model, future shows the selected forecast model. Amount layers (new sno
 
 The map fills the screen; two things float over it, leaving the middle free:
 
-- **Side panel**, top left. A rail of icons always stays: fold/unfold, the panel's tabs (weather and data, the picked
-  point, the route), the layer buttons you pinned there, and the settings gear at the foot. The body folds away to the side.
+- **Side panel**, top left. A rail of icons always stays: the panel's tabs (weather and data, the picked
+  point, the route; a tab opens the panel on it, the open one folds it away), the layer buttons you pinned there, and
+  the settings gear at the foot. The body folds away to the side.
 - **Footer**, edge to edge along the bottom. The time track runs along its top edge (the thumb pokes up over the
   map); under it the time and play controls, the legend on the right, and below them a drawer with the graphs for the
   picked point or route (graph | its key, the graph under the time track). Three heights: one thin line (~30 px),
@@ -94,6 +95,11 @@ per tile and hour; each tile yields to the browser between steps, so the map and
 draws. Each tile carries its hour in its URL, so a tile never mixes two hours. Stepping an hour: ~0.4 s of work in
 tasks under 0.1 s each (was ~12 s, up to 4 s blocking); an hour already seen: ~0.06 s.
 
+Two models (settings → Advanced, kept per device in `snowy.prefs`, `apps/app/src/prefs.ts`): **cast shadows** (the
+above) and **light**: which way slopes face, whether the sun is up, and cloud cover, with no ray march (a north face
+under a ridge can show as sunny; in December, when the sun stays low, that is a big difference). **Auto** picks light
+on touch-first devices with 4 cores or fewer.
+
 **Aspect** colours slopes of 10° and more by the way they face, in 8 sectors (cold north blue to warm south red).
 
 ### Wind on the map
@@ -115,6 +121,7 @@ A dialog over the map (gear at the foot of the rail, or `,`), so the panels stay
   legend and graph at once; values stay absolute. Stops: value, colour, opacity; blend or classes; reset per scale.
   Also the symbols: wind arrows, barbs and particles, observation kinds, and the marks on the time track.
 - **Rail**: which layer buttons stay on the rail.
+- **Advanced**: the sun exposure model (cast shadows, light, auto).
 - **Hotkeys**.
 - **Release notes** (`apps/app/src/releaseNotes.ts`): a dot on the gear until the newest has been read.
 

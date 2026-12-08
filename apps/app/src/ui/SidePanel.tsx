@@ -1,8 +1,9 @@
-// The side panel: a rail of icons that always stays, and a body that folds away to the side. The rail has the
+// The side panel: a rail of icons that always stays, and a body that folds away to the side. A tab opens the panel
+// on it; the open tab again folds it away. The rail has the
 // panel's tabs (layers, the picked point or route), the layer buttons the user pinned there, and settings at the foot.
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
-import { TbLayoutSidebarLeftCollapse, TbLayoutSidebarLeftExpand, TbMapPin, TbMenu2, TbRoute, TbSettings } from 'react-icons/tb';
+import { TbMapPin, TbMenu2, TbRoute, TbSettings } from 'react-icons/tb';
 
 export type SideTab = 'layers' | 'point' | 'route';
 
@@ -26,14 +27,12 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
   news: boolean;
   children: ReactNode;
 }) {
-  const Fold = open ? TbLayoutSidebarLeftCollapse : TbLayoutSidebarLeftExpand;
   return (
     <aside className={`side ${open ? 'open' : 'folded'}`}>
       <nav className="panel rail" aria-label="Side panel">
-        <button className="ib small" title={open ? 'Fold the panel away' : 'Open the panel'} aria-expanded={open} onClick={() => onOpen(!open)}><Fold /></button>
-        <hr />
         {TABS.filter((t) => available.has(t.id)).map(({ id, icon: Icon, label }) => (
-          <button key={id} className={`ib small ${open && tab === id ? 'on' : ''}`} title={label} aria-pressed={open && tab === id}
+          <button key={id} className={`ib small ${open && tab === id ? 'on' : ''}`} aria-pressed={open && tab === id}
+            title={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
             onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))}><Icon /></button>
         ))}
         <hr />

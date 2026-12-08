@@ -4,12 +4,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
-  TbBook2, TbChevronDown, TbChevronRight, TbKeyboard, TbNews, TbPalette, TbPinned, TbRestore, TbX,
+  TbBook2, TbChevronDown, TbCpu, TbChevronRight, TbKeyboard, TbNews, TbPalette, TbPinned, TbRestore, TbX,
 } from 'react-icons/tb';
 import type { Scale, ScaleId } from '@snowy/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
+import { autoSunModel, setPrefs, usePrefs, type SunModelPref } from '../prefs';
 import { markNotesSeen, RELEASES } from '../releaseNotes';
 import { isEdited, resetScale, useScales } from '../scales';
 import { THEMES, type ThemeId } from '../themes';
@@ -20,12 +21,13 @@ import { AspectKey, RadarKey, ScaleBar, ThresholdKey } from './Legend';
 import { ScaleEditor } from './ScaleEditor';
 import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
 
-export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'hotkeys' | 'notes';
+export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'notes';
 
 const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
   { id: 'appearance', icon: TbPalette, label: 'Appearance' },
   { id: 'legend', icon: TbBook2, label: 'Legend and colours' },
   { id: 'rail', icon: TbPinned, label: 'Rail' },
+  { id: 'advanced', icon: TbCpu, label: 'Advanced' },
   { id: 'hotkeys', icon: TbKeyboard, label: 'Hotkeys' },
   { id: 'notes', icon: TbNews, label: 'Release notes' },
 ];
@@ -61,6 +63,7 @@ export function Settings(p: {
           {p.tab === 'appearance' && <Appearance {...p} />}
           {p.tab === 'legend' && <FullLegend />}
           {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}
+          {p.tab === 'advanced' && <Advanced />}
           {p.tab === 'hotkeys' && <Hotkeys />}
           {p.tab === 'notes' && <Notes />}
         </div>
@@ -192,6 +195,30 @@ function Rail({ rail, onRail }: { rail: RailItem[]; onRail: (r: RailItem[]) => v
       </div>
       <h4>Map features</h4>
       <div className="ibar">{MAP_FEATURES.map((id) => pinButton(`overlay:${id}`, OVERLAY_SYMBOLS[id].icon, OVERLAY_SYMBOLS[id].label))}</div>
+    </>
+  );
+}
+
+const SUN_MODELS: { id: SunModelPref; name: string; text: string }[] = [
+  { id: 'auto', name: 'Auto', text: 'Cast shadows where the device can take it; the light model on small touch devices.' },
+  { id: 'shadows', name: 'Cast shadows', text: 'Shadows the mountains throw, worked out from the terrain for every spot on the map. Heavy: about 0.4 s of work per hour step on a laptop.' },
+  { id: 'light', name: 'Light', text: 'Which way each slope faces, whether the sun is up (sunrise to sunset) and cloud cover. No cast shadows: a north face under a ridge can show as sunny. Nearly free.' },
+];
+
+function Advanced() {
+  const prefs = usePrefs();
+  return (
+    <>
+      <h4>Sun exposure model</h4>
+      <div className="choice-list">
+        {SUN_MODELS.map((m) => (
+          <button key={m.id} className={`choice ${prefs.sunModel === m.id ? 'on' : ''}`} aria-pressed={prefs.sunModel === m.id}
+            onClick={() => setPrefs({ sunModel: m.id })}>
+            <span><b>{m.name}{m.id === 'auto' ? ` (here: ${autoSunModel() === 'light' ? 'light' : 'cast shadows'})` : ''}</b>{m.text}</span>
+          </button>
+        ))}
+      </div>
+      <p className="hint">Kept on this device, not in saved views.</p>
     </>
   );
 }
