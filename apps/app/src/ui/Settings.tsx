@@ -1,0 +1,221 @@
+// Settings: everything about how the app looks and works, out of the way of the map. A dialog with tabs:
+// appearance (theme, how wind is drawn), the full legend (every layer and symbol explained, colours editable),
+// the rail, hotkeys, and release notes. Open from the gear on the rail, or with ",".
+import { useEffect, useState, type ReactNode } from 'react';
+import type { IconType } from 'react-icons';
+import {
+  TbBook2, TbChevronDown, TbChevronRight, TbKeyboard, TbNews, TbPalette, TbPinned, TbRestore, TbX,
+} from 'react-icons/tb';
+import type { Scale, ScaleId } from '@snowy/core';
+import { rendererFor } from '../map/fieldRenderers';
+import type { WindStyle } from '../map/wind';
+import type { RailItem } from '../rail';
+import { markNotesSeen, RELEASES } from '../releaseNotes';
+import { isEdited, resetScale, useScales } from '../scales';
+import { THEMES, type ThemeId } from '../themes';
+import { HOTKEYS } from './hotkeys';
+import { FEATURE_INFO, SCALE_USERS, WEATHER_INFO } from './layerInfo';
+import { WIND_STYLES } from './LayerPanel';
+import { AspectKey, RadarKey, ScaleBar, ThresholdKey } from './Legend';
+import { ScaleEditor } from './ScaleEditor';
+import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
+
+export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'hotkeys' | 'notes';
+
+const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
+  { id: 'appearance', icon: TbPalette, label: 'Appearance' },
+  { id: 'legend', icon: TbBook2, label: 'Legend and colours' },
+  { id: 'rail', icon: TbPinned, label: 'Rail' },
+  { id: 'hotkeys', icon: TbKeyboard, label: 'Hotkeys' },
+  { id: 'notes', icon: TbNews, label: 'Release notes' },
+];
+
+export function Settings(p: {
+  tab: SettingsTab;
+  onTab: (t: SettingsTab) => void;
+  onClose: () => void;
+  theme: ThemeId;
+  onTheme: (t: ThemeId) => void;
+  windStyle: WindStyle;
+  onWindStyle: (w: WindStyle) => void;
+  rail: RailItem[];
+  onRail: (r: RailItem[]) => void;
+}) {
+  useEffect(() => { if (p.tab === 'notes') markNotesSeen(); }, [p.tab]);
+  return (
+    <div className="settings-backdrop" onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}>
+      <div className="panel settings" role="dialog" aria-label="Settings">
+        <nav className="settings-nav" aria-label="Settings sections">
+          <h2>Settings</h2>
+          {TABS.map(({ id, icon: Icon, label }) => (
+            <button key={id} className={p.tab === id ? 'on' : ''} aria-current={p.tab === id} title={label} onClick={() => p.onTab(id)}>
+              <Icon size={16} /><span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="settings-body">
+          <header>
+            <h3>{TABS.find((t) => t.id === p.tab)!.label}</h3>
+            <button className="ib small" title="Close (Esc)" onClick={p.onClose}><TbX /></button>
+          </header>
+          {p.tab === 'appearance' && <Appearance {...p} />}
+          {p.tab === 'legend' && <FullLegend />}
+          {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}
+          {p.tab === 'hotkeys' && <Hotkeys />}
+          {p.tab === 'notes' && <Notes />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyle: WindStyle; onWindStyle: (w: WindStyle) => void }) {
+  return (
+    <>
+      <h4>Theme</h4>
+      <div className="themes">
+        {THEMES.map((t) => (
+          <button key={t.id} className={`tile theme ${p.theme === t.id ? 'on' : ''}`} title={t.note} aria-pressed={p.theme === t.id} onClick={() => p.onTheme(t.id)}>
+            <i className="swatch2" style={{ background: t.bg, color: t.fg, borderColor: t.fg }}>Aa<b className="acc" style={{ borderTopColor: t.accent }} /></i>
+            <span>{t.name}</span>
+          </button>
+        ))}
+      </div>
+      <p className="hint">{THEMES.find((t) => t.id === p.theme)?.note}. The arrow over the time track is the theme’s accent.</p>
+
+      <h4>Wind direction</h4>
+      <div className="choice-list">
+        {WIND_STYLES.map(({ id, icon: Icon, label }) => (
+          <button key={id} className={`choice ${p.windStyle === id ? 'on' : ''}`} aria-pressed={p.windStyle === id} onClick={() => p.onWindStyle(id)}>
+            <Icon size={18} /><span><b>{id[0].toUpperCase() + id.slice(1)}</b>{label.slice(label.indexOf(':') + 1) || label}</span>
+          </button>
+        ))}
+      </div>
+      <p className="hint">Turn wind direction on and off in the weather section of the side panel, or with W.</p>
+    </>
+  );
+}
+
+/** A scale with its bar, and its colours to edit when unfolded. */
+function ScaleRow({ id, scales }: { id: ScaleId; scales: Record<ScaleId, Scale> }) {
+  const [open, setOpen] = useState(false);
+  const Fold = open ? TbChevronDown : TbChevronRight;
+  const shared = SCALE_USERS[id];
+  return (
+    <>
+      <div className="scale-row">
+        {id === 'aspect' ? <AspectKey scale={scales.aspect} /> : <ScaleBar scale={scales[id]} />}
+        <span className="u">{scales[id].unit}</span>
+      </div>
+      <div className="scale-tools">
+        <button className="fold-head" aria-expanded={open} onClick={() => setOpen(!open)}><Fold size={14} /> Edit colours{shared ? ` (shared: ${shared.join(', ')})` : ''}</button>
+        {isEdited(id) && <button className="chip" onClick={() => resetScale(id)} title="Back to the default colours"><TbRestore size={13} /> default</button>}
+      </div>
+      {open && <ScaleEditor fixed={id} />}
+    </>
+  );
+}
+
+function Entry({ icon: Icon, name, children }: { icon: IconType; name: string; children: ReactNode }) {
+  return (
+    <section className="entry">
+      <div className="entry-head"><Icon size={16} /><b>{name}</b></div>
+      {children}
+    </section>
+  );
+}
+
+function FullLegend() {
+  const scales = useScales();
+  const weather = Object.keys(FIELD_SYMBOLS) as WeatherLayerId[];
+  return (
+    <>
+      <p className="hint">Colours are absolute: a colour means the same amount on every map, legend and graph. Editing a scale changes all of them.</p>
+      <h4>Weather layers <small>move with the time slider; one at a time</small></h4>
+      {weather.map((id) => {
+        const info = WEATHER_INFO[id], r = isGridField(id) ? rendererFor(id) : undefined;
+        return (
+          <Entry key={id} icon={FIELD_SYMBOLS[id].icon} name={FIELD_SYMBOLS[id].label}>
+            <p>{info.text}</p>
+            {r?.kind === 'terrain-threshold' && <ThresholdKey r={r} unit="m" />}
+            {id === 'radar' && <RadarKey compact />}
+            {info.scale && <ScaleRow id={info.scale} scales={scales} />}
+          </Entry>
+        );
+      })}
+
+      <h4>Map features <small>terrain and the season; any number at once</small></h4>
+      {MAP_FEATURES.map((id) => {
+        const info = FEATURE_INFO[id];
+        if (!info) return null;
+        return (
+          <Entry key={id} icon={OVERLAY_SYMBOLS[id].icon} name={OVERLAY_SYMBOLS[id].label}>
+            <p>{info.text}</p>
+            {id === 'observations' && (
+              <div className="syms">{OBSERVATION_KINDS.map((k) => <span key={k.kind}><i className="dot" style={{ background: k.color }} />{k.label}</span>)}</div>
+            )}
+            {info.scale && <ScaleRow id={info.scale} scales={scales} />}
+          </Entry>
+        );
+      })}
+
+      <h4>Symbols</h4>
+      <Entry icon={OVERLAY_SYMBOLS.arrows.icon} name="Wind direction">
+        <ul className="sym-list">{WIND_STYLES.map(({ id, icon: Icon, label }) => <li key={id}><Icon size={15} /> {label}</li>)}</ul>
+        <p>In the past (hatched part of the track) the arrows show the day’s prevailing strong wind.</p>
+      </Entry>
+      <Entry icon={TbKeyboard} name="Time track">
+        <ul className="sym-list">
+          <li><i className="mark hatch" /> Hatched: the past, from analyses and observations. Plain: the forecast.</li>
+          <li><i className="mark now" /> Dashed line: now.</li>
+          <li><i className="mark thumb" /> Arrow in the theme’s accent: the time the map shows.</li>
+          <li><i className="mark win" /> Grey bracket before the arrow: the hours summed by new snow and rain.</li>
+        </ul>
+      </Entry>
+    </>
+  );
+}
+
+function Rail({ rail, onRail }: { rail: RailItem[]; onRail: (r: RailItem[]) => void }) {
+  const pin = (item: RailItem) => onRail(rail.includes(item) ? rail.filter((x) => x !== item) : [...rail, item]);
+  const pinButton = (item: RailItem, Icon: IconType, label: string) => (
+    <button key={item} className={`ib small ${rail.includes(item) ? 'on' : ''}`} aria-pressed={rail.includes(item)}
+      title={`${label}: ${rail.includes(item) ? 'on the rail' : 'not on the rail'}`} onClick={() => pin(item)}><Icon /></button>
+  );
+  return (
+    <>
+      <p className="hint">Layer buttons on the rail stay at hand when the side panel is folded away. Click to pin or unpin.</p>
+      <h4>Weather layers</h4>
+      <div className="ibar">
+        {(Object.keys(FIELD_SYMBOLS) as WeatherLayerId[]).map((id) => pinButton(`field:${id}`, FIELD_SYMBOLS[id].icon, FIELD_SYMBOLS[id].label))}
+        {pinButton('overlay:arrows', OVERLAY_SYMBOLS.arrows.icon, OVERLAY_SYMBOLS.arrows.label)}
+      </div>
+      <h4>Map features</h4>
+      <div className="ibar">{MAP_FEATURES.map((id) => pinButton(`overlay:${id}`, OVERLAY_SYMBOLS[id].icon, OVERLAY_SYMBOLS[id].label))}</div>
+    </>
+  );
+}
+
+function Hotkeys() {
+  return (
+    <>
+      <p className="hint">On a keyboard. Keys do nothing while you type in a field, or with Ctrl, Cmd or Alt held.</p>
+      <dl className="hotkeys">
+        {HOTKEYS.map(([k, what]) => <div key={k}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{what}</dd></div>)}
+      </dl>
+    </>
+  );
+}
+
+function Notes() {
+  return (
+    <div className="notes">
+      {RELEASES.map((r) => (
+        <section key={r.id}>
+          <h4>{r.title} <small>{r.id} · {new Date(r.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small></h4>
+          <ul>{r.items.map((it) => <li key={it}>{it}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}

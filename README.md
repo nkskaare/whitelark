@@ -51,7 +51,7 @@ the snow model, future shows the selected forecast model. Amount layers (new sno
 The map fills the screen; two things float over it, leaving the middle free:
 
 - **Side panel**, top left. A rail of icons always stays: fold/unfold, the panel's tabs (weather and data, the picked
-  point, the route, customise) and the layer buttons you pinned there. The body folds away to the side.
+  point, the route), the layer buttons you pinned there, and the settings gear at the foot. The body folds away to the side.
 - **Footer**, edge to edge along the bottom. The time track runs along its top edge (the thumb pokes up over the
   map); under it the time and play controls, the legend on the right, and below them a drawer with the graphs for the
   picked point or route (graph | its key, the graph under the time track). Three heights: one thin line (~30 px),
@@ -85,24 +85,40 @@ time (within 35 minutes). Online only, its own colours (their tiles can't be rec
 
 **Sun exposure** is sun or shade on the terrain at the slider's hour, computed on the device from the elevation tiles:
 the sun's position (`sunPosition` in core), whether each slope faces it, and cast shadows (walking towards the sun
-over ~75 m elevation, as far as a 1500 m ridge could throw a shadow). Dimmed by the model's cloud cover. Play the slider
-to watch the shadows move through the day.
+over ~75 m elevation). Dimmed by the model's cloud cover. Play the slider to watch the shadows move through the day.
+
+It is the heaviest layer, so it is built to stay light (`map/analysisProtocol.ts`): only slopes facing the sun are
+ray-marched; a ray stops once it is above the highest terrain around; elevation is read from the DEM tiles by integer
+index, stepping in pixel coordinates (Mercator keeps bearings); slope and aspect are cached per tile and shadow masks
+per tile and hour; each tile yields to the browser between steps, so the map and slider stay responsive while it
+draws. Each tile carries its hour in its URL, so a tile never mixes two hours. Stepping an hour: ~0.4 s of work in
+tasks under 0.1 s each (was ~12 s, up to 4 s blocking); an hour already seen: ~0.06 s.
 
 **Aspect** colours slopes of 10° and more by the way they face, in 8 sectors (cold north blue to warm south red).
 
 ### Wind on the map
 
-Wind direction (on/off in the weather section, over any weather layer) is drawn three ways, saved with a view: **arrows** (where it blows to, longer = stronger),
+Wind direction (on/off in the weather section or W, over any weather layer) is drawn three ways, chosen in settings and saved with a view: **arrows** (where it blows to, longer = stronger),
 **barbs** (where it comes from; half feather 5 kt, feather 10 kt, flag 50 kt, a ring when calm) and **particles**
 drifting with the wind (dark on maps, white on imagery). Particles move in map coordinates, so they follow the
 terrain in 3D, at the same screen speed at every zoom. `apps/app/src/map/wind.ts`.
 
-### Customise
+### Settings
 
-The customise tab (sliders icon on the rail): **theme** (light, dark, paper, and night: red on black with the map
-dimmed and tinted, to keep night vision), which **layer buttons stay on the rail**, and the **colour scales**. A scale
-edit changes which colour means which amount, for every map layer, legend and graph at once; values stay absolute.
-Stops: value, colour, opacity; blend or classes; reset per scale. Stored in localStorage (`snowy.scales`, `snowy.rail`).
+A dialog over the map (gear at the foot of the rail, or `,`), so the panels stay about the map. Tabs
+(`apps/app/src/ui/Settings.tsx`):
+
+- **Appearance**: **theme** (light, dark, paper, and night: red on black with the map dimmed and tinted, to keep night
+  vision; each with an accent for the time arrow) and how **wind direction** is drawn.
+- **Legend and colours**: every weather layer and map feature explained (`ui/layerInfo.ts`), with its scale; unfold
+  "Edit colours" to change it in place. A scale edit changes which colour means which amount for every map layer,
+  legend and graph at once; values stay absolute. Stops: value, colour, opacity; blend or classes; reset per scale.
+  Also the symbols: wind arrows, barbs and particles, observation kinds, and the marks on the time track.
+- **Rail**: which layer buttons stay on the rail.
+- **Hotkeys**.
+- **Release notes** (`apps/app/src/releaseNotes.ts`): a dot on the gear until the newest has been read.
+
+Stored in localStorage (`snowy.scales`, `snowy.rail`, `snowy.notes.seen`). On a phone the dialog fills the screen.
 
 ### Base maps, layers and views
 
@@ -122,13 +138,13 @@ Top right: zoom, compass/tilt, **3D** (terrain on/off; off also flattens the vie
 (footer, right) stays lean: one line per layer on screen (colours, unit) and the scale ruler with the map scale (1:N at
 the centre of the view); minimised, only the weather layer's colours and the ruler. Click it (or press ?) for the
 details: full scales with their values, notes (source, totals, sun altitude, radar time), symbols, base map, zoom,
-tilt, bearing, and the hotkeys.
+tilt, bearing, with links to the full legend and the hotkeys in settings.
 
 ### Hotkeys (desktop)
 
 Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…9, 0 a weather layer, [ ] previous/next · W wind direction ·
 S A D O R slope, aspect, danger, observations, regions · B next base map · T 3D · + − zoom · L map layers ·
-P side panel · F footer size · G graphs · ? legend and help · Esc close, then let go of the picked point. One list in
+P side panel · F footer size · G graphs · ? legend details · , settings · Esc close, then let go of the picked point. One list in
 `apps/app/src/ui/hotkeys.ts` drives both the keys and the help. Keys never fire while typing in a field or with
 Ctrl/Cmd/Alt held; MapLibre's own keyboard handling is off (the arrows move time).
 

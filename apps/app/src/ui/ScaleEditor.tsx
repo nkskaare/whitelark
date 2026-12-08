@@ -14,22 +14,24 @@ const NAMES: Record<ScaleId, string> = {
 
 const hex2 = (n: number) => Math.round(n).toString(16).padStart(2, '0');
 
-export function ScaleEditor() {
+/** `fixed`: edit that one scale (no picker), e.g. under its layer in the full legend. */
+export function ScaleEditor({ fixed }: { fixed?: ScaleId } = {}) {
   const scales = useScales();
-  const [id, setId] = useState<ScaleId>('wind');
+  const [picked, setId] = useState<ScaleId>('wind');
+  const id = fixed ?? picked;
   const s = scales[id];
   const put = (stops: Scale['stops'], mode = s.mode) => setScale({ ...s, stops, mode });
   const setStop = (i: number, v: number, c: string) => put(s.stops.map((x, k) => (k === i ? [v, c] : x)));
 
   return (
     <div className="scale-editor">
-      <div className="row">
+      {!fixed && <div className="row">
         <select value={id} onChange={(e) => setId(e.target.value as ScaleId)} aria-label="Scale">
           {(Object.keys(NAMES) as ScaleId[]).map((k) => <option key={k} value={k}>{NAMES[k]}{isEdited(k) ? ' · edited' : ''}</option>)}
         </select>
         <button className="ib small" title="Back to the default colours" disabled={!isEdited(id)} onClick={() => resetScale(id)}><TbRestore /></button>
-      </div>
-      <ScaleBar scale={s} />
+      </div>}
+      {!fixed && <ScaleBar scale={s} />}
       <div className="chips">
         {(['continuous', 'classes'] as const).map((m) => (
           <button key={m} className={`chip ${s.mode === m ? 'on' : ''}`} onClick={() => put(s.stops, m)}

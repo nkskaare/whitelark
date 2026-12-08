@@ -1,13 +1,12 @@
 // Legend: built from the same scale and symbol objects the map uses, so it can't drift from what's drawn.
 // In the footer it stays lean: one line per layer on screen (minimised: the weather layer's colours and the ruler).
-// Clicking it opens the details: full scales, notes, symbols, the map's state, and the hotkeys.
+// Clicking it opens the details for what is on the map; the settings have the full legend, colours and hotkeys.
 import type { ReactNode } from 'react';
 import { rgbaCss, scaleColor, sunPosition, type FieldLayerId, type FieldResult, type RadarFrame, type Scale } from '@snowy/core';
 import { TbInfoCircle, TbX } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
-import { HOTKEYS } from './hotkeys';
 import { WIND_STYLES } from './LayerPanel';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } from './symbols';
 
@@ -44,7 +43,7 @@ export function ScaleBar({ scale, compact }: { scale: Scale; compact?: boolean }
 }
 
 /** Swatch + line for a field drawn against the terrain (e.g. freezing level). */
-function ThresholdKey({ r, range, unit, compact }: {
+export function ThresholdKey({ r, range, unit, compact }: {
   r: Extract<FieldRenderer, { kind: 'terrain-threshold' }>;
   range?: [number, number];
   unit: string;
@@ -74,7 +73,7 @@ function WindKey({ style, history }: { style: WindStyle; history: boolean }) {
 /** RainViewer's colours (universal blue), light to heavy: their tiles can't be recoloured to our scales. */
 const RADAR_COLOURS = ['#c8bf9a', '#88ddee', '#0099cc', '#0055aa', '#ffee00', '#ff6600', '#dd0000'];
 
-function RadarKey({ frame, error, compact }: { frame?: RadarFrame; error?: string; compact?: boolean }) {
+export function RadarKey({ frame, error, compact }: { frame?: RadarFrame; error?: string; compact?: boolean }) {
   const when = frame && new Date(frame.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const bar = <div className="bar">{RADAR_COLOURS.map((c) => <span key={c} style={{ background: c }} />)}</div>;
   if (compact) return <div className="scalebar compact"><span className="end">light</span>{bar}<span className="end">heavy</span></div>;
@@ -88,7 +87,7 @@ function RadarKey({ frame, error, compact }: { frame?: RadarFrame; error?: strin
 
 const ASPECT_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 /** Eight sectors in the aspect scale's colours. */
-function AspectKey({ scale }: { scale: Scale }) {
+export function AspectKey({ scale }: { scale: Scale }) {
   return (
     <div className="classes">
       {ASPECT_NAMES.map((n, i) => <span key={n} style={{ background: rgbaCss(scaleColor(scale, (i * 45 + 360) % 360)) }}>{n}</span>)}
@@ -203,8 +202,8 @@ export function Legend(p: LegendProps & {
   );
 }
 
-/** Everything the legend can say, in a popup over the map: full scales, notes, symbols, the map's state, hotkeys. */
-export function LegendDetails(p: LegendProps & { onClose: () => void }) {
+/** The legend in full for what is on the map, in a popup: scales with values, notes, symbols, the map's state. */
+export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings: (tab: 'legend' | 'hotkeys') => void }) {
   const { f, note, thr, thrRange, sunNote } = describe(p);
   const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
   return (
@@ -264,10 +263,10 @@ export function LegendDetails(p: LegendProps & { onClose: () => void }) {
           {p.overlays.terrain3d ? ' · 3D' : ''}
         </div>
       </div>
-      <h3>Hotkeys</h3>
-      <dl className="hotkeys">
-        {HOTKEYS.map(([k, what]) => <div key={k}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{what}</dd></div>)}
-      </dl>
+      <div className="chips">
+        <button className="chip" onClick={() => p.onSettings('legend')}>All layers explained, edit colours</button>
+        <button className="chip" onClick={() => p.onSettings('hotkeys')}>Hotkeys</button>
+      </div>
     </div>
   );
 }

@@ -2,9 +2,9 @@
 // Each also has one accent (--accent), for the time arrow. Night keeps the eyes dark-adapted on an early start: red on black, and the map dimmed and tinted.
 export type ThemeId = 'light' | 'dark' | 'night' | 'paper';
 
-export const THEMES: { id: ThemeId; name: string; bg: string; fg: string; note: string }[] = [
-  { id: 'light', name: 'Light', bg: '#ffffff', fg: '#000000', note: 'Black on white: daylight and sun on the screen' },
-  { id: 'dark', name: 'Dark', bg: '#000000', fg: '#ffffff', note: 'White on black' },
-  { id: 'night', name: 'Night', bg: '#000000', fg: '#ff3b30', note: 'Red on black, map dimmed: keeps night vision' },
-  { id: 'paper', name: 'Paper', bg: '#f3efe6', fg: '#1d1b16', note: 'Warm and soft, for long reading' },
+export const THEMES: { id: ThemeId; name: string; bg: string; fg: string; accent: string; note: string }[] = [
+  { id: 'light', name: 'Light', bg: '#ffffff', fg: '#000000', accent: '#ff4f00', note: 'Black on white: daylight and sun on the screen' },
+  { id: 'dark', name: 'Dark', bg: '#000000', fg: '#ffffff', accent: '#ffd60a', note: 'White on black' },
+  { id: 'night', name: 'Night', bg: '#000000', fg: '#ff3b30', accent: '#ff8a80', note: 'Red on black, map dimmed: keeps night vision' },
+  { id: 'paper', name: 'Paper', bg: '#f3efe6', fg: '#1d1b16', accent: '#c2410c', note: 'Warm and soft, for long reading' },
 ];

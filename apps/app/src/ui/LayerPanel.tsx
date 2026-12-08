@@ -17,7 +17,7 @@ const KIND_ICON: Record<BasemapKind, IconType> = { topo: TbMap, grey: TbMap, sat
 export const WIND_STYLES: { id: WindStyle; icon: IconType; label: string }[] = [
   { id: 'arrows', icon: TbArrowNarrowUp, label: 'Arrows: where the wind blows, longer = stronger' },
   { id: 'barbs', icon: TbWind, label: 'Barbs: where the wind comes from; feathers = knots (half 5, full 10, flag 50)' },
-  { id: 'particles', icon: TbSparkles, label: 'Particles drifting with the wind' },
+  { id: 'particles', icon: TbSparkles, label: 'Particles: they drift with the wind, faster = stronger' },
 ];
 
 type Slider = { key: keyof LayerOpacity; icon: IconType; label: string; min: number; max: number; enabled?: (s: ViewState, pack: boolean) => boolean };

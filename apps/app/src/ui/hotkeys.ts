@@ -17,7 +17,8 @@ export const HOTKEYS: [string, string][] = [
   ['P', 'Side panel open / folded'],
   ['F', 'Footer smaller / bigger'],
   ['G', 'Graphs for the picked point or route'],
-  ['?', 'This legend and help'],
+  ['?', 'Legend details for what is on the map'],
+  [',', 'Settings: appearance, full legend and colours, rail, hotkeys, release notes'],
   ['Esc', 'Close a menu or popup, then let go of the picked point'],
 ];
 

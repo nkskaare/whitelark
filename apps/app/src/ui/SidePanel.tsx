@@ -1,19 +1,18 @@
 // The side panel: a rail of icons that always stays, and a body that folds away to the side. The rail has the
-// panel's tabs (layers, the picked point or route, customise) and the layer buttons the user pinned there.
+// panel's tabs (layers, the picked point or route), the layer buttons the user pinned there, and settings at the foot.
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
-import { TbAdjustmentsHorizontal, TbLayoutSidebarLeftCollapse, TbLayoutSidebarLeftExpand, TbMapPin, TbMenu2, TbRoute } from 'react-icons/tb';
+import { TbLayoutSidebarLeftCollapse, TbLayoutSidebarLeftExpand, TbMapPin, TbMenu2, TbRoute, TbSettings } from 'react-icons/tb';
 
-export type SideTab = 'layers' | 'point' | 'route' | 'customise';
+export type SideTab = 'layers' | 'point' | 'route';
 
 const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'layers', icon: TbMenu2, label: 'Weather, forecast and data' },
   { id: 'point', icon: TbMapPin, label: 'Picked point' },
   { id: 'route', icon: TbRoute, label: 'Route' },
-  { id: 'customise', icon: TbAdjustmentsHorizontal, label: 'Customise: theme, rail, colour scales' },
 ];
 
-export function SidePanel({ open, onOpen, tab, onTab, available, pins, children }: {
+export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSettings, news, children }: {
   open: boolean;
   onOpen: (open: boolean) => void;
   tab: SideTab;
@@ -22,6 +21,9 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, children 
   available: Set<SideTab>;
   /** Pinned layer buttons. */
   pins: ReactNode;
+  onSettings: () => void;
+  /** Release notes not seen yet: a dot on the settings button. */
+  news: boolean;
   children: ReactNode;
 }) {
   const Fold = open ? TbLayoutSidebarLeftCollapse : TbLayoutSidebarLeftExpand;
@@ -36,6 +38,8 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, children 
         ))}
         <hr />
         {pins}
+        <hr />
+        <button className={`ib small settings-btn ${news ? 'news' : ''}`} title={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings}><TbSettings /></button>
       </nav>
       {open && <div className="panel side-body">{children}</div>}
     </aside>

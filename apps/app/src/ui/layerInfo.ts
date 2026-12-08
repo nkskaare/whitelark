@@ -1,0 +1,32 @@
+// What each layer shows, in a sentence or two: for the full legend in the settings. Kept next to the symbols so a new
+// layer gets its explanation in the same place.
+import type { ScaleId } from '@snowy/core';
+import type { OverlayId, WeatherLayerId } from './symbols';
+
+export type LayerInfo = { text: string; scale?: ScaleId };
+
+export const WEATHER_INFO: Record<WeatherLayerId, LayerInfo> = {
+  wind: { scale: 'wind', text: 'Mean wind 10 m above the ground, m/s. In the past: the day’s strongest.' },
+  gust: { scale: 'wind', text: 'The strongest gusts in the hour. Gusts move snow and knock you off balance on ridges. Same colours as wind.' },
+  temperature: { scale: 'temperature', text: 'Air temperature 2 m above the model’s ground, °C. The model smooths the mountains, so summits are often colder than shown.' },
+  snow: { scale: 'snow', text: 'New snow summed over the chosen window before the time (Σ 24 h, 3 days, …), cm. The bracket before the time arrow marks the window.' },
+  rain: { scale: 'rain', text: 'Rain summed over the chosen window, mm. Rain on snow weakens it quickly.' },
+  snowDepth: { scale: 'snowDepth', text: 'All the snow on the ground, a daily value from the snow model (seNorge), cm.' },
+  wetness: { scale: 'wetness', text: 'Liquid water in the snow, %, daily from the snow model. Wet snow: wet-snow avalanches and heavy going.' },
+  cloud: { scale: 'cloud', text: 'Total cloud cover, %.' },
+  freezingLevel: { scale: 'freezingLevel', text: 'The height where the air is 0 °C, drawn on the terrain: terrain above it is shaded, and the line is where the terrain crosses it.' },
+  cloudBase: { scale: 'cloudBase', text: 'The lowest cloud layer, from cloud cover on pressure levels (base and top where it crosses 50 %). Terrain inside it is shaded grey (whiteout); peaks above a sea of fog stay clear. An estimate: the levels are 500–1500 m apart.' },
+  radar: { text: 'Precipitation seen by radar (RainViewer composite): the last 2 hours in 10-minute frames, online only. Its own colours: the tiles can’t be recoloured.' },
+  sun: { scale: 'sun', text: 'Sun or shade on the terrain at the hour shown. Slopes facing away and slopes in a ridge’s shadow are shade; lit slopes are brighter the more squarely the sun hits them. Dimmed by cloud cover.' },
+};
+
+export const FEATURE_INFO: Partial<Record<OverlayId, LayerInfo>> = {
+  slope: { scale: 'slope', text: 'Slope angle from the elevation model (~10 m). Most slab avalanches release on 30–45°.' },
+  aspect: { scale: 'aspect', text: 'The way a slope faces, in 8 sectors; slopes under 10° are left out. Avalanche problems are given by aspect.' },
+  danger: { scale: 'danger', text: 'The day’s danger level, drawn only on slopes of 30° or more that match a problem’s aspects and elevations in the regional forecast (Varsom).' },
+  observations: { text: 'Field observations from the last 7 days (regObs). Click one for the details.' },
+  regions: { text: 'Avalanche forecast regions, outlined and tinted by the day’s danger level.' },
+};
+
+/** Scales a layer uses, with the other layers that share it (an edit changes them all). */
+export const SCALE_USERS: Partial<Record<ScaleId, string[]>> = { wind: ['Wind', 'Gusts'] };

@@ -18,7 +18,6 @@ import {
   type GridGeometry,
   scaleColor,
   incidence,
-  inShadow,
   sunPosition,
   type AvalancheForecast,
   type ForecastRegion,
@@ -126,9 +125,29 @@ async function toPng(rgba: Uint8ClampedArray<ArrayBuffer>): Promise<ArrayBuffer>
   return (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer();
 }
 
-async function analyse(url: string, signal: AbortSignal) {
+type Analysis = { elev: Float32Array; lat: number; lon: number; slope: Float32Array; aspect: Float32Array };
+/** Slope and aspect per tile: the same for every hour, so the sun layer doesn't redo them on each time step. */
+const analysisCache = new Map<string, Analysis>();
+
+async function analyse(url: string, signal: AbortSignal): Promise<Analysis | undefined> {
   const { z, x, y } = parse(url);
   if (z > dem.maxZoom) throw new Error('over max zoom');
+  const key = `${dem.id}/${z}/${x}/${y}`;
+  const hit = analysisCache.get(key);
+  if (hit) {
+    analysisCache.delete(key); // most recently used last
+    analysisCache.set(key, hit);
+    return hit;
+  }
+  const a = await analyseNew(z, x, y, signal);
+  if (a) {
+    analysisCache.set(key, a);
+    if (analysisCache.size > 48) analysisCache.delete(analysisCache.keys().next().value!);
+  }
+  return a;
+}
+
+async function analyseNew(z: number, x: number, y: number, signal: AbortSignal): Promise<Analysis | undefined> {
   const elev = await loadDem(z, x, y, signal);
   if (!elev) return undefined;
   const lat = (tileLat(y, z) + tileLat(y + 1, z)) / 2;
@@ -217,79 +236,149 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
   return out;
 }
 
-/** Elevation at any place from DEM tiles at one zoom, loaded beforehand (see sunTile). */
-async function elevationSampler(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal) {
+/**
+ * The DEM tiles at one zoom covering a box, for marching rays over them: tiles in a flat array (no string keys) and
+ * the highest elevation among them (a ray above it can stop). Coordinates are global pixels at that zoom.
+ */
+type Mosaic = { x0: number; y0: number; nx: number; ny: number; tiles: (Float32Array | undefined)[]; max: number };
+
+const tileMax = new WeakMap<Float32Array, number>();
+function maxOf(e: Float32Array) {
+  let m = tileMax.get(e);
+  if (m === undefined) {
+    m = -Infinity;
+    for (let k = 0; k < e.length; k++) if (e[k] > m) m = e[k];
+    tileMax.set(e, m);
+  }
+  return m;
+}
+
+async function mosaic(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal): Promise<Mosaic> {
   const n = 2 ** z;
   const tx = (lon: number) => ((lon + 180) / 360) * n;
   const ty = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
-  const tiles = new Map<string, Float32Array | undefined>();
-  const jobs: Promise<void>[] = [];
-  for (let x = Math.floor(tx(west)); x <= Math.floor(tx(east)); x++)
-    for (let y = Math.floor(ty(north)); y <= Math.floor(ty(south)); y++)
-      jobs.push(loadDem(z, x, y, signal).then((e) => void tiles.set(`${x}/${y}`, e), () => void tiles.set(`${x}/${y}`, undefined)));
-  if (jobs.length > 25) throw new Error('too many tiles for the horizon');
-  await Promise.all(jobs);
-  return (lat: number, lon: number) => {
-    const fx = tx(lon), fy = ty(lat), x = Math.floor(fx), y = Math.floor(fy);
-    const e = tiles.get(`${x}/${y}`);
-    if (!e) return NaN;
-    return e[Math.min(SIZE - 1, Math.floor((fy - y) * SIZE)) * SIZE + Math.min(SIZE - 1, Math.floor((fx - x) * SIZE))];
-  };
+  const x0 = Math.floor(tx(west)), x1 = Math.floor(tx(east)), y0 = Math.floor(ty(north)), y1 = Math.floor(ty(south));
+  const nx = x1 - x0 + 1, ny = y1 - y0 + 1;
+  if (nx * ny > 25) throw new Error('too many tiles for the horizon');
+  const tiles = await Promise.all(
+    Array.from({ length: nx * ny }, (_, i) => loadDem(z, x0 + (i % nx), y0 + Math.floor(i / nx), signal).catch(() => undefined)),
+  );
+  let max = -Infinity;
+  for (const t of tiles) if (t) max = Math.max(max, maxOf(t));
+  return { x0, y0, nx, ny, tiles, max };
+}
+
+/** Elevation at global pixel (gx, gy) of a mosaic; NaN outside it. */
+function mosaicAt(m: Mosaic, gx: number, gy: number) {
+  const ix = Math.floor(gx), iy = Math.floor(gy);
+  const tx = (ix >> 8) - m.x0, ty = (iy >> 8) - m.y0;
+  if (tx < 0 || ty < 0 || tx >= m.nx || ty >= m.ny) return NaN;
+  const t = m.tiles[ty * m.nx + tx];
+  return t ? t[(iy & 255) * SIZE + (ix & 255)] : NaN;
 }
 
 const M_PER_DEG = 111320;
 
+/** Let the browser draw and handle input between heavy tiles: tiles resolved together would otherwise run as one task. */
+const yieldToBrowser = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/** Shadow masks by tile and hour: scrubbing back to an hour, or a cloud or colour change, reuses them. */
+const shadeCache = new Map<string, Uint8Array>();
+
 /**
- * Sun or shade on each pixel at sunContext.time: 0 = shade (facing away, behind a ridge, or night), else 0.6–1 by how
- * squarely the sun hits the slope, then dimmed by cloud cover. Cast shadows walk towards the sun over coarser
- * elevation (zoom ≤ 11, ~75 m) as far as a 1500 m ridge could throw a shadow (max 25 km), every 2nd pixel.
+ * Cast shadows for one tile on a half-resolution grid (1 = shade). Only points facing the sun are marched (the rest are
+ * in shade anyway). Each ray steps towards the sun over coarser elevation (zoom ≤ 11, ~75 m), the step growing with
+ * distance (far ridges cast wide shadows), and stops once it is above the highest terrain around.
+ */
+async function shadeMask(z: number, x: number, y: number, time: number, a: Analysis,
+  sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
+  const key = `${dem.id}/${z}/${x}/${y}/${time}`;
+  const hit = shadeCache.get(key);
+  if (hit) return hit;
+  const { elev, slope, aspect, lat } = a;
+  const H = SIZE / 2, shade = new Uint8Array(H * H);
+  const tanA = Math.tan((sun.altitude * Math.PI) / 180);
+  const cosLat = Math.cos((lat * Math.PI) / 180), az = (sun.azimuth * Math.PI) / 180;
+
+  // Enough distance for the highest ground around to shade the lowest point in the tile.
+  let lo = Infinity;
+  for (let k = 0; k < elev.length; k += 7) if (elev[k] < lo) lo = elev[k];
+  const reach = Math.min(25000, 1800 / tanA);
+  const dLat = (Math.cos(az) * reach) / M_PER_DEG, dLon = (Math.sin(az) * reach) / (M_PER_DEG * cosLat);
+  const w = tileLon(x, z), e = tileLon(x + 1, z), n = tileLat(y, z), s = tileLat(y + 1, z);
+  const zh = Math.min(z, 11, dem.maxZoom);
+  const m = await mosaic(zh, Math.min(w, w + dLon), Math.min(s, s + dLat), Math.max(e, e + dLon), Math.max(n, n + dLat), signal);
+  const maxDist = Math.min(reach, Math.max(0, (m.max - lo) / tanA));
+
+  // Steps in global pixels at zh: east = +x, north = −y. Mercator keeps bearings, so the ray is a straight line.
+  const pxM = (40075016.686 * cosLat) / (SIZE * 2 ** zh); // metres per pixel at zh
+  const dxM = Math.sin(az) / pxM, dyM = -Math.cos(az) / pxM;
+  const step0 = Math.max(pxM, 30), f = 2 ** (zh - z); // tile pixel → global pixel at zh
+  await yieldToBrowser();
+  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+  for (let qy = 0; qy < H; qy++)
+    for (let qx = 0; qx < H; qx++) {
+      const k = 2 * qy * SIZE + 2 * qx;
+      if (incidence(slope[k], aspect[k], sun) <= 0) { shade[qy * H + qx] = 1; continue; }
+      const z0 = elev[k], gx = (x * SIZE + 2 * qx + 1) * f, gy = (y * SIZE + 2 * qy + 1) * f;
+      for (let dist = step0; dist <= maxDist; dist += step0 * (1 + dist / 2500)) {
+        const ray = z0 + dist * tanA + 2;
+        if (ray > m.max) break;
+        if (mosaicAt(m, gx + dxM * dist, gy + dyM * dist) > ray) { shade[qy * H + qx] = 1; break; }
+      }
+    }
+  shadeCache.set(key, shade);
+  if (shadeCache.size > 600) shadeCache.delete(shadeCache.keys().next().value!);
+  return shade;
+}
+
+/**
+ * Sun or shade on each pixel at the tile's own time (?t= in its URL, so a tile never mixes two hours): 0 = shade (facing away, behind a ridge, or night), else 0.6–1 by how
+ * squarely the sun hits the slope, then dimmed by cloud cover.
  */
 async function sunTile(url: string, signal: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
   const out = new Uint8ClampedArray(SIZE * SIZE * 4);
   const a = await analyse(url, signal);
   if (!a) return out;
   const { z, x, y } = parse(url);
-  const { elev, slope, aspect, lat, lon } = a;
-  const sun = sunPosition(sunContext.time, lat, lon);
+  const { slope, aspect, lat, lon } = a;
+  const time = Number(new URL(url).searchParams.get('t') ?? sunContext.time);
+  const sun = sunPosition(time, lat, lon);
   const scale = analysisStyle.sun;
   if (sun.altitude <= 0) {
     const night = scaleColor(scale, 0);
     for (let k = 0; k < SIZE * SIZE; k++) out.set(night, 4 * k);
     return out;
   }
-  const maxDist = Math.min(25000, 1500 / Math.tan((sun.altitude * Math.PI) / 180));
-  const az = (sun.azimuth * Math.PI) / 180, cosLat = Math.cos((lat * Math.PI) / 180);
-  const dLat = (Math.cos(az) * maxDist) / M_PER_DEG, dLon = (Math.sin(az) * maxDist) / (M_PER_DEG * cosLat);
-  const w = tileLon(x, z), e = tileLon(x + 1, z), n = tileLat(y, z), s = tileLat(y + 1, z);
-  const zh = Math.min(z, 11, dem.maxZoom);
-  const horizonPx = (40075016.686 * cosLat) / (SIZE * 2 ** zh);
-  const elevAt = await elevationSampler(zh, Math.min(w, w + dLon), Math.min(s, s + dLat), Math.max(e, e + dLon), Math.max(n, n + dLat), signal);
-
-  // Shadows on a half-resolution grid.
-  const H = SIZE / 2, shade = new Uint8Array(H * H);
-  for (let qy = 0; qy < H; qy++) {
-    const plat = tileLat(y + (2 * qy + 1) / SIZE, z);
-    for (let qx = 0; qx < H; qx++) {
-      const plon = tileLon(x + (2 * qx + 1) / SIZE, z);
-      const z0 = elev[(2 * qy) * SIZE + 2 * qx];
-      shade[qy * H + qx] = inShadow(
-        (dist) => elevAt(plat + (Math.cos(az) * dist) / M_PER_DEG, plon + (Math.sin(az) * dist) / (M_PER_DEG * cosLat)),
-        z0, sun.altitude, maxDist, Math.max(horizonPx, 30),
-      ) ? 1 : 0;
-    }
-  }
-  const cloud = sunContext.cloud;
+  const shade = await shadeMask(z, x, y, time, a, sun, signal);
+  await yieldToBrowser();
+  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+  const H = SIZE / 2, cloud = sunContext.cloud;
+  const full = Math.sin(((sun.altitude + 30) * Math.PI) / 180);
+  // The scale as a 256-step table, written a whole pixel at a time (no colour lookup per pixel).
+  const lut = new Uint32Array(256), lutBytes = new Uint8ClampedArray(lut.buffer);
+  for (let i = 0; i < 256; i++) lutBytes.set(scaleColor(scale, i / 255), 4 * i);
+  const px32 = new Uint32Array(out.buffer);
+  // Incidence without trig per pixel: cos(zenith)·cos(slope) + sin(zenith)·sin(slope)·cos(sun azimuth − aspect).
+  const R = Math.PI / 180, cz = Math.sin(sun.altitude * R), sz = Math.cos(sun.altitude * R);
+  const ca = Math.cos(sun.azimuth * R), sa = Math.sin(sun.azimuth * R);
   for (let py = 0; py < SIZE; py++) {
     const plat = tileLat(y + (py + 0.5) / SIZE, z);
+    // Cloud changes slowly across a tile: sample it every 16 pixels along the row.
+    let cc = NaN;
     for (let px = 0; px < SIZE; px++) {
       const k = py * SIZE + px;
-      const inc = incidence(slope[k], aspect[k], sun);
-      let v = inc <= 0 || shade[(py >> 1) * H + (px >> 1)] ? 0 : 0.6 + 0.4 * Math.min(1, inc / Math.sin(((sun.altitude + 30) * Math.PI) / 180));
+      let v = 0;
+      if (!shade[(py >> 1) * H + (px >> 1)]) {
+        const sl = slope[k] * R, as = aspect[k] * R;
+        const inc = cz * Math.cos(sl) + sz * Math.sin(sl) * (ca * Math.cos(as) + sa * Math.sin(as));
+        if (inc > 0) v = 0.6 + 0.4 * Math.min(1, inc / full);
+      }
       if (v > 0 && cloud) {
-        const cc = sampleField(cloud.grid, cloud.values, plat, tileLon(x + (px + 0.5) / SIZE, z));
+        if ((px & 15) === 0 || Number.isNaN(cc)) cc = sampleField(cloud.grid, cloud.values, plat, tileLon(x + (px + 0.5) / SIZE, z));
         if (Number.isFinite(cc)) v *= 1 - cc / 100;
       }
-      out.set(scaleColor(scale, v), 4 * k);
+      px32[k] = lut[Math.round(v * 255)];
     }
   }
   return out;

@@ -15,7 +15,6 @@ import {
 } from '@snowy/core';
 import { TbCloudComputing, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { frameAt, useRadarFrames } from './data/radar';
-import { WIND_STYLES } from './ui/LayerPanel';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
 import { LayerPanel } from './ui/LayerPanel';
 import { rendererFor } from './map/fieldRenderers';
@@ -33,7 +32,8 @@ import { useRouteTiming } from './route/timing';
 import { Footer, type FooterMode } from './ui/Footer';
 import { useHotkeys } from './ui/hotkeys';
 import { SidePanel, type SideTab } from './ui/SidePanel';
-import { Customise } from './ui/Customise';
+import { Settings, type SettingsTab } from './ui/Settings';
+import { hasUnseenNotes } from './releaseNotes';
 import { loadRail, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { RoutesPanel } from './route/RoutesPanel';
@@ -97,6 +97,9 @@ export function App() {
   const [rail, setRail] = useState<RailItem[]>(loadRail);
   const [menuOpen, setMenuOpen] = useState(false);
   const [details, setDetails] = useState(false);
+  const [settings, setSettings] = useState<SettingsTab>();
+  const [news, setNews] = useState(hasUnseenNotes);
+  const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); setMenuOpen(false); setSettings(t); };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
   const [views, setViews] = useState<SavedView[]>(loadViews);
@@ -198,6 +201,11 @@ export function App() {
     const k = e.key, digit = '1234567890'.indexOf(k);
     const toggleLayer = (id: keyof typeof layers) => setLook((l) => ({ ...l, layers: { ...l.layers, [id]: !l.layers[id] } }));
     const hasDrawer = !!pick || !!route;
+    if (settings) {
+      // The settings dialog has the keyboard: Esc closes it, nothing else reaches the map.
+      if (k === 'Escape') { setSettings(undefined); setNews(hasUnseenNotes()); return; }
+      return false;
+    }
     if (k === 'Escape') {
       if (details) setDetails(false);
       else if (menuOpen) setMenuOpen(false);
@@ -225,6 +233,7 @@ export function App() {
     else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'normal' : 'min');
     else if ((k === 'g' || k === 'G') && hasDrawer) setFooter(footer === 'open' ? 'normal' : 'open');
     else if (k === '?' || k === 'h' || k === 'H') setDetails(!details);
+    else if (k === ',') openSettings();
     else return false;
   });
 
@@ -236,7 +245,7 @@ export function App() {
 
   const closeRoute = () => { setRouteId(undefined); setEditing(false); setCursor(undefined); setTab('layers'); };
   const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route;
-  const available = new Set<SideTab>(['layers', 'customise', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : [])]);
+  const available = new Set<SideTab>(['layers', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : [])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   const pins = rail.map((item) => {
@@ -288,12 +297,9 @@ export function App() {
           </div>
         )}
         <div className="chips wind-style" role="group" aria-label="Wind direction">
-          <button className={`chip ${layers.arrows ? 'on' : ''}`} aria-pressed={layers.arrows} title={OVERLAY_SYMBOLS.arrows.label}
-            onClick={() => set({ layers: { ...layers, arrows: !layers.arrows } })}><WindIcon size={14} /> direction</button>
-          {layers.arrows && WIND_STYLES.map(({ id, icon: Icon, label }) => (
-            <button key={id} className={`chip ${look.windStyle === id ? 'on' : ''}`} aria-pressed={look.windStyle === id}
-              title={label} onClick={() => set({ windStyle: id })}><Icon size={14} /> {id}</button>
-          ))}
+          <button className={`chip ${layers.arrows ? 'on' : ''}`} aria-pressed={layers.arrows}
+            title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
+            onClick={() => set({ layers: { ...layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
         </div>
         {field === 'radar' && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame
@@ -360,9 +366,7 @@ export function App() {
     : pointTab
       ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={bundle} grid={grid} point={pick} time={t}
           windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }} />
-      : tab === 'customise'
-        ? <Customise theme={theme} onTheme={setTheme} rail={rail} onRail={setRail} />
-        : layersBody;
+      : layersBody;
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
   const drawer = routeTab || (!pointTab && route)
@@ -399,7 +403,8 @@ export function App() {
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={setObs} />
 
       <div className="ui">
-        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={tab} onTab={setTab} available={available} pins={pins}>
+        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={tab} onTab={setTab} available={available} pins={pins}
+          onSettings={() => openSettings()} news={news}>
           {body}
         </SidePanel>
 
@@ -411,7 +416,12 @@ export function App() {
           legend={<Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => setDetails(true)} />} />
       </div>
 
-      {details && <LegendDetails {...legend} onClose={() => setDetails(false)} />}
+      {details && <LegendDetails {...legend} onClose={() => setDetails(false)} onSettings={openSettings} />}
+      {settings && (
+        <Settings tab={settings} onTab={setSettings} onClose={() => { setSettings(undefined); setNews(hasUnseenNotes()); }}
+          theme={theme} onTheme={setTheme} windStyle={look.windStyle} onWindStyle={(windStyle) => set({ windStyle })}
+          rail={rail} onRail={setRail} />
+      )}
 
       {obs && (
         <div className="panel modal" onClick={() => setObs(undefined)}>
