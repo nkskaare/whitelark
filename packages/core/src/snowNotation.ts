@@ -64,6 +64,11 @@ const GRAIN_BY_CODE = new Map(GRAIN_FORMS.map((g) => [g.code.toLowerCase(), g]))
 export const grainInfo = (g: GrainForm): GrainInfo | undefined => GRAIN_BY_CODE.get((g.sub ?? g.cls).toLowerCase()) ?? GRAIN_BY_CODE.get(g.cls.toLowerCase());
 
 /** Grains that make persistent weak layers: facets, depth hoar, surface hoar (also while they round). */
+/** The IACS 2009 colour of each main grain class, as snow profiles draw them. */
+export const GRAIN_COLORS: Record<GrainClass, string> = {
+  PP: '#00ff00', MM: '#ffd700', DF: '#228b22', RG: '#ffb6c1', FC: '#add8e6', DH: '#0000ff', SH: '#ff00ff', MF: '#ff0000', IF: '#00ffff',
+};
+
 export const isPersistentGrain = (g?: GrainForm) => !!g && (g.cls === 'FC' || g.cls === 'DH' || g.cls === 'SH');
 
 const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();

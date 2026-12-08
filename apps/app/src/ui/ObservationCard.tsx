@@ -1,10 +1,14 @@
 // One observation, in the side panel: where, when and who, then each part the observer recorded (danger signs,
 // avalanche activity and avalanches, their assessment and problems, weather, the snow surface, the snow profile and
-// tests, photos). Free text stays in the observer's language. The snow profile graph and the plain-language reading
-// of profiles and tests build on this.
-import type { ReactNode } from 'react';
+// tests, photos). Free text stays in the observer's language. Profiles and tests also come in plain language, read
+// with NVE's field handbook, next to the original notation.
+import { useMemo, type ReactNode } from 'react';
 import { TbArrowLeft, TbExternalLink, TbEye, TbX } from 'react-icons/tb';
-import { grainInfo, type ElevationBand, type Observation, type SnowLayer, type StabilityTest } from '@snowy/core';
+import {
+  INSIGHT_NOTE, LEMON_WORDS, STABILITY_COLORS, STABILITY_WORDS, profileInsight, testText,
+  type ElevationBand, type Lemons, type Observation, type Stability, type StabilityTest,
+} from '@snowy/core';
+import { SnowProfileGraph } from './SnowProfileGraph';
 import { AspectRose } from './AspectRose';
 import { KindDots } from './NearbyObservations';
 
@@ -22,11 +26,21 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   return <section className="obs-part"><h4>{title}</h4>{children}</section>;
 }
 
-const hardness = (l: SnowLayer) => {
-  const h = l.hardness;
-  const one = (x: NonNullable<typeof h>['from']) => `${x.base}${x.mod > 0 ? '+' : x.mod < 0 ? '−' : ''}`;
-  return h ? (h.to ? `${one(h.from)}–${one(h.to)}` : one(h.from)) : '';
-};
+const StabilityChip = ({ s }: { s?: Stability }) =>
+  s ? <span className="stab" style={{ background: STABILITY_COLORS[s], color: s === 'very-poor' ? '#fff' : '#000' }}>{STABILITY_WORDS[s]}</span> : null;
+
+function TestRow({ t }: { t: StabilityTest }) {
+  const { text, stability } = testText(t);
+  return (
+    <div className="test-row">
+      <code>{notation(t)}</code>
+      <StabilityChip s={stability} />
+      {t.observerRating && <span className="rating" title="The observer's own rating">{t.observerRating}</span>}
+      <span className="said">{text}</span>
+      <Free text={t.comment} />
+    </div>
+  );
+}
 
 /** A test's notation: the source's own, or written out from the parsed result. */
 export function notation(t: StabilityTest): string {
@@ -48,6 +62,8 @@ export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation;
   const d = o.detail ?? {};
   const p = d.profile;
   const tests = [...(p?.tests ?? []), ...(d.tests ?? [])];
+  const insight = useMemo(() => (p?.layers.length ? profileInsight(p) : undefined), [p]);
+  const w = insight?.weak[0];
   return (
     <div className="card obs-card">
       <header>
@@ -143,31 +159,25 @@ export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation;
                   p.aspectDeg != null && `facing ${compass(p.aspectDeg)}`, p.slopeDeg != null && `${p.slopeDeg}°`,
                   p.layers.length && `${p.layers.length} layers`, p.temperatures.length && `${p.temperatures.length} temperatures`].filter(Boolean).join(' · ')}
               </div>
-              {p.layers.length > 0 && (
-                <table className="layers-table">
-                  <tbody>
-                    {p.layers.map((l, i) => (
-                      <tr key={i} className={l.critical ? 'critical' : ''}>
-                        <td>{Math.round(l.topCm)}</td>
-                        <td>{hardness(l)}</td>
-                        <td title={l.grain && grainInfo(l.grain)?.en}>{l.grain?.sub ?? l.grain?.cls}</td>
-                        <td>{l.grainSizeMm ? `${l.grainSizeMm.avg} mm` : ''}</td>
-                        <td>{l.wetness ? l.wetness.from + (l.wetness.to ? `-${l.wetness.to}` : '') : ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              {insight && (
+                <div className="insight">
+                  <b>{insight.headline}</b>
+                  {w && (
+                    <ul className="lemon-list" title="The handbook's questions about a weak layer: the more yes, the more worrying">
+                      {(Object.keys(LEMON_WORDS) as (keyof Lemons)[]).map((k) => (
+                        <li key={k} className={w.lemons[k] ? 'yes' : 'no'}>{w.lemons[k] ? '✓' : '–'} {LEMON_WORDS[k]}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {insight.notes.map((n, i) => <p key={i} className="note">{n}</p>)}
+                </div>
               )}
+              {p.layers.length > 0 && <SnowProfileGraph profile={p} weak={w?.index} />}
               <Free text={p.comment} />
             </>
           )}
-          {tests.map((t, i) => (
-            <div key={i} className="test-row">
-              <code>{notation(t)}</code>
-              {t.observerRating && <span className={`rating ${t.observerRating}`}>{t.observerRating}</span>}
-              <Free text={t.comment} />
-            </div>
-          ))}
+          {tests.map((t, i) => <TestRow key={i} t={t} />)}
+          <p className="hint">{INSIGHT_NOTE}</p>
         </Part>
       )}
       {d.photos && (
