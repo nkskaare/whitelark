@@ -42,6 +42,8 @@ export function Settings(p: {
   onWindStyle: (w: WindStyle) => void;
   wind3d: boolean;
   onWind3d: (on: boolean) => void;
+  avalanche: boolean;
+  onAvalanche: (on: boolean) => void;
   rail: RailItem[];
   onRail: (r: RailItem[]) => void;
 }) {
@@ -74,7 +76,7 @@ export function Settings(p: {
   );
 }
 
-function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyle: WindStyle; onWindStyle: (w: WindStyle) => void; wind3d: boolean; onWind3d: (on: boolean) => void }) {
+function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyle: WindStyle; onWindStyle: (w: WindStyle) => void; wind3d: boolean; onWind3d: (on: boolean) => void; avalanche: boolean; onAvalanche: (on: boolean) => void }) {
   return (
     <>
       <h4>Theme</h4>
@@ -87,6 +89,13 @@ function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyl
         ))}
       </div>
       <p className="hint">{THEMES.find((t) => t.id === p.theme)?.note}. The arrow over the time track is the theme’s accent.</p>
+
+      <h4>Avalanche insight</h4>
+      <label className="check">
+        <input type="checkbox" checked={p.avalanche} onChange={(e) => p.onAvalanche(e.target.checked)} />
+        <span>The avalanche forecast, danger on matching slopes, observations and snow profiles. Saved with views, so a
+          summer view can leave it out; on by default from November to May.</span>
+      </label>
 
       <h4>Wind direction</h4>
       <div className="choice-list">

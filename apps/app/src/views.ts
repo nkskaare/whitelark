@@ -18,12 +18,17 @@ export type ViewState = {
   windStyle: WindStyle;
   /** Wind aloft as 3D arrows, between lo and hi metres above sea level. */
   wind3d: { on: boolean; lo: number; hi: number };
+  /** Avalanche insight: forecast, danger on slopes, observations, snow profiles. Off for summer activities. */
+  avalanche: boolean;
   theme: ThemeId;
   /** Absent: the view keeps the current camera (built-in views work anywhere). */
   camera?: Camera;
 };
 
 export type SavedView = { id: string; name: string; builtin?: boolean; state: ViewState };
+
+/** The avalanche season (November to May): avalanche insight is on by default then. */
+export const avalancheSeason = (d = new Date()) => d.getMonth() >= 10 || d.getMonth() <= 4;
 
 export const DEFAULT_STATE: ViewState = {
   basemap: DEFAULT_BASEMAP,
@@ -34,6 +39,7 @@ export const DEFAULT_STATE: ViewState = {
   opacity: DEFAULT_OPACITY,
   windStyle: 'arrows',
   wind3d: { on: false, lo: 0, hi: 6000 },
+  avalanche: avalancheSeason(),
   theme: 'light',
 };
 
@@ -41,20 +47,25 @@ const L = DEFAULT_STATE.layers;
 export const BUILTIN_VIEWS: SavedView[] = [
   {
     id: 'touring', name: 'Touring', builtin: true,
-    state: { ...DEFAULT_STATE, field: null, layers: { ...L, slope: true, danger: true, arrows: false }, opacity: { ...DEFAULT_OPACITY, danger: 0.8 } },
+    state: { ...DEFAULT_STATE, avalanche: true, field: null, layers: { ...L, slope: true, danger: true, arrows: false }, opacity: { ...DEFAULT_OPACITY, danger: 0.8 } },
+  },
+  {
+    id: 'trail-running', name: 'Trail running', builtin: true,
+    state: { ...DEFAULT_STATE, avalanche: false, basemap: 'kartverket-topo', field: 'temperature', windStyle: 'arrows',
+      layers: { ...L, slope: true, danger: false, arrows: true, observations: false, regions: false } },
   },
   {
     id: 'wind-loading', name: 'Wind loading', builtin: true,
-    state: { ...DEFAULT_STATE, basemap: 'esri-imagery', field: 'wind', windStyle: 'particles',
+    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'esri-imagery', field: 'wind', windStyle: 'particles',
       layers: { ...L, danger: false, arrows: true, observations: false }, opacity: { ...DEFAULT_OPACITY, weather: 0.8 } },
   },
   {
     id: 'snow', name: 'Snow', builtin: true,
-    state: { ...DEFAULT_STATE, basemap: 'kartverket-grey', field: 'snowDepth', layers: { ...L, danger: false, arrows: false } },
+    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'kartverket-grey', field: 'snowDepth', layers: { ...L, danger: false, arrows: false } },
   },
   {
     id: 'new-snow', name: 'New snow', builtin: true,
-    state: { ...DEFAULT_STATE, basemap: 'kartverket-grey', field: 'snow', windowH: 72, layers: { ...L, danger: false, arrows: true } },
+    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'kartverket-grey', field: 'snow', windowH: 72, layers: { ...L, danger: false, arrows: true } },
   },
 ];
 
@@ -69,9 +80,9 @@ const read = <T,>(key: string, fallback: T): T => {
   }
 };
 
-/** Fill in fields added after a view was saved. */
+/** Fill in fields added after a view was saved (avalanche insight: by the season, today). */
 export const complete = (s: Partial<ViewState>): ViewState => ({
-  ...DEFAULT_STATE, ...s,
+  ...DEFAULT_STATE, avalanche: avalancheSeason(), ...s,
   layers: { ...DEFAULT_STATE.layers, ...s.layers },
   opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },
 });

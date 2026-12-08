@@ -19,6 +19,9 @@ export const isGridField = (id: WeatherLayerId): id is FieldLayerId => id !== 'r
 
 /** Map features, in menu order. */
 export const MAP_FEATURES: OverlayId[] = ['slope', 'aspect', 'danger', 'observations', 'regions'];
+/** Map features that are avalanche insight: hidden, wherever they appear, when it is off. */
+export const AVALANCHE_FEATURES: OverlayId[] = ['danger', 'observations', 'regions'];
+export const isAvalancheFeature = (id: string) => (AVALANCHE_FEATURES as string[]).includes(id);
 
 export type Symbol = { icon: IconType; label: string };
 

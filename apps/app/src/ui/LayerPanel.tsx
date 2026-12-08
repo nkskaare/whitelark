@@ -11,7 +11,7 @@ import { basemap, basemapsFor, type BBox, type BasemapKind } from '@snowy/core';
 import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
-import { MAP_FEATURES, OVERLAY_SYMBOLS } from './symbols';
+import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
 
 const KIND_ICON: Record<BasemapKind, IconType> = { topo: TbMap, grey: TbMap, satellite: TbSatellite };
 export const WIND_STYLES: { id: WindStyle; icon: IconType; label: string }[] = [
@@ -66,7 +66,7 @@ export function LayerPanel({ area, state, onChange, packMode }: {
 
       <h3 className="menu-h">Map features</h3>
       <div className="ibar">
-        {MAP_FEATURES.map((id) => {
+        {MAP_FEATURES.filter((id) => state.avalanche || !isAvalancheFeature(id)).map((id) => {
           const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
           const on = layers[id];
           return (
@@ -79,7 +79,7 @@ export function LayerPanel({ area, state, onChange, packMode }: {
       <button className="fold-head" aria-expanded={adv} onClick={toggleAdv}><Fold size={14} /> Opacity and colour</button>
       {adv && (
         <div className="layers">
-          {SLIDERS.map((r) => {
+          {SLIDERS.filter((r) => state.avalanche || !isAvalancheFeature(r.key)).map((r) => {
             const Icon = r.icon;
             const on = r.enabled ? r.enabled(state, packMode) : true;
             const v = opacity[r.key];

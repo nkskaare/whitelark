@@ -49,7 +49,7 @@ import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
 import { Legend, LegendDetails, type LegendProps } from './ui/Legend';
-import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, isGridField, type WeatherLayerId } from './ui/symbols';
+import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, isAvalancheFeature, isGridField, type WeatherLayerId } from './ui/symbols';
 import { Section } from './ui/Section';
 
 const HOUR = 3600e3;
@@ -93,7 +93,10 @@ export function App() {
   // How the map looks (base map, layers, field, theme): one object, so it can be saved as a view and restored.
   const [look, setLook] = useState<ViewState>(loadCurrent);
   const set = (s: Partial<ViewState>) => setLook((l) => ({ ...l, ...s }));
-  const { modelId, field, windowH, theme, layers } = look;
+  const { modelId, field, windowH, theme } = look;
+  // Avalanche insight off: its layers are off too, while the view keeps its own toggles for when it comes back.
+  const insight = look.avalanche;
+  const layers = useMemo(() => (insight ? look.layers : { ...look.layers, danger: false, observations: false, regions: false }), [insight, look.layers]);
   const setModelId = (modelId: string) => set({ modelId });
   const setField = (field: WeatherLayerId | null) => set({ field });
   const setWindowH = (windowH: number) => set({ windowH });
@@ -175,7 +178,7 @@ export function App() {
   const fcDays = useMemo(() => [...new Set(bundle?.forecasts.map((f) => f.validFrom.slice(0, 10)))].sort(), [bundle]);
   const day = dayOf(t);
   const fcDay = fcDays.includes(day) ? day : day < fcDays[0] ? fcDays[0] : fcDays[fcDays.length - 1];
-  const forecasts = useMemo(() => bundle?.forecasts.filter((f) => f.validFrom.startsWith(fcDay ?? '')) ?? [], [bundle, fcDay]);
+  const forecasts = useMemo(() => (look.avalanche ? bundle?.forecasts.filter((f) => f.validFrom.startsWith(fcDay ?? '')) ?? [] : []), [bundle, fcDay, look.avalanche]);
 
   const gridField = field && isGridField(field) ? field : undefined;
   const spec = gridField ? FIELDS[gridField] : undefined;
@@ -293,7 +296,7 @@ export function App() {
       const i = field ? weatherIds.indexOf(field) : -1, n = weatherIds.length;
       setField(weatherIds[(i + (k === ']' ? 1 : i < 0 ? 0 : -1) + n) % n]);
     } else if (k === 'w' || k === 'W') toggleLayer('arrows');
-    else if (/^[sadorSADOR]$/.test(k)) toggleLayer(({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's']);
+    else if (/^[sadorSADOR]$/.test(k) && (insight || /^[saSA]$/.test(k))) toggleLayer(({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's']);
     else if ((k === 'b' || k === 'B') && bundle && !pack) {
       const all = basemapsFor(bundle.area.bbox), i = all.findIndex((b) => b.id === look.basemap);
       set({ basemap: all[(i + 1) % all.length].id });
@@ -328,10 +331,10 @@ export function App() {
         onClick={() => setField(on ? null : (id as WeatherLayerId))}><sym.icon /></button>;
     }
     const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
-    if (!sym) return null;
+    if (!sym || (!insight && isAvalancheFeature(id))) return null;
     const on = layers[id as keyof typeof layers];
     return <button key={item} className={`ib small ${on ? 'on' : ''}`} title={sym.label} aria-pressed={on}
-      onClick={() => set({ layers: { ...layers, [id]: !on } })}><sym.icon /></button>;
+      onClick={() => set({ layers: { ...look.layers, [id]: !on } })}><sym.icon /></button>;
   });
 
   const layersBody = (
@@ -369,7 +372,7 @@ export function App() {
         <div className="chips wind-style" role="group" aria-label="Wind direction">
           <button className={`chip ${layers.arrows ? 'on' : ''}`} aria-pressed={layers.arrows}
             title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
-            onClick={() => set({ layers: { ...layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
+            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
         </div>
         {field === 'radar' && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame
@@ -391,7 +394,7 @@ export function App() {
       <ViewsPanel state={look} views={views} onViews={setViews} onApply={applyView}
         current={() => ({ ...look, camera: cameraRef.current?.() })} />
 
-      <Section id="forecast" title={<><DangerIcon size={14} /> Avalanche forecast · {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</>}>
+      {insight && <Section id="forecast" title={<><DangerIcon size={14} /> Avalanche forecast · {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</>}>
         {sortedForecasts.map((f) => (
           <details key={f.regionId} open={f.regionId === (pickRegion?.id ?? sortedForecasts[0]?.regionId)}>
             <summary>
@@ -411,19 +414,7 @@ export function App() {
             ))}
           </details>
         ))}
-      </Section>
-
-      <Section id="observations" title={<><ObsIcon size={14} /> Observations, 7 days</>} extra={bundle.observations.length}>
-        <ul className="obs">
-          {bundle.observations.slice(0, 30).map((o) => (
-            <li key={o.id} onClick={() => setObs(o)}>
-              <i className="dot" style={{ background: OBSERVATION_KINDS.find((k) => k.kind === o.kinds[0])?.color ?? '#777' }} />
-              <b>{o.title}</b>{o.elevation ? ` · ${o.elevation} m` : ''}
-              <div className="muted">{o.kinds.join(', ')} · {ago(o.time)} ago</div>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      </Section>}
 
       <OfflinePanel active={pack} onUse={setPack} />
       <DataPanel index={loaded.index} skip={skip} kept={loaded.kept} onChange={setSkip} />
@@ -467,7 +458,7 @@ export function App() {
       <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows} radar={radarFrame} sun={mapSun}
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
-        onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
+        onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
         windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
         layersMenu={{
           open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,
@@ -499,10 +490,11 @@ export function App() {
         <Settings tab={settings} onTab={setSettings} onClose={() => { setSettings(undefined); setNews(hasUnseenNotes()); }}
           theme={theme} onTheme={setTheme} windStyle={look.windStyle} onWindStyle={(windStyle) => set({ windStyle })}
           wind3d={look.wind3d.on} onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
+          avalanche={look.avalanche} onAvalanche={(avalanche) => set({ avalanche })}
           rail={rail} onRail={setRail} />
       )}
 
-      {obs && (
+      {obs && insight && (
         <div className="panel modal" onClick={() => setObs(undefined)}>
           <h3>{obs.kinds.join(', ')} · {obs.title}</h3>
           <div className="muted">{new Date(obs.time).toLocaleString('en-GB')}{obs.elevation ? ` · ${obs.elevation} m` : ''}{obs.observer ? ` · ${obs.observer}` : ''}</div>
