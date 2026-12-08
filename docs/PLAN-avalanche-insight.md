@@ -8,6 +8,19 @@ tests, written by professionals for professionals, are decoded into plain langua
 Sources: NVE *Felthåndbok for snø- og skredobservasjoner* (2025), and 300 recent Regobs registrations (Dec 2026),
 which show what the data really looks like.
 
+## Status (2026-12-08)
+
+Done, steps 1–7: the switch and its gate, the domain model and parsers, the Regobs mapping, nearby observations on
+the point and route cards, the observation card, the decoder and the profile graph (with IACS grain symbols). The
+bundle was not split: details add ~15 KB gzipped to the core part (measured below), so they stay in it. Step 8 is
+done for the README, AGENTS.md and the release notes (0.11).
+
+Open:
+- Highlight the selected observation on the map (and fly to it from the card).
+- Check the observation card at phone width.
+- Wet snow and glide (the handbook's other tables), after the MVP.
+- Adapters for other countries' observations (the core parsers are source-neutral).
+
 ## What the data looks like
 
 Regobs (`api.regobs.no/v5/Search`) gives a snow profile as structured fields, not just notation:

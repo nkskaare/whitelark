@@ -6,6 +6,7 @@
     "ingest": "pnpm --filter @snowy/ingest start",
     "dev": "pnpm --filter @snowy/app dev",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
     "wind": "pnpm --filter @snowy/wind dev"
   },
   "devDependencies": {

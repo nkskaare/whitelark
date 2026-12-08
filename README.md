@@ -1,13 +1,17 @@
 # Snowy
 
 Local POC: terrain, weather, avalanche forecast and observations on one map. Area: Jotunheimen – Hemsedal.
-Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·
+[avalanche insight plan](docs/PLAN-avalanche-insight.md) · [notes for coding agents](AGENTS.md).
 
 ```bash
 pnpm install
 pnpm ingest   # Varsom, regObs, 4 weather models, 14 days of history + seNorge snow → apps/app/public/data/<area>/ (~40 s)
 pnpm dev      # http://localhost:5199
 pnpm wind     # the local wind model service, http://localhost:5200 (optional)
+pnpm test     # unit tests (core, adapters): node:test via tsx
+pnpm typecheck
 ```
 
 ### Offline packs
@@ -134,6 +138,13 @@ Wind direction (on/off in the weather section or W, over any weather layer) is d
 drifting with the wind (dark on maps, white on imagery). Particles move in map coordinates, so they follow the
 terrain in 3D, at the same screen speed at every zoom. `apps/app/src/map/wind.ts`.
 
+**Wind aloft in 3D** (settings → Appearance, saved with a view; needs 3D and wind direction on): the forecast wind at
+1000–6000 m, drawn in the same style as on the ground, never both. Arrows and barbs stand at fixed altitudes over the
+grid cells, thinned as the map zooms out (~110 px apart) and kept only where the terrain under them is at least 150 m
+lower; particles drift through the whole column and restart where they come near the ground. An altitude band slider
+(right edge) limits the heights shown. WebGL custom layer `apps/app/src/map/windAloftLayer.ts`, data
+`apps/app/src/windAloft.ts`, core `aloft.ts`.
+
 ### Local wind model (a small CFD)
 
 The windmill on the rail opens it; tap the map (or use the map centre or the picked point) to place a box, 2–12 km a
@@ -167,7 +178,8 @@ A dialog over the map (gear at the foot of the rail, or `,`), so the panels stay
 (`apps/app/src/ui/Settings.tsx`):
 
 - **Appearance**: **theme** (light, dark, paper, and night: red on black with the map dimmed and tinted, to keep night
-  vision; each with an accent for the time arrow) and how **wind direction** is drawn.
+  vision; each with an accent for the time arrow), how **wind direction** is drawn, **wind aloft in 3D**, and
+  **avalanche insight** (see below).
 - **Legend and colours**: every weather layer and map feature explained (`ui/layerInfo.ts`), with its scale; unfold
   "Edit colours" to change it in place. A scale edit changes which colour means which amount for every map layer,
   legend and graph at once; values stay absolute. Stops: value, colour, opacity; blend or classes; reset per scale.
@@ -187,7 +199,9 @@ grey (weather colours stand out), Esri satellite (sharp; development use only), 
 swisstopo and Lantmäteriet (needs a key) are in the list as examples of other countries and stay hidden in Norway.
 
 The map-layers menu sets the base map, the map features and each layer's opacity. A **view** is base map + layers +
-opacities + wind style + weather field + window + model + theme, optionally with the camera. Built-in: Touring, Wind loading, Snow, New snow. Your own views are
+opacities + wind style + 3D wind + avalanche insight + weather field + window + model + theme, optionally with the
+camera. Views double as activities: built-in Touring, Trail running (avalanche insight off), Wind loading, Snow, New
+snow (`apps/app/src/views.ts`); each bakes in its whole configuration. Your own views are
 saved with "+", updated or deleted when selected, and exported/imported as JSON. The current look is restored on start.
 All in localStorage (`snowy.views`, `snowy.current`).
 
@@ -202,7 +216,7 @@ tilt, bearing, with links to the full legend and the hotkeys in settings.
 ### Hotkeys (desktop)
 
 Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…9, 0 a weather layer, [ ] previous/next · W wind direction ·
-S A D O R slope, aspect, danger, observations, regions · B next base map · T 3D · + − zoom · L map layers ·
+S A D O R slope, aspect, danger, observations, regions (D O R with avalanche insight on) · B next base map · T 3D · + − zoom · L map layers ·
 P side panel · F footer size · G graphs · ? legend details · , settings · Esc close, then let go of the picked point. One list in
 `apps/app/src/ui/hotkeys.ts` drives both the keys and the help. Keys never fire while typing in a field or with
 Ctrl/Cmd/Alt held; MapLibre's own keyboard handling is off (the arrows move time).
@@ -230,6 +244,38 @@ with the other models in grey, wind with gusts, snow and rain, freezing level ag
 value axes on both sides; precipitation as a rate per hour, so equal areas hold equal amounts. Tap or drag on it to
 move the time. Charts are plain SVG (`apps/app/src/ui/chart.ts`).
 Weather values are at the model's ground height, not the point's: no elevation correction yet.
+
+### Avalanche insight
+
+One switch (settings → Appearance), kept in the view, so an activity carries it: on by default from November to May.
+It turns on everything avalanche: the forecast section in the side panel (the regional overview), the danger,
+observations and regions map features, the danger for the picked slope, and observations on the cards. Off, those
+are hidden and their hotkeys do nothing; the view keeps its own toggles for when it comes back.
+
+- **Observations nearby**: the point card (under the weather) lists up to 5 observations within 10 km in the last 7
+  days, the route card those within 5 km of the route (with how far along it). Ranked by distance and age together
+  (`nearbyObservations` in core). Each row: kind dots, elevation (and how much higher or lower than the point), how
+  far, how long ago.
+- **Observation card** (side panel tab, opened from a row; Back returns to the card you came from): danger signs,
+  avalanches and activity, the observer's assessment and problems (aspect rose, the handbook's warning signs), weather
+  and surface, snow profile and tests, photos. Free text stays in the observer's language (Norwegian); adapters may map
+  fixed keywords, the app never translates.
+- **Snow profile graph** (`ui/SnowProfileGraph.tsx`): depth down, one bar per layer as wide as it is hard (fist to
+  ice), in the IACS grain colours with the IACS grain symbols (`ui/GrainSymbol.tsx`; every symbol is named on hover and
+  in a legend), persistent weak layers (facets, depth hoar, surface hoar) hatched, the temperature line, and each test
+  at its depth in its stability colour. Tap a layer to read it in words.
+- **Plain language** (`packages/core/src/snowInsight.ts`), read with NVE's field handbook (2025): each test in words
+  and its stability class (ECT and Rutschblock, the handbook's dry-snow table), the weakest layer with the handbook's
+  five warning signs ("lemons"), and notes (temperature gradient over 10 °C/m, wet snow, surface hoar still on the
+  surface, a weak layer against a crust). The original notation is always shown next to it, with a note that this
+  reads what was recorded and is not an assessment of the slope. Dry snow only; wet snow and glide come later.
+
+Data model: `packages/core/src/snowpack.ts` (layers, hardness, grain, wetness, tests) and `ObservationDetail` in
+`domain.ts`, source-neutral. `snowNotation.ts` parses the international notation (IACS 2009 grain classes, hand
+hardness, wetness, fracture character, ECT/CT/PST/RB/LBT/ST tests), so another country's adapter only maps its fields.
+The Regobs adapter (`packages/adapters/src/regobs.ts`) maps every part of a registration; tested against saved real
+registrations (`packages/adapters/test/fixtures/regobs.json`). Regobs units: depths and snow depth in metres, grain size
+in units of 10 mm (×100 → mm), aspects as an 8-bit string from N clockwise.
 
 ### Routes
 
@@ -269,8 +315,8 @@ map from the pack). Notes:
 
 | Path | What |
 |---|---|
-| `packages/core` | Domain types, **ports** (`AvalancheForecastSource`, `ObservationSource`, `WeatherModelSource`, `DailyConditionsSource`), pure terrain/danger/grid logic |
-| `packages/adapters` | One adapter per upstream API: `varsom`, `regobs`, `openmeteo` (MET Nordic, ECMWF, ICON, GFS; daily history), `senorge` |
+| `packages/core` | Domain types, **ports** (`AvalancheForecastSource`, `ObservationSource`, `WeatherModelSource`, `DailyConditionsSource`), pure terrain/danger/grid/sun/route logic, snow profiles (`snowpack`, `snowNotation`, `snowInsight`), `nearby`. Tests in `test/` |
+| `packages/adapters` | One adapter per upstream API: `varsom`, `regobs`, `openmeteo` (MET Nordic, ECMWF, ICON, GFS; daily history), `senorge`, `rainviewer`; shared NVE codes in `nve`. Tests and fixtures in `test/` |
 | `services/ingest` | Wires adapters together and writes an `AreaBundle` |
 | `packages/windmodel` | The local wind model's solver (mass-consistent, SOR), pure TypeScript |
 | `services/wind` | HTTP service that runs the wind model for a box: terrain, forecast wind by height, solve |

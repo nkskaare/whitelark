@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.11', date: '2026-12-08', title: 'Avalanche insight, wind aloft in 3D',
+    items: [
+      'Avalanche insight (Settings → Appearance), saved with each view: on from November to May. Off hides everything avalanche, for summer activities such as the new Trail running view.',
+      'The point and route cards list the observations nearby: how far, how long ago. Open one for the whole observation: danger signs, avalanches, the observer’s assessment, weather, photos.',
+      'Snow profiles as a graph (hardness, grain form with its symbol, temperature, tests), read in plain language with NVE’s field handbook: the weakest layer, its warning signs, and what each test showed.',
+      'Wind aloft in 3D: the forecast wind at 1000–6000 m as arrows, barbs or particles, with a slider for the heights shown.',
+    ],
+  },
+  {
     id: '0.10', date: '2026-12-08', title: 'Sun hours, local wind model',
     items: [
       'With sun exposure on, the timeline shows the sun at the picked point (or the map centre) in colour through every day. The point card has the hours of sun on that slope; the route card the time in sun as you walk it.',
