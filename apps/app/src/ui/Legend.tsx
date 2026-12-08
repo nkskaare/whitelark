@@ -1,16 +1,18 @@
 // Legend: built from the same scale and symbol objects the map uses, so it can't drift from what's drawn.
 // Compact: map scale and the active field's colours on one line. Expanded: every layer on screen, and map details.
 import { useState } from 'react';
-import { rgbaCss, scaleColor, type FieldLayerId, type FieldResult, type Scale } from '@snowy/core';
-import { TbChevronDown, TbChevronUp, TbNavigation } from 'react-icons/tb';
+import { rgbaCss, scaleColor, sunPosition, type FieldLayerId, type FieldResult, type RadarFrame, type Scale } from '@snowy/core';
+import { TbChevronDown, TbChevronUp } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';
+import type { WindStyle } from '../map/wind';
+import { WIND_STYLES } from './LayerPanel';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } from './symbols';
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}k` : String(v));
 
 /** Stops shown evenly spaced: what matters is which colour means which amount, not a linear axis. */
-function ScaleBar({ scale, compact }: { scale: Scale; compact?: boolean }) {
+export function ScaleBar({ scale, compact }: { scale: Scale; compact?: boolean }) {
   if (scale.mode === 'classes')
     return (
       <div className="classes">
@@ -57,6 +59,41 @@ function ThresholdKey({ r, range, unit, compact }: {
   );
 }
 
+function WindKey({ style, history }: { style: WindStyle; history: boolean }) {
+  const Icon = WIND_STYLES.find((w) => w.id === style)!.icon;
+  const text = style === 'barbs' ? 'wind from · feathers: 5/10/50 kt' : style === 'particles' ? 'drifts with the wind' : 'wind blows to';
+  return (
+    <span title={WIND_STYLES.find((w) => w.id === style)!.label}>
+      <Icon size={14} />{history ? `prevailing strong wind, ${text}` : text}
+    </span>
+  );
+}
+
+/** RainViewer's colours (universal blue), light to heavy: their tiles can't be recoloured to our scales. */
+const RADAR_COLOURS = ['#c8bf9a', '#88ddee', '#0099cc', '#0055aa', '#ffee00', '#ff6600', '#dd0000'];
+
+function RadarKey({ frame, error, compact }: { frame?: RadarFrame; error?: string; compact?: boolean }) {
+  const when = frame && new Date(frame.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const bar = <div className="bar">{RADAR_COLOURS.map((c) => <span key={c} style={{ background: c }} />)}</div>;
+  if (compact) return <div className="scalebar compact"><span className="end">light</span>{bar}<span className="end">heavy</span></div>;
+  return (
+    <>
+      <div className="scalebar">{bar}<div className="ticks"><span>drizzle</span><span style={{ textAlign: 'center' }}>rain, snow</span><span style={{ textAlign: 'right' }}>heavy</span></div></div>
+      <div className="note">{error ? `Not available: ${error}` : when ? `Radar ${when} · RainViewer composite` : 'No radar at this time: it covers the last 2 hours'}</div>
+    </>
+  );
+}
+
+const ASPECT_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+/** Eight sectors in the aspect scale's colours. */
+function AspectKey({ scale }: { scale: Scale }) {
+  return (
+    <div className="classes">
+      {ASPECT_NAMES.map((n, i) => <span key={n} style={{ background: rgbaCss(scaleColor(scale, (i * 45 + 360) % 360)) }}>{n}</span>)}
+    </div>
+  );
+}
+
 const WINDOW_TEXT: Record<number, string> = { 24: '24 h', 72: '3 days', 168: '7 days', 336: '14 days' };
 
 /** Map scale at the centre of the view, as a "1:50 000" ratio (96 dpi screen). Rounded to 2 significant digits. */
@@ -85,13 +122,26 @@ export function Legend(p: {
   overlays: Record<OverlayId, boolean>;
   scales: { slope: Scale; danger: Scale };
   arrowsKind?: 'forecast' | 'history';
+  windStyle: WindStyle;
   camera?: Camera;
   basemapName: string;
   /** The map draws its scale ruler into this element. */
   scaleSlot: (el: HTMLDivElement | null) => void;
+  radar?: { frame?: RadarFrame; error?: string };
+  sun?: { scale: Scale; time: number; clouds: boolean };
+  aspect: Scale;
+  /** Compact whatever the user chose (the footer is minimised); expanding then asks for more room. */
+  forceCompact?: boolean;
+  onExpand?: () => void;
 }) {
-  const [open, setOpen] = useState(() => localStorage.getItem(LEGEND_KEY) !== 'false');
+  const [userOpen, setOpen] = useState(() => localStorage.getItem(LEGEND_KEY) !== 'false');
+  const open = userOpen && !p.forceCompact;
   const toggle = () => {
+    if (p.forceCompact) {
+      localStorage.setItem(LEGEND_KEY, 'true');
+      setOpen(true);
+      return p.onExpand?.();
+    }
     localStorage.setItem(LEGEND_KEY, String(!open));
     setOpen(!open);
   };
@@ -118,9 +168,16 @@ export function Legend(p: {
     </div>
   );
 
+  const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon;
+  const sunAlt = p.sun && p.camera ? sunPosition(p.sun.time, p.camera.center[1], p.camera.center[0]).altitude : undefined;
+  const sunNote = p.sun && (sunAlt !== undefined && sunAlt <= 0 ? 'Sun below the horizon'
+    : `Sun ${sunAlt !== undefined ? `${Math.round(sunAlt)}° up` : ''} · terrain shadows${p.sun.clouds ? ' · dimmed by cloud cover' : ''}`);
+
   if (!open)
     return (
-      <div className="panel legend-box compact">
+      <div className="legend-box compact">
+        {p.radar && <div className="item row1" title={FIELD_SYMBOLS.radar.label}><Radar size={15} /><RadarKey {...p.radar} compact /></div>}
+        {p.sun && <div className="item row1" title={sunNote}><Sun size={15} /><ScaleBar scale={p.sun.scale} compact /><span className="u">shade · sun</span></div>}
         {f && FieldIcon && (
           <div className="item row1" title={`${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`}>
             <FieldIcon size={15} />
@@ -133,12 +190,31 @@ export function Legend(p: {
     );
 
   return (
-    <div className="panel legend-box">
+    <div className="legend-box">
       {f && FieldIcon && (
         <div className="item">
           <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
           {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
           <div className="note">{note}</div>
+        </div>
+      )}
+      {p.radar && (
+        <div className="item">
+          <div className="head"><Radar size={16} />{FIELD_SYMBOLS.radar.label}</div>
+          <RadarKey {...p.radar} />
+        </div>
+      )}
+      {p.sun && (
+        <div className="item">
+          <div className="head"><Sun size={16} />Sun on the terrain<span className="u">shade → full sun</span></div>
+          <ScaleBar scale={p.sun.scale} />
+          <div className="note">{sunNote}</div>
+        </div>
+      )}
+      {p.overlays.aspect && (
+        <div className="item">
+          <div className="head"><Aspect size={16} />Aspect, slopes ≥ 10°</div>
+          <AspectKey scale={p.aspect} />
         </div>
       )}
       {p.overlays.slope && (
@@ -155,10 +231,7 @@ export function Legend(p: {
       )}
       {(p.overlays.arrows && p.arrowsKind) || p.overlays.observations ? (
         <div className="syms">
-          {p.overlays.arrows && p.arrowsKind && (
-            <span><TbNavigation size={14} style={{ transform: 'rotate(90deg)' }} />
-              {p.arrowsKind === 'history' ? 'prevailing strong wind' : 'wind blows to'}</span>
-          )}
+          {p.overlays.arrows && p.arrowsKind && <WindKey style={p.windStyle} history={p.arrowsKind === 'history'} />}
           {p.overlays.observations && <span><Obs size={14} /></span>}
           {p.overlays.observations && OBSERVATION_KINDS.map((k) => (
             <span key={k.kind}><i className="dot" style={{ background: k.color }} />{k.label}</span>

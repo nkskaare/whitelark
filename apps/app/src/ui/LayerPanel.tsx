@@ -1,23 +1,38 @@
-// Base map picker and overlay list: on/off and opacity per layer.
+// The map-layers menu (stack button under 3D): the map itself. Base map, map features (terrain and the season's
+// state: slope, aspect, danger, observations, regions) and, folded away, opacity per layer and the base map's colour.
+// Weather layers, which move with the time slider, are in the side panel.
+import { useState } from 'react';
 import type { IconType } from 'react-icons';
-import { TbMap, TbMountain, TbPalette, TbPhoto, TbSatellite } from 'react-icons/tb';
+import {
+  TbArrowNarrowUp, TbBrightnessHalf, TbChevronDown, TbChevronRight, TbColorFilter, TbMap, TbMountain, TbPalette, TbPhoto,
+  TbSatellite, TbSparkles, TbWind,
+} from 'react-icons/tb';
 import { basemap, basemapsFor, type BBox, type BasemapKind } from '@snowy/core';
 import type { LayerOpacity } from '../map/MapView';
+import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
-import { OVERLAY_SYMBOLS, type OverlayId } from './symbols';
+import { MAP_FEATURES, OVERLAY_SYMBOLS } from './symbols';
 
 const KIND_ICON: Record<BasemapKind, IconType> = { topo: TbMap, grey: TbMap, satellite: TbSatellite };
-
-type Row = { id: OverlayId | 'weather' | 'base' | 'hillshade'; icon: IconType; label: string; opacity?: keyof LayerOpacity; toggle?: OverlayId };
-
-const ROWS: Row[] = [
-  { id: 'base', icon: TbPhoto, label: 'Base map', opacity: 'base' },
-  { id: 'hillshade', icon: TbMountain, label: 'Relief shading', opacity: 'hillshade' },
-  { id: 'weather', icon: TbPalette, label: 'Weather colours', opacity: 'weather' },
-  { id: 'slope', ...OVERLAY_SYMBOLS.slope, toggle: 'slope', opacity: 'slope' },
-  { id: 'danger', ...OVERLAY_SYMBOLS.danger, label: 'Avalanche danger', toggle: 'danger', opacity: 'danger' },
-  ...(['arrows', 'observations', 'regions'] as const).map((k): Row => ({ id: k, ...OVERLAY_SYMBOLS[k], toggle: k })),
+export const WIND_STYLES: { id: WindStyle; icon: IconType; label: string }[] = [
+  { id: 'arrows', icon: TbArrowNarrowUp, label: 'Arrows: where the wind blows, longer = stronger' },
+  { id: 'barbs', icon: TbWind, label: 'Barbs: where the wind comes from; feathers = knots (half 5, full 10, flag 50)' },
+  { id: 'particles', icon: TbSparkles, label: 'Particles drifting with the wind' },
 ];
+
+type Slider = { key: keyof LayerOpacity; icon: IconType; label: string; min: number; max: number; enabled?: (s: ViewState, pack: boolean) => boolean };
+const SLIDERS: Slider[] = [
+  { key: 'base', icon: TbPhoto, label: 'Base map', min: 0, max: 1 },
+  { key: 'brightness', icon: TbBrightnessHalf, label: 'Base map brightness', min: 0.3, max: 1 },
+  { key: 'saturation', icon: TbColorFilter, label: 'Base map colour (left: grey)', min: -1, max: 0.5 },
+  { key: 'hillshade', icon: TbMountain, label: 'Relief shading', min: 0, max: 1, enabled: (s, pack) => pack || basemap(s.basemap).hillshade },
+  { key: 'weather', icon: TbPalette, label: 'Weather layer', min: 0, max: 1, enabled: (s) => !!s.field },
+  { key: 'slope', ...OVERLAY_SYMBOLS.slope, min: 0, max: 1, enabled: (s) => s.layers.slope },
+  { key: 'aspect', ...OVERLAY_SYMBOLS.aspect, min: 0, max: 1, enabled: (s) => s.layers.aspect },
+  { key: 'danger', ...OVERLAY_SYMBOLS.danger, label: 'Avalanche danger', min: 0, max: 1, enabled: (s) => s.layers.danger },
+];
+
+const ADV_KEY = 'snowy.menu.advanced';
 
 export function LayerPanel({ area, state, onChange, packMode }: {
   area: BBox;
@@ -27,8 +42,15 @@ export function LayerPanel({ area, state, onChange, packMode }: {
   packMode: boolean;
 }) {
   const { layers, opacity } = state;
+  const [adv, setAdv] = useState(() => localStorage.getItem(ADV_KEY) === 'true');
+  const toggleAdv = () => {
+    localStorage.setItem(ADV_KEY, String(!adv));
+    setAdv(!adv);
+  };
+  const Fold = adv ? TbChevronDown : TbChevronRight;
   return (
     <>
+      <h3 className="menu-h">Base map</h3>
       <div className="ibar basemaps" title={packMode ? 'Offline pack in use: base map from the pack' : undefined}>
         {basemapsFor(area).map((p) => {
           const Icon = KIND_ICON[p.kind];
@@ -41,27 +63,38 @@ export function LayerPanel({ area, state, onChange, packMode }: {
           );
         })}
       </div>
-      <div className="layers">
-        {ROWS.map((r) => {
-          const Icon = r.icon;
-          // Imagery has its own light and shadow: our relief shading is off there (pack maps always have it).
-          const on = r.toggle ? layers[r.toggle] : r.id === 'hillshade' ? packMode || basemap(state.basemap).hillshade : true;
+
+      <h3 className="menu-h">Map features</h3>
+      <div className="ibar">
+        {MAP_FEATURES.map((id) => {
+          const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
+          const on = layers[id];
           return (
-            <div key={r.id} className="layer">
-              {r.toggle
-                ? <button className={`ib small ${on ? 'on' : ''}`} title={r.label} aria-pressed={on}
-                    onClick={() => onChange({ layers: { ...layers, [r.toggle!]: !on } })}><Icon /></button>
-                : <span className="ib small static" title={r.label}><Icon /></span>}
-              <span className="name">{r.label}</span>
-              {r.opacity && (
-                <input type="range" min={0} max={1} step={0.05} value={opacity[r.opacity]} disabled={!on}
-                  aria-label={`${r.label} opacity`} title={`${Math.round(opacity[r.opacity] * 100)} %`}
-                  onChange={(e) => onChange({ opacity: { ...opacity, [r.opacity!]: +e.target.value } })} />
-              )}
-            </div>
+            <button key={id} className={`ib small ${on ? 'on' : ''}`} title={label} aria-pressed={on}
+              onClick={() => onChange({ layers: { ...layers, [id]: !on } })}><Icon /></button>
           );
         })}
       </div>
+
+      <button className="fold-head" aria-expanded={adv} onClick={toggleAdv}><Fold size={14} /> Opacity and colour</button>
+      {adv && (
+        <div className="layers">
+          {SLIDERS.map((r) => {
+            const Icon = r.icon;
+            const on = r.enabled ? r.enabled(state, packMode) : true;
+            const v = opacity[r.key];
+            return (
+              <label key={r.key} className="layer" title={r.label}>
+                <Icon size={16} />
+                <span className="name">{r.label}</span>
+                <input type="range" min={r.min} max={r.max} step={0.05} value={v} disabled={!on}
+                  aria-label={r.label} onChange={(e) => onChange({ opacity: { ...opacity, [r.key]: +e.target.value } })} />
+              </label>
+            );
+          })}
+          <button className="btn small" onClick={() => onChange({ opacity: { ...opacity, brightness: 1, saturation: 0 } })}>Reset base map colour</button>
+        </div>
+      )}
     </>
   );
 }

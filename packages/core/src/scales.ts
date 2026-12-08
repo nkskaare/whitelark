@@ -17,7 +17,10 @@ export type ScaleId =
   | 'cloud'
   | 'freezingLevel'
   | 'slope'
-  | 'danger';
+  | 'danger'
+  | 'cloudBase'
+  | 'aspect'
+  | 'sun';
 
 export type Scale = {
   id: ScaleId;
@@ -62,6 +65,23 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
   freezingLevel: {
     id: 'freezingLevel', unit: 'm', mode: 'continuous',
     stops: [[0, '#1e40afb8'], [500, '#3b82f6b0'], [1000, '#93c5fda8'], [1500, '#f3f4f6a0'], [2000, '#fcd34db0'], [3000, '#ef4444c0']],
+  },
+  // Cloud base height: low and grey (whiteout in the valleys) to high and clear.
+  cloudBase: {
+    id: 'cloudBase', unit: 'm', mode: 'continuous',
+    stops: [[0, '#374151c0'], [500, '#6b7280b0'], [1000, '#9ca3afa0'], [1500, '#d1d5db90'], [2500, '#e5e7eb70'], [4000, '#f3f4f640']],
+  },
+  // Aspect: the way a slope faces, in 8 sectors. Cold (north) blue to warm (south) red. Classes from each sector's
+  // start; north appears twice (337.5–360 and 0–22.5).
+  aspect: {
+    id: 'aspect', unit: '°', mode: 'classes',
+    stops: [[0, '#1d4ed8b0'], [22.5, '#0891b2b0'], [67.5, '#16a34ab0'], [112.5, '#ca8a04b0'], [157.5, '#dc2626b0'],
+      [202.5, '#db2777b0'], [247.5, '#9333eab0'], [292.5, '#4f46e5b0'], [337.5, '#1d4ed8b0']],
+  },
+  // Direct sun on the ground (terrain shadows × clouds): 0 = shade, 1 = full sun.
+  sun: {
+    id: 'sun', unit: '', mode: 'continuous',
+    stops: [[0, '#1e3a8a70'], [0.25, '#64748b40'], [0.5, '#ffffff00'], [0.75, '#fde04750'], [1, '#facc1590']],
   },
   // Slope classes used in avalanche terrain maps (ATES / Varsom bratthetskart).
   slope: {

@@ -49,6 +49,15 @@ export type DailyRequest = {
   forecastDays: number;
 };
 
+/** One radar picture: when, and where its map tiles are. */
+export type RadarFrame = { time: number; tiles: string; maxZoom: number; attribution: string };
+
+/** Recent precipitation radar, as map tiles per time. Online only: radar is "what is happening now". */
+export interface RadarSource {
+  readonly id: string;
+  frames(): Promise<RadarFrame[]>;
+}
+
 /** Daily history (and a few forecast days) of weather or snowpack, on a grid. */
 export interface DailyConditionsSource {
   readonly id: string;

@@ -87,12 +87,25 @@ depth, new snow).
    ✅ Also: 3D as a map control, scale ruler in a minimisable legend, freezing level drawn against the terrain
    (field renderers in the map module; freezing level derived in the Open-Meteo adapter where the model lacks it).
 3. ✅ **Point card** with elevation/slope/danger, weather at time, meteogram. Code: `apps/app/src/PointCard.tsx`,
-   `apps/app/src/ui/{Meteogram,DayStrip,chart}`. Not yet: temperature corrected to the point's elevation.
+   `apps/app/src/ui/{PointTimeline,chart}`. Not yet: temperature corrected to the point's elevation.
 4. ✅ **Routes:** drawing, GPX, profile, distance, Munter timing, weather along route. Code: `packages/core/src/route.ts`,
    `apps/app/src/route/`. Not yet: inserting a point mid-route, snapping to trails, separate pace for flat/foot.
-5. **Wind rendering options** and the customisation UI (scale editor, themes).
+5. ✅ **Wind rendering options** (arrows, barbs, animated particles) and the customisation UI (colour scale editor,
+   themes: light, dark, night, paper; which layer buttons sit on the rail). Code: `apps/app/src/map/wind.ts`,
+   `apps/app/src/{scales,themes,rail}.ts`, `apps/app/src/ui/{Customise,ScaleEditor}.tsx`.
+   ✅ Also: layout for small screens. Side panel folds to an icon rail; the footer holds the time slider, the legend
+   (right corner) and a drawer with the point or route graphs at full width, the point's on the slider's own time
+   axis; base maps, overlays and opacity in a menu from the map controls. Not yet: theme editor (themes are fixed
+   sets), sharing scales between devices, particle colour by speed.
 
-Phone layout comes after this.
+6. ✅ **Layer groups and new layers.** Weather layers (move with time; side panel) and map features (terrain and
+   season; map-layers menu). New: aspect (map feature); cloud base and top against the terrain, weather radar
+   (RainViewer, last 2 hours), sun exposure with cast shadows (weather layers). Legend integrated in the footer.
+   Not yet: points of interest (huts, peaks, trailheads, e.g. from OpenStreetMap), radar in our own colours (MET Norway
+   radar), radar nowcast, sun hours per day, cloud from the model's own levels for MET Nordic (it falls back to ECMWF).
+
+Phone layout comes after this: the small-screen basics are in (rail, minimised footer, compact legend), still to do
+are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.
 
 ## Later: our own conditions archive, and avalanche prediction models
 

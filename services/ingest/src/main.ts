@@ -25,7 +25,7 @@ const weatherSources: WeatherModelSource[] = [new OpenMeteoAdapter()];
 const dailySources: DailyConditionsSource[] = [new OpenMeteoDailyAdapter(), new SeNorgeAdapter()];
 
 const VARIABLES: WeatherVariable[] = [
-  'temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'rain', 'snowfall', 'cloudCover', 'freezingLevel',
+  'temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'rain', 'snowfall', 'cloudCover', 'freezingLevel', 'cloudBase', 'cloudTop',
 ];
 const HOURS = 168; // 7 days
 const HOURLY_FOR = 72; // then 3-hourly

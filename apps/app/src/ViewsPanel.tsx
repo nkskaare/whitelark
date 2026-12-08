@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { TbBookmark, TbCheck, TbDeviceFloppy, TbFileExport, TbFileImport, TbPlus, TbTrash, TbX } from 'react-icons/tb';
 import { BUILTIN_VIEWS, exportViews, importViews, sameLook, type SavedView, type ViewState } from './views';
+import { Section } from './ui/Section';
 
 export function ViewsPanel({ state, views, onViews, onApply, current }: {
   state: ViewState;
@@ -30,8 +31,7 @@ export function ViewsPanel({ state, views, onViews, onApply, current }: {
   };
 
   return (
-    <section>
-      <h2><TbBookmark size={14} /> Views</h2>
+    <Section id="views" title={<><TbBookmark size={14} /> Views</>}>
       <div className="chips">
         {all.map((v) => (
           <button key={v.id} className={`chip ${selected?.id === v.id ? (edited ? 'edited' : 'on') : ''}`}
@@ -79,6 +79,6 @@ export function ViewsPanel({ state, views, onViews, onApply, current }: {
         }} />
       </div>
       {error && <p className="hint">{error}</p>}
-    </section>
+    </Section>
   );
 }

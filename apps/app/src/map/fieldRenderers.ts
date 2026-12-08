@@ -7,7 +7,7 @@ import type { FieldLayerId } from '@snowy/core';
 export type ColourRenderer = { kind: 'colour' };
 
 /**
- * The field is a height above sea level. Compare it with the terrain (DEM) per pixel: shade terrain above it, and draw
+ * The field is a height above sea level (or, with an upper height, a layer of air between two). Compare it with the terrain (DEM) per pixel: shade terrain above it, and draw
  * the line where the terrain crosses it. Works at any zoom, from the elevation tiles (online or offline pack).
  */
 export type TerrainThresholdRenderer = {
@@ -31,6 +31,15 @@ export const FIELD_RENDERERS: Partial<Record<FieldLayerId, FieldRenderer>> = {
     line: '#000000',
     halo: '#ffffffd0',
     labels: { above: 'Terrain above it: below 0 °C', line: 'Freezing level on the terrain' },
+  },
+  // A layer of air (base + top, see FieldLayer.upper): terrain inside it is in cloud. Above the top is clear again.
+  cloudBase: {
+    kind: 'terrain-threshold',
+    above: '#4b5563a0', // terrain in cloud: whiteout
+    below: '#00000000',
+    line: '#000000',
+    halo: '#ffffffd0',
+    labels: { above: 'Terrain in cloud', line: 'Cloud base and top on the terrain' },
   },
 };
 

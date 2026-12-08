@@ -3,6 +3,7 @@ import { TbCloudDownload, TbDownload, TbMap, TbTrash, TbWorld } from 'react-icon
 import {
   DETAIL_LEVELS, atDetail, opfsPackStore as store, packBytes, type DetailId, type OpenPack, type PackManifest, type Progress,
 } from './data/packStore';
+import { Section } from './ui/Section';
 
 const mb = (b: number) => `${(b / 1e6).toFixed(0)} MB`;
 
@@ -41,8 +42,7 @@ export function OfflinePanel({ active, onUse }: { active?: OpenPack; onUse: (p?:
   };
 
   return (
-    <section>
-      <h2><TbCloudDownload size={14} /> Offline areas</h2>
+    <Section id="offline" title={<><TbCloudDownload size={14} /> Offline areas</>}>
       {all.length === 0 && <p className="hint">No packs. Build one with pipeline/packs/build_pack.py.</p>}
       {all.map((m) => {
         const isInstalled = installed.some((i) => i.id === m.id);
@@ -97,6 +97,6 @@ export function OfflinePanel({ active, onUse }: { active?: OpenPack; onUse: (p?:
       })}
       {error && <p className="hint" style={{ color: '#b91c1c' }}>{error}</p>}
       {quota && <p className="hint">Storage: {quota}</p>}
-    </section>
+    </Section>
   );
 }

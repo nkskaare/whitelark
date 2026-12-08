@@ -1,6 +1,7 @@
 // The only React component that knows about MapLibre. It takes plain domain data as props.
 // Replacing the map engine means rewriting this folder, not the app.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
@@ -12,7 +13,6 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
-  DEFAULT_SCALES,
   gridCellCoord,
   sampleField,
   scaleColor,
@@ -22,14 +22,18 @@ import {
   type GridGeometry,
   type LatLon,
   type Observation,
+  type RadarFrame,
   type Scale,
 } from '@snowy/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtocols, setDemProvider } from './analysisProtocol';
+import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { rendererFor } from './fieldRenderers';
+import { addBarbImages, barbId, WindParticles, type WindStyle } from './wind';
+import { getScales, scalesVersion, solid } from '../scales';
 
 export type LayerToggles = {
   slope: boolean;
+  aspect: boolean;
   danger: boolean;
   arrows: boolean;
   observations: boolean;
@@ -38,8 +42,12 @@ export type LayerToggles = {
 };
 
 /** Opacity per layer, 0–1. Base fades the base map, to let overlays stand out. */
-export type LayerOpacity = { base: number; hillshade: number; weather: number; slope: number; danger: number };
-export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather: 1, slope: 0.75, danger: 0.7 };
+export type LayerOpacity = {
+  base: number; hillshade: number; weather: number; slope: number; aspect: number; danger: number;
+  /** Base map look: brightness 0.3–1 (dims the map under the overlays), saturation −1 (grey) to 0.5. */
+  brightness: number; saturation: number;
+};
+export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather: 1, slope: 0.75, aspect: 0.7, danger: 0.7, brightness: 1, saturation: 0 };
 
 /** A route on the map. With a profile, the line is coloured by the terrain's slope under it. */
 export type RouteLayer = {
@@ -53,7 +61,13 @@ export type RouteLayer = {
 export type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number };
 
 /** A value per grid cell, drawn as a smooth colour layer. `key` changes when the content does. */
-export type FieldLayer = { key: string; layer: FieldLayerId; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale };
+export type FieldLayer = {
+  key: string; layer: FieldLayerId; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale;
+  /** For a layer of air (cloud): its top; values is its base. */
+  upper?: ArrayLike<number | null>;
+};
+/** Sun and shade on the terrain at `time`; cloud cover (%) dims it. `key` changes when either does. */
+export type SunLayer = { key: string; time: number; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> } };
 /** Arrows per grid cell. dir: where the wind comes from, degrees. */
 export type ArrowLayer = { key: string; grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null> };
 
@@ -62,7 +76,11 @@ type Props = {
   forecasts: AvalancheForecast[]; // for the selected day
   /** Weather or history field: the map doesn't care which. */
   field?: FieldLayer;
+  /** Weather layers the map draws itself: radar tiles, sun on the terrain. */
+  radar?: RadarFrame;
+  sun?: SunLayer;
   arrows?: ArrowLayer;
+  windStyle: WindStyle;
   layers: LayerToggles;
   /** Base map provider id (see BASEMAPS in core). An offline pack replaces it with the pack's own map. */
   basemap: string;
@@ -73,6 +91,8 @@ type Props = {
   cameraRef?: { current?: () => Camera };
   /** The 3D button in the map controls. */
   onToggle3d: () => void;
+  /** The map-layers button (under 3D) and the menu it opens next to it. */
+  layersMenu: { open: boolean; onToggle: () => void; icon: ReactNode; content: ReactNode };
   /** The scale ruler is drawn into this element (the legend), not on the map. */
   scaleSlot?: HTMLElement | null;
   /** Camera after each move: zoom and latitude give the map scale in the legend. */
@@ -128,7 +148,8 @@ function windPoints({ grid: g, dir, spd }: ArrowLayer): FeatureCollection {
         features.push({
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [lon, lat] },
-          properties: { dir: (d + 180) % 360, spd: v }, // arrow points where the wind blows to
+          // arrow points where the wind blows to; a barb's staff where it comes from
+          properties: { dir: (d + 180) % 360, from: d, spd: v, barb: barbId(v) },
         });
       }
   return { type: 'FeatureCollection', features };
@@ -162,7 +183,7 @@ const vis = (on: boolean) => (on ? 'visible' : 'none');
 /** One button in MapLibre's control style (top-right, next to zoom and compass). */
 class ToggleControl implements maplibregl.IControl {
   readonly button = document.createElement('button');
-  private container = document.createElement('div');
+  readonly container = document.createElement('div');
   constructor(label: string, title: string, onClick: () => void) {
     this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
     this.button.type = 'button';
@@ -189,6 +210,8 @@ export function MapView(p: Props) {
   const marker = useRef<maplibregl.Marker | null>(null);
   const toggle3d = useRef<ToggleControl | null>(null);
   const scaleEl = useRef<HTMLElement | null>(null);
+  const [layersCtl, setLayersCtl] = useState<ToggleControl>();
+  const particles = useRef<WindParticles | null>(null);
 
   // Create the map once.
   useEffect(() => {
@@ -199,6 +222,7 @@ export function MapView(p: Props) {
       zoom: 10,
       pitch: 55,
       maxPitch: 80,
+      attributionControl: false, // added top-right: the footer covers the bottom
       style: {
         version: 8,
         sources: {
@@ -214,7 +238,12 @@ export function MapView(p: Props) {
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     toggle3d.current = new ToggleControl('3D', '3D terrain', () => props.current.onToggle3d());
     m.addControl(toggle3d.current, 'top-right');
+    const layersButton = new ToggleControl('', 'Map layers', () => props.current.layersMenu.onToggle());
+    layersButton.container.classList.add('layers-ctrl');
+    m.addControl(layersButton, 'top-right');
+    setLayersCtl(layersButton);
     m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
+    m.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
     // Not added as a control: its element is moved into the legend (scaleSlot).
     scaleEl.current = new maplibregl.ScaleControl({ maxWidth: 90 }).onAdd(m);
     scaleEl.current.remove();
@@ -225,8 +254,12 @@ export function MapView(p: Props) {
     m.on('moveend', () => props.current.onCameraChange?.(camera()));
     m.once('idle', () => props.current.onCameraChange?.(camera()));
 
+    // Compact attribution unfolds itself while the map loads: fold it to the (i) button once it is idle.
+    m.once('idle', () => el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
     m.on('load', () => {
       m.addImage('arrow', arrowImage());
+      addBarbImages(m);
+      particles.current = new WindParticles(m);
       m.addSource('regions', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -292,6 +325,8 @@ export function MapView(p: Props) {
     if (props.current.cameraRef) props.current.cameraRef.current = camera;
     if (import.meta.env.DEV) (window as unknown as { __snowyMap: MlMap }).__snowyMap = m; // debugging
     return () => {
+      particles.current?.remove();
+      particles.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
       map.current = null;
       m.remove();
@@ -304,6 +339,21 @@ export function MapView(p: Props) {
   });
 
   useEffect(() => toggle3d.current?.set(p.layers.terrain3d), [p.layers.terrain3d]);
+  useEffect(() => layersCtl?.set(p.layersMenu.open), [layersCtl, p.layersMenu.open]);
+
+  // Particles: their own animation loop, fed the wind field when it changes.
+  const particlesOn = p.layers.arrows && p.windStyle === 'particles' && !!p.arrows;
+  useEffect(() => {
+    const pt = particles.current;
+    if (!pt) return;
+    // Dark on maps, white on imagery; in the night theme, the theme's red (the map under them is dark there).
+    pt.color = document.documentElement.dataset.theme === 'night' ? '#ff3b30'
+      : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
+    if (particlesOn && p.arrows) {
+      pt.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
+      pt.start();
+    } else pt.stop();
+  });
 
   // Route points: numbered markers, draggable while editing. Double-click or right-click removes one.
   const routeMarkers = useRef<maplibregl.Marker[]>([]);
@@ -345,7 +395,7 @@ export function MapView(p: Props) {
   }, [routeKey]);
 
   useEffect(() => {
-    if (p.scaleSlot && scaleEl.current) p.scaleSlot.append(scaleEl.current);
+    if (p.scaleSlot && scaleEl.current) p.scaleSlot.replaceChildren(scaleEl.current);
   }, [p.scaleSlot]);
 
   useEffect(() => {
@@ -356,7 +406,15 @@ export function MapView(p: Props) {
     marker.current.setLngLat([p.pick.lon, p.pick.lat]).addTo(m);
   }, [p.pick]);
 
-  return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
+  return (
+    <>
+      <div ref={el} style={{ position: 'absolute', inset: 0 }} />
+      {layersCtl && createPortal(p.layersMenu.icon, layersCtl.button)}
+      {/* Beside the button, but outside MapLibre's control group (its button styles would apply inside). */}
+      {layersCtl && p.layersMenu.open && el.current && createPortal(
+        <div className="map-menu panel" style={{ top: layersCtl.container.offsetTop }}>{p.layersMenu.content}</div>, el.current)}
+    </>
+  );
 }
 
 // Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.
@@ -367,7 +425,15 @@ function sync(m: MlMap, p: Props, first: boolean) {
 
   const renderer = p.field && rendererFor(p.field.layer);
   m.setLayoutProperty('weather', 'visibility', vis(renderer?.kind === 'colour'));
-  m.setLayoutProperty('wind', 'visibility', vis(p.layers.arrows && !!p.arrows));
+  m.setLayoutProperty('wind', 'visibility', vis(p.layers.arrows && !!p.arrows && p.windStyle !== 'particles'));
+  if (changed('windStyle', p.windStyle)) {
+    const barbs = p.windStyle === 'barbs';
+    m.setLayoutProperty('wind', 'icon-image', barbs ? ['get', 'barb'] : 'arrow');
+    // Barbs point where the wind comes from, arrows where it goes.
+    m.setLayoutProperty('wind', 'icon-rotate', ['get', barbs ? 'from' : 'dir']);
+    m.setLayoutProperty('wind', 'icon-size', barbs ? 1 : ['interpolate', ['linear'], ['get', 'spd'], 1, 0.25, 8, 0.5, 20, 0.85]);
+    m.setFilter('wind', barbs ? null : ['>=', ['get', 'spd'], 1]);
+  }
   m.setLayoutProperty('obs', 'visibility', vis(p.layers.observations));
   for (const id of ['regions-fill', 'regions-line', 'regions-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
@@ -379,19 +445,45 @@ function sync(m: MlMap, p: Props, first: boolean) {
     first = true; // re-push forecasts into the new danger source
   }
   const provider = basemap(p.basemap);
-  if (changed('basemap', provider.id) || packChanged) applyBasemap(m, p.pack ? undefined : provider);
+  const baseChanged = changed('basemap', provider.id);
+  if (baseChanged || packChanged) applyBasemap(m, p.pack ? undefined : provider);
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
+  m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
+  m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
+  if (changed('radar', p.radar?.tiles ?? '')) applyRadar(m, p.radar);
+  if (m.getLayer('radar')) m.setLayoutProperty('radar', 'visibility', vis(!!p.radar));
+  if (p.sun && changed('sun', p.sun.key)) {
+    Object.assign(sunContext, { time: p.sun.time, cloud: p.sun.cloud, version: sunContext.version + 1 });
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?v=${sunContext.version}`]);
+  }
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
   m.setLayoutProperty('field-terrain', 'visibility', vis(renderer?.kind === 'terrain-threshold'));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
-  if (changed('opacity', JSON.stringify(o)) || packChanged) {
+  if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
     for (const id of ['base', 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
     for (const id of ['hillshade', 'hillshade-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
     m.setPaintProperty('field-terrain', 'raster-opacity', o.weather);
     m.setPaintProperty('slope', 'raster-opacity', o.slope);
+    m.setPaintProperty('aspect', 'raster-opacity', o.aspect);
+    m.setPaintProperty('sun', 'raster-opacity', o.weather);
+    if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
+    for (const id of ['base', 'topo-pack']) if (m.getLayer(id)) {
+      m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
+      m.setPaintProperty(id, 'raster-saturation', o.saturation);
+    }
+  }
+  // Edited colour scales: redraw the terrain overlays (they read the scales when a tile is made).
+  if (changed('scales', String(scalesVersion())) && !first) {
+    (m.getSource('slope') as maplibregl.RasterTileSource).setTiles([`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`]);
+    (m.getSource('aspect') as maplibregl.RasterTileSource).setTiles([`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`]);
+    sunContext.version++;
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?v=${sunContext.version}`]);
+    dangerContext.version++;
+    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
+    delete keys.route;
   }
   if (p.camera && changed('camera', p.camera.key) && !first) {
     const { center, zoom, pitch, bearing } = p.camera;
@@ -446,7 +538,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     if (renderer.kind === 'colour')
       (m.getSource('weather') as ImageSource).updateImage({ url: fieldImage(p.field), coordinates: corners(p.field.grid) });
     else {
-      Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, style: renderer, version: fieldContext.version + 1 });
+      Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, upper: p.field.upper, style: renderer, version: fieldContext.version + 1 });
       (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
     }
   }
@@ -464,7 +556,6 @@ function sync(m: MlMap, p: Props, first: boolean) {
   lastKeys.set(m, keys);
 }
 
-const opaque = (hex: string) => hex.slice(0, 7);
 
 /** Route as line pieces: per profile sample, coloured by slope class; or straight legs before the profile is in. */
 function routeLines(r?: RouteLayer): FeatureCollection {
@@ -473,10 +564,10 @@ function routeLines(r?: RouteLayer): FeatureCollection {
     type: 'Feature', geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] }, properties: { color },
   });
   if (!r.profile) return { type: 'FeatureCollection', features: r.points.slice(1).map((b, i) => line(r.points[i], b, '#000')) };
-  const stops = DEFAULT_SCALES.slope.stops;
+  const stops = getScales().slope.stops;
   const colorOf = (deg: number) => {
     let c = '#000000';
-    for (const [v, col] of stops) if (deg >= v) c = opaque(col);
+    for (const [v, col] of stops) if (deg >= v) c = solid(col);
     return c;
   };
   // Merge runs of the same colour: fewer features, smoother joins.
@@ -495,6 +586,15 @@ function routeLines(r?: RouteLayer): FeatureCollection {
   return { type: 'FeatureCollection', features };
 }
 
+/** Radar: its own tile source per frame, under the map features. Tiles stop at the provider's max zoom and stretch. */
+function applyRadar(m: MlMap, f?: RadarFrame) {
+  if (m.getLayer('radar')) m.removeLayer('radar');
+  if (m.getSource('radar')) m.removeSource('radar');
+  if (!f) return;
+  m.addSource('radar', { type: 'raster', tiles: [f.tiles], tileSize: 256, maxzoom: f.maxZoom, attribution: f.attribution });
+  m.addLayer({ id: 'radar', type: 'raster', source: 'radar', paint: { 'raster-fade-duration': 0 } }, 'field-terrain');
+}
+
 /** The online base map: one raster source + layer, swapped when the provider changes. None in pack mode. */
 function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
   if (m.getLayer('base')) m.removeLayer('base');
@@ -510,9 +610,9 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
  * In pack mode nothing here touches the network.
  */
 function applyBase(m: MlMap, pack?: OpenPack) {
-  for (const id of ['field-terrain', 'danger', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
+  for (const id of ['field-terrain', 'sun', 'danger', 'aspect', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
   m.setTerrain(null);
-  for (const id of ['field-terrain', 'danger', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
+  for (const id of ['field-terrain', 'sun', 'danger', 'aspect', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
 
   let analysis: { maxzoom: number; bounds?: [number, number, number, number] } = { maxzoom: onlineDem.maxZoom };
   if (pack) {
@@ -535,10 +635,14 @@ function applyBase(m: MlMap, pack?: OpenPack) {
     setDemProvider(onlineDem);
   }
 
-  m.addSource('slope', { type: 'raster', tiles: ['snowy-slope://{z}/{x}/{y}'], tileSize: 256, ...analysis });
+  m.addSource('slope', { type: 'raster', tiles: [`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: 256, ...analysis });
   m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: 256, ...analysis });
   m.addSource('field-terrain', { type: 'raster', tiles: [`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: 256, ...analysis });
+  m.addSource('aspect', { type: 'raster', tiles: [`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: 256, ...analysis });
+  m.addSource('sun', { type: 'raster', tiles: [`snowy-sun://{z}/{x}/{y}?v=${sunContext.version}`], tileSize: 256, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
+  m.addLayer({ id: 'sun', type: 'raster', source: 'sun', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'field-terrain', type: 'raster', source: 'field-terrain', paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
+  m.addLayer({ id: 'aspect', type: 'raster', source: 'aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
 }

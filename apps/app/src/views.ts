@@ -1,16 +1,22 @@
 // Saved views: a map + layer combination the user can come back to. Stored locally, exportable as JSON.
-import { DEFAULT_BASEMAP, type FieldLayerId } from '@snowy/core';
+import { DEFAULT_BASEMAP } from '@snowy/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
+import type { WindStyle } from './map/wind';
+import type { ThemeId } from './themes';
+import type { WeatherLayerId } from './ui/symbols';
 
 /** Everything a view sets. Time is not part of it: a view is "how to look", not "when". */
 export type ViewState = {
   basemap: string;
-  field: FieldLayerId | null;
+  /** The weather layer shown (one at a time). */
+  field: WeatherLayerId | null;
   windowH: number;
   modelId: string;
   layers: LayerToggles;
   opacity: LayerOpacity;
-  theme: 'light' | 'dark';
+  /** How wind direction is drawn when the wind layer is on. */
+  windStyle: WindStyle;
+  theme: ThemeId;
   /** Absent: the view keeps the current camera (built-in views work anywhere). */
   camera?: Camera;
 };
@@ -22,8 +28,9 @@ export const DEFAULT_STATE: ViewState = {
   field: 'wind',
   windowH: 72,
   modelId: 'met-nordic',
-  layers: { slope: false, danger: true, arrows: true, observations: true, regions: true, terrain3d: true },
+  layers: { slope: false, aspect: false, danger: true, arrows: true, observations: true, regions: true, terrain3d: true },
   opacity: DEFAULT_OPACITY,
+  windStyle: 'arrows',
   theme: 'light',
 };
 
@@ -35,8 +42,8 @@ export const BUILTIN_VIEWS: SavedView[] = [
   },
   {
     id: 'wind-loading', name: 'Wind loading', builtin: true,
-    state: { ...DEFAULT_STATE, basemap: 'esri-imagery', field: 'wind', layers: { ...L, danger: false, arrows: true, observations: false },
-      opacity: { ...DEFAULT_OPACITY, weather: 0.8 } },
+    state: { ...DEFAULT_STATE, basemap: 'esri-imagery', field: 'wind', windStyle: 'particles',
+      layers: { ...L, danger: false, arrows: true, observations: false }, opacity: { ...DEFAULT_OPACITY, weather: 0.8 } },
   },
   {
     id: 'snow', name: 'Snow', builtin: true,

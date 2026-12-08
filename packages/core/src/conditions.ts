@@ -6,7 +6,7 @@ import type { GridGeometry } from './grid';
 import type { ScaleId } from './scales';
 
 export type FieldLayerId =
-  | 'wind' | 'gust' | 'temperature' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel';
+  | 'wind' | 'gust' | 'temperature' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase';
 
 export type FieldSpec = {
   id: FieldLayerId;
@@ -19,6 +19,8 @@ export type FieldSpec = {
   kind: 'instant' | 'amount' | 'state';
   hourly?: WeatherVariable;
   daily?: DailyVariable;
+  /** A second height that, with `hourly`, bounds a layer of air (cloud base → cloud top). */
+  upper?: WeatherVariable;
 };
 
 export const FIELDS: Record<FieldLayerId, FieldSpec> = {
@@ -31,6 +33,7 @@ export const FIELDS: Record<FieldLayerId, FieldSpec> = {
   wetness: { id: 'wetness', scale: 'wetness', kind: 'state', daily: 'snowWetness' },
   cloud: { id: 'cloud', scale: 'cloud', kind: 'instant', hourly: 'cloudCover' },
   freezingLevel: { id: 'freezingLevel', scale: 'freezingLevel', kind: 'instant', hourly: 'freezingLevel' },
+  cloudBase: { id: 'cloudBase', scale: 'cloudBase', kind: 'instant', hourly: 'cloudBase', upper: 'cloudTop' },
 };
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -56,6 +59,8 @@ export function timeRange(b: AreaBundle, grid?: WeatherGrid): TimeRange {
 export type FieldResult = {
   grid: GridGeometry;
   values: number[];
+  /** For layers of air: the top, per cell (values is the bottom). */
+  upper?: number[];
   /** Which data answered: for the legend ("MET Nordic forecast", "daily max", …). */
   source: { kind: 'forecast' | 'history' | 'snow-model' | 'mixed'; name: string };
 };
@@ -107,7 +112,8 @@ export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | 
     if (grid && spec.hourly && t >= forecastStart) {
       const i = nearestHour(grid, t);
       const values = i >= 0 ? grid.values[spec.hourly]?.[i] : undefined;
-      if (values) return { grid, values, source: { kind: 'forecast', name: grid.model.name } };
+      const upper = spec.upper && i >= 0 ? grid.values[spec.upper]?.[i] : undefined;
+      if (values) return { grid, values, upper, source: { kind: 'forecast', name: grid.model.name } };
     }
     if (hist) {
       const di = hist.days.indexOf(dayOf(t));

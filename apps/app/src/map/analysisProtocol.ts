@@ -1,23 +1,29 @@
 // Terrain overlays computed on the device from elevation tiles:
 //   snowy-slope://{z}/{x}/{y}           slope-angle classes
 //   snowy-danger://{z}/{x}/{y}?v=N      slopes matching today's avalanche problems
-//   snowy-field://{z}/{x}/{y}?v=N       a height field (e.g. freezing level) against the terrain
+//   snowy-aspect://{z}/{x}/{y}          the way slopes face, 8 sectors (slopes of 10° and more)
+//   snowy-field://{z}/{x}/{y}?v=N       a height field (e.g. freezing level) or a layer of air (cloud) against the terrain
+//   snowy-sun://{z}/{x}/{y}?v=N         sun or shade on the terrain at a time: facing the sun, cast shadows, clouds
 // The analysis itself lives in @snowy/core (pure functions). This file only adapts it
 // to MapLibre's tile protocol, so it is the only part to rewrite for another map engine.
 import * as maplibregl from 'maplibre-gl';
 import {
   analyseTerrain,
-  DEFAULT_SCALES,
   hexToRgba,
   matchingProblems,
   pointInRing,
   sampleField,
+  sampleLayer,
   type TerrainCell,
   type GridGeometry,
   scaleColor,
+  incidence,
+  inShadow,
+  sunPosition,
   type AvalancheForecast,
   type ForecastRegion,
 } from '@snowy/core';
+import { getScales } from '../scales';
 
 export const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const SIZE = 256;
@@ -57,12 +63,25 @@ export const dangerContext: { regions: ForecastRegion[]; forecasts: AvalancheFor
 export const fieldContext: {
   grid?: GridGeometry;
   values?: ArrayLike<number | null>;
+  /** For a layer of air: its top. Terrain between values and upper is inside the layer. */
+  upper?: ArrayLike<number | null>;
   style?: { above: string; below: string; line: string; halo: string };
   version: number;
 } = { version: 0 };
 
+/** Mutable context for the sun overlay: the time, and cloud cover then (0–100 per cell) to dim the sun. */
+export const sunContext: { time: number; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
+  time: Date.now(),
+  version: 0,
+};
+
 /** Colour scales for the terrain overlays (the legend reads the same objects). Bump `version` after changing. */
-export const analysisStyle = { slope: DEFAULT_SCALES.slope, danger: DEFAULT_SCALES.danger };
+export const analysisStyle = {
+  get slope() { return getScales().slope; },
+  get aspect() { return getScales().aspect; },
+  get sun() { return getScales().sun; },
+  get danger() { return getScales().danger; },
+};
 
 const demCache = new Map<string, Promise<Float32Array | undefined>>();
 
@@ -156,7 +175,7 @@ export const demSourceId = () => dem.id;
  */
 async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
   const out = new Uint8ClampedArray(SIZE * SIZE * 4);
-  const { grid, values, style } = fieldContext;
+  const { grid, values, upper, style } = fieldContext;
   if (!grid || !values || !style) return out;
   const { z, x, y } = parse(url);
   if (z > dem.maxZoom) throw new Error('over max zoom');
@@ -164,12 +183,18 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
   if (tileLon(x + 1, z) < bbox.west || tileLon(x, z) > bbox.east || tileLat(y, z) < bbox.south || tileLat(y + 1, z) > bbox.north) return out;
   const elev = await loadDem(z, x, y, signal);
   if (!elev) return out;
-  const d = new Float32Array(SIZE * SIZE); // terrain minus field height
+  // Terrain minus the field height. For a layer (base + top): terrain above the top counts as "below" again, so only
+  // terrain inside the layer is shaded, and lines mark where the terrain enters it (base) and leaves it (top).
+  const d = new Float32Array(SIZE * SIZE);
   for (let py = 0; py < SIZE; py++) {
     const lat = tileLat(y + (py + 0.5) / SIZE, z);
     for (let px = 0; px < SIZE; px++) {
-      const k = py * SIZE + px;
-      d[k] = elev[k] - sampleField(grid, values, lat, tileLon(x + (px + 0.5) / SIZE, z));
+      const k = py * SIZE + px, lon = tileLon(x + (px + 0.5) / SIZE, z);
+      if (upper) {
+        const [lo, hi] = sampleLayer(grid, values, upper, lat, lon);
+        d[k] = elev[k] - lo;
+        if (d[k] > 0 && elev[k] > hi) d[k] = -1e-3;
+      } else d[k] = elev[k] - sampleField(grid, values, lat, lon);
     }
   }
   const [above, below, line, halo] = [style.above, style.below, style.line, style.halo].map(hexToRgba);
@@ -192,7 +217,97 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
   return out;
 }
 
+/** Elevation at any place from DEM tiles at one zoom, loaded beforehand (see sunTile). */
+async function elevationSampler(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal) {
+  const n = 2 ** z;
+  const tx = (lon: number) => ((lon + 180) / 360) * n;
+  const ty = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+  const tiles = new Map<string, Float32Array | undefined>();
+  const jobs: Promise<void>[] = [];
+  for (let x = Math.floor(tx(west)); x <= Math.floor(tx(east)); x++)
+    for (let y = Math.floor(ty(north)); y <= Math.floor(ty(south)); y++)
+      jobs.push(loadDem(z, x, y, signal).then((e) => void tiles.set(`${x}/${y}`, e), () => void tiles.set(`${x}/${y}`, undefined)));
+  if (jobs.length > 25) throw new Error('too many tiles for the horizon');
+  await Promise.all(jobs);
+  return (lat: number, lon: number) => {
+    const fx = tx(lon), fy = ty(lat), x = Math.floor(fx), y = Math.floor(fy);
+    const e = tiles.get(`${x}/${y}`);
+    if (!e) return NaN;
+    return e[Math.min(SIZE - 1, Math.floor((fy - y) * SIZE)) * SIZE + Math.min(SIZE - 1, Math.floor((fx - x) * SIZE))];
+  };
+}
+
+const M_PER_DEG = 111320;
+
+/**
+ * Sun or shade on each pixel at sunContext.time: 0 = shade (facing away, behind a ridge, or night), else 0.6–1 by how
+ * squarely the sun hits the slope, then dimmed by cloud cover. Cast shadows walk towards the sun over coarser
+ * elevation (zoom ≤ 11, ~75 m) as far as a 1500 m ridge could throw a shadow (max 25 km), every 2nd pixel.
+ */
+async function sunTile(url: string, signal: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
+  const out = new Uint8ClampedArray(SIZE * SIZE * 4);
+  const a = await analyse(url, signal);
+  if (!a) return out;
+  const { z, x, y } = parse(url);
+  const { elev, slope, aspect, lat, lon } = a;
+  const sun = sunPosition(sunContext.time, lat, lon);
+  const scale = analysisStyle.sun;
+  if (sun.altitude <= 0) {
+    const night = scaleColor(scale, 0);
+    for (let k = 0; k < SIZE * SIZE; k++) out.set(night, 4 * k);
+    return out;
+  }
+  const maxDist = Math.min(25000, 1500 / Math.tan((sun.altitude * Math.PI) / 180));
+  const az = (sun.azimuth * Math.PI) / 180, cosLat = Math.cos((lat * Math.PI) / 180);
+  const dLat = (Math.cos(az) * maxDist) / M_PER_DEG, dLon = (Math.sin(az) * maxDist) / (M_PER_DEG * cosLat);
+  const w = tileLon(x, z), e = tileLon(x + 1, z), n = tileLat(y, z), s = tileLat(y + 1, z);
+  const zh = Math.min(z, 11, dem.maxZoom);
+  const horizonPx = (40075016.686 * cosLat) / (SIZE * 2 ** zh);
+  const elevAt = await elevationSampler(zh, Math.min(w, w + dLon), Math.min(s, s + dLat), Math.max(e, e + dLon), Math.max(n, n + dLat), signal);
+
+  // Shadows on a half-resolution grid.
+  const H = SIZE / 2, shade = new Uint8Array(H * H);
+  for (let qy = 0; qy < H; qy++) {
+    const plat = tileLat(y + (2 * qy + 1) / SIZE, z);
+    for (let qx = 0; qx < H; qx++) {
+      const plon = tileLon(x + (2 * qx + 1) / SIZE, z);
+      const z0 = elev[(2 * qy) * SIZE + 2 * qx];
+      shade[qy * H + qx] = inShadow(
+        (dist) => elevAt(plat + (Math.cos(az) * dist) / M_PER_DEG, plon + (Math.sin(az) * dist) / (M_PER_DEG * cosLat)),
+        z0, sun.altitude, maxDist, Math.max(horizonPx, 30),
+      ) ? 1 : 0;
+    }
+  }
+  const cloud = sunContext.cloud;
+  for (let py = 0; py < SIZE; py++) {
+    const plat = tileLat(y + (py + 0.5) / SIZE, z);
+    for (let px = 0; px < SIZE; px++) {
+      const k = py * SIZE + px;
+      const inc = incidence(slope[k], aspect[k], sun);
+      let v = inc <= 0 || shade[(py >> 1) * H + (px >> 1)] ? 0 : 0.6 + 0.4 * Math.min(1, inc / Math.sin(((sun.altitude + 30) * Math.PI) / 180));
+      if (v > 0 && cloud) {
+        const cc = sampleField(cloud.grid, cloud.values, plat, tileLon(x + (px + 0.5) / SIZE, z));
+        if (Number.isFinite(cc)) v *= 1 - cc / 100;
+      }
+      out.set(scaleColor(scale, v), 4 * k);
+    }
+  }
+  return out;
+}
+
+/** Slopes below this get no aspect colour: on flat ground the way it faces means little. */
+const ASPECT_MIN_SLOPE = 10;
+
 export function registerAnalysisProtocols() {
+  maplibregl.addProtocol('snowy-sun', async (params, abort) => ({ data: await toPng(await sunTile(params.url, abort.signal)) }));
+
+  maplibregl.addProtocol('snowy-aspect', async (params, abort) => {
+    const out = new Uint8ClampedArray(SIZE * SIZE * 4);
+    const a = await analyse(params.url, abort.signal);
+    if (a) for (let k = 0; k < a.slope.length; k++) if (a.slope[k] >= ASPECT_MIN_SLOPE) out.set(scaleColor(analysisStyle.aspect, a.aspect[k]), 4 * k);
+    return { data: await toPng(out) };
+  });
+
   maplibregl.addProtocol('snowy-field', async (params, abort) => ({ data: await toPng(await fieldTile(params.url, abort.signal)) }));
 
   maplibregl.addProtocol('snowy-slope', async (params, abort) => {

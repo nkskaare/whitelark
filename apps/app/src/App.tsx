@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DEFAULT_SCALES,
   FIELDS,
   basemap,
   dayOf,
@@ -9,31 +8,40 @@ import {
   timeRange,
   windAt,
   type ElevationBand,
-  type FieldLayerId,
   type LatLon,
   type Observation,
   type Route,
 } from '@snowy/core';
-import { TbLayersSubtract, TbMoon, TbStack2, TbSun, TbWifiOff } from 'react-icons/tb';
+import { TbCloudComputing, TbStack2, TbWifiOff } from 'react-icons/tb';
+import { frameAt, useRadarFrames } from './data/radar';
+import { WIND_STYLES } from './ui/LayerPanel';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
 import { LayerPanel } from './ui/LayerPanel';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
-import { analysisStyle } from './map/analysisProtocol';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
-import { PointCard } from './PointCard';
+import { PointCard, useTerrain } from './PointCard';
+import { PointDrawer } from './PointDrawer';
 import { RouteCard } from './route/RouteCard';
+import { RouteDrawer } from './route/RouteDrawer';
+import { useRouteTiming } from './route/timing';
+import { Footer, type FooterMode } from './ui/Footer';
+import { SidePanel, type SideTab } from './ui/SidePanel';
+import { Customise } from './ui/Customise';
+import { loadRail, saveRail, type RailItem } from './rail';
+import { scalesVersion, useScales } from './scales';
 import { RoutesPanel } from './route/RoutesPanel';
 import { loadRoutes, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
 import { Legend } from './ui/Legend';
-import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS } from './ui/symbols';
+import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, isGridField, type WeatherLayerId } from './ui/symbols';
+import { Section } from './ui/Section';
 
 const HOUR = 3600e3;
 const WINDOWS: { h: number; label: string }[] = [{ h: 24, label: '24h' }, { h: 72, label: '3d' }, { h: 168, label: '7d' }, { h: 336, label: '14d' }];
@@ -53,7 +61,19 @@ function bandText(b: ElevationBand) {
   }
 }
 
-const dangerBg = (level: number) => DEFAULT_SCALES.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
+/** Phone-width screen: the legend stays compact so the map keeps its room. */
+function useNarrow() {
+  const q = useMemo(() => matchMedia('(max-width: 720px)'), []);
+  const [narrow, setNarrow] = useState(q.matches);
+  useEffect(() => {
+    const on = () => setNarrow(q.matches);
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, [q]);
+  return narrow;
+}
+
+const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T | null) ?? fallback;
 
 export function App() {
   const [loaded, setLoaded] = useState<LoadedBundle>();
@@ -64,9 +84,18 @@ export function App() {
   const set = (s: Partial<ViewState>) => setLook((l) => ({ ...l, ...s }));
   const { modelId, field, windowH, theme, layers } = look;
   const setModelId = (modelId: string) => set({ modelId });
-  const setField = (field: FieldLayerId | null) => set({ field });
+  const setField = (field: WeatherLayerId | null) => set({ field });
   const setWindowH = (windowH: number) => set({ windowH });
   const setTheme = (theme: ViewState['theme']) => set({ theme });
+  const scales = useScales();
+  const dangerBg = (level: number) => scales.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
+  const [sideOpen, setSideOpen] = useState(() => stored('snowy.side', 'open') === 'open');
+  const [tab, setTab] = useState<SideTab>('layers');
+  const [footer, setFooter] = useState<FooterMode>(() => stored<FooterMode>('snowy.footer', 'normal'));
+  const [rail, setRail] = useState<RailItem[]>(loadRail);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
+  const narrow = useNarrow();
   const [views, setViews] = useState<SavedView[]>(loadViews);
   const [camera, setCamera] = useState<Camera & { key: string }>();
   const cameraRef = useRef<() => Camera>(undefined);
@@ -79,8 +108,6 @@ export function App() {
   const [routeId, setRouteId] = useState<string>();
   const [editing, setEditing] = useState(false);
   const [routeCursor, setRouteCursor] = useState<LatLon>();
-  /** The top-right card: the active route, or the picked point. Whichever was touched last. */
-  const [card, setCard] = useState<'route' | 'point'>('point');
   const [obs, setObs] = useState<Observation>();
   const [pack, setPack] = useState<OpenPack>();
 
@@ -90,13 +117,23 @@ export function App() {
   useEffect(() => saveCurrent(look), [look]);
   useEffect(() => saveViews(views), [views]);
   useEffect(() => saveRoutes(routes), [routes]);
+  useEffect(() => localStorage.setItem('snowy.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
+  useEffect(() => localStorage.setItem('snowy.footer', footer), [footer]);
+  useEffect(() => saveRail(rail), [rail]);
+  /** Show a picked point or route: in the side panel, and its graphs under the timeline. */
+  const show = (t: SideTab) => {
+    setTab(t);
+    setSideOpen(true);
+    setFooter((f) => (f === 'min' ? f : 'open'));
+  };
   const route = routes.find((r) => r.id === routeId);
   const routeProfile = useRouteProfile(route?.points ?? [], pack?.manifest.id ?? 'online');
   const updateRoute = (r: Route) => setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x)));
   const onMapTap = (p: LatLon) => {
-    if (route && editing && card === 'route') return updateRoute({ ...route, points: [...route.points, p] });
+    setMenuOpen(false);
+    if (route && editing && tab === 'route') return updateRoute({ ...route, points: [...route.points, p] });
     setPick(p);
-    setCard('point');
+    show('point');
   };
 
   const applyView = (v: SavedView) => {
@@ -121,13 +158,30 @@ export function App() {
   const fcDay = fcDays.includes(day) ? day : day < fcDays[0] ? fcDays[0] : fcDays[fcDays.length - 1];
   const forecasts = useMemo(() => bundle?.forecasts.filter((f) => f.validFrom.startsWith(fcDay ?? '')) ?? [], [bundle, fcDay]);
 
-  const spec = field ? FIELDS[field] : undefined;
-  const scale = spec ? DEFAULT_SCALES[spec.scale] : undefined;
-  const result = useMemo(() => (bundle && field ? fieldAt(bundle, field, grid, t, windowH) : undefined), [bundle, field, grid, t, windowH]);
+  const gridField = field && isGridField(field) ? field : undefined;
+  const spec = gridField ? FIELDS[gridField] : undefined;
+  const scale = spec ? scales[spec.scale] : undefined;
+  const result = useMemo(() => (bundle && gridField ? fieldAt(bundle, gridField, grid, t, windowH) : undefined), [bundle, gridField, grid, t, windowH]);
+  // Weather layers the map draws itself.
+  const radar = useRadarFrames(field === 'radar');
+  const radarFrame = field === 'radar' ? frameAt(radar.frames, t) : undefined;
+  const sunHour = Math.round(t / HOUR) * HOUR;
+  const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', grid, sunHour, 1) : undefined), [bundle, field, grid, sunHour]);
+  const mapSun = field === 'sun' ? { key: `${sunHour}/${modelId}/${bundle?.generatedAt}/${scalesVersion()}`, time: sunHour, cloud: sunCloud } : undefined;
   const wind = useMemo(() => (bundle ? windAt(bundle, grid, t) : undefined), [bundle, grid, t]);
 
-  const mapField: FieldLayer | undefined = result && scale && { key: `${field}/${modelId}/${t}/${windowH}/${bundle?.generatedAt}`, layer: field!, grid: result.grid, values: result.values, scale };
+  const mapField: FieldLayer | undefined = result && scale && gridField && {
+    key: `${field}/${modelId}/${t}/${windowH}/${bundle?.generatedAt}/${scalesVersion()}`, layer: gridField,
+    grid: result.grid, values: result.values, upper: result.upper, scale,
+  };
   const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${bundle?.generatedAt}`, ...wind };
+
+  const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');
+  const timing = useRouteTiming(route, routeProfile, bundle, grid, t);
+  const setCursor = (i: number | undefined) => {
+    setRouteCursorIdx(i);
+    setRouteCursor(i === undefined || !routeProfile ? undefined : { lat: routeProfile[i].lat, lon: routeProfile[i].lon });
+  };
 
   const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
   const sortedForecasts = [...forecasts].sort((a, b) =>
@@ -137,136 +191,187 @@ export function App() {
   if (!bundle || !grid || !range) return <div className="panel" style={{ padding: 16 }}>Loading…</div>;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
-  const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon;
+  const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon, WindIcon = OVERLAY_SYMBOLS.arrows.icon;
+
+  const closeRoute = () => { setRouteId(undefined); setEditing(false); setCursor(undefined); setTab('layers'); };
+  const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route;
+  const available = new Set<SideTab>(['layers', 'customise', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : [])]);
+  const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
+
+  const pins = rail.map((item) => {
+    const [kind, id] = item.split(':') as ['field' | 'overlay', string];
+    if (kind === 'field') {
+      const sym = FIELD_SYMBOLS[id as WeatherLayerId];
+      if (!sym) return null;
+      const on = field === id;
+      return <button key={item} className={`ib small ${on ? 'on' : ''}`} title={sym.label} aria-pressed={on}
+        onClick={() => setField(on ? null : (id as WeatherLayerId))}><sym.icon /></button>;
+    }
+    const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
+    if (!sym) return null;
+    const on = layers[id as keyof typeof layers];
+    return <button key={item} className={`ib small ${on ? 'on' : ''}`} title={sym.label} aria-pressed={on}
+      onClick={() => set({ layers: { ...layers, [id]: !on } })}><sym.icon /></button>;
+  });
+
+  const layersBody = (
+    <>
+      <header>
+        <div className="title">
+          <h1>Snowy <small>{bundle.area.name}</small></h1>
+          <div className={stale ? 'stamp stale' : 'stamp'}>
+            {loaded!.from === 'offline-copy' && <TbWifiOff title="Offline copy" />}
+            data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
+          </div>
+        </div>
+      </header>
+
+      <Section id="weather" title="Weather layers">
+        <div className="ibar">
+          {(Object.keys(FIELD_SYMBOLS) as WeatherLayerId[]).map((id) => {
+            const { icon: Icon, label } = FIELD_SYMBOLS[id];
+            return (
+              <button key={id} className={`ib ${field === id ? 'on' : ''}`} title={label} aria-pressed={field === id}
+                onClick={() => setField(field === id ? null : id)}>
+                <Icon />
+              </button>
+            );
+          })}
+        </div>
+        {spec?.kind === 'amount' && (
+          <div className="chips">
+            {WINDOWS.map((w) => (
+              <button key={w.h} className={`chip ${windowH === w.h ? 'on' : ''}`} title={`Total over the last ${w.label}`}
+                onClick={() => setWindowH(w.h)}>Σ {w.label}</button>
+            ))}
+          </div>
+        )}
+        <div className="chips wind-style" role="group" aria-label="Wind direction">
+          <button className={`chip ${layers.arrows ? 'on' : ''}`} aria-pressed={layers.arrows} title={OVERLAY_SYMBOLS.arrows.label}
+            onClick={() => set({ layers: { ...layers, arrows: !layers.arrows } })}><WindIcon size={14} /> direction</button>
+          {layers.arrows && WIND_STYLES.map(({ id, icon: Icon, label }) => (
+            <button key={id} className={`chip ${look.windStyle === id ? 'on' : ''}`} aria-pressed={look.windStyle === id}
+              title={label} onClick={() => set({ windStyle: id })}><Icon size={14} /> {id}</button>
+          ))}
+        </div>
+        {field === 'radar' && (
+          <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame
+            ? `Radar at ${new Date(radarFrame.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Covers the last 2 hours only.`
+            : 'Radar covers the last 2 hours only: move the time slider to now.'}</p>
+        )}
+        <div className="row">
+          <TbCloudComputing size={18} title="Forecast model" />
+          <select value={grid.model.id} onChange={(e) => setModelId(e.target.value)} title="Forecast model">
+            {bundle.weather.map((g) => <option key={g.model.id} value={g.model.id}>{g.model.name} · {g.model.resolutionKm} km</option>)}
+          </select>
+        </div>
+      </Section>
+
+      <RoutesPanel routes={routes} activeId={routeId}
+        onSelect={(id) => { setRouteId(id); setEditing(false); show('route'); }}
+        onAdd={(r, edit) => { setRoutes([...routes, r]); setRouteId(r.id); setEditing(edit); show('route'); }} />
+
+      <ViewsPanel state={look} views={views} onViews={setViews} onApply={applyView}
+        current={() => ({ ...look, camera: cameraRef.current?.() })} />
+
+      <Section id="forecast" title={<><DangerIcon size={14} /> Avalanche forecast · {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</>}>
+        {sortedForecasts.map((f) => (
+          <details key={f.regionId} open={f.regionId === (pickRegion?.id ?? sortedForecasts[0]?.regionId)}>
+            <summary>
+              <span className="level" style={{ background: dangerBg(f.dangerLevel), color: f.dangerLevel === 5 ? '#fff' : '#000' }}>{f.dangerLevel || '–'}</span>
+              {f.regionName}
+            </summary>
+            <p>{f.summary}</p>
+            {f.problems.map((pr, i) => (
+              <div className="problem" key={i}>
+                <AspectRose aspects={pr.aspects} />
+                <div>
+                  <b>{pr.label}</b>
+                  <div>{bandText(pr.elevation)}</div>
+                  <div className="muted">{[pr.trigger, pr.probability, pr.size].filter(Boolean).join(' · ')}</div>
+                </div>
+              </div>
+            ))}
+          </details>
+        ))}
+      </Section>
+
+      <Section id="observations" title={<><ObsIcon size={14} /> Observations, 7 days</>} extra={bundle.observations.length}>
+        <ul className="obs">
+          {bundle.observations.slice(0, 30).map((o) => (
+            <li key={o.id} onClick={() => setObs(o)}>
+              <i className="dot" style={{ background: OBSERVATION_KINDS.find((k) => k.kind === o.kinds[0])?.color ?? '#777' }} />
+              <b>{o.title}</b>{o.elevation ? ` · ${o.elevation} m` : ''}
+              <div className="muted">{o.kinds.join(', ')} · {ago(o.time)} ago</div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <OfflinePanel active={pack} onUse={setPack} />
+      <DataPanel index={loaded.index} skip={skip} kept={loaded.kept} onChange={setSkip} />
+    </>
+  );
+
+  const body = routeTab
+    ? <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
+        onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
+    : pointTab
+      ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={bundle} grid={grid} point={pick} time={t}
+          windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }} />
+      : tab === 'customise'
+        ? <Customise theme={theme} onTheme={setTheme} rail={rail} onRail={setRail} />
+        : layersBody;
+
+  // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
+  const drawer = routeTab || (!pointTab && route)
+    ? <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
+    : pick
+      ? <PointDrawer bundle={bundle} grid={grid} range={range} point={pick} elevation={terrain?.elevation} time={t} onTime={setTimeFromChart} />
+      : undefined;
 
   return (
     <>
-      <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows}
+      <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows} radar={radarFrame} sun={mapSun}
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
-        onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={card === 'point' ? pick : undefined} onPick={onMapTap}
-        route={route && { points: route.points, profile: routeProfile, editable: editing && card === 'route', cursor: routeCursor }}
+        windStyle={look.windStyle}
+        onToggle3d={() => set({ layers: { ...layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
+        layersMenu={{
+          open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,
+          content: <LayerPanel area={bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />,
+        }}
+        route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={setObs} />
 
-      <aside className="panel side">
-        <header>
-          <div className="title">
-            <h1>Snowy <small>{bundle.area.name}</small></h1>
-            <div className={stale ? 'stamp stale' : 'stamp'}>
-              {loaded!.from === 'offline-copy' && <TbWifiOff title="Offline copy" />}
-              data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
-            </div>
-          </div>
-          <button className="ib small" title="Light / dark" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
-            {theme === 'light' ? <TbMoon /> : <TbSun />}
-          </button>
-        </header>
+      <div className="ui">
+        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={tab} onTab={setTab} available={available} pins={pins}>
+          {body}
+        </SidePanel>
 
-        <section>
-          <h2>Weather and snow</h2>
-          <div className="ibar">
-            {(Object.keys(FIELD_SYMBOLS) as FieldLayerId[]).map((id) => {
-              const { icon: Icon, label } = FIELD_SYMBOLS[id];
-              return (
-                <button key={id} className={`ib ${field === id ? 'on' : ''}`} title={label} aria-pressed={field === id}
-                  onClick={() => setField(field === id ? null : id)}>
-                  <Icon />
-                </button>
-              );
-            })}
-          </div>
-          {spec?.kind === 'amount' && (
-            <div className="chips">
-              {WINDOWS.map((w) => (
-                <button key={w.h} className={`chip ${windowH === w.h ? 'on' : ''}`} title={`Total over the last ${w.label}`}
-                  onClick={() => setWindowH(w.h)}>Σ {w.label}</button>
-              ))}
-            </div>
+        <Footer mode={footer} onMode={setFooter} drawer={drawer}
+          slider={(compact, tools) => (
+            <TimeSlider range={range} time={t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact} tools={tools}
+              windowH={spec?.kind === 'amount' ? windowH : undefined} />
           )}
-          <div className="row">
-            <TbStack2 size={18} title="Forecast model" />
-            <select value={grid.model.id} onChange={(e) => setModelId(e.target.value)} title="Forecast model">
-              {bundle.weather.map((g) => <option key={g.model.id} value={g.model.id}>{g.model.name} · {g.model.resolutionKm} km</option>)}
-            </select>
-          </div>
-        </section>
-
-        <RoutesPanel routes={routes} activeId={routeId}
-          onSelect={(id) => { setRouteId(id); setCard('route'); setEditing(false); }}
-          onAdd={(r, edit) => { setRoutes([...routes, r]); setRouteId(r.id); setCard('route'); setEditing(edit); }} />
-
-        <ViewsPanel state={look} views={views} onViews={setViews} onApply={applyView}
-          current={() => ({ ...look, camera: cameraRef.current?.() })} />
-
-        <section>
-          <h2><TbLayersSubtract size={14} /> Map</h2>
-          <LayerPanel area={bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
-        </section>
-
-        <section>
-          <h2><DangerIcon size={14} /> Avalanche forecast · {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</h2>
-          {sortedForecasts.map((f) => (
-            <details key={f.regionId} open={f.regionId === (pickRegion?.id ?? sortedForecasts[0]?.regionId)}>
-              <summary>
-                <span className="level" style={{ background: dangerBg(f.dangerLevel), color: f.dangerLevel === 5 ? '#fff' : '#000' }}>{f.dangerLevel || '–'}</span>
-                {f.regionName}
-              </summary>
-              <p>{f.summary}</p>
-              {f.problems.map((pr, i) => (
-                <div className="problem" key={i}>
-                  <AspectRose aspects={pr.aspects} />
-                  <div>
-                    <b>{pr.label}</b>
-                    <div>{bandText(pr.elevation)}</div>
-                    <div className="muted">{[pr.trigger, pr.probability, pr.size].filter(Boolean).join(' · ')}</div>
-                  </div>
-                </div>
-              ))}
-            </details>
-          ))}
-        </section>
-
-
-        <section>
-          <h2><ObsIcon size={14} /> Observations, 7 days · {bundle.observations.length}</h2>
-          <ul className="obs">
-            {bundle.observations.slice(0, 30).map((o) => (
-              <li key={o.id} onClick={() => setObs(o)}>
-                <i className="dot" style={{ background: OBSERVATION_KINDS.find((k) => k.kind === o.kinds[0])?.color ?? '#777' }} />
-                <b>{o.title}</b>{o.elevation ? ` · ${o.elevation} m` : ''}
-                <div className="muted">{o.kinds.join(', ')} · {ago(o.time)} ago</div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <OfflinePanel active={pack} onUse={setPack} />
-        <DataPanel index={loaded.index} skip={skip} kept={loaded.kept} onChange={setSkip} />
-      </aside>
-
-      {route && card === 'route' && (
-        <RouteCard route={route} profile={routeProfile} onChange={updateRoute} editing={editing} onEditing={setEditing}
-          onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); setRouteId(undefined); setEditing(false); setRouteCursor(undefined); }}
-          onClose={() => { setRouteId(undefined); setEditing(false); setRouteCursor(undefined); }}
-          bundle={bundle} grid={grid} start={t} onCursor={setRouteCursor} />
-      )}
-      {pick && card === 'point' && (
-        <PointCard onBack={route ? () => setCard('route') : undefined} bundle={bundle} grid={grid} point={pick} time={t} onTime={(x) => { setPlaying(false); setTime(x); }}
-          windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => setPick(undefined)} />
-      )}
-
-      <TimeSlider range={range} time={t} onTime={setTime} playing={playing} onPlay={setPlaying}
-        windowH={spec?.kind === 'amount' ? windowH : undefined} />
-
-      <Legend
-        field={field && scale && spec ? { id: field, scale, result, kind: spec.kind, windowH, renderer: rendererFor(field) } : undefined}
-        overlays={layers}
-        scales={analysisStyle}
-        arrowsKind={wind?.kind}
-        camera={liveCamera}
-        basemapName={pack ? `Offline pack: ${pack.manifest.name}` : basemap(look.basemap).name}
-        scaleSlot={setScaleSlot}
-      />
+          legend={
+            <Legend
+              field={gridField && scale && spec ? { id: gridField, scale, result, kind: spec.kind, windowH, renderer: rendererFor(gridField) } : undefined}
+              radar={field === 'radar' ? { frame: radarFrame, error: radar.error } : undefined}
+              sun={field === 'sun' ? { scale: scales.sun, time: sunHour, clouds: !!sunCloud } : undefined}
+              aspect={scales.aspect}
+              overlays={layers}
+              scales={{ slope: scales.slope, danger: scales.danger }}
+              arrowsKind={wind?.kind}
+              windStyle={look.windStyle}
+              camera={liveCamera}
+              basemapName={pack ? `Offline pack: ${pack.manifest.name}` : basemap(look.basemap).name}
+              scaleSlot={setScaleSlot}
+              forceCompact={footer === 'min' || narrow}
+              onExpand={() => setFooter('normal')}
+            />
+          } />
+      </div>
 
       {obs && (
         <div className="panel modal" onClick={() => setObs(undefined)}>

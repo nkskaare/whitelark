@@ -1,6 +1,6 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
 // Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeRange } from '@snowy/core';
 
@@ -8,6 +8,9 @@ const HOUR = 3600e3;
 
 const fmtWhen = (t: number) =>
   new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const fmtShort = (t: number) =>
+  new Date(t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 function relative(t: number, now: number) {
   const h = Math.round((t - now) / HOUR);
@@ -24,6 +27,10 @@ export function TimeSlider(p: {
   onPlay: (on: boolean) => void;
   /** Hours summed by amount layers (shown as a bracket before the thumb), if one is active. */
   windowH?: number;
+  /** One row: buttons, time and track side by side (the minimised footer). */
+  compact?: boolean;
+  /** Extra buttons at the end of the top row (the footer's own). */
+  tools?: ReactNode;
 }) {
   const { start, end, now, forecastStart } = p.range;
   const track = useRef<HTMLDivElement>(null);
@@ -58,21 +65,32 @@ export function TimeSlider(p: {
   const labelEvery = dayW < 3.5 ? 3 : dayW < 7 ? 2 : 1;
 
   const past = p.time < forecastStart;
+  const play = (
+    <button className="ib small" title={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
+      {p.playing ? <TbPlayerPauseFilled /> : <TbPlayerPlayFilled />}
+    </button>
+  );
+  const src = (
+    <span className="src" title={past ? 'History: observed and analysed' : 'Forecast'}>
+      {past ? <TbHistory size={16} /> : <TbClock size={16} />}
+    </span>
+  );
 
   return (
-    <div className="panel timebar">
-      <div className="top">
-        <button className="ib small" title={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
-          {p.playing ? <TbPlayerPauseFilled /> : <TbPlayerPlayFilled />}
-        </button>
-        <button className="ib small" title="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronLeft /></button>
-        <button className="ib small" title="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronRight /></button>
-        <span className="when">{fmtWhen(p.time)}</span>
-        <button className="chip" title="Jump to now" onClick={() => set(now)}>{relative(p.time, now)}</button>
-        <span className="src" title={past ? 'History: observed and analysed' : 'Forecast'}>
-          {past ? <TbHistory size={16} /> : <TbClock size={16} />}
-        </span>
-      </div>
+    <div className={p.compact ? 'timebar compact' : 'timebar'}>
+      {p.compact
+        ? <>{play}<span className="when" title={fmtWhen(p.time)}>{fmtShort(p.time)}</span>{src}</>
+        : (
+          <div className="top">
+            {play}
+            <button className="ib small" title="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronLeft /></button>
+            <button className="ib small" title="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronRight /></button>
+            <span className="when">{fmtWhen(p.time)}</span>
+            <button className="chip" title="Jump to now" onClick={() => set(now)}>{relative(p.time, now)}</button>
+            {src}
+            {p.tools}
+          </div>
+        )}
       <div
         ref={track}
         className="track"
@@ -117,6 +135,7 @@ export function TimeSlider(p: {
         <div className="now" style={{ left: pct(now) }} title="Now" />
         <div className="thumb" style={{ left: pct(p.time) }} />
       </div>
+      {p.compact && p.tools}
     </div>
   );
 }

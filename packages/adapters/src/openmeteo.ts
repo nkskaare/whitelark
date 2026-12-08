@@ -23,7 +23,11 @@ const VARS: Record<WeatherVariable, string> = {
   snowfall: 'snowfall',
   cloudCover: 'cloud_cover',
   freezingLevel: 'freezing_level_height',
+  // Derived here (deriveMissing), not asked from the API:
+  cloudBase: 'cloud_base',
+  cloudTop: 'cloud_top',
 };
+const DERIVED = new Set<WeatherVariable>(['cloudBase', 'cloudTop']);
 
 const AMOUNTS = new Set<WeatherVariable>(['precipitation', 'rain', 'snowfall']);
 const round = (x: number | null | undefined) => (x == null ? NaN : Math.round(x * 10) / 10);
@@ -37,8 +41,9 @@ type OmPoint = { elevation?: number; hourly: Record<string, (number | null)[]> &
  * whole column is below 0 °C, it lies below the ground: extrapolated down from the surface with the standard lapse
  * rate (not below sea level, like GFS), so the map still shows all terrain as "above". Core only ever sees a height in metres.
  */
-const PROFILE_LEVELS = [1000, 925, 850, 700, 500];
+const PROFILE_LEVELS = [1000, 925, 850, 700, 600, 500];
 const PROFILE_VARS = ['temperature_2m', ...PROFILE_LEVELS.flatMap((l) => [`temperature_${l}hPa`, `geopotential_height_${l}hPa`])];
+const CLOUD_VARS = [...PROFILE_LEVELS.flatMap((l) => [`cloud_cover_${l}hPa`, `geopotential_height_${l}hPa`])];
 const LAPSE = 0.0065; // K per m
 
 export function freezingLevelFromProfile(r: OmPoint, i: number): number | null {
@@ -60,11 +65,44 @@ export function freezingLevelFromProfile(r: OmPoint, i: number): number | null {
   return Math.round(zt + tt / LAPSE); // whole column above 0 °C (not in Norway in winter)
 }
 
+/**
+ * The lowest cloud layer, from cloud cover on pressure levels at their heights: base and top where the cover crosses
+ * 50 % (linear between levels). Levels under the model's ground are kept: they stand for the air over lower ground
+ * nearby (the valleys), where a sea of fog sits. Coarse: levels are 500–1500 m apart, so base and top are estimates.
+ */
+const CLOUDY = 50;
+export function cloudLayerFromProfile(r: OmPoint, i: number): [number | null, number | null] {
+  const col: [number, number][] = [];
+  for (const l of PROFILE_LEVELS) {
+    const c = r.hourly[`cloud_cover_${l}hPa`]?.[i], z = r.hourly[`geopotential_height_${l}hPa`]?.[i];
+    if (c != null && z != null) col.push([z, c]);
+  }
+  col.sort((a, b) => a[0] - b[0]);
+  const cross = (k: number) => { // height where cover crosses 50 % between level k-1 and k
+    const [z0, c0] = col[k - 1], [z1, c1] = col[k];
+    return Math.round(z0 + ((z1 - z0) * (CLOUDY - c0)) / (c1 - c0));
+  };
+  const first = col.findIndex(([, c]) => c >= CLOUDY);
+  if (first < 0) return [null, null];
+  const base = first === 0 ? Math.max(0, col[0][0]) : cross(first);
+  let k = first + 1;
+  while (k < col.length && col[k][1] >= CLOUDY) k++;
+  const top = k === col.length ? col[col.length - 1][0] : cross(k);
+  return [Math.max(0, base), Math.max(base, top)];
+}
+
 /** Fill gaps in variables a model doesn't provide, from ones it does. */
-function deriveMissing(results: OmPoint[]) {
+function deriveMissing(results: OmPoint[], wants: { fl: boolean; cloud: boolean }) {
   for (const r of results) {
-    const fl = (r.hourly.freezing_level_height ??= r.hourly.time.map(() => null));
-    for (let i = 0; i < fl.length; i++) if (fl[i] == null) fl[i] = freezingLevelFromProfile(r, i);
+    if (wants.fl) {
+      const fl = (r.hourly.freezing_level_height ??= r.hourly.time.map(() => null));
+      for (let i = 0; i < fl.length; i++) if (fl[i] == null) fl[i] = freezingLevelFromProfile(r, i);
+    }
+    if (wants.cloud) {
+      const layers = r.hourly.time.map((_, i) => cloudLayerFromProfile(r, i));
+      r.hourly.cloud_base = layers.map((l) => l[0]);
+      r.hourly.cloud_top = layers.map((l) => l[1]);
+    }
   }
 }
 
@@ -85,7 +123,11 @@ export class OpenMeteoAdapter implements WeatherModelSource {
     const { nx, ny, points, bbox: extent } = gridPoints(bbox, dLat, dLon);
 
     const wantsFl = req.variables.includes('freezingLevel');
-    const hourly = [...new Set([...req.variables.map((v) => VARS[v]), ...(wantsFl ? PROFILE_VARS : [])])].join(',');
+    const wantsCloud = req.variables.includes('cloudBase') || req.variables.includes('cloudTop');
+    const hourly = [...new Set([
+      ...req.variables.filter((v) => !DERIVED.has(v)).map((v) => VARS[v]),
+      ...(wantsFl ? PROFILE_VARS : []), ...(wantsCloud ? CLOUD_VARS : []),
+    ])].join(',');
     const results: OmPoint[] = [];
     for (let k = 0; k < points.length; k += CHUNK) {
       const chunk = points.slice(k, k + CHUNK);
@@ -98,7 +140,7 @@ export class OpenMeteoAdapter implements WeatherModelSource {
       results.push(...(Array.isArray(res) ? res : [res]));
     }
 
-    if (wantsFl) deriveMissing(results);
+    if (wantsFl || wantsCloud) deriveMissing(results, { fl: wantsFl, cloud: wantsCloud });
 
     const allTimes = results[0].hourly.time.map((t) => `${t}:00Z`);
     // Hourly for the first `hourlyFor` hours, then every 3rd hour (on 00, 03, 06 … UTC). Smaller bundle,

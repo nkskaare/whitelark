@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { MUNTER_SKI, parseGpx, type Route } from '@snowy/core';
 import { TbFileImport, TbPlus, TbRoute } from 'react-icons/tb';
 import { newRoute } from './store';
+import { Section } from '../ui/Section';
 
 export function RoutesPanel({ routes, activeId, onSelect, onAdd }: {
   routes: Route[];
@@ -14,8 +15,7 @@ export function RoutesPanel({ routes, activeId, onSelect, onAdd }: {
   const file = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
   return (
-    <section>
-      <h2><TbRoute size={14} /> Routes</h2>
+    <Section id="routes" title={<><TbRoute size={14} /> Routes</>}>
       <div className="chips">
         {routes.map((r) => (
           <button key={r.id} className={`chip ${r.id === activeId ? 'on' : ''}`} onClick={() => onSelect(r.id)}>{r.name}</button>
@@ -36,6 +36,6 @@ export function RoutesPanel({ routes, activeId, onSelect, onAdd }: {
         }} />
       </div>
       {error && <p className="hint">{error}</p>}
-    </section>
+    </Section>
   );
 }

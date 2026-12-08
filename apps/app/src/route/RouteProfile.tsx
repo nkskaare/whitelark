@@ -1,15 +1,17 @@
 // Elevation profile with everything that changes along the way, on one distance axis: arrival times, freezing level at
 // those times, slope classes, slopes matching the day's avalanche problems, and the weather when you get there.
 import { useRef } from 'react';
-import { DEFAULT_SCALES, rgbaCss, scaleColor } from '@snowy/core';
+import { rgbaCss, scaleColor } from '@snowy/core';
+import { solid, useScales } from '../scales';
 import { areaPath, finite, lin, linePath, niceCeil, scaleStops } from '../ui/chart';
 import type { Along } from './along';
 import type { RouteProfilePoint } from './profile';
 
-const W = 316, L = 30, R = 4;
-const SNOW = DEFAULT_SCALES.snow.stops[3][1].slice(0, 7), RAIN = DEFAULT_SCALES.rain.stops[3][1].slice(0, 7);
+const L = 30, R = 4;
 
-export function RouteProfile({ p, along, legEnds, cursor, onCursor }: {
+export function RouteProfile({ width: W, p, along, legEnds, cursor, onCursor }: {
+  /** Drawn at 1 unit = 1 px. */
+  width: number;
   p: RouteProfilePoint[];
   along: Along;
   /** Sample index where each route point is. */
@@ -18,6 +20,8 @@ export function RouteProfile({ p, along, legEnds, cursor, onCursor }: {
   onCursor: (i: number | undefined) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
+  const S = useScales();
+  const SNOW = solid(S.snow.stops[3][1]), RAIN = solid(S.rain.stops[3][1]);
   const D = p[p.length - 1].d;
   const x = lin(0, D, L, W - R);
   const xs = p.map((s) => x(s.d));
@@ -57,16 +61,16 @@ export function RouteProfile({ p, along, legEnds, cursor, onCursor }: {
   const band = (i: number) => [i === 0 ? xs[0] : (xs[i - 1] + xs[i]) / 2, i === p.length - 1 ? xs[i] : (xs[i] + xs[i + 1]) / 2];
 
   return (
-    <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Route profile"
+    <svg ref={svg} viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="chart flat" role="img" aria-label="Route profile"
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); onCursor(nearest(e)); }}
       onPointerMove={(e) => onCursor(nearest(e))}
       onPointerLeave={(e) => !e.buttons && onCursor(undefined)}>
       <defs>
         <linearGradient id="rp-wind" gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={yW(0)} y2={yW(wMax)}>
-          {scaleStops(DEFAULT_SCALES.wind, 0, wMax).map((st, i) => <stop key={i} offset={st.offset} stopColor={st.color} />)}
+          {scaleStops(S.wind, 0, wMax).map((st, i) => <stop key={i} offset={st.offset} stopColor={st.color} />)}
         </linearGradient>
         <linearGradient id="rp-temp" gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={yT(tLo)} y2={yT(tHi)}>
-          {scaleStops(DEFAULT_SCALES.temperature, tLo, tHi).map((st, i) => <stop key={i} offset={st.offset} stopColor={st.color} />)}
+          {scaleStops(S.temperature, tLo, tHi).map((st, i) => <stop key={i} offset={st.offset} stopColor={st.color} />)}
         </linearGradient>
         <clipPath id="rp-elev"><rect x={L} y={rows.elev[0]} width={W - R - L} height={rows.elev[1] - rows.elev[0]} /></clipPath>
       </defs>
@@ -100,12 +104,12 @@ export function RouteProfile({ p, along, legEnds, cursor, onCursor }: {
       {/* slope classes and matching danger, per sample */}
       {p.map((s, i) => {
         const [a, b] = band(i);
-        const c = scaleColor(DEFAULT_SCALES.slope, s.slopeDeg);
+        const c = scaleColor(S.slope, s.slopeDeg);
         return (
           <g key={i}>
             {c[3] > 0 && <rect x={a} y={rows.slope[0]} width={b - a + 0.3} height={rows.slope[1] - rows.slope[0]} fill={rgbaCss([c[0], c[1], c[2], 255])} />}
             {along.danger[i] > 0 && <rect x={a} y={rows.danger[0]} width={b - a + 0.3} height={rows.danger[1] - rows.danger[0]}
-              fill={DEFAULT_SCALES.danger.stops[along.danger[i] - 1][1]} />}
+              fill={S.danger.stops[along.danger[i] - 1][1]} />}
           </g>
         );
       })}

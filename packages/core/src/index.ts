@@ -8,3 +8,4 @@ export * from './scales';
 export * from './conditions';
 export * from './basemaps';
 export * from './route';
+export * from './sun';

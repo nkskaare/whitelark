@@ -46,6 +46,63 @@ The time slider at the bottom covers the 14 days of history and the forecast: pa
 the snow model, future shows the selected forecast model. Amount layers (new snow, rain) total over a window (Σ 24 h to
 14 d) ending at the slider's time. Colour scales are absolute and live in `packages/core/src/scales.ts`.
 
+### Screen layout
+
+The map fills the screen; two things float over it, leaving the middle free:
+
+- **Side panel**, top left. A rail of icons always stays: fold/unfold, the panel's tabs (weather and data, the picked
+  point, the route, customise) and the layer buttons you pinned there. The body folds away to the side.
+- **Footer**, along the bottom: one panel in two sections, the time slider and the legend; below them a drawer with
+  the graphs for the picked point or route (graph | its key, the graph under the time track). Three heights: one
+  line, normal, with graphs. Drag the handle up or down, or use the buttons. On phone-width screens the legend stays
+  compact. Side panel sections fold to their heading (remembered).
+
+Picking a point or a route shows it in the side panel and its graphs in the drawer. Map controls are top right: zoom,
+compass, **3D**, the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer
+and the base map's brightness and colour), location, attribution.
+
+### Layers: weather layers and map features
+
+Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
+
+- **Weather layers** move with the time slider. One at a time, plus wind direction on top. In the side panel, with the
+  forecast model: wind, gusts, temperature, new snow, rain, snow depth, wet snow, cloud cover, freezing level,
+  **cloud base**, **radar** and **sun exposure**.
+- **Map features** are the terrain and the season's state: **slope**, **aspect**, avalanche danger, observations,
+  forecast regions. Any number at once. In the map-layers menu, with the base map.
+
+**Cloud base** is drawn against the terrain, like the freezing level: terrain inside the lowest cloud layer is shaded
+grey (whiteout), with lines where the terrain enters and leaves it; above the top is clear again (a sea of fog in the
+valleys leaves the peaks out). The Open-Meteo adapter derives base and top from cloud cover on pressure levels (where it
+crosses 50 %); levels are 500–1500 m apart, so these are estimates. Towards cells without cloud the layer thins out
+instead of stopping at the cell edge (`sampleLayer` in core). The point card shows base–top and whether the point is
+below, in or above the cloud.
+
+**Radar** is RainViewer's composite: the last 2 hours in 10-minute frames, shown for the frame nearest the slider's
+time (within 35 minutes). Online only, its own colours (their tiles can't be recoloured), tiles to zoom 7. Port
+`RadarSource` in core, adapter `packages/adapters/src/rainviewer.ts`.
+
+**Sun exposure** is sun or shade on the terrain at the slider's hour, computed on the device from the elevation tiles:
+the sun's position (`sunPosition` in core), whether each slope faces it, and cast shadows (walking towards the sun
+over ~75 m elevation, as far as a 1500 m ridge could throw a shadow). Dimmed by the model's cloud cover. Play the slider
+to watch the shadows move through the day.
+
+**Aspect** colours slopes of 10° and more by the way they face, in 8 sectors (cold north blue to warm south red).
+
+### Wind on the map
+
+Wind direction (on/off in the weather section, over any weather layer) is drawn three ways, saved with a view: **arrows** (where it blows to, longer = stronger),
+**barbs** (where it comes from; half feather 5 kt, feather 10 kt, flag 50 kt, a ring when calm) and **particles**
+drifting with the wind (dark on maps, white on imagery). Particles move in map coordinates, so they follow the
+terrain in 3D, at the same screen speed at every zoom. `apps/app/src/map/wind.ts`.
+
+### Customise
+
+The customise tab (sliders icon on the rail): **theme** (light, dark, paper, and night: red on black with the map
+dimmed and tinted, to keep night vision), which **layer buttons stay on the rail**, and the **colour scales**. A scale
+edit changes which colour means which amount, for every map layer, legend and graph at once; values stay absolute.
+Stops: value, colour, opacity; blend or classes; reset per scale. Stored in localStorage (`snowy.scales`, `snowy.rail`).
+
 ### Base maps, layers and views
 
 Base maps are a provider list in `packages/core/src/basemaps.ts` (`BasemapProvider`: tiles, coverage, attribution,
@@ -53,15 +110,15 @@ whether to draw our relief shading, packable). The picker shows the ones coverin
 grey (weather colours stand out), Esri satellite (sharp; development use only), Sentinel-2 cloudless (10 m, open).
 swisstopo and Lantmäteriet (needs a key) are in the list as examples of other countries and stay hidden in Norway.
 
-The Map section sets each layer on/off and its opacity. A **view** is base map + layers + opacities + weather field +
-window + model + theme, optionally with the camera. Built-in: Touring, Wind loading, Snow, New snow. Your own views are
+The map-layers menu sets the base map, the map features and each layer's opacity. A **view** is base map + layers +
+opacities + wind style + weather field + window + model + theme, optionally with the camera. Built-in: Touring, Wind loading, Snow, New snow. Your own views are
 saved with "+", updated or deleted when selected, and exported/imported as JSON. The current look is restored on start.
 All in localStorage (`snowy.views`, `snowy.current`).
 
 ### Map controls and legend
 
-Top right: zoom, compass/tilt, **3D** (terrain on/off; off also flattens the view), location. The legend (bottom right)
-holds the scale ruler and the map scale (1:N at the centre of the view). Minimised it shows just that and the active
+Top right: zoom, compass/tilt, **3D** (terrain on/off; off also flattens the view), map layers, location. The legend
+(footer, right) holds the scale ruler and the map scale (1:N at the centre of the view). Minimised it shows just that and the active
 layer's colours on one line; expanded it shows every layer on screen plus base map, zoom, tilt and bearing.
 
 ### Freezing level on the terrain
@@ -77,13 +134,15 @@ extrapolates below ground with the standard lapse rate, but never below sea leve
 
 ### Point card
 
-Tap the map: a card with the terrain under the point (elevation, slope at ~10 m, aspect, from the same elevation tiles
+Tap the map: the side panel shows the terrain under the point (elevation, slope at ~10 m, aspect, from the same elevation tiles
 as the overlays, so it works from offline packs), the avalanche forecast for that exact slope (which problems match its
 aspect and elevation, and whether it is steep enough to matter), and the conditions at the slider's time (same time
-logic as the map: forecast ahead, daily history behind). Below, two graphs: the forecast ahead (temperature with the other
-models in grey, snow and rain per hour, wind in the absolute wind colours with gusts, freezing level against the point's
-elevation) and the last two weeks day by day (new snow and rain, snow depth, strongest wind and where it blew,
-temperature range). Tap or drag on a graph to move the time slider. Charts are plain SVG (`apps/app/src/ui/chart.ts`).
+logic as the map: forecast ahead, daily history behind). Under the time slider, the graph covers the slider's whole span
+on its own time axis, so the thumb, "now" and the days line up: the past day by day (temperature range, strongest wind
+and where it blew, new snow and rain with the day's total in cm, snow depth), the forecast hour by hour (temperature
+with the other models in grey, wind with gusts, snow and rain, freezing level against the point's elevation). Same
+value axes on both sides; precipitation as a rate per hour, so equal areas hold equal amounts. Tap or drag on it to
+move the time. Charts are plain SVG (`apps/app/src/ui/chart.ts`).
 Weather values are at the model's ground height, not the point's: no elevation correction yet.
 
 ### Routes
@@ -94,7 +153,7 @@ distance, climb, descent and time by the **Munter method** (effort units per hou
 default 4 up, 10 down, editable per route). The start time is the time slider's time: drag the slider to replan the day.
 The line on the map is coloured by the slope under it.
 
-The profile shows, on one distance axis: arrival hours, elevation with the freezing level *at the time you get there*
+The profile, under the time slider at full width, shows on one distance axis: arrival hours, elevation with the freezing level *at the time you get there*
 (blue = below 0 °C), slope classes, where the slope matches that day's avalanche problem for its region (in the danger
 colour), and temperature, wind (with direction) and precipitation at arrival. Touch it for the numbers; a dot follows on
 the map. Legs list distance, climb, descent, time and arrival. GPX export has the route points plus a timed track with

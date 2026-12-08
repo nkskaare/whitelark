@@ -31,6 +31,31 @@ export function sampleField(g: GridGeometry, field: ArrayLike<number | null> | u
   );
 }
 
+/**
+ * A layer of air (base and top per cell, NaN where there is none) at a position, fading out towards cells without
+ * it instead of stopping at the cell edge: the base is interpolated over the cells that have the layer, the thickness
+ * over all cells with 0 where there is none. Returns [base, top], or NaNs where no corner has the layer.
+ */
+export function sampleLayer(g: GridGeometry, base: ArrayLike<number | null>, top: ArrayLike<number | null>, lat: number, lon: number): [number, number] {
+  const fx = ((lon - g.bbox.west) / (g.bbox.east - g.bbox.west)) * (g.nx - 1);
+  const fy = ((lat - g.bbox.south) / (g.bbox.north - g.bbox.south)) * (g.ny - 1);
+  if (fx < 0 || fy < 0 || fx > g.nx - 1 || fy > g.ny - 1) return [NaN, NaN];
+  const x0 = Math.floor(fx), y0 = Math.floor(fy);
+  const x1 = Math.min(x0 + 1, g.nx - 1), y1 = Math.min(y0 + 1, g.ny - 1);
+  const tx = fx - x0, ty = fy - y0;
+  let b = 0, wb = 0, thick = 0;
+  for (const [x, y, w] of [[x0, y0, (1 - tx) * (1 - ty)], [x1, y0, tx * (1 - ty)], [x0, y1, (1 - tx) * ty], [x1, y1, tx * ty]]) {
+    const k = y * g.nx + x, lo = base[k] ?? NaN, hi = top[k] ?? NaN;
+    if (Number.isNaN(lo) || Number.isNaN(hi)) continue;
+    b += lo * w;
+    wb += w;
+    thick += (hi - lo) * w;
+  }
+  if (wb === 0) return [NaN, NaN];
+  const lo = b / wb;
+  return [lo, lo + thick];
+}
+
 /** Ray casting: is (lon, lat) inside a closed ring of [lon, lat] points? */
 export function pointInRing(lon: number, lat: number, ring: [number, number][]): boolean {
   let inside = false;

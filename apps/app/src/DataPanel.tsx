@@ -2,6 +2,7 @@
 import { TbAdjustmentsHorizontal, TbCheck, TbDatabase } from 'react-icons/tb';
 import type { BundleIndex } from '@snowy/core';
 import { canSkip } from './data/bundleStore';
+import { Section } from './ui/Section';
 
 const kb = (b: number) => (b < 1e6 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1e6).toFixed(1)} MB`);
 
@@ -22,8 +23,7 @@ export function DataPanel({ index, skip, kept, onChange }: {
   };
 
   return (
-    <details className="data-parts">
-      <summary><TbAdjustmentsHorizontal size={15} /> Conditions data kept offline <span className="u">{kb(total)}</span></summary>
+    <Section id="data" defaultClosed title={<><TbAdjustmentsHorizontal size={14} /> Conditions data kept offline</>} extra={kb(total)}>
       <p className="hint">Downloaded with every update and kept for use without signal. Sizes are per update (compressed).</p>
       {index.parts.map((p) => (
         <label key={p.id} className="part">
@@ -41,6 +41,6 @@ export function DataPanel({ index, skip, kept, onChange }: {
         </label>
       ))}
       <div className="row muted"><TbDatabase size={13} /> {kb(total)} of {kb(all)} selected · last model must stay</div>
-    </details>
+    </Section>
   );
 }
