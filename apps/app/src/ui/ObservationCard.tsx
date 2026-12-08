@@ -1,0 +1,187 @@
+// One observation, in the side panel: where, when and who, then each part the observer recorded (danger signs,
+// avalanche activity and avalanches, their assessment and problems, weather, the snow surface, the snow profile and
+// tests, photos). Free text stays in the observer's language. The snow profile graph and the plain-language reading
+// of profiles and tests build on this.
+import type { ReactNode } from 'react';
+import { TbArrowLeft, TbExternalLink, TbEye, TbX } from 'react-icons/tb';
+import { grainInfo, type ElevationBand, type Observation, type SnowLayer, type StabilityTest } from '@snowy/core';
+import { AspectRose } from './AspectRose';
+import { KindDots } from './NearbyObservations';
+
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const ago = (iso: string) => {
+  const h = (Date.now() - Date.parse(iso)) / 3.6e6;
+  return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} d ago`;
+};
+const band = (e?: ElevationBand) => !e ? '' : e.kind === 'all' ? 'all elevations' : e.kind === 'above' ? `above ${e.m} m` : e.kind === 'below' ? `below ${e.m} m`
+  : e.kind === 'between' ? `${e.lower}–${e.upper} m` : `below ${e.lower} and above ${e.upper} m`;
+const compass = (d: number) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((d % 360) + 360) % 360) / 45) % 8];
+const Free = ({ text }: { text?: string }) => (text ? <p className="free">{text}</p> : null);
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="obs-part"><h4>{title}</h4>{children}</section>;
+}
+
+const hardness = (l: SnowLayer) => {
+  const h = l.hardness;
+  const one = (x: NonNullable<typeof h>['from']) => `${x.base}${x.mod > 0 ? '+' : x.mod < 0 ? '−' : ''}`;
+  return h ? (h.to ? `${one(h.from)}–${one(h.to)}` : one(h.from)) : '';
+};
+
+/** A test's notation: the source's own, or written out from the parsed result. */
+export function notation(t: StabilityTest): string {
+  if (t.raw) return t.raw;
+  const d = t.depthCm != null ? `@${Math.round(t.depthCm)}cm` : '';
+  const f = t.fracture ? `(${[t.fracture.quality, t.fracture.type].filter(Boolean).join(',')})` : '';
+  switch (t.kind) {
+    case 'ECT': return `ECT${t.result}${t.taps ?? ''}${d}${f}`;
+    case 'CT': return `CT${t.load}${t.taps ?? ''}${d}${f}`;
+    case 'PST': return `PST ${t.cutCm}/${t.columnCm} ${t.result}${t.depthCm != null ? ` ${Math.round(t.depthCm)}` : ''}`;
+    case 'RB': return `RB${t.score}${t.scoreTo ? `-${t.scoreTo}` : ''}${d}`;
+    case 'LBT': return `LBT${d}${f}`;
+    case 'ST': return `ST${t.load}${d}${f}`;
+    default: return '?';
+  }
+}
+
+export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation; onBack?: () => void; onClose: () => void }) {
+  const d = o.detail ?? {};
+  const p = d.profile;
+  const tests = [...(p?.tests ?? []), ...(d.tests ?? [])];
+  return (
+    <div className="card obs-card">
+      <header>
+        {onBack ? <button className="ib small" title="Back" onClick={onBack}><TbArrowLeft /></button> : <TbEye size={16} />}
+        <b className="title">{o.title}</b>
+        <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
+      </header>
+      <div className="obs-head">
+        <KindDots kinds={o.kinds} />
+        <span>{when(o.time)} · {ago(o.time)}</span>
+        {o.elevation != null && <span>{o.elevation} m</span>}
+        {o.observer && <span className="muted">{o.observer}</span>}
+        {o.url && <a href={o.url} target="_blank" rel="noreferrer" title="Open in Regobs"><TbExternalLink /></a>}
+      </div>
+
+      {!o.detail && <pre className="free">{o.summary}</pre>}
+
+      {d.dangerSigns && (
+        <Part title="Danger signs">
+          <ul className="plain">{d.dangerSigns.map((s, i) => <li key={i}><b>{s.sign}</b><Free text={s.comment} /></li>)}</ul>
+        </Part>
+      )}
+      {d.avalanches && (
+        <Part title="Avalanche">
+          {d.avalanches.map((a, i) => (
+            <div key={i} className="row-rose">
+              {a.aspects.length > 0 && <AspectRose aspects={a.aspects} size={30} />}
+              <div>
+                <b>{[a.type, a.size && `size ${a.size}`].filter(Boolean).join(', ') || 'Avalanche'}</b>
+                <div className="muted">{[a.trigger, a.terrain, a.startM != null && `from ${a.startM} m${a.stopM != null ? ` to ${a.stopM} m` : ''}`, a.time && when(a.time)].filter(Boolean).join(' · ')}</div>
+                <Free text={a.comment} />
+              </div>
+            </div>
+          ))}
+        </Part>
+      )}
+      {d.activity && (
+        <Part title="Avalanche activity">
+          {d.activity.map((a, i) => (
+            <div key={i} className="row-rose">
+              {a.aspects.length > 0 && <AspectRose aspects={a.aspects} size={30} />}
+              <div>
+                <b>{a.count}</b>{a.type && ` · ${a.type}`}{a.size && ` · size ${a.size}`}
+                <div className="muted">{[a.trigger, band(a.elevation)].filter(Boolean).join(' · ')}</div>
+                <Free text={a.comment} />
+              </div>
+            </div>
+          ))}
+        </Part>
+      )}
+      {(d.assessment || d.problems) && (
+        <Part title="The observer's assessment">
+          {d.assessment?.danger != null && (
+            <div>Danger level <b>{d.assessment.danger}</b>{d.assessment.forecastRight != null && <span className="muted"> · forecast {d.assessment.forecastRight ? 'right' : 'not right'}</span>}</div>
+          )}
+          {d.problems?.map((pr, i) => (
+            <div key={i} className="row-rose">
+              <AspectRose aspects={pr.aspects} size={30} />
+              <div>
+                <b>{pr.label}</b>
+                <div className="muted">{[band(pr.elevation), pr.depth, pr.trigger, pr.size].filter(Boolean).join(' · ')}</div>
+                {pr.lemons && (
+                  <div className="lemons">{[pr.lemons.easy && 'collapses easily', pr.lemons.thin && 'thin weak layer', pr.lemons.soft && 'soft slab above', pr.lemons.crystal && 'big crystals'].filter(Boolean).join(' · ')}</div>
+                )}
+                <Free text={pr.comment} />
+              </div>
+            </div>
+          ))}
+          <Free text={d.assessment?.comment} />
+        </Part>
+      )}
+      {(d.weather || d.surface) && (
+        <Part title="Weather and snow surface">
+          {d.weather && (
+            <div>{[d.weather.precipitation, d.weather.airC != null && `${d.weather.airC} °C`,
+              d.weather.windMs != null && `wind ${d.weather.windMs} m/s${d.weather.windFromDeg != null ? ` from ${compass(d.weather.windFromDeg)}` : ''}`,
+              d.weather.cloudPct != null && `${d.weather.cloudPct} % cloud`].filter(Boolean).join(' · ')}</div>
+          )}
+          {d.surface && (
+            <div>{[d.surface.type, d.surface.newSnowCm != null && `${d.surface.newSnowCm} cm new snow`, d.surface.snowDepthCm != null && `${d.surface.snowDepthCm} cm deep`,
+              d.surface.drift, d.surface.skiing && `skiing: ${d.surface.skiing.toLowerCase()}`].filter(Boolean).join(' · ')}</div>
+          )}
+          <Free text={d.weather?.comment} />
+          <Free text={d.surface?.comment} />
+        </Part>
+      )}
+      {(p || tests.length > 0) && (
+        <Part title="Snow profile and tests">
+          {p && (
+            <>
+              <div className="muted">
+                {[p.totalCm != null && `${Math.round(p.totalCm)} cm${p.toGround ? ' to the ground' : ''}`,
+                  p.aspectDeg != null && `facing ${compass(p.aspectDeg)}`, p.slopeDeg != null && `${p.slopeDeg}°`,
+                  p.layers.length && `${p.layers.length} layers`, p.temperatures.length && `${p.temperatures.length} temperatures`].filter(Boolean).join(' · ')}
+              </div>
+              {p.layers.length > 0 && (
+                <table className="layers-table">
+                  <tbody>
+                    {p.layers.map((l, i) => (
+                      <tr key={i} className={l.critical ? 'critical' : ''}>
+                        <td>{Math.round(l.topCm)}</td>
+                        <td>{hardness(l)}</td>
+                        <td title={l.grain && grainInfo(l.grain)?.en}>{l.grain?.sub ?? l.grain?.cls}</td>
+                        <td>{l.grainSizeMm ? `${l.grainSizeMm.avg} mm` : ''}</td>
+                        <td>{l.wetness ? l.wetness.from + (l.wetness.to ? `-${l.wetness.to}` : '') : ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <Free text={p.comment} />
+            </>
+          )}
+          {tests.map((t, i) => (
+            <div key={i} className="test-row">
+              <code>{notation(t)}</code>
+              {t.observerRating && <span className={`rating ${t.observerRating}`}>{t.observerRating}</span>}
+              <Free text={t.comment} />
+            </div>
+          ))}
+        </Part>
+      )}
+      {d.photos && (
+        <Part title="Photos">
+          <div className="photos">
+            {d.photos.map((ph, i) => (
+              <a key={i} href={ph.large} target="_blank" rel="noreferrer" title={[ph.caption, ph.credit && `© ${ph.credit}`].filter(Boolean).join(' · ')}>
+                <img src={ph.thumb} alt={ph.caption ?? 'Observation photo'} loading="lazy" />
+              </a>
+            ))}
+          </div>
+        </Part>
+      )}
+      <Free text={d.comment} />
+    </div>
+  );
+}

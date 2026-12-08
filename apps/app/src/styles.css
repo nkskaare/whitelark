@@ -410,3 +410,34 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .alt-tick { position: absolute; right: 14px; transform: translateY(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .alt-tick.in { color: var(--fg); font-weight: 700; }
 .alt-unit { font-size: 11px; color: var(--muted); margin-left: -26px; }
+
+/* Observations: the nearby list on the point and route cards, and the observation card. */
+.kind-dots { display: inline-flex; gap: 2px; flex: none; }
+.kind-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line); }
+.nearby-obs { border-top: 1px solid var(--soft); padding-top: 6px; margin-top: 4px; }
+.nearby-obs h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.nearby-obs ul { list-style: none; margin: 0; padding: 0; }
+.nearby-obs li + li { border-top: 1px solid var(--soft); }
+.nearby-obs button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; font-size: 12px; }
+.nearby-obs button:hover, .nearby-obs button:focus-visible { background: var(--faint); }
+.nearby-obs .what { flex: 1; min-width: 0; display: grid; }
+.nearby-obs .what b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nearby-obs .where { display: grid; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nearby-obs .up, .nearby-obs .down { font-variant-numeric: tabular-nums; }
+.obs-card header .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; padding: 4px 0 6px; }
+.obs-head a { color: inherit; display: inline-flex; }
+.obs-part { border-top: 1px solid var(--soft); padding: 6px 0; font-size: 12px; }
+.obs-part h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.obs-part .plain { list-style: none; margin: 0; padding: 0; }
+.obs-card .free { margin: 2px 0 0; white-space: pre-wrap; font-style: italic; color: var(--muted); font-family: inherit; font-size: 12px; }
+.obs-card .row-rose { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+.obs-card .lemons { font-weight: 700; }
+.layers-table { border-collapse: collapse; width: 100%; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.layers-table td { padding: 1px 4px; border-bottom: 1px solid var(--soft); }
+.layers-table tr.critical td { font-weight: 700; }
+.test-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 3px 0; }
+.test-row .free { flex-basis: 100%; }
+.test-row .rating { padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
+.photos img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }

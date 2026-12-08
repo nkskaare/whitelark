@@ -1,7 +1,8 @@
 // The route in the side panel: name, tools, stats, legs. The profile with the conditions along the way is drawn
 // under the timeline (RouteDrawer), where it gets the full width.
 // Tap the map to add points while editing; drag them; double-click removes one.
-import { toGpx, type Route } from '@snowy/core';
+import { toGpx, type Observation, type Route } from '@snowy/core';
+import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp, TbArrowDownRight, TbArrowUpRight, TbArrowsExchange, TbClock, TbFileExport, TbPencil, TbRoute, TbRuler, TbSun, TbTrash, TbX,
 } from 'react-icons/tb';
@@ -10,7 +11,7 @@ import { download } from './store';
 import { clock, dayClock, hm, km, type RouteTiming } from './timing';
 import { useRouteSun } from './routeSun';
 
-export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing }: {
+export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing, observations, onObservation }: {
   route: Route;
   profile?: RouteProfilePoint[];
   timing: RouteTiming;
@@ -19,6 +20,9 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
   onClose: () => void;
   editing: boolean;
   onEditing: (on: boolean) => void;
+  /** Observations to pick those along the route from (avalanche insight on), and what opens one. */
+  observations?: Observation[];
+  onObservation?: (o: Observation) => void;
 }) {
   const { stats, along, legs, legEnds, start } = timing;
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
@@ -63,6 +67,10 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
       )}
       {stats && along && (
         <div className="muted">Start {dayClock(start, start)} (time slider) · arrive {dayClock(along.time[along.time.length - 1], start)} · highest {stats.maxElevation} m</div>
+      )}
+
+      {observations && onObservation && route.points.length > 0 && (
+        <NearbyObservations observations={observations} target={route.points} onOpen={onObservation} />
       )}
 
       {legs.length > 0 && (

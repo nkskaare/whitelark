@@ -30,6 +30,7 @@ import { PointDrawer } from './PointDrawer';
 import { sunSeries, useSky } from './sunHours';
 import { useAloft } from './windAloft';
 import { AltitudeBand } from './ui/AltitudeBand';
+import { ObservationCard } from './ui/ObservationCard';
 import { fetchWindModel, type WindModelResult } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
 import { RouteCard } from './route/RouteCard';
@@ -127,6 +128,8 @@ export function App() {
   const [editing, setEditing] = useState(false);
   const [routeCursor, setRouteCursor] = useState<LatLon>();
   const [obs, setObs] = useState<Observation>();
+  // The observation card opens over whatever the side panel showed; back returns there.
+  const [obsFrom, setObsFrom] = useState<SideTab>('layers');
   const [pack, setPack] = useState<OpenPack>();
 
   useEffect(() => {
@@ -282,7 +285,7 @@ export function App() {
     if (k === 'Escape') {
       if (details) setDetails(false);
       else if (menuOpen) setMenuOpen(false);
-      else if (obs) setObs(undefined);
+      else if (obs && tab === 'obs') closeObs();
       else if (pick && tab === 'point') { setPick(undefined); setTab('layers'); }
       else return false;
     } else if (k === ' ') setPlaying(!playing);
@@ -316,9 +319,16 @@ export function App() {
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon, WindIcon = OVERLAY_SYMBOLS.arrows.icon;
 
+  const openObs = (o: Observation) => {
+    setObs(o);
+    if (tab !== 'obs') setObsFrom(tab);
+    setTab('obs');
+    setSideOpen(true);
+  };
+  const closeObs = () => { setObs(undefined); setTab(obsFrom === 'obs' ? 'layers' : obsFrom); };
   const closeRoute = () => { setRouteId(undefined); setEditing(false); setCursor(undefined); setTab('layers'); };
   const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route;
-  const available = new Set<SideTab>(['layers', 'wind', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : [])]);
+  const available = new Set<SideTab>(['layers', 'wind', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : [])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   const pins = rail.map((item) => {
@@ -421,15 +431,19 @@ export function App() {
     </>
   );
 
-  const body = tab === 'wind'
+  const body = tab === 'obs' && obs && insight
+    ? <ObservationCard obs={obs} onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined} onClose={closeObs} />
+    : tab === 'wind'
     ? <WindModelPanel setup={windSetup} onSetup={setWindSetup} result={windResult} status={windStatus} pick={pick}
         onCentre={() => liveCamera && setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })} />
     : routeTab
     ? <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
+        observations={insight ? bundle.observations : undefined} onObservation={openObs}
         onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
     : pointTab
       ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={bundle} grid={grid} point={pick} time={t}
-          windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }} />
+          windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
+          observations={insight ? bundle.observations : undefined} onObservation={openObs} />
       : layersBody;
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
@@ -466,7 +480,7 @@ export function App() {
         }}
         route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
-        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={setObs}
+        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={openObs}
         onSunDrawn={nextSunStep} />
       {aloft && <AltitudeBand lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
@@ -494,14 +508,6 @@ export function App() {
           rail={rail} onRail={setRail} />
       )}
 
-      {obs && insight && (
-        <div className="panel modal" onClick={() => setObs(undefined)}>
-          <h3>{obs.kinds.join(', ')} · {obs.title}</h3>
-          <div className="muted">{new Date(obs.time).toLocaleString('en-GB')}{obs.elevation ? ` · ${obs.elevation} m` : ''}{obs.observer ? ` · ${obs.observer}` : ''}</div>
-          <pre>{obs.summary}</pre>
-          {obs.url && <a href={obs.url} target="_blank" rel="noreferrer">regObs ↗</a>}
-        </div>
-      )}
     </>
   );
 }

@@ -1,9 +1,10 @@
 // The card for a picked point, in the side panel: terrain under it, the avalanche forecast for that exact slope, and
 // the conditions at the slider's time. The graphs over time are under the timeline (PointDrawer).
+import { NearbyObservations } from './ui/NearbyObservations';
 import { useEffect, useState } from 'react';
 import {
   FIELDS, aspectSector, fieldAt, matchingProblems, pointInRing, rgbaCss, sampleField, scaleColor, windAt,
-  type AreaBundle, type AvalancheForecast, type FieldLayerId, type TerrainCell, type WeatherGrid,
+  type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type WeatherGrid,
 } from '@snowy/core';
 import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbSun, TbX } from 'react-icons/tb';
 import { dayStart, fmtHours, sunHours, useSky } from './sunHours';
@@ -27,6 +28,9 @@ type Props = {
   onClose: () => void;
   /** Back to the route card, when a route is open. */
   onBack?: () => void;
+  /** Observations to pick the nearby ones from (avalanche insight on), and what opens one. */
+  observations?: Observation[];
+  onObservation?: (o: Observation) => void;
 };
 
 /** Terrain under a point (elevation, slope, aspect): undefined while loading, null where there is none. */
@@ -42,7 +46,7 @@ export function useTerrain(point: { lat: number; lon: number } | undefined, demK
   return terrain;
 }
 
-export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack }: Props) {
+export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation }: Props) {
   const S = useScales();
   const terrain = useTerrain(point, demKey);
   const sky = useSky(point);
@@ -109,23 +113,6 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
         </div>
       </div>
 
-      {fc && (
-        <div className="danger-here">
-          <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>
-          <div>
-            <div><b>{fc.regionName}</b></div>
-            {!terrain ? null : matches.length === 0
-              ? <div className="muted">No avalanche problem for this aspect and elevation</div>
-              : (
-                <div className={steep ? 'hit' : 'muted'}>
-                  {steep ? 'This slope matches: ' : `${Math.round(terrain.slopeDeg)}°, not avalanche terrain. Aspect and elevation match: `}
-                  {matches.map((m) => m.label).join(', ')}
-                </div>
-              )}
-          </div>
-        </div>
-      )}
-
       <div className="vals">
         <Value id="temperature" v={temp?.v} unit="°C" digits={1} />
         <Value id="wind" v={ws?.v} unit={gust && Number.isFinite(gust.v) ? `m/s · ${gust.v.toFixed(0)}` : 'm/s'}
@@ -146,6 +133,27 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
       <div className="muted">
         {past ? 'Past: daily values, model grid' : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`}
       </div>
+
+      {fc && (
+        <div className="danger-here">
+          <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>
+          <div>
+            <div><b>{fc.regionName}</b></div>
+            {!terrain ? null : matches.length === 0
+              ? <div className="muted">No avalanche problem for this aspect and elevation</div>
+              : (
+                <div className={steep ? 'hit' : 'muted'}>
+                  {steep ? 'This slope matches: ' : `${Math.round(terrain.slopeDeg)}°, not avalanche terrain. Aspect and elevation match: `}
+                  {matches.map((m) => m.label).join(', ')}
+                </div>
+              )}
+          </div>
+        </div>
+      )}
+
+      {observations && onObservation && (
+        <NearbyObservations observations={observations} target={point} elevation={terrain?.elevation} onOpen={onObservation} />
+      )}
 
     </div>
   );
