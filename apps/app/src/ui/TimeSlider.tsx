@@ -1,8 +1,9 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
 // Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeRange } from '@snowy/core';
+import { useWidth } from './useWidth';
 
 const HOUR = 3600e3;
 
@@ -29,11 +30,9 @@ export function TimeSlider(p: {
   windowH?: number;
   /** One row: buttons, time and track side by side (the minimised footer). */
   compact?: boolean;
-  /** Extra buttons at the end of the top row (the footer's own). */
-  tools?: ReactNode;
 }) {
   const { start, end, now, forecastStart } = p.range;
-  const track = useRef<HTMLDivElement>(null);
+  const [track, trackW] = useWidth<HTMLDivElement>();
   const pct = (t: number) => `${((t - start) / (end - start)) * 100}%`;
   const clamp = (t: number) => Math.min(end, Math.max(start, Math.round(t / HOUR) * HOUR));
   const set = (t: number) => p.onTime(clamp(t));
@@ -61,8 +60,9 @@ export function TimeSlider(p: {
     d.setHours(0, 0, 0, 0);
     if (d.getTime() >= start) days.push(d.getTime());
   }
-  const dayW = 100 / ((end - start) / (24 * HOUR)); // % per day, to thin out labels
-  const labelEvery = dayW < 3.5 ? 3 : dayW < 7 ? 2 : 1;
+  // Thin out day labels so they never touch: a label ("M 30") needs ~34 px.
+  const dayPx = (trackW || 600) / ((end - start) / (24 * HOUR));
+  const labelEvery = Math.max(1, Math.ceil(34 / dayPx));
 
   const past = p.time < forecastStart;
   const play = (
@@ -76,11 +76,59 @@ export function TimeSlider(p: {
     </span>
   );
 
+  // The track runs along the footer's top edge: its line is the footer's border.
+  const trackEl = (
+    <div
+      ref={track}
+      className="track"
+      tabIndex={0}
+      role="slider"
+      aria-valuemin={start}
+      aria-valuemax={end}
+      aria-valuenow={p.time}
+      aria-valuetext={fmtWhen(p.time)}
+      onPointerDown={(e) => {
+        track.current!.setPointerCapture(e.pointerId);
+        set(fromX(e.clientX));
+      }}
+      onPointerMove={(e) => {
+        if (track.current!.hasPointerCapture(e.pointerId)) set(fromX(e.clientX));
+      }}
+      onKeyDown={(e) => {
+        const step = (e.shiftKey ? 24 : 1) * HOUR;
+        if (e.key === 'ArrowLeft') set(p.time - step);
+        else if (e.key === 'ArrowRight') set(p.time + step);
+        else if (e.key === 'Home') set(start);
+        else if (e.key === 'End') set(end);
+        else if (e.key === ' ') p.onPlay(!p.playing);
+        else return;
+        e.preventDefault();
+      }}
+    >
+      <div className="past" style={{ left: 0, width: pct(forecastStart) }} />
+      {days.map((d, i) => (
+        <div key={d}>
+          <div className={`tick ${new Date(d).getDay() === 1 ? 'major' : ''}`} style={{ left: pct(d) }} />
+          {i % labelEvery === 0 && d + 12 * HOUR <= end && (
+            <div className="daylbl" style={{ left: pct(d + 12 * HOUR) }}>
+              {new Date(d).toLocaleDateString('en-GB', { weekday: 'narrow', day: 'numeric' })}
+            </div>
+          )}
+        </div>
+      ))}
+      {p.windowH && (
+        <div className="win" style={{ left: pct(Math.max(start, p.time - p.windowH * HOUR)), width: `calc(${pct(p.time)} - ${pct(Math.max(start, p.time - p.windowH * HOUR))})` }} />
+      )}
+      <div className="now" style={{ left: pct(now) }} title="Now" />
+      <div className="thumb" style={{ left: pct(p.time) }} />
+    </div>
+  );
+
   return (
     <div className={p.compact ? 'timebar compact' : 'timebar'}>
       {p.compact
-        ? <>{play}<span className="when" title={fmtWhen(p.time)}>{fmtShort(p.time)}</span>{src}</>
-        : (
+        ? <>{play}<span className="when" title={fmtWhen(p.time)}>{fmtShort(p.time)}</span>{trackEl}{src}</>
+        : (<>{trackEl}
           <div className="top">
             {play}
             <button className="ib small" title="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronLeft /></button>
@@ -88,54 +136,8 @@ export function TimeSlider(p: {
             <span className="when">{fmtWhen(p.time)}</span>
             <button className="chip" title="Jump to now" onClick={() => set(now)}>{relative(p.time, now)}</button>
             {src}
-            {p.tools}
           </div>
-        )}
-      <div
-        ref={track}
-        className="track"
-        tabIndex={0}
-        role="slider"
-        aria-valuemin={start}
-        aria-valuemax={end}
-        aria-valuenow={p.time}
-        aria-valuetext={fmtWhen(p.time)}
-        onPointerDown={(e) => {
-          track.current!.setPointerCapture(e.pointerId);
-          set(fromX(e.clientX));
-        }}
-        onPointerMove={(e) => {
-          if (track.current!.hasPointerCapture(e.pointerId)) set(fromX(e.clientX));
-        }}
-        onKeyDown={(e) => {
-          const step = (e.shiftKey ? 24 : 1) * HOUR;
-          if (e.key === 'ArrowLeft') set(p.time - step);
-          else if (e.key === 'ArrowRight') set(p.time + step);
-          else if (e.key === 'Home') set(start);
-          else if (e.key === 'End') set(end);
-          else if (e.key === ' ') p.onPlay(!p.playing);
-          else return;
-          e.preventDefault();
-        }}
-      >
-        <div className="past" style={{ left: 0, width: pct(forecastStart) }} />
-        {days.map((d, i) => (
-          <div key={d}>
-            <div className={`tick ${new Date(d).getDay() === 1 ? 'major' : ''}`} style={{ left: pct(d) }} />
-            {i % labelEvery === 0 && d + 12 * HOUR <= end && (
-              <div className="daylbl" style={{ left: pct(d + 12 * HOUR) }}>
-                {new Date(d).toLocaleDateString('en-GB', { weekday: 'narrow', day: 'numeric' })}
-              </div>
-            )}
-          </div>
-        ))}
-        {p.windowH && (
-          <div className="win" style={{ left: pct(Math.max(start, p.time - p.windowH * HOUR)), width: `calc(${pct(p.time)} - ${pct(Math.max(start, p.time - p.windowH * HOUR))})` }} />
-        )}
-        <div className="now" style={{ left: pct(now) }} title="Now" />
-        <div className="thumb" style={{ left: pct(p.time) }} />
-      </div>
-      {p.compact && p.tools}
+        </>)}
     </div>
   );
 }

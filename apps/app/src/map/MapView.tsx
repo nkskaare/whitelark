@@ -29,6 +29,7 @@ import { OBSERVATION_KINDS } from '../ui/symbols';
 import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { rendererFor } from './fieldRenderers';
 import { addBarbImages, barbId, WindParticles, type WindStyle } from './wind';
+import { useHotkeys } from '../ui/hotkeys';
 import { getScales, scalesVersion, solid } from '../scales';
 
 export type LayerToggles = {
@@ -235,6 +236,7 @@ export function MapView(p: Props) {
         ],
       },
     });
+    m.keyboard.disable(); // the app's hotkeys own the keyboard (arrows move time); + and − zoom, below
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     toggle3d.current = new ToggleControl('3D', '3D terrain', () => props.current.onToggle3d());
     m.addControl(toggle3d.current, 'top-right');
@@ -339,6 +341,13 @@ export function MapView(p: Props) {
   });
 
   useEffect(() => toggle3d.current?.set(p.layers.terrain3d), [p.layers.terrain3d]);
+  useHotkeys((e) => {
+    const m = map.current;
+    if (!m) return false;
+    if (e.key === '+' || e.key === '=') m.zoomIn();
+    else if (e.key === '-' || e.key === '−') m.zoomOut();
+    else return false;
+  });
   useEffect(() => layersCtl?.set(p.layersMenu.open), [layersCtl, p.layersMenu.open]);
 
   // Particles: their own animation loop, fed the wind field when it changes.

@@ -1,5 +1,5 @@
 // Themes are sets of CSS variables (styles.css, [data-theme]). Here: the list, for the picker.
-// Night keeps the eyes dark-adapted on an early start: red on black, and the map dimmed and tinted.
+// Each also has one accent (--accent), for the time arrow. Night keeps the eyes dark-adapted on an early start: red on black, and the map dimmed and tinted.
 export type ThemeId = 'light' | 'dark' | 'night' | 'paper';
 
 export const THEMES: { id: ThemeId; name: string; bg: string; fg: string; note: string }[] = [

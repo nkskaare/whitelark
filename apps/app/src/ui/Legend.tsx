@@ -1,11 +1,13 @@
 // Legend: built from the same scale and symbol objects the map uses, so it can't drift from what's drawn.
-// Compact: map scale and the active field's colours on one line. Expanded: every layer on screen, and map details.
-import { useState } from 'react';
+// In the footer it stays lean: one line per layer on screen (minimised: the weather layer's colours and the ruler).
+// Clicking it opens the details: full scales, notes, symbols, the map's state, and the hotkeys.
+import type { ReactNode } from 'react';
 import { rgbaCss, scaleColor, sunPosition, type FieldLayerId, type FieldResult, type RadarFrame, type Scale } from '@snowy/core';
-import { TbChevronDown, TbChevronUp } from 'react-icons/tb';
+import { TbInfoCircle, TbX } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
+import { HOTKEYS } from './hotkeys';
 import { WIND_STYLES } from './LayerPanel';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } from './symbols';
 
@@ -115,9 +117,7 @@ const range = (v: ArrayLike<number | null>, step = 50): [number, number] | undef
   return lo <= hi ? [Math.floor(lo / step) * step, Math.ceil(hi / step) * step] : undefined;
 };
 
-const LEGEND_KEY = 'snowy.legend.open';
-
-export function Legend(p: {
+export type LegendProps = {
   field?: { id: FieldLayerId; scale: Scale; result?: FieldResult; kind: 'instant' | 'amount' | 'state'; windowH: number; renderer: FieldRenderer };
   overlays: Record<OverlayId, boolean>;
   scales: { slope: Scale; danger: Scale };
@@ -125,28 +125,14 @@ export function Legend(p: {
   windStyle: WindStyle;
   camera?: Camera;
   basemapName: string;
-  /** The map draws its scale ruler into this element. */
-  scaleSlot: (el: HTMLDivElement | null) => void;
   radar?: { frame?: RadarFrame; error?: string };
   sun?: { scale: Scale; time: number; clouds: boolean };
   aspect: Scale;
-  /** Compact whatever the user chose (the footer is minimised); expanding then asks for more room. */
-  forceCompact?: boolean;
-  onExpand?: () => void;
-}) {
-  const [userOpen, setOpen] = useState(() => localStorage.getItem(LEGEND_KEY) !== 'false');
-  const open = userOpen && !p.forceCompact;
-  const toggle = () => {
-    if (p.forceCompact) {
-      localStorage.setItem(LEGEND_KEY, 'true');
-      setOpen(true);
-      return p.onExpand?.();
-    }
-    localStorage.setItem(LEGEND_KEY, String(!open));
-    setOpen(!open);
-  };
+};
+
+/** What the legend says, worked out once for both the lean legend and the details. */
+function describe(p: LegendProps) {
   const f = p.field;
-  const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
   const note = f && (
     !f.result ? 'No data at this time'
       : [
@@ -157,93 +143,131 @@ export function Legend(p: {
   );
   const thr = f?.renderer.kind === 'terrain-threshold' ? f.renderer : undefined;
   const thrRange = thr && f?.result ? range(f.result.values) : undefined;
-  const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon;
-  const Toggle = open ? TbChevronDown : TbChevronUp;
-
-  const mapLine = (
-    <div className="mapline">
-      <div ref={p.scaleSlot} className="scale-slot" />
-      {p.camera && <span className="ratio" title="Map scale at the centre of the view">{ratio(p.camera)}</span>}
-      <button className="ib small fold" title={open ? 'Minimise legend' : 'Expand legend'} aria-expanded={open} onClick={toggle}><Toggle /></button>
-    </div>
-  );
-
-  const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon;
   const sunAlt = p.sun && p.camera ? sunPosition(p.sun.time, p.camera.center[1], p.camera.center[0]).altitude : undefined;
   const sunNote = p.sun && (sunAlt !== undefined && sunAlt <= 0 ? 'Sun below the horizon'
     : `Sun ${sunAlt !== undefined ? `${Math.round(sunAlt)}° up` : ''} · terrain shadows${p.sun.clouds ? ' · dimmed by cloud cover' : ''}`);
+  return { f, note, thr, thrRange, sunNote };
+}
 
-  if (!open)
-    return (
-      <div className="legend-box compact">
-        {p.radar && <div className="item row1" title={FIELD_SYMBOLS.radar.label}><Radar size={15} /><RadarKey {...p.radar} compact /></div>}
-        {p.sun && <div className="item row1" title={sunNote}><Sun size={15} /><ScaleBar scale={p.sun.scale} compact /><span className="u">shade · sun</span></div>}
+const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon;
+const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon;
+
+/** The weather layer on one line: icon, colours, unit. */
+function WeatherLine({ p, d }: { p: LegendProps; d: ReturnType<typeof describe> }) {
+  const { f, note, thr, thrRange, sunNote } = d;
+  const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
+  if (p.radar) return <div className="item row1" title={FIELD_SYMBOLS.radar.label}><Radar size={15} /><RadarKey {...p.radar} compact /></div>;
+  if (p.sun) return <div className="item row1" title={sunNote}><Sun size={15} /><ScaleBar scale={p.sun.scale} compact /><span className="u">shade · sun</span></div>;
+  if (!f || !FieldIcon) return null;
+  return (
+    <div className="item row1" title={`${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`}>
+      <FieldIcon size={15} />
+      {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} compact /> : <ScaleBar scale={f.scale} compact />}
+      <span className="u">{f.scale.unit}</span>
+    </div>
+  );
+}
+
+/**
+ * The legend in the footer. Minimal (footer minimised): the weather layer's colours and the map ruler, one line.
+ * Otherwise one line per layer on screen and the ruler. Click (or ?) for the details.
+ */
+export function Legend(p: LegendProps & {
+  minimal: boolean;
+  /** The map draws its scale ruler into this element. */
+  scaleSlot: (el: HTMLDivElement | null) => void;
+  onDetails: () => void;
+}) {
+  const d = describe(p);
+  const ruler = (
+    <div className="mapline">
+      <div ref={p.scaleSlot} className="scale-slot" />
+      {!p.minimal && p.camera && <span className="ratio" title="Map scale at the centre of the view">{ratio(p.camera)}</span>}
+    </div>
+  );
+  const lines: ReactNode[] = [];
+  if (!p.minimal) {
+    if (p.overlays.aspect) lines.push(<div key="aspect" className="item row1" title="Aspect, slopes ≥ 10°"><Aspect size={15} /><AspectKey scale={p.aspect} /></div>);
+    if (p.overlays.slope) lines.push(<div key="slope" className="item row1" title="Slope angle"><Slope size={15} /><ScaleBar scale={p.scales.slope} compact /><span className="u">°</span></div>);
+    if (p.overlays.danger) lines.push(<div key="danger" className="item row1" title="Avalanche danger on matching slopes"><Danger size={15} /><ScaleBar scale={p.scales.danger} compact /></div>);
+  }
+  return (
+    <div className={`legend-box lean ${p.minimal ? 'minimal' : ''}`} role="button" tabIndex={0} title="Legend: click for details (?)"
+      onClick={(e) => { if (!(e.target as HTMLElement).closest('.scale-slot')) p.onDetails(); }}
+      onKeyDown={(e) => { if (e.key === 'Enter') p.onDetails(); }}>
+      <WeatherLine p={p} d={d} />
+      {lines}
+      {ruler}
+      {!p.minimal && <TbInfoCircle className="more" size={14} />}
+    </div>
+  );
+}
+
+/** Everything the legend can say, in a popup over the map: full scales, notes, symbols, the map's state, hotkeys. */
+export function LegendDetails(p: LegendProps & { onClose: () => void }) {
+  const { f, note, thr, thrRange, sunNote } = describe(p);
+  const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
+  return (
+    <div className="panel legend-details" role="dialog" aria-label="Legend and help">
+      <header><h3>Legend</h3><button className="ib small" title="Close (Esc)" onClick={p.onClose}><TbX /></button></header>
+      <div className="legend-box">
         {f && FieldIcon && (
-          <div className="item row1" title={`${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`}>
-            <FieldIcon size={15} />
-            {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} compact /> : <ScaleBar scale={f.scale} compact />}
-            <span className="u">{f.scale.unit}</span>
+          <div className="item">
+            <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
+            {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
+            <div className="note">{note}</div>
           </div>
         )}
-        {mapLine}
+        {p.radar && (
+          <div className="item">
+            <div className="head"><Radar size={16} />{FIELD_SYMBOLS.radar.label}</div>
+            <RadarKey {...p.radar} />
+          </div>
+        )}
+        {p.sun && (
+          <div className="item">
+            <div className="head"><Sun size={16} />Sun on the terrain<span className="u">shade → full sun</span></div>
+            <ScaleBar scale={p.sun.scale} />
+            <div className="note">{sunNote}</div>
+          </div>
+        )}
+        {p.overlays.aspect && (
+          <div className="item">
+            <div className="head"><Aspect size={16} />Aspect, slopes ≥ 10°</div>
+            <AspectKey scale={p.aspect} />
+          </div>
+        )}
+        {p.overlays.slope && (
+          <div className="item">
+            <div className="head"><Slope size={16} />Slope<span className="u">°</span></div>
+            <ScaleBar scale={p.scales.slope} />
+          </div>
+        )}
+        {p.overlays.danger && (
+          <div className="item">
+            <div className="head"><Danger size={16} />Danger, slopes ≥ 30° matching a problem</div>
+            <ScaleBar scale={p.scales.danger} />
+          </div>
+        )}
+        {(p.overlays.arrows && p.arrowsKind) || p.overlays.observations ? (
+          <div className="syms">
+            {p.overlays.arrows && p.arrowsKind && <WindKey style={p.windStyle} history={p.arrowsKind === 'history'} />}
+            {p.overlays.observations && <span><Obs size={14} /></span>}
+            {p.overlays.observations && OBSERVATION_KINDS.map((k) => (
+              <span key={k.kind}><i className="dot" style={{ background: k.color }} />{k.label}</span>
+            ))}
+          </div>
+        ) : null}
+        <div className="note details">
+          {p.basemapName}
+          {p.camera && <> · {ratio(p.camera)} · zoom {p.camera.zoom.toFixed(1)} · tilt {p.camera.pitch}°{p.camera.bearing ? ` · ${(p.camera.bearing + 360) % 360}° bearing` : ''}</>}
+          {p.overlays.terrain3d ? ' · 3D' : ''}
+        </div>
       </div>
-    );
-
-  return (
-    <div className="legend-box">
-      {f && FieldIcon && (
-        <div className="item">
-          <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
-          {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
-          <div className="note">{note}</div>
-        </div>
-      )}
-      {p.radar && (
-        <div className="item">
-          <div className="head"><Radar size={16} />{FIELD_SYMBOLS.radar.label}</div>
-          <RadarKey {...p.radar} />
-        </div>
-      )}
-      {p.sun && (
-        <div className="item">
-          <div className="head"><Sun size={16} />Sun on the terrain<span className="u">shade → full sun</span></div>
-          <ScaleBar scale={p.sun.scale} />
-          <div className="note">{sunNote}</div>
-        </div>
-      )}
-      {p.overlays.aspect && (
-        <div className="item">
-          <div className="head"><Aspect size={16} />Aspect, slopes ≥ 10°</div>
-          <AspectKey scale={p.aspect} />
-        </div>
-      )}
-      {p.overlays.slope && (
-        <div className="item">
-          <div className="head"><Slope size={16} />Slope<span className="u">°</span></div>
-          <ScaleBar scale={p.scales.slope} />
-        </div>
-      )}
-      {p.overlays.danger && (
-        <div className="item">
-          <div className="head"><Danger size={16} />Danger, slopes ≥ 30° matching a problem</div>
-          <ScaleBar scale={p.scales.danger} />
-        </div>
-      )}
-      {(p.overlays.arrows && p.arrowsKind) || p.overlays.observations ? (
-        <div className="syms">
-          {p.overlays.arrows && p.arrowsKind && <WindKey style={p.windStyle} history={p.arrowsKind === 'history'} />}
-          {p.overlays.observations && <span><Obs size={14} /></span>}
-          {p.overlays.observations && OBSERVATION_KINDS.map((k) => (
-            <span key={k.kind}><i className="dot" style={{ background: k.color }} />{k.label}</span>
-          ))}
-        </div>
-      ) : null}
-      <div className="note details">
-        {p.basemapName}
-        {p.camera && <> · zoom {p.camera.zoom.toFixed(1)} · tilt {p.camera.pitch}°{p.camera.bearing ? ` · ${(p.camera.bearing + 360) % 360}° bearing` : ''}</>}
-        {p.overlays.terrain3d ? ' · 3D' : ''}
-      </div>
-      {mapLine}
+      <h3>Hotkeys</h3>
+      <dl className="hotkeys">
+        {HOTKEYS.map(([k, what]) => <div key={k}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{what}</dd></div>)}
+      </dl>
     </div>
   );
 }

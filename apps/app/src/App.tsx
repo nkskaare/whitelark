@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FIELDS,
   basemap,
+  basemapsFor,
   dayOf,
   fieldAt,
   pointInRing,
@@ -30,6 +31,7 @@ import { RouteCard } from './route/RouteCard';
 import { RouteDrawer } from './route/RouteDrawer';
 import { useRouteTiming } from './route/timing';
 import { Footer, type FooterMode } from './ui/Footer';
+import { useHotkeys } from './ui/hotkeys';
 import { SidePanel, type SideTab } from './ui/SidePanel';
 import { Customise } from './ui/Customise';
 import { loadRail, saveRail, type RailItem } from './rail';
@@ -39,7 +41,7 @@ import { loadRoutes, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
-import { Legend } from './ui/Legend';
+import { Legend, LegendDetails, type LegendProps } from './ui/Legend';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, isGridField, type WeatherLayerId } from './ui/symbols';
 import { Section } from './ui/Section';
 
@@ -94,6 +96,7 @@ export function App() {
   const [footer, setFooter] = useState<FooterMode>(() => stored<FooterMode>('snowy.footer', 'normal'));
   const [rail, setRail] = useState<RailItem[]>(loadRail);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [details, setDetails] = useState(false);
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
   const [views, setViews] = useState<SavedView[]>(loadViews);
@@ -131,6 +134,7 @@ export function App() {
   const updateRoute = (r: Route) => setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x)));
   const onMapTap = (p: LatLon) => {
     setMenuOpen(false);
+    setDetails(false);
     if (route && editing && tab === 'route') return updateRoute({ ...route, points: [...route.points, p] });
     setPick(p);
     show('point');
@@ -186,6 +190,43 @@ export function App() {
   const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
   const sortedForecasts = [...forecasts].sort((a, b) =>
     a.regionId === pickRegion?.id ? -1 : b.regionId === pickRegion?.id ? 1 : b.dangerLevel - a.dangerLevel);
+
+  // Desktop hotkeys (list and help text: ui/hotkeys.ts). Before the early returns: hooks run on every render.
+  const weatherIds = Object.keys(FIELD_SYMBOLS) as WeatherLayerId[];
+  useHotkeys((e) => {
+    if (!range) return false;
+    const k = e.key, digit = '1234567890'.indexOf(k);
+    const toggleLayer = (id: keyof typeof layers) => setLook((l) => ({ ...l, layers: { ...l.layers, [id]: !l.layers[id] } }));
+    const hasDrawer = !!pick || !!route;
+    if (k === 'Escape') {
+      if (details) setDetails(false);
+      else if (menuOpen) setMenuOpen(false);
+      else if (obs) setObs(undefined);
+      else if (pick && tab === 'point') { setPick(undefined); setTab('layers'); }
+      else return false;
+    } else if (k === ' ') setPlaying(!playing);
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+      setPlaying(false);
+      const step = (e.shiftKey ? 24 : 1) * HOUR * (k === 'ArrowLeft' ? -1 : 1);
+      setTime(Math.min(range.end, Math.max(range.start, Math.round((t + step) / HOUR) * HOUR)));
+    } else if (k === 'n' || k === 'N') { setPlaying(false); setTime(Math.round(range.now / HOUR) * HOUR); }
+    else if (digit >= 0 && digit < weatherIds.length) setField(field === weatherIds[digit] ? null : weatherIds[digit]);
+    else if (k === '[' || k === ']') {
+      const i = field ? weatherIds.indexOf(field) : -1, n = weatherIds.length;
+      setField(weatherIds[(i + (k === ']' ? 1 : i < 0 ? 0 : -1) + n) % n]);
+    } else if (k === 'w' || k === 'W') toggleLayer('arrows');
+    else if (/^[sadorSADOR]$/.test(k)) toggleLayer(({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's']);
+    else if ((k === 'b' || k === 'B') && bundle && !pack) {
+      const all = basemapsFor(bundle.area.bbox), i = all.findIndex((b) => b.id === look.basemap);
+      set({ basemap: all[(i + 1) % all.length].id });
+    } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
+    else if (k === 'l' || k === 'L') setMenuOpen(!menuOpen);
+    else if (k === 'p' || k === 'P') setSideOpen(!sideOpen);
+    else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'normal' : 'min');
+    else if ((k === 'g' || k === 'G') && hasDrawer) setFooter(footer === 'open' ? 'normal' : 'open');
+    else if (k === '?' || k === 'h' || k === 'H') setDetails(!details);
+    else return false;
+  });
 
   if (error) return <div className="panel" style={{ padding: 16 }}>Could not load data: {error}. Run <code>pnpm ingest</code>.</div>;
   if (!bundle || !grid || !range) return <div className="panel" style={{ padding: 16 }}>Loading…</div>;
@@ -330,6 +371,19 @@ export function App() {
       ? <PointDrawer bundle={bundle} grid={grid} range={range} point={pick} elevation={terrain?.elevation} time={t} onTime={setTimeFromChart} />
       : undefined;
 
+  const legend: LegendProps = {
+    field: gridField && scale && spec ? { id: gridField, scale, result, kind: spec.kind, windowH, renderer: rendererFor(gridField) } : undefined,
+    radar: field === 'radar' ? { frame: radarFrame, error: radar.error } : undefined,
+    sun: field === 'sun' ? { scale: scales.sun, time: sunHour, clouds: !!sunCloud } : undefined,
+    aspect: scales.aspect,
+    overlays: layers,
+    scales: { slope: scales.slope, danger: scales.danger },
+    arrowsKind: wind?.kind,
+    windStyle: look.windStyle,
+    camera: liveCamera,
+    basemapName: pack ? `Offline pack: ${pack.manifest.name}` : basemap(look.basemap).name,
+  };
+
   return (
     <>
       <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows} radar={radarFrame} sun={mapSun}
@@ -350,28 +404,14 @@ export function App() {
         </SidePanel>
 
         <Footer mode={footer} onMode={setFooter} drawer={drawer}
-          slider={(compact, tools) => (
-            <TimeSlider range={range} time={t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact} tools={tools}
+          slider={(compact) => (
+            <TimeSlider range={range} time={t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
               windowH={spec?.kind === 'amount' ? windowH : undefined} />
           )}
-          legend={
-            <Legend
-              field={gridField && scale && spec ? { id: gridField, scale, result, kind: spec.kind, windowH, renderer: rendererFor(gridField) } : undefined}
-              radar={field === 'radar' ? { frame: radarFrame, error: radar.error } : undefined}
-              sun={field === 'sun' ? { scale: scales.sun, time: sunHour, clouds: !!sunCloud } : undefined}
-              aspect={scales.aspect}
-              overlays={layers}
-              scales={{ slope: scales.slope, danger: scales.danger }}
-              arrowsKind={wind?.kind}
-              windStyle={look.windStyle}
-              camera={liveCamera}
-              basemapName={pack ? `Offline pack: ${pack.manifest.name}` : basemap(look.basemap).name}
-              scaleSlot={setScaleSlot}
-              forceCompact={footer === 'min' || narrow}
-              onExpand={() => setFooter('normal')}
-            />
-          } />
+          legend={<Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => setDetails(true)} />} />
       </div>
+
+      {details && <LegendDetails {...legend} onClose={() => setDetails(false)} />}
 
       {obs && (
         <div className="panel modal" onClick={() => setObs(undefined)}>

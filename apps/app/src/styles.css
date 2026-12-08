@@ -1,23 +1,24 @@
 /* Readability outdoors first: black, white, a few greys, thin lines. Colour only where it carries data.
-   Themes are just variable sets; add one by adding a [data-theme] block. */
+   Themes are just variable sets; add one by adding a [data-theme] block. --accent: the one highlight (the time
+   arrow), apart from the text colour and from every data scale. */
 :root, [data-theme='light'] {
   --bg: #ffffff; --fg: #000000; --muted: #4a4a4a; --line: #000000; --soft: #e6e6e6; --faint: #f4f4f4;
-  --hatch: rgba(0, 0, 0, 0.07); --accent: #000000;
+  --hatch: rgba(0, 0, 0, 0.07); --accent: #ff4f00;
 }
 [data-theme='dark'] {
   --bg: #000000; --fg: #ffffff; --muted: #b5b5b5; --line: #ffffff; --soft: #333333; --faint: #141414;
-  --hatch: rgba(255, 255, 255, 0.12); --accent: #ffffff;
+  --hatch: rgba(255, 255, 255, 0.12); --accent: #ffd60a;
 }
 /* Red on black keeps night vision; the map is dimmed and tinted to match. */
 [data-theme='night'] {
   --bg: #000000; --fg: #ff3b30; --muted: #b3291f; --line: #ff3b30; --soft: #3a0d0a; --faint: #140504;
-  --hatch: rgba(255, 59, 48, 0.14); --accent: #ff3b30;
+  --hatch: rgba(255, 59, 48, 0.14); --accent: #ff8a80;
   /* grey, inverted (snow goes dark), tinted red, dimmed */
   --map-filter: grayscale(1) invert(.9) sepia(1) hue-rotate(-50deg) saturate(4) brightness(.4);
 }
 [data-theme='paper'] {
   --bg: #f3efe6; --fg: #1d1b16; --muted: #5d574a; --line: #1d1b16; --soft: #ddd6c6; --faint: #ebe5d8;
-  --hatch: rgba(60, 40, 0, 0.08); --accent: #1d1b16;
+  --hatch: rgba(60, 40, 0, 0.08); --accent: #c2410c;
 }
 .maplibregl-canvas { filter: var(--map-filter, none); }
 
@@ -176,56 +177,67 @@ tr.fc td { color: var(--muted); }
 .chart .grid.strong { stroke: var(--muted); }
 .chart .nowline { stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 3 3; }
 
-/* Footer: one panel in two sections, time on the left and the legend on the right; the drawer below has the same
-   two columns (graph | its key), so the graph lines up with the time track. */
-.footer { position: relative; grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 260px;
-  column-gap: 14px; padding: 0 max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  /* edge to edge: out of the layout's padding, a line on top only */
-  margin: 0 -10px -10px; border-width: 1px 0 0; border-radius: 0; }
-.footer .grab { grid-column: 1 / -1; display: grid; place-items: center; height: 12px; cursor: ns-resize; touch-action: none; }
-.footer .grab i { width: 44px; height: 4px; border-radius: 2px; background: var(--soft); }
-.footer .grab:hover i { background: var(--fg); }
-.footer-time { min-width: 0; align-self: end; } /* on the graphs below, when the legend makes the row taller */
-.footer-legend { border-left: 1px solid var(--line); padding-left: 12px; margin-left: -2px; min-width: 0; }
-.footer-legend .legend-box { padding: 0; max-height: 40vh; }
-.footer-tools { display: inline-flex; gap: 4px; margin-left: 8px; }
-.footer.min { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+/* Footer: edge to edge along the bottom. The time track runs along its top edge (the track's line is the footer's
+   border; the thumb pokes up over the map), the legend is the right-hand section, one size button at the right end.
+   The drawer below keeps the columns (graph | its key), so the graph lines up with the track. */
+.footer { position: relative; grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 260px auto;
+  column-gap: 12px; padding: 0 max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  margin: 0 -10px -10px; border-width: 1px 0 0; border-radius: 0; touch-action: pan-x; }
+.footer-time { min-width: 0; align-self: start; }
+.footer-legend { border-left: 1px solid var(--line); padding: 6px 0 0 10px; margin-left: -2px; min-width: 0; align-self: stretch; }
+.footer-legend .legend-box { padding: 0; max-height: 30vh; }
+.footer-tools { display: flex; gap: 4px; align-self: start; padding-top: 5px; }
 .drawer-chart { grid-column: 1; min-width: 0; margin-top: 8px; border-top: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
-.drawer-side { grid-column: 2; margin-top: 8px; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
-  padding: 6px 0 0 12px; margin-left: -2px; display: grid; gap: 8px; align-content: start;
+.drawer-side { grid-column: 2 / -1; margin-top: 8px; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  padding: 6px 0 0 10px; margin-left: -2px; display: grid; gap: 8px; align-content: start;
   font-size: 11px; max-height: 40vh; overflow-y: auto; }
 .drawer-side .key { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
 .drawer-side .key span { display: inline-flex; align-items: center; gap: 5px; }
 .drawer-side .readout { font-size: 12px; min-height: 48px; }
+
+/* Minimised: one thin line. Smaller buttons, a shorter track, the legend's colours and the ruler side by side. */
+.footer.min { padding-bottom: max(3px, env(safe-area-inset-bottom)); }
+.footer.min .ib.small { width: 22px; height: 22px; font-size: 13px; }
+.footer.min .footer-tools { padding-top: 3px; }
+.footer.min .footer-legend { padding-top: 4px; }
+.footer.min .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
+.footer.min .legend-box.minimal .item { flex: 1; min-width: 0; }
+
 @media (max-width: 720px) {
-  .footer { grid-template-columns: minmax(0, 1fr); }
-  .footer-legend { grid-row: 2; border-left: none; padding: 0 0 6px; margin: 0 0 6px; border-bottom: 1px solid var(--soft); }
-  .drawer-side { grid-column: 1; border-left: none; padding-left: 0; }
+  .footer { grid-template-columns: minmax(0, 1fr) auto; }
+  .footer-time { grid-column: 1; }
+  .footer-tools { grid-column: 2; grid-row: 1; }
+  .footer-legend { grid-column: 1 / -1; grid-row: 2; border-left: none; padding: 4px 0 6px; margin: 4px 0 0; border-top: 1px solid var(--soft); }
+  .drawer-chart, .drawer-side { grid-column: 1 / -1; }
+  .drawer-side { border-left: none; padding-left: 0; }
   .side-body { width: min(320px, calc(100vw - 70px)); }
+  .footer.min .footer-legend { margin-top: 2px; padding: 2px 0 0; border-top: none; }
 }
 
-/* Time bar */
+/* Time bar. The track comes first and sits on the footer's top edge (margin −1 px: its line covers the border). */
 .timebar { padding: 0 0 2px; }
-.timebar.compact { display: flex; align-items: center; gap: 8px; }
-.timebar.compact .track { flex: 1; min-width: 60px; }
-.timebar.compact .when { font-size: 13px; white-space: nowrap; }
-.timebar.compact .src { margin-left: 0; }
-.timebar .top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.timebar .top { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
 .timebar .when { font-size: 16px; font-weight: 700; } .timebar .rel { color: var(--muted); font-size: 12px; }
 .timebar .src { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
-.track { position: relative; height: 34px; cursor: pointer; touch-action: none; user-select: none; border-top: 1px solid var(--line); }
-.track .past { position: absolute; top: 0; bottom: 14px; background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
-.track .tick { position: absolute; top: 0; height: 20px; border-left: 1px solid var(--soft); }
+.track { position: relative; height: 26px; margin-top: -1px; cursor: pointer; touch-action: none; user-select: none; border-top: 1px solid var(--line); }
+.track .past { position: absolute; top: 0; bottom: 12px; background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
+.track .tick { position: absolute; top: 0; height: 10px; border-left: 1px solid var(--soft); }
 .track .tick.major { border-left-color: var(--line); }
 .track .daylbl { position: absolute; bottom: 0; font-size: 10px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
-.track .now { position: absolute; top: -4px; height: 24px; border-left: 2px dashed var(--fg); }
-.track .win { position: absolute; top: 4px; height: 12px; background: var(--fg); opacity: .18; }
-.track .thumb { position: absolute; top: -6px; width: 2px; height: 26px; background: var(--fg); transform: translateX(-1px); }
-.track .thumb::after { content: ''; position: absolute; top: -2px; left: -6px; border: 7px solid transparent; border-top-color: var(--fg); }
+.track .now { position: absolute; top: -6px; height: 20px; border-left: 2px dashed var(--fg); }
+.track .win { position: absolute; top: 2px; height: 10px; background: var(--fg); opacity: .18; }
+.track .thumb { position: absolute; top: -8px; width: 2px; height: 22px; background: var(--accent); transform: translateX(-1px); }
+.track .thumb::after { content: ''; position: absolute; top: -2px; left: -6px; border: 7px solid transparent; border-top-color: var(--accent); }
+/* One row when minimised: play and time, the track (still on the top edge), the data source. */
+.timebar.compact { display: flex; align-items: flex-start; gap: 6px; padding: 0; }
+.timebar.compact > :not(.track) { margin-top: 3px; }
+.timebar.compact .track { flex: 1; min-width: 60px; height: 25px; }
+.timebar.compact .when { font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 22px; }
+.timebar.compact .src { margin-left: 0; height: 22px; }
+.timebar.compact .daylbl { font-size: 9px; bottom: 1px; }
 
 /* Legend */
 .legend-box { padding: 8px 10px; display: grid; gap: 8px; max-height: 60vh; overflow: auto; }
-.legend-box.compact { padding: 6px 8px; gap: 5px; }
 .legend-box .item { display: grid; gap: 3px; }
 .legend-box .row1 { display: flex; align-items: center; gap: 6px; }
 .legend-box .head { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; }
@@ -234,7 +246,6 @@ tr.fc td { color: var(--muted); }
 .legend-box .details { border-top: 1px solid var(--soft); padding-top: 6px; }
 .mapline { display: flex; align-items: center; gap: 8px; }
 .mapline .ratio { font-size: 11px; font-weight: 600; }
-.mapline .fold { margin-left: auto; width: 22px; height: 22px; font-size: 14px; }
 .scale-slot .maplibregl-ctrl-scale { margin: 0; background: transparent; border: 1.5px solid var(--fg); border-top: none;
   color: var(--fg); font-size: 10px; line-height: 1.2; padding: 0 3px; box-sizing: border-box; }
 .scalebar.compact { display: flex; align-items: center; gap: 4px; flex: 1; font-size: 10px; }
@@ -294,3 +305,23 @@ tr.fc td { color: var(--muted); }
 /* Layer groups */
 .menu-h { margin: 2px 0 -2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 .ibar .group { width: 100%; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+/* The lean legend in the footer opens the details on click. */
+.legend-box.lean { cursor: pointer; position: relative; gap: 5px; }
+.legend-box.lean .more { position: absolute; top: 0; right: 0; color: var(--muted); }
+.legend-box.lean:hover .more { color: var(--fg); }
+.legend-box.lean .item.row1 { padding-right: 18px; }
+.legend-box.minimal .item.row1 { padding-right: 0; }
+.legend-box.lean:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+/* Legend details and help: a popup over the map, left of the map buttons. */
+.legend-details { position: fixed; top: 10px; right: 60px; width: 340px; max-width: calc(100vw - 80px); max-height: calc(100vh - 140px);
+  overflow-y: auto; padding: 10px 12px 12px; z-index: 6; }
+.legend-details header { display: flex; align-items: center; justify-content: space-between; }
+.legend-details h3 { margin: 4px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.legend-details .legend-box { padding: 0 0 8px; max-height: none; overflow: visible; }
+.hotkeys { margin: 0; display: grid; gap: 4px; font-size: 12px; }
+.hotkeys div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; }
+.hotkeys dt { display: flex; gap: 3px; flex-wrap: wrap; } .hotkeys dd { margin: 0; }
+kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 2px 4px; min-width: 10px; text-align: center; }
+.legend-box .row1 > .classes { flex: 1; }

@@ -52,10 +52,11 @@ The map fills the screen; two things float over it, leaving the middle free:
 
 - **Side panel**, top left. A rail of icons always stays: fold/unfold, the panel's tabs (weather and data, the picked
   point, the route, customise) and the layer buttons you pinned there. The body folds away to the side.
-- **Footer**, along the bottom: one panel in two sections, the time slider and the legend; below them a drawer with
-  the graphs for the picked point or route (graph | its key, the graph under the time track). Three heights: one
-  line, normal, with graphs. Drag the handle up or down, or use the buttons. On phone-width screens the legend stays
-  compact. Side panel sections fold to their heading (remembered).
+- **Footer**, edge to edge along the bottom. The time track runs along its top edge (the thumb pokes up over the
+  map); under it the time and play controls, the legend on the right, and below them a drawer with the graphs for the
+  picked point or route (graph | its key, the graph under the time track). Three heights: one thin line (~30 px),
+  normal, with graphs. One button at the right end sizes the whole footer; or drag the footer up or down. Side panel
+  sections fold to their heading (remembered).
 
 Picking a point or a route shows it in the side panel and its graphs in the drawer. Map controls are top right: zoom,
 compass, **3D**, the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer
@@ -118,8 +119,18 @@ All in localStorage (`snowy.views`, `snowy.current`).
 ### Map controls and legend
 
 Top right: zoom, compass/tilt, **3D** (terrain on/off; off also flattens the view), map layers, location. The legend
-(footer, right) holds the scale ruler and the map scale (1:N at the centre of the view). Minimised it shows just that and the active
-layer's colours on one line; expanded it shows every layer on screen plus base map, zoom, tilt and bearing.
+(footer, right) stays lean: one line per layer on screen (colours, unit) and the scale ruler with the map scale (1:N at
+the centre of the view); minimised, only the weather layer's colours and the ruler. Click it (or press ?) for the
+details: full scales with their values, notes (source, totals, sun altitude, radar time), symbols, base map, zoom,
+tilt, bearing, and the hotkeys.
+
+### Hotkeys (desktop)
+
+Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…9, 0 a weather layer, [ ] previous/next · W wind direction ·
+S A D O R slope, aspect, danger, observations, regions · B next base map · T 3D · + − zoom · L map layers ·
+P side panel · F footer size · G graphs · ? legend and help · Esc close, then let go of the picked point. One list in
+`apps/app/src/ui/hotkeys.ts` drives both the keys and the help. Keys never fire while typing in a field or with
+Ctrl/Cmd/Alt held; MapLibre's own keyboard handling is off (the arrows move time).
 
 ### Freezing level on the terrain
 
