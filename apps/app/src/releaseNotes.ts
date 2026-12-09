@@ -11,6 +11,7 @@ export const RELEASES: Release[] = [
       'New snow and rain totals for the coming hours as well as the past, on one strip: left of the dot is before the time on the slider, right of it after.',
       'Wind aloft in 3D is now an option under the wind button.',
       'Precipitation “on terrain”: rain or snow worked out on the real terrain, with the snow line drawn where it falls (the freezing level minus 300 m). An estimate, explained next to the layer.',
+      'Freezing level: where the whole air column is below 0 °C it now shows as 0 m. It used to rise and fall with the height of each grid point, which put rain on mountain slopes and snow in cold valleys.',
       'Rain totals now include showers, which were left out before for ECMWF, ICON and GFS.',
     ],
   },

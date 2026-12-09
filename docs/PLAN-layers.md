@@ -133,5 +133,11 @@ The idea: run estimators over past forecasts and score them against what was see
 - Fixed on the way: `waterOf` had the snow conversion the wrong way round (Open-Meteo: 0.7 cm of snow per mm).
 - 2026-12-09: the split moved behind `PhaseEstimator` (see "Phase estimators"); the map, legend and texts only use
   the interface.
+- 2026-12-09: fixed an inverted split (rain on slopes, snow in valleys). Where the whole air column over a grid point
+  was below 0 °C, the derived freezing level was extrapolated down from that point's own ground (−0.65 °C per 100 m),
+  so it followed the sampled terrain: a grid point on a peak (1675 m, −4.6 °C) got 967 m, one in a cold valley
+  (1011 m, −6.8 °C) got 0 m, and between points 9 km apart the snow line rose and fell with them. A frozen column now
+  gets 0 m, as GFS does. The model's pressure levels under the ground were no help: they are warmer under mountains
+  and give the same pattern. Over Jotunheimen on 9 Dec at 16:00, 295 of 330 cells are now 0 m.
 - Open: a margin that follows the air (drier air: lower snow line) or a wet-bulb freezing level, if a source gives
   one; the point card could say rain or snow at the point's own height.

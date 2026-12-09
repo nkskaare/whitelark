@@ -39,8 +39,11 @@ type OmPoint = { elevation?: number; hourly: Record<string, (number | null)[]> &
  * Freezing level: Open-Meteo gives `freezing_level_height` for ICON and GFS only. For the other models we derive it
  * from the temperature profile: 2 m at the model's ground height, then pressure levels at their geopotential heights.
  * The freezing level is the highest height where it goes from above 0 °C (below) to 0 °C or colder (above). When the
- * whole column is below 0 °C, it lies below the ground: extrapolated down from the surface with the standard lapse
- * rate (not below sea level, like GFS), so the map still shows all terrain as "above". Core only ever sees a height in metres.
+ * whole column over the point is below 0 °C, it lies somewhere under the ground, and we say 0 m (sea level, as GFS
+ * does): all terrain is "above". Not extrapolated down from the point's ground: that made the level follow the grid
+ * point's own height (a point on a peak got a high level, one in a cold valley a low one), so between points it rose
+ * and fell with the sampled terrain, and the rain-or-snow split came out inverted (rain on slopes, snow in valleys).
+ * Core only ever sees a height in metres.
  */
 const PROFILE_LEVELS = [1000, 925, 850, 700, 600, 500];
 const PROFILE_VARS = ['temperature_2m', ...PROFILE_LEVELS.flatMap((l) => [`temperature_${l}hPa`, `geopotential_height_${l}hPa`])];
@@ -61,7 +64,7 @@ export function freezingLevelFromProfile(r: OmPoint, i: number): number | null {
     const [z0, t0] = col[k - 1], [z1, t1] = col[k];
     if (t0 > 0 && t1 <= 0) return Math.round(z0 + ((z1 - z0) * t0) / (t0 - t1));
   }
-  if (t2 <= 0) return Math.max(0, Math.round(ground + t2 / LAPSE)); // whole column frozen: below ground (not below sea level)
+  if (t2 <= 0) return 0; // whole column frozen: somewhere under the ground
   const [zt, tt] = col[col.length - 1];
   return Math.round(zt + tt / LAPSE); // whole column above 0 °C (not in Norway in winter)
 }
