@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.19', date: '2026-12-09', title: 'The sun through the day, and matching cards',
+    items: [
+      'The point card shows the day’s sun on that slope as a strip: night, shade and sun in the map’s colours, dimmed under cloud, with sunrise, sunset, the day’s length and the cloud cover.',
+      'Sun colours tell night from shade: night is near black, and twilight (the sun just below the horizon) shows as shade, lighter towards sunrise. Saved sun colours are reset to the new default.',
+      'The station card now looks like the point card: the same icons and colour swatches, the gust beside the wind, and the time measured said once.',
+    ],
+  },
+  {
     id: '0.18', date: '2026-12-09', title: 'Wind lifts off the ground',
     items: [
       'Turning on 3D wind aloft lifts each ground arrow up its own column, growing and turning into the wind at each height. Turning it off sinks them back.',

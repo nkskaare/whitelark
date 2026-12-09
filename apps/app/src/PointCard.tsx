@@ -6,8 +6,10 @@ import {
   FIELDS, aspectSector, fieldAt, matchingProblems, pointInRing, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type WeatherGrid,
 } from '@snowy/core';
-import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbSun, TbX } from 'react-icons/tb';
-import { dayStart, fmtHours, sunHours, useSky } from './sunHours';
+import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbX } from 'react-icons/tb';
+import { useSky } from './sunHours';
+import { SunDay } from './ui/SunDay';
+import { ValueCell } from './ui/ValueCell';
 import { terrainAt } from './map/analysisProtocol';
 import { AspectRose } from './ui/AspectRose';
 import { FIELD_SYMBOLS } from './ui/symbols';
@@ -52,8 +54,6 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
   const S = useScales();
   const terrain = useTerrain(point, demKey);
   const sky = useSky(point);
-  const day = dayStart(time);
-  const sunSoFar = sky && sunHours(sky, day, time), sunDay = sky && sunHours(sky, day, day + 24 * 3600e3);
   const dangerBg = (level: number) => S.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
 
   const region = bundle.regions.find((r) => pointInRing(point.lon, point.lat, r.polygon));
@@ -76,16 +76,11 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
     : terrain.elevation < cb ? 'below' : Number.isFinite(ct) && terrain.elevation > ct ? 'above' : 'in cloud';
 
   const CloudIcon = FIELD_SYMBOLS.cloudBase.icon;
-  const Value = ({ id, v, unit, digits = 0, extra }: { id: FieldLayerId; v?: number; unit: string; digits?: number; extra?: React.ReactNode }) => {
-    const Icon = FIELD_SYMBOLS[id].icon;
+  const Value = ({ id, v, unit, digits = 0, extra, note }: { id: FieldLayerId; v?: number; unit: string; digits?: number; extra?: React.ReactNode; note?: React.ReactNode }) => {
     const ok = v != null && Number.isFinite(v);
-    const bg = ok ? rgbaCss(scaleColor(S[FIELDS[id].scale], v)) : undefined;
     return (
-      <div className="val" title={FIELD_SYMBOLS[id].label}>
-        <Icon size={16} />
-        <span className="swatch" style={{ background: bg }} />
-        <b>{ok ? v.toFixed(digits) : '–'}</b><span className="u">{unit}</span>{extra}
-      </div>
+      <ValueCell icon={FIELD_SYMBOLS[id].icon} title={FIELD_SYMBOLS[id].label} color={ok ? rgbaCss(scaleColor(S[FIELDS[id].scale], v)) : undefined}
+        value={ok ? v.toFixed(digits) : '–'} unit={unit} extra={extra} note={note} />
     );
   };
 
@@ -110,9 +105,6 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
             ? <><AspectRose aspects={[aspectSector(terrain.aspectDeg)]} size={30} /><b>{aspectSector(terrain.aspectDeg)}</b></>
             : <span className="muted">flat</span>}
         </div>
-        <div title={sky ? `Direct sun on this slope (terrain and its facing; cloud aside): ${fmtHours(sunSoFar!)} h by ${new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} of ${fmtHours(sunDay!)} h this day` : 'Sun hours'}>
-          <TbSun size={18} /><b>{sky ? fmtHours(sunSoFar!) : '…'}</b>{sky && <span className="u">/ {fmtHours(sunDay!)} h</span>}
-        </div>
       </div>
 
       <div className="vals">
@@ -121,17 +113,14 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
           extra={Number.isFinite(windDir) && <TbArrowNarrowUp size={15} style={{ transform: `rotate(${windDir + 180}deg)` }} />} />
         <Value id="snow" v={snow?.v} unit={`cm · Σ ${windowH < 0 ? 'next ' : ''}${WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h`}`} digits={1} />
         <Value id="freezingLevel" v={fl?.v} unit="m"
-          extra={terrain && fl && Number.isFinite(fl.v) && (
-            <span className="rel">{fl.v >= terrain.elevation ? `+${Math.round(fl.v - terrain.elevation)}` : `−${Math.round(terrain.elevation - fl.v)}`} m</span>
-          )} />
+          note={terrain && fl && Number.isFinite(fl.v) && `${fl.v >= terrain.elevation ? `+${Math.round(fl.v - terrain.elevation)}` : `−${Math.round(terrain.elevation - fl.v)}`} m`} />
         <Value id="snowDepth" v={depth?.v} unit="cm" />
-        <div className="val" title="Lowest cloud layer: base–top">
-          <CloudIcon size={16} />
-          {Number.isFinite(cb)
-            ? <><b>{Math.round(cb)}</b><span className="u">–{Number.isFinite(ct) ? Math.round(ct) : '?'} m</span>{cloudRel && <span className="rel">{cloudRel}</span>}</>
-            : <span className="u">{cloudAt ? 'no low cloud' : '–'}</span>}
-        </div>
+        {Number.isFinite(cb)
+          ? <ValueCell icon={CloudIcon} title="Lowest cloud layer: base–top" color={null} value={Math.round(cb)}
+            unit={`–${Number.isFinite(ct) ? Math.round(ct) : '?'} m`} note={cloudRel} />
+          : <ValueCell icon={CloudIcon} title="Lowest cloud layer: base–top" color={null} value="" unit={cloudAt ? 'no low cloud' : '–'} />}
       </div>
+      <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
       <div className="muted">
         {past ? 'Past: daily values, model grid' : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`}
       </div>

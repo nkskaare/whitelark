@@ -135,7 +135,9 @@ time (within 35 minutes). Online only, its own colours (their tiles can't be rec
 the sun's position (`sunPosition` in core), whether each slope faces it, and cast shadows (walking towards the sun
 over ~75 m elevation). Dimmed by the model's cloud cover. Play the slider to watch the shadows move through the day.
 Each pixel falls in one band of the `sun` scale (`SUN_BANDS`/`sunValue` in core, shared by the CPU and the GPU):
-night, facing away (blue), a ridge's cast shadow (violet), direct sun (pale to amber). Cloud is a second dimension:
+night (near black: the sun more than 6° below the horizon), facing away (blue), a ridge's cast shadow (violet), direct
+sun (pale to amber). In civil twilight (the sun 0–6° below the horizon) every slope is in shade, in the facing-away
+blues, lighter towards sunrise (`twilightValue` in core). Cloud is a second dimension:
 it lowers the contrast (`sunContrast`), fading every band towards the same pale flat light, so the colours come
 from a band × contrast table (`sunTable`).
 
@@ -165,8 +167,11 @@ on touch-first devices with 4 cores or fewer.
 
 **Sun along the timeline**: with sun exposure on, the time track carries a thin strip of the sun at one place (the
 picked point, else the map centre) every 10 minutes, in the same colours as the map (night, facing away, behind
-terrain, in sun; faded under cloud). Colours only; the hours are on the cards: the **point card** has the hours of
-direct sun on that slope by the slider's time and in the whole day, the **route card** the time in direct sun as you
+terrain, in sun; faded under cloud). The **point card** has the slider's day as a strip like the legend's bars
+(`ui/SunDay.tsx`): midnight to midnight with noon in the middle, the same colours dimmed under the forecast cloud,
+a mark at the slider's time, sunrise and sunset (flat horizon) under it, the day's length (h:mm) and the cloud cover
+beside it, and the hours of
+direct sun on that slope in its tooltip. The **route card** has the time in direct sun as you
 walk it (Munter timing, 24 places along the way). A place's horizon is worked out once: for 120 directions, the
 highest angle terrain reaches within 15 km (`pointHorizon` in `map/analysisProtocol.ts`); then each step is the sun's
 position against it and the slope's own facing (`apps/app/src/sunHours.ts`, `route/routeSun.ts`). Cloud aside.
@@ -373,7 +378,8 @@ What was measured, next to the models. A map feature (map-layers menu, on by def
   the slider's hour; from now on the latest value, hollow when over 3 hours old or when the slider is in the future;
   grey where the station doesn't measure it.
 - **Station card** (side panel tab): name, height, who runs it, how well it is placed for wind (WMO exposure, in plain
-  words), the latest values with their age. Under the timeline (`ui/StationTimeline.tsx`): what it measured, hour by
+  words), the latest values in the point card's layout (`ui/ValueCell.tsx`: icon, a swatch in the layer's colour,
+  value, unit; the gust beside the wind), their age said once and again only on an older value. Under the timeline (`ui/StationTimeline.tsx`): what it measured, hour by
   hour, up to now (solid), carried on by the forecast at its spot (dashed; snow and rain in their colours, as mm of
   water). Where both cover the same hours, both are drawn. The pin button opens the point card at the station.
 - **Stations nearby** on the point card (15 km) and the route card (10 km of the route), with the latest

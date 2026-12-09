@@ -25,6 +25,7 @@ import {
   sunContrast,
   sunTable,
   SUN_CONTRAST_STEPS,
+  SUN_BANDS, twilightValue,
   type AvalancheForecast,
   type ForecastRegion,
   type Scale,
@@ -420,8 +421,25 @@ export async function sunTile(url: string, signal: AbortSignal): Promise<Uint8Cl
   const sun = sunPosition(time, lat, lon);
   const scale = analysisStyle.sun;
   if (sun.altitude <= 0) {
-    const night = scaleColor(scale, 0);
-    for (let k = 0; k < SIZE * SIZE; k++) out.set(night, 4 * k);
+    const v = twilightValue(sun.altitude);
+    if (v === SUN_BANDS.night) {
+      const night = scaleColor(scale, 0);
+      for (let k = 0; k < SIZE * SIZE; k++) out.set(night, 4 * k);
+      return out;
+    }
+    // Twilight: every slope in the same shade, faded by cloud like any shade.
+    const lut = sunLut(), top = SUN_CONTRAST_STEPS - 1, cloud = sunContext.cloud, px32 = new Uint32Array(out.buffer), vi = Math.round(v * 255);
+    for (let py = 0; py < SIZE; py++) {
+      const plat = tileLat(y + (py + 0.5) / SIZE, z);
+      let row = top;
+      for (let px = 0; px < SIZE; px++) {
+        if (cloud && (px & 15) === 0) {
+          const cc = sampleField(cloud.grid, cloud.values, plat, tileLon(x + (px + 0.5) / SIZE, z));
+          row = Number.isFinite(cc) ? Math.round(sunContrast(cc / 100) * top) : top;
+        }
+        px32[py * SIZE + px] = lut[row * 256 + vi];
+      }
+    }
     return out;
   }
   const params = new URL(url).searchParams, light = params.get('m') === 'light';

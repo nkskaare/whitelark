@@ -95,8 +95,8 @@ const ASPECT_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 export function SunKey({ scale, compact, shadows = true }: { scale: Scale; compact?: boolean; shadows?: boolean }) {
   const B = SUN_BANDS;
   const bands = [
-    { label: 'Night', a: B.night, b: B.night, title: 'The sun is below the horizon' },
-    { label: 'Facing away', a: B.away[0], b: B.away[1], title: 'The slope faces away from the sun: darkest facing straight away' },
+    { label: 'Night', a: B.night, b: B.night, title: 'Dark: the sun is more than 6° below the horizon' },
+    { label: 'Facing away', a: B.away[0], b: B.away[1], title: 'The slope faces away from the sun: darkest facing straight away. Also twilight (the sun just below the horizon): every slope in shade' },
     ...(shadows ? [{ label: 'Ridge shadow', a: B.shadow[0], b: B.shadow[1], title: 'Faces the sun, but terrain between blocks it: strongest where the sun would hit squarely' }] : []),
     { label: 'Sun', a: B.lit[0], b: B.lit[1], title: 'In direct sun: brighter the more squarely it hits' },
   ];

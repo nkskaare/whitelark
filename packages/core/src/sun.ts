@@ -50,7 +50,8 @@ export function inShadow(elevAt: (distM: number) => number, z0: number, altitude
 /**
  * Sun on the terrain in two dimensions: a band value (which kind of light) and contrast (how much cloud lets the
  * difference show). Band values, each with their own colours in the 'sun' scale:
- * - 0: night (the sun below the horizon).
+ * - 0: night (the sun more than TWILIGHT_DEG below the horizon). In twilight (less than that below) every slope
+ *   is in shade: the 'away' colours, deep at the start of twilight and lighter towards sunrise (twilightValue).
  * - away 0.12–0.28: the slope faces away from the sun (deepest where it faces straight away).
  * - shadow 0.34–0.46: the slope faces the sun but a ridge blocks it (stronger where the sun would hit squarely).
  * - lit 0.55–1: in direct sun, by how squarely it hits.
@@ -58,6 +59,14 @@ export function inShadow(elevAt: (distM: number) => number, z0: number, altitude
  *   (flat light).
  */
 export const SUN_BANDS = { night: 0, away: [0.12, 0.28], shadow: [0.34, 0.46], diffuse: 0.5, lit: [0.55, 1] } as const;
+/** Civil twilight: the sun up to this far below the horizon still lights the land (no headlamp needed). */
+export const TWILIGHT_DEG = 6;
+/** The band value with the sun at or below the horizon: night, or in twilight a shade growing lighter to sunrise. */
+export function twilightValue(altitudeDeg: number): number {
+  if (altitudeDeg <= -TWILIGHT_DEG) return SUN_BANDS.night;
+  const q = Math.min(1, (altitudeDeg + TWILIGHT_DEG) / TWILIGHT_DEG);
+  return SUN_BANDS.away[0] + (SUN_BANDS.away[1] - SUN_BANDS.away[0]) * q;
+}
 /** Steps of contrast in the colour table (rows of 256 band values each). */
 export const SUN_CONTRAST_STEPS = 16;
 

@@ -101,8 +101,8 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
   // direct sun (pale to amber by how squarely it hits). Cloud fades every band towards diffuse (0.5: a pale veil of
   // flat light under overcast).
   sun: {
-    id: 'sun', unit: '', mode: 'continuous', rev: 3,
-    stops: [[0, '#0f172a99'], [0.12, '#1e3a8ab8'], [0.28, '#3b82f670'], [0.34, '#7c3aed80'], [0.46, '#a21cafc0'],
+    id: 'sun', unit: '', mode: 'continuous', rev: 4,
+    stops: [[0, '#05081ae0'], [0.06, '#05081ae0'], [0.12, '#1e3a8ab8'], [0.28, '#3b82f670'], [0.34, '#7c3aed80'], [0.46, '#a21cafc0'],
       [0.5, '#e2e8f040'], [0.55, '#fef08a38'], [0.8, '#facc1580'], [1, '#f59e0bb8']],
   },
   // Slope classes used in avalanche terrain maps (ATES / Varsom bratthetskart).

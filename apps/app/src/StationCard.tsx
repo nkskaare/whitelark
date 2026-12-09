@@ -1,10 +1,11 @@
 // A weather station: the card in the side panel (who runs it, how well it is placed, its latest values), its graphs
 // under the timeline (measured, then the forecast at its spot), and the list of stations near a point or a route.
 import { useEffect, useMemo, useState } from 'react';
-import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbMapPin, TbX } from 'react-icons/tb';
+import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin, TbX } from 'react-icons/tb';
+import type { IconType } from 'react-icons';
 import {
-  EXPOSURE_TEXT, nearbyStations,
-  type LatLon, type Station, type StationElement, type StationLatest, type StationSeries, type TimeRange, type WeatherGrid,
+  EXPOSURE_TEXT, nearbyStations, rgbaCss, scaleColor,
+  type LatLon, type ScaleId, type Station, type StationElement, type StationLatest, type StationSeries, type TimeRange, type WeatherGrid,
 } from '@snowy/core';
 import { getStationSeries } from './data/stations';
 import { STALE_H, stationText } from './stations';
@@ -13,24 +14,27 @@ import { useWidth } from './ui/useWidth';
 import { FIELD_SYMBOLS } from './ui/symbols';
 import { useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
+import { ValueCell } from './ui/ValueCell';
 
 const HOUR = 3600e3;
 const ago = (ms: number) => { const h = ms / HOUR; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; };
 const km = (m: number) => (m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(m < 9500 ? 1 : 0)} km`);
 
-const ROWS: { el: StationElement; label: string }[] = [
-  { el: 'temperature', label: 'Air temperature' },
-  { el: 'windSpeed', label: 'Wind, mean over the hour' },
-  { el: 'windGust', label: 'Strongest gust in the hour' },
-  { el: 'precipitation', label: 'Precipitation in the last hour (rain and snow as water)' },
-  { el: 'snowDepth', label: 'Snow depth' },
-  { el: 'snowWater', label: 'Water in the snowpack (snow pillow)' },
-  { el: 'humidity', label: 'Relative humidity' },
+/**
+ * The values, laid out as on the point card: the layer's icon, a swatch in its colour scale, value and unit. Wind
+ * carries the gust and the direction (as on the point card); the gust has a cell of its own only without a mean.
+ */
+const ROWS: { el: StationElement; label: string; icon: IconType; scale?: ScaleId; unit: string }[] = [
+  { el: 'temperature', label: 'Air temperature', icon: FIELD_SYMBOLS.temperature.icon, scale: 'temperature', unit: '°C' },
+  { el: 'windSpeed', label: 'Wind, mean over the hour (· the strongest gust)', icon: FIELD_SYMBOLS.wind.icon, scale: 'wind', unit: 'm/s' },
+  { el: 'windGust', label: 'Strongest gust in the hour', icon: FIELD_SYMBOLS.gust.icon, scale: 'wind', unit: 'm/s gust' },
+  { el: 'precipitation', label: 'Precipitation in the last hour (rain and snow as water)', icon: FIELD_SYMBOLS.precip.icon, scale: 'rainRate', unit: 'mm/h' },
+  { el: 'snowDepth', label: 'Snow depth', icon: FIELD_SYMBOLS.snowDepth.icon, scale: 'snowDepth', unit: 'cm' },
+  { el: 'snowWater', label: 'Water in the snowpack (snow pillow)', icon: TbDroplets, unit: 'mm water' },
+  { el: 'humidity', label: 'Relative humidity', icon: TbDropletHalf, unit: '%' },
 ];
-const UNIT: Record<StationElement, string> = { temperature: '', windSpeed: 'm/s', windGust: 'm/s gust', windDirection: '', precipitation: 'mm/h', snowDepth: '', snowWater: 'mm water', humidity: '' };
-const ICON: Partial<Record<StationElement, keyof typeof FIELD_SYMBOLS>> = {
-  temperature: 'temperature', windSpeed: 'wind', windGust: 'gust', precipitation: 'precip', snowDepth: 'snowDepth', snowWater: 'snowDepth',
-};
+/** A value without its unit (the cell writes the unit). */
+const bare = (el: StationElement, v: number) => stationText(el, v).replace(/\s*(cm|%)$/, '').replace(/°$/, '');
 
 /** The station's hours over the slider's span up to now (at most the 14 days kept). */
 export function useStationSeries(station: Station | undefined, range: TimeRange | undefined) {
@@ -56,8 +60,13 @@ export function StationCard({ station, latest, elevation, onPoint, onClose }: {
   onPoint: () => void;
   onClose: () => void;
 }) {
+  const S = useScales();
   const now = Date.now();
   const dir = latest?.windDirection?.v;
+  // Most values come in together: their age is said once, and on a value only where it is older.
+  const times = Object.values(latest ?? {}).map((l) => Date.parse(l!.time));
+  const newest = times.length ? Math.max(...times) : undefined;
+  const gustWithWind = station.elements.includes('windSpeed') && !!latest?.windSpeed;
   return (
     <div className="card station-card">
       <header>
@@ -69,20 +78,23 @@ export function StationCard({ station, latest, elevation, onPoint, onClose }: {
       <div className="muted">
         {Number.isFinite(station.elevation) ? `${Math.round(station.elevation)} m` : elevation != null ? `${Math.round(elevation)} m` : ''}
         {station.owners.length > 0 && ` · run by ${station.owners.join(', ')}`}
+        {newest !== undefined ? ` · measured ${ago(now - newest)} ago` : ' · nothing in the last 6 hours'}
       </div>
       {station.exposure && <div className={`muted exposure ${station.exposure}`} title="How well the station is placed for wind (WMO exposure category, as MET rates it)">Siting: {EXPOSURE_TEXT[station.exposure]}</div>}
 
       <div className="vals">
-        {ROWS.filter((r) => station.elements.includes(r.el)).map(({ el, label }) => {
-          const l = latest?.[el], key = ICON[el], Icon = key ? FIELD_SYMBOLS[key].icon : TbBuildingBroadcastTower;
-          const old = l && now - Date.parse(l.time) > STALE_H * HOUR;
+        {ROWS.filter((r) => station.elements.includes(r.el) && !(r.el === 'windGust' && gustWithWind)).map(({ el, label, icon, scale, unit }) => {
+          const l = latest?.[el], t = l && Date.parse(l.time);
+          const old = t !== undefined && now - t > STALE_H * HOUR;
+          const gust = el === 'windSpeed' ? latest?.windGust : undefined;
           return (
-            <div key={el} className={`val ${old ? 'old' : ''}`} title={`${label}${l ? `, measured ${ago(now - Date.parse(l.time))} ago` : ': nothing in the last 6 hours'}`}>
-              <Icon size={16} />
-              <b>{l ? stationText(el, l.v) : '–'}</b><span className="u">{UNIT[el]}</span>
-              {el === 'windSpeed' && dir !== undefined && <TbArrowNarrowUp size={15} style={{ transform: `rotate(${dir + 180}deg)` }} />}
-              {l && <span className="rel">{ago(now - Date.parse(l.time))}</span>}
-            </div>
+            <ValueCell key={el} icon={icon} className={old ? 'old' : ''}
+              title={`${label}${t !== undefined ? `, measured ${ago(now - t)} ago` : ': nothing in the last 6 hours'}`}
+              color={scale ? (l ? rgbaCss(scaleColor(S[scale], l.v)) : undefined) : null}
+              value={l ? bare(el, l.v) : '–'}
+              unit={gust ? `${unit} · ${stationText('windGust', gust.v)}` : unit}
+              extra={el === 'windSpeed' && dir !== undefined && <TbArrowNarrowUp size={15} style={{ transform: `rotate(${dir + 180}deg)` }} />}
+              note={t !== undefined && newest !== undefined && newest - t > 30 * 60e3 && <span className="age">{ago(now - t)}</span>} />
           );
         })}
       </div>

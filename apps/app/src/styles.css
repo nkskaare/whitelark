@@ -133,6 +133,25 @@ tr.fc td { color: var(--muted); }
 .card .val { display: flex; align-items: center; gap: 5px; font-size: 12px; }
 .card .val b { font-size: 15px; } .card .val .u { color: var(--muted); font-size: 11px; }
 .card .val .rel { margin-left: auto; font-size: 11px; font-weight: 600; }
+.card .val .rel.age { font-weight: 400; color: var(--muted); }
+/* The sun through the day (point card): a bar like the legend's, sunrise and sunset under it, cloud beside it. */
+.card .sun-day { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 2px; border-top: 1px solid var(--soft); font-size: 11px; }
+.card .sun-day > svg { margin-top: 1px; flex: none; }
+.card .sun-day .track { flex: 1; min-width: 0; }
+.card .sun-day .bar { position: relative; height: 14px; border: 1px solid var(--line); }
+.card .sun-day .now { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px solid var(--fg); transform: translateX(-1px); }
+.card .sun-day .bar::after { content: ''; position: absolute; left: 50%; bottom: 0; height: 4px; border-left: 1px solid var(--line); }
+.card .sun-day .marks { position: relative; height: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card .sun-day .marks span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+.card .sun-day .marks .mid { left: 50%; }
+/* Sunrise ends at its mark and sunset starts at its own: on a short day they spread outwards, not into each other. */
+.card .sun-day .marks .rise, .card .sun-day .marks .set { transform: none; width: 0; height: 100%; }
+/* The arrow centred on its time, under the bar; the time beside it, outwards (apart on a short day). */
+.card .sun-day .marks i { position: absolute; top: 0; left: 0; transform: translateX(-50%); font-style: normal; }
+.card .sun-day .marks em { position: absolute; top: 0; font-style: normal; white-space: nowrap; }
+.card .sun-day .marks .rise em { right: 6px; } .card .sun-day .marks .set em { left: 6px; }
+.card .sun-day .light { white-space: nowrap; color: var(--muted); } .card .sun-day .light b { color: var(--fg); font-size: 13px; }
+.card .sun-day .cover { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--muted); }
 .card h3 { margin: 10px 0 2px; }
 .card .key { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10px; color: var(--muted); }
 .card .key span { display: inline-flex; align-items: center; gap: 4px; }

@@ -1,6 +1,6 @@
 // Sun at one point through time, for the timeline: the point's horizon (terrain all around, 15 km) against the
 // sun's path, the slope's own facing, and cloud cover. The same bands and colours as the sun layer on the map.
-import { sunPosition, sunValue, sunContrast, sunColor, SUN_BANDS, type Rgba, type Scale } from '@snowy/core';
+import { sunPosition, sunValue, sunContrast, sunColor, twilightValue, type Rgba, type Scale } from '@snowy/core';
 import { useEffect, useState } from 'react';
 import { HORIZON_STEPS, pointHorizon } from './map/analysisProtocol';
 
@@ -13,7 +13,7 @@ export const SUN_SERIES_STEP = 10 * 60e3;
 /** Band value (SUN_BANDS) for a point at a time, and whether it is in direct sun. */
 export function sunAtPoint(p: PointSky, t: number) {
   const sun = sunPosition(t, p.lat, p.lon);
-  if (sun.altitude <= 0) return { v: SUN_BANDS.night, lit: false };
+  if (sun.altitude <= 0) return { v: twilightValue(sun.altitude), lit: false }; // night, or twilight's shade
   const a = Math.round((sun.azimuth / 360) * HORIZON_STEPS) % HORIZON_STEPS;
   const blocked = Math.tan(sun.altitude * R) < p.tan[a];
   const sl = p.slopeDeg * R, z = (90 - sun.altitude) * R;
