@@ -6,7 +6,7 @@ import type { GridGeometry } from './grid';
 import type { ScaleId } from './scales';
 
 export type FieldLayerId =
-  | 'wind' | 'gust' | 'temperature' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase';
+  | 'wind' | 'gust' | 'temperature' | 'precip' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase';
 
 export type FieldSpec = {
   id: FieldLayerId;
@@ -15,18 +15,25 @@ export type FieldSpec = {
    * instant: value at t (history: the day's extreme).
    * amount: total over the window ending at t.
    * state: snowpack state at t (snow model, daily).
+   * rate: amount per hour in the step ending at t (forecast only).
    */
-  kind: 'instant' | 'amount' | 'state';
+  kind: 'instant' | 'amount' | 'state' | 'rate';
   hourly?: WeatherVariable;
   daily?: DailyVariable;
   /** A second height that, with `hourly`, bounds a layer of air (cloud base → cloud top). */
   upper?: WeatherVariable;
+  /** A second field drawn in the same layer with its own scale; the larger in water equivalent wins (rain and snow). */
+  second?: { hourly: WeatherVariable; scale: ScaleId };
 };
+
+/** Water equivalent of an hourly amount: Open-Meteo's snowfall is cm of snow, 1 cm ≈ 0.7 mm of water. */
+export const waterOf = (v: WeatherVariable, x: number) => (v === 'snowfall' ? x * 0.7 : x);
 
 export const FIELDS: Record<FieldLayerId, FieldSpec> = {
   wind: { id: 'wind', scale: 'wind', kind: 'instant', hourly: 'windSpeed', daily: 'windSpeedMax' },
   gust: { id: 'gust', scale: 'wind', kind: 'instant', hourly: 'windGust', daily: 'windGustMax' },
   temperature: { id: 'temperature', scale: 'temperature', kind: 'instant', hourly: 'temperature', daily: 'temperatureMax' },
+  precip: { id: 'precip', scale: 'snowRate', kind: 'rate', hourly: 'snowfall', second: { hourly: 'rain', scale: 'rainRate' } },
   snow: { id: 'snow', scale: 'snow', kind: 'amount', hourly: 'snowfall', daily: 'snowfallSum' },
   rain: { id: 'rain', scale: 'rain', kind: 'amount', hourly: 'rain', daily: 'rainSum' },
   snowDepth: { id: 'snowDepth', scale: 'snowDepth', kind: 'state', daily: 'snowDepth' },
@@ -61,6 +68,8 @@ export type FieldResult = {
   values: number[];
   /** For layers of air: the top, per cell (values is the bottom). */
   upper?: number[];
+  /** The spec's second field, per cell (rain beside snow). */
+  second?: number[];
   /** Which data answered: for the legend ("MET Nordic forecast", "daily max", …). */
   source: { kind: 'forecast' | 'history' | 'snow-model' | 'mixed'; name: string };
 };
@@ -89,7 +98,8 @@ const nearestHour = (g: WeatherGrid, t: number) => timeIndex(g.times, t);
 const sameGrid = (a: GridGeometry, b: GridGeometry) => a.nx === b.nx && a.ny === b.ny;
 
 /**
- * The field for a layer at instant t. `grid` is the selected hourly model; `windowH` the hours summed for amounts.
+ * The field for a layer at instant t. `grid` is the selected hourly model; `windowH` the hours summed for amounts:
+ * positive, the hours before t (past); negative, the hours after t (coming).
  * Returns undefined when no data covers t (e.g. cloud cover in the past).
  */
 export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | undefined, t: number, windowH: number): FieldResult | undefined {
@@ -108,6 +118,21 @@ export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | 
     return { grid: hist, values, source: { kind: 'snow-model', name: hist.product.name } };
   }
 
+  if (spec.kind === 'rate') {
+    if (!grid || !spec.hourly || t < forecastStart) return undefined;
+    const i = nearestHour(grid, t);
+    if (i < 0) return undefined;
+    // Steps widen to 3 hours further out: the value is the step's total, so divide by its length.
+    const stepH = i > 0 ? (Date.parse(grid.times[i]) - Date.parse(grid.times[i - 1])) / HOUR : 1;
+    const per = (v: WeatherVariable) => {
+      const row = grid.values[v]?.[i];
+      return row ? Array.from(row as ArrayLike<number>, (x) => x / stepH) : undefined;
+    };
+    const values = per(spec.hourly);
+    if (!values) return undefined;
+    return { grid, values, second: spec.second && per(spec.second.hourly), source: { kind: 'forecast', name: grid.model.name } };
+  }
+
   if (spec.kind === 'instant') {
     if (grid && spec.hourly && t >= forecastStart) {
       const i = nearestHour(grid, t);
@@ -122,8 +147,9 @@ export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | 
     return undefined;
   }
 
-  // amount: window (t - windowH, t]. Hourly forecast where available, daily totals (pro rata) before it.
-  const from = t - windowH * HOUR;
+  // amount: window (t - windowH, t], or (t, t + |windowH|] for coming hours. Hourly forecast where available, daily
+  // totals (pro rata) before it.
+  const [from, to] = windowH >= 0 ? [t - windowH * HOUR, t] : [t, t - windowH * HOUR];
   let out: number[] | undefined;
   let usedHourly = false, usedDaily = false;
   const add = (vals: ArrayLike<number | null>, f = 1) => {
@@ -136,7 +162,7 @@ export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | 
   if (grid && spec.hourly) {
     grid.times.forEach((x, i) => {
       const h = Date.parse(x); // value at h = amount in the hour before h
-      if (h > from && h <= t) {
+      if (h > from && h <= to) {
         const v = grid.values[spec.hourly!]?.[i];
         if (v) add(v), (usedHourly = true);
       }
@@ -146,7 +172,7 @@ export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | 
     hist.days.forEach((d, i) => {
       const s = dayStart(d), e = s + DAY;
       // The part of this day inside the window and before the hourly forecast starts.
-      const overlap = Math.max(0, Math.min(e, t, forecastStart) - Math.max(s, from));
+      const overlap = Math.max(0, Math.min(e, to, forecastStart) - Math.max(s, from));
       if (overlap > 0) add(hist.values[spec.daily!]![i], overlap / DAY), (usedDaily = true);
     });
   }

@@ -117,6 +117,8 @@ function apiVariables(variables: WeatherVariable[], aloft: number[] = []) {
   const hourly = [...new Set([
     ...variables.filter((v) => !DERIVED.has(v)).map((v) => VARS[v]),
     ...(wantsFl ? PROFILE_VARS : []), ...(wantsCloud ? CLOUD_VARS : []), ...aloftVars,
+    // Open-Meteo's `rain` is large-scale rain only; convective rain is `showers`. Ours is both.
+    ...(variables.includes('rain') ? ['showers'] : []),
   ])];
   return { hourly, wantsFl, wantsCloud };
 }
@@ -186,11 +188,13 @@ export class OpenMeteoAdapter implements TileableWeatherSource {
       values[v] = keep.map((i, n) => results.map((r) => {
         const series = r.hourly[key];
         if (!amount) return round(series?.[i]);
+        const extra = v === 'rain' ? r.hourly.showers : undefined;
         // Amounts: total since the previous kept time.
         let sum = 0, seen = false;
         for (let h = n === 0 ? i : keep[n - 1] + 1; h <= i; h++) {
-          const x = series?.[h];
+          const x = series?.[h], y = extra?.[h];
           if (x != null) (sum += x), (seen = true);
+          if (y != null) (sum += y), (seen = true);
         }
         return seen ? Math.round(sum * 10) / 10 : NaN;
       }));
@@ -296,7 +300,7 @@ export class OpenMeteoDailyAdapter implements DailyConditionsSource, TileableDai
       const url =
         `${this.base}?latitude=${chunk.map((p) => p.lat.toFixed(4)).join(',')}` +
         `&longitude=${chunk.map((p) => p.lon.toFixed(4)).join(',')}` +
-        `&daily=${vars.map(([, v]) => v).join(',')}&models=${this.model}` +
+        `&daily=${vars.map(([, v]) => v).join(',')},showers_sum&models=${this.model}` +
         `&past_days=${req.pastDays}&forecast_days=${req.forecastDays + 1}` +
         `&wind_speed_unit=ms&timezone=Europe%2FOslo`;
       const res = await getJson<OmDaily | OmDaily[]>(url);
@@ -307,7 +311,9 @@ export class OpenMeteoDailyAdapter implements DailyConditionsSource, TileableDai
     for (const [v, key] of vars)
       values[v] = days.map((_, d) => results.map((r) => {
         const x = r.daily[key]?.[d];
-        return x == null ? NaN : Math.round(x * 10) / 10;
+        // rain_sum leaves out convective rain (showers_sum).
+        const y = v === 'rainSum' ? r.daily.showers_sum?.[d] : undefined;
+        return x == null && y == null ? NaN : Math.round(((x ?? 0) + (y ?? 0)) * 10) / 10;
       }));
     return { days, forecastFrom: isoDay(addDays(new Date(), 1)), values };
   }

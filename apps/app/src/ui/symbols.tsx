@@ -6,7 +6,7 @@
 //                   Any number at once. In the map-layers menu, with the base map.
 import type { IconType } from 'react-icons';
 import {
-  TbAlertTriangle, TbAngle, TbCloud, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbNavigation,
+  TbAlertTriangle, TbAngle, TbCloud, TbCloudSnow, TbDroplets, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbNavigation,
   TbPolygon, TbRadar2, TbRuler2, TbSnowflake, TbSun, TbTemperature, TbTemperatureMinus, TbWind, TbWindsock,
 } from 'react-icons/tb';
 import type { FieldLayerId } from '@snowy/core';
@@ -30,8 +30,9 @@ export const FIELD_SYMBOLS: Record<WeatherLayerId, Symbol> = {
   wind: { icon: TbWind, label: 'Wind' },
   gust: { icon: TbWindsock, label: 'Gusts' },
   temperature: { icon: TbTemperature, label: 'Temperature' },
+  precip: { icon: TbCloudSnow, label: 'Precipitation per hour: snow and rain' },
   snow: { icon: TbSnowflake, label: 'New snow' },
-  rain: { icon: TbCloudRain, label: 'Rain' },
+  rain: { icon: TbDroplets, label: 'Rain' },
   snowDepth: { icon: TbRuler2, label: 'Snow depth' },
   wetness: { icon: TbDropletHalf2, label: 'Wet snow' },
   cloud: { icon: TbCloud, label: 'Cloud cover' },
@@ -40,6 +41,22 @@ export const FIELD_SYMBOLS: Record<WeatherLayerId, Symbol> = {
   radar: { icon: TbRadar2, label: 'Weather radar (last 2 hours)' },
   sun: { icon: TbSun, label: 'Sun exposure: sun or shade on the terrain' },
 };
+
+/**
+ * The weather buttons: one per kind of weather, each with options (the layers). One layer at a time; a button
+ * remembers the option picked last. `short` is the option's chip text under the buttons.
+ */
+export type WeatherGroupId = 'wind' | 'temperature' | 'precip' | 'snow' | 'cloud' | 'sun';
+export type WeatherGroup = { id: WeatherGroupId; icon: IconType; label: string; options: { id: WeatherLayerId; short: string }[] };
+export const WEATHER_GROUPS: WeatherGroup[] = [
+  { id: 'wind', icon: TbWind, label: 'Wind', options: [{ id: 'wind', short: 'speed' }, { id: 'gust', short: 'gusts' }] },
+  { id: 'temperature', icon: TbTemperature, label: 'Temperature', options: [{ id: 'temperature', short: 'air' }, { id: 'freezingLevel', short: 'freezing level' }] },
+  { id: 'precip', icon: TbCloudRain, label: 'Precipitation', options: [{ id: 'precip', short: 'per hour' }, { id: 'rain', short: 'rain Σ' }, { id: 'radar', short: 'radar' }] },
+  { id: 'snow', icon: TbSnowflake, label: 'Snow', options: [{ id: 'snow', short: 'new snow Σ' }, { id: 'snowDepth', short: 'depth' }, { id: 'wetness', short: 'wet snow' }] },
+  { id: 'cloud', icon: TbCloud, label: 'Cloud', options: [{ id: 'cloud', short: 'cover' }, { id: 'cloudBase', short: 'terrain in cloud' }] },
+  { id: 'sun', icon: TbSun, label: 'Sun or shade on the terrain', options: [{ id: 'sun', short: 'sun' }] },
+];
+export const layerGroup = (id: WeatherLayerId | null | undefined) => (id ? WEATHER_GROUPS.find((g) => g.options.some((o) => o.id === id)) : undefined);
 
 export const OVERLAY_SYMBOLS: Record<OverlayId, Symbol> = {
   slope: { icon: TbAngle, label: 'Slope angle' },

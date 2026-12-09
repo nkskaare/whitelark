@@ -97,8 +97,17 @@ and the base map's brightness and colour), location, attribution.
 Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
 
 - **Weather layers** move with the time slider. One at a time, plus wind direction on top. In the side panel, with the
-  forecast model: wind, gusts, temperature, new snow, rain, snow depth, wet snow, cloud cover, freezing level,
-  **cloud base**, **radar** and **sun exposure**.
+  forecast model, as six buttons with options (`WEATHER_GROUPS`; each button remembers its last option):
+  - **Wind:** speed · gusts · **3D aloft** (a toggle, over any layer; only in the area's bundle for now).
+  - **Temperature:** air · freezing level.
+  - **Precipitation:** **per hour** (snow in blues, cm/h; rain in greens, mm/h; the larger in water shows) · rain Σ ·
+    radar. Before the forecast starts, per hour falls back to radar.
+  - **Snow:** new snow Σ · snow depth · wet snow.
+  - **Cloud:** cover · terrain in cloud. **Sun:** sun or shade on the terrain.
+  - Sums (new snow, rain) are **past** (the hours before the time) or **coming** (the hours after it).
+  - An option the chosen model can't show is greyed with the reason; a click switches to a model that can.
+  - Rain or snow is the model's own split at its ground height (MET Nordic: at 0 °C, done by Open-Meteo). Our rain is
+    Open-Meteo's `rain` plus `showers`. See `docs/PLAN-layers.md`.
 - **Map features** are the terrain and the season's state: **slope**, **aspect**, avalanche danger, observations,
   forecast regions. Any number at once. In the map-layers menu, with the base map.
 
@@ -239,7 +248,7 @@ tilt, bearing, with links to the full legend and the hotkeys in settings.
 
 ### Hotkeys (desktop)
 
-Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…9, 0 a weather layer, [ ] previous/next · W wind direction ·
+Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…6 a weather button, [ ] previous/next · W wind direction ·
 S A D O R slope, aspect, danger, observations, regions (D O R with avalanche insight on) · B next base map · T 3D · + − zoom · L map layers ·
 P side panel · F footer size · G graphs · ? legend details · , settings · Esc close, then let go of the picked point. One list in
 `apps/app/src/ui/hotkeys.ts` drives both the keys and the help. Keys never fire while typing in a field or with

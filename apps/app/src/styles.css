@@ -81,6 +81,10 @@ select { flex: 1; padding: 4px; border: 1px solid var(--line); background: var(-
 .layer input[type=range] { width: 96px; accent-color: var(--fg); }
 .layer input[type=range]:disabled { opacity: .3; }
 .chip.edited { border-style: dashed; }
+/* An option the model can't answer: greyed, still clickable (it switches model or explains why). */
+.chip.na { opacity: 0.45; border-style: dashed; }
+.chips .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+.chip svg { vertical-align: -2px; }
 .row.name input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--line); background: var(--bg); border-radius: 3px; }
 .row.name { margin-top: 0; flex: 1 1 100%; }
 

@@ -12,6 +12,8 @@ export type ScaleId =
   | 'wind'
   | 'snow'
   | 'rain'
+  | 'snowRate'
+  | 'rainRate'
   | 'snowDepth'
   | 'wetness'
   | 'cloud'
@@ -51,6 +53,15 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
   rain: {
     id: 'rain', unit: 'mm', mode: 'continuous',
     stops: [[0, '#ffffff00'], [1, '#d1fae590'], [5, '#6ee7b7b0'], [15, '#10b981c0'], [30, '#047857c8'], [60, '#f59e0bd0']],
+  },
+  // Precipitation per hour: snow in blues and violets, rain in greens (drawn together, the larger in water wins).
+  snowRate: {
+    id: 'snowRate', unit: 'cm/h', mode: 'continuous',
+    stops: [[0.05, '#ffffff00'], [0.2, '#dbeafea0'], [0.5, '#93c5fdb8'], [1, '#3b82f6c8'], [2, '#1d4ed8d0'], [4, '#7c3aedd8']],
+  },
+  rainRate: {
+    id: 'rainRate', unit: 'mm/h', mode: 'continuous',
+    stops: [[0.05, '#ffffff00'], [0.2, '#d1fae5a0'], [0.5, '#6ee7b7b8'], [1, '#10b981c8'], [3, '#047857d0'], [8, '#f59e0bd8']],
   },
   snowDepth: {
     id: 'snowDepth', unit: 'cm', mode: 'continuous',

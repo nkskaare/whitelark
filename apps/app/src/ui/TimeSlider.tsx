@@ -125,9 +125,11 @@ export function TimeSlider(p: {
           )}
         </div>
       ))}
-      {p.windowH && (
-        <div className="win" style={{ left: pct(Math.max(start, p.time - p.windowH * HOUR)), width: `calc(${pct(p.time)} - ${pct(Math.max(start, p.time - p.windowH * HOUR))})` }} />
-      )}
+      {p.windowH && (() => {
+        // Positive: the hours before the time; negative: the hours after it.
+        const a = Math.max(start, Math.min(p.time, p.time - p.windowH * HOUR)), b = Math.min(end, Math.max(p.time, p.time - p.windowH * HOUR));
+        return <div className="win" style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }} />;
+      })()}
       <div className="now" style={{ left: pct(now) }} title="Now" />
       <div className="thumb" style={{ left: pct(p.time) }} />
     </div>

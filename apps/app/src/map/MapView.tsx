@@ -75,6 +75,8 @@ export type FieldLayer = {
   key: string; layer: FieldLayerId; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale;
   /** For a layer of air (cloud): its top; values is its base. */
   upper?: ArrayLike<number | null>;
+  /** A second field with its own scale (rain beside snow): per pixel, the larger in water shows. */
+  second?: { values: ArrayLike<number | null>; scale: Scale; water: number; firstWater: number };
 };
 /** Sun and shade on the terrain at `time`; cloud cover (%) dims it. `key` changes when either does. */
 export type SunLayer = { key: string; time: number; model: 'shadows' | 'light'; gpu: boolean; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> } };
@@ -136,7 +138,7 @@ const DANGER_FILL = ['#999', '#4fb446', '#f8d225', '#f47a1f', '#dc1e1e', '#300']
  * The field as an image over its box, bicubic between the grid's nodes. Rows are spaced as the map draws them
  * (Web Mercator), so a box spanning all of Norway lines up with the coast at every latitude.
  */
-function fieldImage({ grid: g, values, scale }: FieldLayer): string {
+function fieldImage({ grid: g, values, scale, second }: FieldLayer): string {
   const w = Math.min(1024, (g.nx - 1) * 8), h = Math.min(1024, (g.ny - 1) * 8);
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -150,7 +152,11 @@ function fieldImage({ grid: g, values, scale }: FieldLayer): string {
     const lat = (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
     for (let px = 0; px < w; px++) {
       const lon = g.bbox.west + ((px + 0.5) / w) * (g.bbox.east - g.bbox.west);
-      img.data.set(scaleColor(scale, sampleFieldCubic(g, values, lat, lon)), 4 * (py * w + px));
+      const a = sampleFieldCubic(g, values, lat, lon);
+      const b = second ? sampleFieldCubic(g, second.values, lat, lon) : NaN;
+      // Both in water equivalent: the one that brings more shows (NaN compares false: the first field wins).
+      const useSecond = second && b * second.water > (Number.isNaN(a) ? 0 : a * second.firstWater);
+      img.data.set(useSecond ? scaleColor(second.scale, b) : scaleColor(scale, a), 4 * (py * w + px));
     }
   }
   ctx.putImageData(img, 0, 0);

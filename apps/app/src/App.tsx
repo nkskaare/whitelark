@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FIELDS,
+  waterOf,
   basemap,
   basemapsFor,
   dayOf,
@@ -22,7 +23,7 @@ import {
   type TileGroup,
   type WeatherVariable,
 } from '@snowy/core';
-import { TbCloudComputing, TbStack2, TbWifiOff } from 'react-icons/tb';
+import { TbCloudComputing, TbCube3dSphere, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
 import { LayerPanel } from './ui/LayerPanel';
@@ -59,7 +60,7 @@ import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
 import { Legend, LegendDetails, type LegendProps } from './ui/Legend';
-import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, isAvalancheFeature, isGridField, type WeatherLayerId } from './ui/symbols';
+import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, WEATHER_GROUPS, layerGroup, isAvalancheFeature, isGridField, type WeatherGroup, type WeatherLayerId } from './ui/symbols';
 import { Section } from './ui/Section';
 
 const HOUR = 3600e3;
@@ -108,7 +109,14 @@ export function App() {
   const insight = look.avalanche;
   const layers = useMemo(() => (insight ? look.layers : { ...look.layers, danger: false, observations: false, regions: false }), [insight, look.layers]);
   const setModelId = (modelId: string) => set({ modelId });
-  const setField = (field: WeatherLayerId | null) => set({ field });
+  // A layer picked: its button remembers it as the option to show next time.
+  const setField = (field: WeatherLayerId | null) => setLook((l) => {
+    const g = layerGroup(field);
+    return { ...l, field, options: g && field ? { ...l.options, [g.id]: field } : l.options };
+  });
+  const pickGroup = (g: WeatherGroup) => setField(layerGroup(field)?.id === g.id ? null : look.options[g.id] ?? g.options[0].id);
+  /** Amount windows carry a sign for fieldAt: negative is the hours after the time. */
+  const signedWindow = look.coming ? -windowH : windowH;
   const setWindowH = (windowH: number) => set({ windowH });
   const setTheme = (theme: ViewState['theme']) => set({ theme });
   const scales = useScales();
@@ -271,10 +279,11 @@ export function App() {
   const spec = gridField ? FIELDS[gridField] : undefined;
   const scale = spec ? scales[spec.scale] : undefined;
   const fieldGrid = gridFor(spec?.hourly);
-  const result = useMemo(() => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, t, windowH) : undefined), [mapBundle, gridField, fieldGrid, t, windowH]);
-  // Weather layers the map draws itself.
-  const radar = useRadarFrames(field === 'radar');
-  const radarFrame = field === 'radar' ? frameAt(radar.frames, t) : undefined;
+  const result = useMemo(() => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, t, signedWindow) : undefined), [mapBundle, gridField, fieldGrid, t, signedWindow]);
+  // Weather layers the map draws itself. Precipitation per hour has no forecast before the run: radar there.
+  const radarOn = field === 'radar' || (field === 'precip' && !result && t < (range?.forecastStart ?? 0));
+  const radar = useRadarFrames(radarOn);
+  const radarFrame = radarOn ? frameAt(radar.frames, t) : undefined;
   const sunHour = Math.round(t / HOUR) * HOUR;
   const cloudGrid = gridFor('cloudCover');
   const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', cloudGrid, sunHour, 1) : undefined), [bundle, field, cloudGrid, sunHour]);
@@ -340,8 +349,11 @@ export function App() {
   const wind = useMemo(() => (mapBundle ? windAt(mapBundle, windGrid, t) : undefined), [mapBundle, windGrid, t]);
 
   const mapField: FieldLayer | undefined = result && scale && gridField && {
-    key: `${field}/${modelId}/${t}/${windowH}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`, layer: gridField,
+    key: `${field}/${modelId}/${t}/${signedWindow}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`, layer: gridField,
     grid: result.grid, values: result.values, upper: result.upper, scale,
+    second: result.second && spec?.second && spec.hourly
+      ? { values: result.second, scale: scales[spec.second.scale], water: waterOf(spec.second.hourly, 1), firstWater: waterOf(spec.hourly, 1) }
+      : undefined,
   };
   const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
 
@@ -398,7 +410,7 @@ export function App() {
     .sort((a, b) => a.regionId === focusRegion?.id ? -1 : b.regionId === focusRegion?.id ? 1 : b.dangerLevel - a.dangerLevel);
 
   // Desktop hotkeys (list and help text: ui/hotkeys.ts). Before the early returns: hooks run on every render.
-  const weatherIds = Object.keys(FIELD_SYMBOLS) as WeatherLayerId[];
+  const groupNow = layerGroup(field);
   useHotkeys((e) => {
     if (!range) return false;
     const k = e.key, digit = '1234567890'.indexOf(k);
@@ -421,10 +433,10 @@ export function App() {
       const step = (e.shiftKey ? 24 : 1) * HOUR * (k === 'ArrowLeft' ? -1 : 1);
       setTime(Math.min(range.end, Math.max(range.start, Math.round((t + step) / HOUR) * HOUR)));
     } else if (k === 'n' || k === 'N') { setPlaying(false); setTime(Math.round(range.now / HOUR) * HOUR); }
-    else if (digit >= 0 && digit < weatherIds.length) setField(field === weatherIds[digit] ? null : weatherIds[digit]);
+    else if (digit >= 0 && digit < WEATHER_GROUPS.length) pickGroup(WEATHER_GROUPS[digit]);
     else if (k === '[' || k === ']') {
-      const i = field ? weatherIds.indexOf(field) : -1, n = weatherIds.length;
-      setField(weatherIds[(i + (k === ']' ? 1 : i < 0 ? 0 : -1) + n) % n]);
+      const i = groupNow ? WEATHER_GROUPS.indexOf(groupNow) : -1, n = WEATHER_GROUPS.length;
+      pickGroup(WEATHER_GROUPS[(i + (k === ']' ? 1 : i < 0 ? 0 : -1) + n) % n]);
     } else if (k === 'w' || k === 'W') toggleLayer('arrows');
     else if (/^[sadorSADOR]$/.test(k) && (insight || /^[saSA]$/.test(k))) toggleLayer(({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's']);
     else if ((k === 'b' || k === 'B') && bundle && !pack) {
@@ -444,6 +456,20 @@ export function App() {
   if (!bundle || !grid || !range) return <div className="panel" style={{ padding: 16 }}>Loading…</div>;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
+
+  // What the chosen model can't show: greyed options, with the reason and a model that can (a click switches to it).
+  const modelName = (id: string) => bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
+  const missing = (id: WeatherLayerId): { why: string; fix?: string } | undefined => {
+    const vars = isGridField(id) ? [FIELDS[id].hourly, FIELDS[id].second?.hourly].filter((v) => !!v) : [];
+    const lacks = (g: typeof grid) => vars.some((v) => !g.values[v!]);
+    if (!lacks(grid)) return undefined;
+    return { why: `${grid.model.name} has no ${FIELD_SYMBOLS[id].label.toLowerCase()}`, fix: bundle.weather.find((g) => !lacks(g))?.model.id };
+  };
+  const cc = liveCamera?.center, b0 = bundle.area.bbox;
+  const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
+  const aloftMissing: { why: string; fix?: string } | undefined = !inArea
+    ? { why: `Wind aloft is only in ${bundle.area.name} for now` }
+    : !grid.aloft ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id } : undefined;
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon, WindIcon = OVERLAY_SYMBOLS.arrows.icon;
 
   const openObs = (o: Observation) => {
@@ -488,20 +514,54 @@ export function App() {
 
       <Section id="weather" title="Weather layers">
         <div className="ibar">
-          {(Object.keys(FIELD_SYMBOLS) as WeatherLayerId[]).map((id) => {
-            const { icon: Icon, label } = FIELD_SYMBOLS[id];
+          {WEATHER_GROUPS.map((g, i) => {
+            const on = groupNow?.id === g.id;
             return (
-              <button key={id} className={`ib ${field === id ? 'on' : ''}`} title={label} aria-pressed={field === id}
-                onClick={() => setField(field === id ? null : id)}>
-                <Icon />
+              <button key={g.id} className={`ib ${on ? 'on' : ''}`} title={`${g.label} (${i + 1})`} aria-pressed={on} onClick={() => pickGroup(g)}>
+                <g.icon />
               </button>
             );
           })}
         </div>
+        {groupNow && (groupNow.options.length > 1 || groupNow.id === 'wind') && (
+          <div className="chips" role="group" aria-label={`${groupNow.label}: options`}>
+            {groupNow.options.map((o) => {
+              const { icon: Icon, label } = FIELD_SYMBOLS[o.id];
+              const na = missing(o.id);
+              return (
+                <button key={o.id} className={`chip ${field === o.id ? 'on' : ''} ${na ? 'na' : ''}`} aria-pressed={field === o.id}
+                  title={na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label}
+                  onClick={() => { if (na && !na.fix) return; if (na?.fix) setModelId(na.fix); setField(o.id); }}>
+                  <Icon size={13} /> {o.short}
+                </button>
+              );
+            })}
+            {groupNow.id === 'wind' && (() => {
+              const na = aloftMissing, on = look.wind3d.on;
+              return (
+                <button className={`chip ${on ? 'on' : ''} ${na && !on ? 'na' : ''}`} aria-pressed={on}
+                  title={na && !on ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}`
+                    : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'}
+                  onClick={() => {
+                    if (on) return set({ wind3d: { ...look.wind3d, on: false } });
+                    if (na && !na.fix) return;
+                    set({ ...(na?.fix ? { modelId: na.fix } : {}), wind3d: { ...look.wind3d, on: true }, layers: { ...look.layers, arrows: true, terrain3d: true } });
+                  }}>
+                  <TbCube3dSphere size={13} /> 3D aloft
+                </button>
+              );
+            })()}
+          </div>
+        )}
         {spec?.kind === 'amount' && (
-          <div className="chips">
-            {WINDOWS.map((w) => (
-              <button key={w.h} className={`chip ${windowH === w.h ? 'on' : ''}`} title={`Total over the last ${w.label}`}
+          <div className="chips" role="group" aria-label="Totals over">
+            <button className={`chip ${!look.coming ? 'on' : ''}`} aria-pressed={!look.coming} title="Total over the hours before the time shown"
+              onClick={() => set({ coming: false })}>past</button>
+            <button className={`chip ${look.coming ? 'on' : ''}`} aria-pressed={look.coming} title="Total over the hours after the time shown"
+              onClick={() => set({ coming: true, windowH: Math.min(windowH, 168) })}>coming</button>
+            <span className="sep" />
+            {WINDOWS.filter((w) => !look.coming || w.h <= 168).map((w) => (
+              <button key={w.h} className={`chip ${windowH === w.h ? 'on' : ''}`} title={`Total over the ${look.coming ? 'next' : 'last'} ${w.label}`}
                 onClick={() => setWindowH(w.h)}>Σ {w.label}</button>
             ))}
           </div>
@@ -511,9 +571,13 @@ export function App() {
             title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
             onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
         </div>
-        {field === 'radar' && (
+        {field === 'precip' && !radarOn && (
+          <p className="hint">Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain.</p>
+        )}
+        {radarOn && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame
             ? `Radar at ${new Date(radarFrame.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Covers the last 2 hours only.`
+            : field === 'precip' ? 'No forecast per hour before the model run, and radar covers only the last 2 hours.'
             : 'Radar covers the last 2 hours only: move the time slider to now.'}</p>
         )}
         <div className="row">
@@ -569,7 +633,7 @@ export function App() {
         onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
     : pointTab
       ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
-          windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
+          windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
           observations={insight ? bundle.observations : undefined} onObservation={openObs} />
       : layersBody;
 
@@ -581,8 +645,10 @@ export function App() {
       : undefined;
 
   const legend: LegendProps = {
-    field: gridField && scale && spec ? { id: gridField, scale, result, kind: spec.kind, windowH, renderer: rendererFor(gridField) } : undefined,
-    radar: field === 'radar' ? { frame: radarFrame, error: radar.error } : undefined,
+    field: gridField && scale && spec && !radarOn
+      ? { id: gridField, scale, result, kind: spec.kind, windowH, coming: look.coming, second: spec.second && scales[spec.second.scale], renderer: rendererFor(gridField) }
+      : undefined,
+    radar: radarOn ? { frame: radarFrame, error: radar.error } : undefined,
     sun: field === 'sun' ? { scale: scales.sun, time: sunTime, clouds: !!sunCloud, shadows: sunModel === 'shadows' } : undefined,
     aspect: scales.aspect,
     windModel: windSetup?.show.speed && windResult ? { scale: scales.wind, agl: Math.round(windResult.surface.agl) } : undefined,
@@ -621,7 +687,7 @@ export function App() {
           slider={(compact) => (
             <TimeSlider range={range} time={sunFine ? tExact : t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
               step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}
-              windowH={spec?.kind === 'amount' ? windowH : undefined} />
+              windowH={spec?.kind === 'amount' ? signedWindow : undefined} />
           )}
           legend={<Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => setDetails(true)} />} />
       </div>

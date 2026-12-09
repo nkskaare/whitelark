@@ -3,7 +3,7 @@ import { DEFAULT_BASEMAP } from '@snowy/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import type { ThemeId } from './themes';
-import type { WeatherLayerId } from './ui/symbols';
+import type { WeatherGroupId, WeatherLayerId } from './ui/symbols';
 
 /** Everything a view sets. Time is not part of it: a view is "how to look", not "when". */
 export type ViewState = {
@@ -11,6 +11,10 @@ export type ViewState = {
   /** The weather layer shown (one at a time). */
   field: WeatherLayerId | null;
   windowH: number;
+  /** Amounts (new snow, rain) over the hours after the time instead of before it. */
+  coming: boolean;
+  /** The option each weather button picked last. */
+  options: Partial<Record<WeatherGroupId, WeatherLayerId>>;
   modelId: string;
   layers: LayerToggles;
   opacity: LayerOpacity;
@@ -34,6 +38,8 @@ export const DEFAULT_STATE: ViewState = {
   basemap: DEFAULT_BASEMAP,
   field: 'wind',
   windowH: 72,
+  coming: false,
+  options: {},
   modelId: 'met-nordic',
   layers: { slope: false, aspect: false, danger: true, arrows: true, observations: true, regions: true, terrain3d: true },
   opacity: DEFAULT_OPACITY,

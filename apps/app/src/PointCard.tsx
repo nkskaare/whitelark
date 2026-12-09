@@ -117,7 +117,7 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
         <Value id="temperature" v={temp?.v} unit="°C" digits={1} />
         <Value id="wind" v={ws?.v} unit={gust && Number.isFinite(gust.v) ? `m/s · ${gust.v.toFixed(0)}` : 'm/s'}
           extra={Number.isFinite(windDir) && <TbArrowNarrowUp size={15} style={{ transform: `rotate(${windDir + 180}deg)` }} />} />
-        <Value id="snow" v={snow?.v} unit={`cm · Σ ${WINDOW_TEXT[windowH] ?? `${windowH} h`}`} digits={1} />
+        <Value id="snow" v={snow?.v} unit={`cm · Σ ${windowH < 0 ? 'next ' : ''}${WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h`}`} digits={1} />
         <Value id="freezingLevel" v={fl?.v} unit="m"
           extra={terrain && fl && Number.isFinite(fl.v) && (
             <span className="rel">{fl.v >= terrain.elevation ? `+${Math.round(fl.v - terrain.elevation)}` : `−${Math.round(terrain.elevation - fl.v)}`} m</span>

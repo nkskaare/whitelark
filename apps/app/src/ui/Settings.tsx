@@ -106,10 +106,7 @@ function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyl
         ))}
       </div>
       <p className="hint">Turn wind direction on and off in the weather section of the side panel, or with W.</p>
-      <label className="check">
-        <input type="checkbox" checked={p.wind3d} onChange={(e) => p.onWind3d(e.target.checked)} />
-        <span>Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider to pick the altitude band</span>
-      </label>
+      <p className="hint">Wind aloft in 3D is an option under the wind button ({p.wind3d ? 'on' : 'off'} now).</p>
     </>
   );
 }

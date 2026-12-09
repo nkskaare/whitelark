@@ -7,7 +7,7 @@ import { isEdited, resetScale, setScale, useScales } from '../scales';
 import { ScaleBar } from './Legend';
 
 const NAMES: Record<ScaleId, string> = {
-  wind: 'Wind and gusts', temperature: 'Temperature', snow: 'New snow', rain: 'Rain', snowDepth: 'Snow depth',
+  wind: 'Wind and gusts', temperature: 'Temperature', snow: 'New snow', rain: 'Rain', snowRate: 'Snow per hour', rainRate: 'Rain per hour', snowDepth: 'Snow depth',
   wetness: 'Wet snow', cloud: 'Cloud cover', freezingLevel: 'Freezing level', cloudBase: 'Cloud base', sun: 'Sun on the terrain',
   slope: 'Slope angle', aspect: 'Aspect', danger: 'Avalanche danger',
 };

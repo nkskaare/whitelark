@@ -4,6 +4,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.13', date: '2026-12-09', title: 'Weather layers in groups, precipitation per hour',
+    items: [
+      'Six weather buttons (wind, temperature, precipitation, snow, cloud, sun), each with its options underneath. A button remembers the option you picked last.',
+      'Precipitation per hour on the map: snow in blues, rain in greens. Before the forecast starts it shows radar.',
+      'New snow and rain totals for the coming hours as well as the past: pick past or coming, then the window.',
+      'Wind aloft in 3D is now an option under the wind button.',
+      'Rain totals now include showers, which were left out before for ECMWF, ICON and GFS.',
+    ],
+  },
+  {
     id: '0.12', date: '2026-12-09', title: 'Weather for all of Norway',
     items: [
       'The weather layers cover all of Norway: zoom out for the whole country (36 km cells), in for a region (18 km) or a valley (9 km). Only what is on screen is downloaded, and only for the layer shown.',

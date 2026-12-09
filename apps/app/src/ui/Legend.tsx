@@ -147,7 +147,13 @@ const range = (v: ArrayLike<number | null>, step = 50): [number, number] | undef
 };
 
 export type LegendProps = {
-  field?: { id: FieldLayerId; scale: Scale; result?: FieldResult; kind: 'instant' | 'amount' | 'state'; windowH: number; renderer: FieldRenderer };
+  field?: {
+    id: FieldLayerId; scale: Scale; result?: FieldResult; kind: 'instant' | 'amount' | 'state' | 'rate'; windowH: number; renderer: FieldRenderer;
+    /** Amounts over the hours after the time. */
+    coming?: boolean;
+    /** A second scale drawn in the same layer (rain beside snow). */
+    second?: Scale;
+  };
   overlays: Record<OverlayId, boolean>;
   scales: { slope: Scale; danger: Scale };
   arrowsKind?: 'forecast' | 'history';
@@ -167,7 +173,8 @@ function describe(p: LegendProps) {
   const note = f && (
     !f.result ? 'No data at this time'
       : [
-        f.kind === 'amount' ? `total, last ${WINDOW_TEXT[f.windowH] ?? `${f.windowH} h`}` : f.result.source.kind === 'history' && f.kind === 'instant' ? 'daily max' : '',
+        f.kind === 'amount' ? `total, ${f.coming ? 'next' : 'last'} ${WINDOW_TEXT[f.windowH] ?? `${f.windowH} h`}` :
+        f.kind === 'rate' ? 'in the hour before' : f.result.source.kind === 'history' && f.kind === 'instant' ? 'daily max' : '',
         f.result.source.name,
         f.result.source.kind === 'mixed' ? 'history + forecast' : '',
       ].filter(Boolean).join(' · ')
@@ -180,7 +187,7 @@ function describe(p: LegendProps) {
   return { f, note, thr, thrRange, sunNote };
 }
 
-const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon;
+const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon, Rain = FIELD_SYMBOLS.rain.icon;
 const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon;
 
 /** The weather layer on one line: icon, colours, unit. */
@@ -197,6 +204,7 @@ function WeatherLine({ p, d }: { p: LegendProps; d: ReturnType<typeof describe> 
       <FieldIcon size={15} />
       {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} compact /> : <ScaleBar scale={f.scale} compact />}
       <span className="u">{f.scale.unit}</span>
+      {f.second && <><Rain size={13} /><ScaleBar scale={f.second} compact /><span className="u">{f.second.unit}</span></>}
     </div>
   );
 }
@@ -248,6 +256,7 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
           <div className="item">
             <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
             {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
+            {f.second && <><div className="head"><Rain size={14} />Rain<span className="u">{f.second.unit}</span></div><ScaleBar scale={f.second} /></>}
             <div className="note">{note}</div>
           </div>
         )}
