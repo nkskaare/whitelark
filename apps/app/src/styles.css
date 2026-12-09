@@ -220,7 +220,9 @@ tr.fc td { color: var(--muted); }
 .footer-legend .legend-box { padding: 0; max-height: 30vh; }
 .footer-tools { display: flex; gap: 4px; align-self: start; padding-top: 5px; }
 .drawer-chart { grid-column: 1; min-width: 0; margin-top: 8px; border-top: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
-.drawer-side { grid-column: 2 / -1; margin-top: 8px; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+/* width 0 + min-width 100%: the graphs' side panel fills the legend and tools columns without widening them (its
+   long lines would otherwise push the buttons away from the right edge). */
+.drawer-side { grid-column: 2 / -1; width: 0; min-width: 100%; box-sizing: border-box; margin-top: 8px; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
   padding: 6px 0 0 10px; margin-left: -2px; display: grid; gap: 8px; align-content: start;
   font-size: 11px; max-height: 40vh; overflow-y: auto; }
 .drawer-side .key { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
@@ -229,7 +231,6 @@ tr.fc td { color: var(--muted); }
 
 /* Minimised: one thin line. Smaller buttons, a shorter track, the legend's colours and the ruler side by side. */
 .footer.min { padding-bottom: max(3px, env(safe-area-inset-bottom)); }
-.footer.min .ib.small { width: 22px; height: 22px; font-size: 13px; }
 .footer.min .footer-tools { padding-top: 3px; }
 .footer.min .footer-legend { padding-top: 4px; }
 .footer.min .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
@@ -446,8 +447,10 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .wind-profile .above { opacity: .35; }
 
 /* Altitude band of the 3D wind: a vertical range on the map's right edge, under the map controls. */
-.alt-band { position: fixed; right: 10px; top: 290px; z-index: 3; padding: 12px 8px 6px 34px; display: grid; justify-items: center; gap: 6px; touch-action: none; }
-.alt-track { position: relative; width: 6px; background: var(--soft); border-radius: 3px; cursor: pointer; }
+.alt-band, .alt-band.panel { position: relative; grid-row: 1; grid-column: 2; justify-self: end; align-self: start; margin-top: 280px; z-index: 3;
+  height: min(272px, calc(100% - 280px)); min-height: 110px; box-sizing: border-box;
+  padding: 12px 8px 6px 34px; display: flex; flex-direction: column; align-items: center; gap: 6px; touch-action: none; }
+.alt-track { position: relative; width: 6px; flex: 1; min-height: 60px; max-height: 220px; background: var(--soft); border-radius: 3px; cursor: pointer; }
 .alt-range { position: absolute; left: -3px; right: -3px; background: var(--fg); border-radius: 6px; cursor: grab; }
 .alt-handle { position: absolute; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
   background: var(--bg); border: 3px solid var(--fg); cursor: ns-resize; box-sizing: border-box; }

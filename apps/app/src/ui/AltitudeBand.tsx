@@ -5,14 +5,15 @@ import { useRef } from 'react';
 import { ALOFT_ALTITUDES } from '../windAloft';
 
 const STOPS = ALOFT_ALTITUDES;
-const H = 220;
 
 export function AltitudeBand({ lo, hi, onChange }: { lo: number; hi: number; onChange: (b: { lo: number; hi: number }) => void }) {
   const track = useRef<HTMLDivElement>(null);
   // Index of the stop at or inside each end (the stored band may be wider than the stops: 0–6000 is "everything").
   const li = Math.max(0, STOPS.findIndex((z) => z >= lo));
   const hiI = Math.max(li, STOPS.filter((z) => z <= hi).length - 1);
-  const y = (i: number) => H - (i / (STOPS.length - 1)) * H;
+  // Positions in % of the track: it shrinks to the room left above the footer (styles.css .alt-band).
+  const y = (i: number) => 100 - (i / (STOPS.length - 1)) * 100;
+  const pc = (v: number) => `${v}%`;
   const at = (clientY: number) => {
     const r = track.current!.getBoundingClientRect();
     return Math.round(Math.min(1, Math.max(0, (r.bottom - clientY) / r.height)) * (STOPS.length - 1));
@@ -47,7 +48,7 @@ export function AltitudeBand({ lo, hi, onChange }: { lo: number; hi: number; onC
     else set(li, Math.min(STOPS.length - 1, Math.max(li, hiI + d)));
   };
   const handle = (which: 'lo' | 'hi', i: number) => (
-    <div className={`alt-handle ${which}`} style={{ top: y(i) }} role="slider" tabIndex={0}
+    <div className={`alt-handle ${which}`} style={{ top: pc(y(i)) }} role="slider" tabIndex={0}
       aria-label={which === 'lo' ? 'Lowest altitude shown' : 'Highest altitude shown'} aria-orientation="vertical"
       aria-valuemin={STOPS[0]} aria-valuemax={STOPS[STOPS.length - 1]} aria-valuenow={STOPS[i]} aria-valuetext={`${STOPS[i] / 1000} km`}
       onPointerDown={drag(which)} onKeyDown={key(which)} />
@@ -55,12 +56,12 @@ export function AltitudeBand({ lo, hi, onChange }: { lo: number; hi: number; onC
 
   return (
     <div className="alt-band panel" title="Altitude band of the wind aloft" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="alt-track" ref={track} style={{ height: H }}
+      <div className="alt-track" ref={track}
         onPointerDown={(e) => { const i = at(e.clientY); if (Math.abs(i - li) <= Math.abs(i - hiI)) set(i, hiI); else set(li, i); }}>
         {STOPS.map((z, i) => (
-          <span key={z} className={`alt-tick ${i >= li && i <= hiI ? 'in' : ''}`} style={{ top: y(i) }}>{z / 1000}</span>
+          <span key={z} className={`alt-tick ${i >= li && i <= hiI ? 'in' : ''}`} style={{ top: pc(y(i)) }}>{z / 1000}</span>
         ))}
-        <div className="alt-range" style={{ top: y(hiI), height: y(li) - y(hiI) }} onPointerDown={drag('band')} />
+        <div className="alt-range" style={{ top: pc(y(hiI)), height: pc(y(li) - y(hiI)) }} onPointerDown={drag('band')} />
         {handle('lo', li)}
         {handle('hi', hiI)}
       </div>

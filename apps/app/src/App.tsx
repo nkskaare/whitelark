@@ -768,13 +768,15 @@ export function App() {
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={openObs}
         stations={stationsMap} onStation={openStation}
         onSunDrawn={nextSunStep} />
-      {aloft && <AltitudeBand lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
       <div className="ui">
         <SidePanel open={sideOpen} onOpen={setSideOpen} tab={tab} onTab={setTab} available={available} pins={pins}
           onSettings={() => openSettings()} news={news}>
           {body}
         </SidePanel>
+
+        {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
+        {aloft && <AltitudeBand lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
         <Footer mode={footer} onMode={setFooter} drawer={drawer}
           slider={(compact) => (

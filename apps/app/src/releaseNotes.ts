@@ -7,7 +7,8 @@ export const RELEASES: Release[] = [
     id: '0.21', date: '2026-12-10', title: 'A steadier footer',
     items: [
       'Every colour bar in the legend is now the same length, with its numbers, unit and icon in the same places.',
-      'The arrow that folds the footer stays at the far right, also when the graphs button shows.',
+      'The footer’s buttons keep their size and stay at the far right, the fold arrow last, also with the graphs open.',
+      'The wind aloft height slider moves up and shrinks as the footer grows, instead of covering it.',
       'The time and the sun strip’s numbers no longer push the timeline or the bar sideways as they change.',
     ],
   },
