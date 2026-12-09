@@ -7,6 +7,7 @@ export const RELEASES: Release[] = [
     id: '0.20', date: '2026-12-09', title: 'Stations show their place',
     items: [
       'The station card shows the ground under the station like the point card does (height, slope, the way it faces), and its sun through the day.',
+      'A dot beside the last measurement tells how the station is doing: green when it sent within 2 hours, yellow when late, red when nothing came in 6 hours.',
     ],
   },
   {

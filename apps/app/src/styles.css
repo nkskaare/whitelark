@@ -133,6 +133,11 @@ tr.fc td { color: var(--muted); }
 .card .val { display: flex; align-items: center; gap: 5px; font-size: 12px; }
 .card .val b { font-size: 15px; } .card .val .u { color: var(--muted); font-size: 11px; }
 .card .val .rel { margin-left: auto; font-size: 11px; font-weight: 600; }
+.station-card .beacon { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0;
+  border: 1px solid #0006; }
+.station-card .beacon.live { background: #16a34a; box-shadow: 0 0 0 2px #16a34a33; }
+.station-card .beacon.late { background: #eab308; }
+.station-card .beacon.off { background: #dc2626; }
 .card .val .rel.age { font-weight: 400; color: var(--muted); }
 /* The sun through the day (point card): a bar like the legend's, sunrise and sunset under it, cloud beside it. */
 .card .sun-day { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 2px; border-top: 1px solid var(--soft); font-size: 11px; }

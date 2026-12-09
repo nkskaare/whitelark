@@ -37,6 +37,14 @@ const ROWS: { el: StationElement; label: string; icon: IconType; scale?: ScaleId
   { el: 'snowWater', label: 'Water in the snowpack (snow pillow)', icon: TbDroplets, unit: 'mm water' },
   { el: 'humidity', label: 'Relative humidity', icon: TbDropletHalf, unit: '%' },
 ];
+/** How the station is doing, by its newest value: live (an hour or two, as stations send hourly), late, or silent. */
+const LIVE_H = 2;
+function health(newestAgoMs: number | undefined) {
+  if (newestAgoMs === undefined) return { cls: 'off', text: 'Silent: nothing in the last 6 hours' };
+  const h = newestAgoMs / HOUR;
+  return h <= LIVE_H ? { cls: 'live', text: `Live: last measurement within ${LIVE_H} hours` }
+    : { cls: 'late', text: `Late: nothing new for over ${LIVE_H} hours` };
+}
 /** A value without its unit (the cell writes the unit). */
 const bare = (el: StationElement, v: number) => stationText(el, v).replace(/\s*(cm|%)$/, '').replace(/°$/, '');
 
@@ -89,12 +97,6 @@ export function StationCard({ station, latest, time, cloud, demKey, onPoint, onC
       </header>
       <TerrainRow terrain={terrain} elevation={Number.isFinite(station.elevation) ? station.elevation : undefined}
         elevationTitle={Number.isFinite(station.elevation) ? 'The station’s height, as MET gives it' : 'Elevation'} />
-      <div className="muted">
-        {station.owners.length > 0 && `Run by ${station.owners.join(', ')} · `}
-        {newest !== undefined ? `measured ${ago(now - newest)} ago` : 'nothing in the last 6 hours'}
-      </div>
-      {station.exposure && <div className={`muted exposure ${station.exposure}`} title="How well the station is placed for wind (WMO exposure category, as MET rates it)">Siting: {EXPOSURE_TEXT[station.exposure]}</div>}
-
       <div className="vals">
         {ROWS.filter((r) => station.elements.includes(r.el) && !(r.el === 'windGust' && gustWithWind)).map(({ el, label, icon, scale, unit }) => {
           const l = latest?.[el], t = l && Date.parse(l.time);
@@ -113,6 +115,10 @@ export function StationCard({ station, latest, time, cloud, demKey, onPoint, onC
       </div>
       <SunDay sky={sky} time={time} scale={S.sun} cloud={cloud} />
       <div className="muted credit">
+        {(() => { const h = health(newest !== undefined ? now - newest : undefined); return <i className={`beacon ${h.cls}`} title={h.text} />; })()}
+        {newest !== undefined ? `Measured ${ago(now - newest)} ago` : 'Nothing in the last 6 hours'}
+        {station.exposure && <><br /><span className={`exposure ${station.exposure}`} title="How well the station is placed for wind (WMO exposure category, as MET rates it)">Siting: {EXPOSURE_TEXT[station.exposure]}</span></>}
+        <br />
         Data: {[station.source, ...station.owners.filter((o) => !station.source.includes(o))].join(', ')}{' '}
         <InfoTip>
           Measured at the station, at its own height and place: a valley station can be calm while the ridge above blows.
