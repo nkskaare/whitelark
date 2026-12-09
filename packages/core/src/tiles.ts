@@ -6,10 +6,10 @@
 //
 // A cell's value stands for the cell's centre, so a set of tiles at one level is a regular grid of cell centres, and
 // tiles stitch into one WeatherGrid (mergeGrids) that the renderers use as before.
-import type { BBox, DailyGrid, DailyVariable, WeatherGrid, WeatherModel, WeatherVariable } from './domain';
+import { ALOFT_VARIABLES, type AloftVariable, type BBox, type DailyGrid, type DailyVariable, type WeatherGrid, type WeatherModel, type WeatherVariable } from './domain';
 
-/** Anything a tile holds: hourly weather, or daily values (history and the snow model). */
-export type TileVariable = WeatherVariable | DailyVariable;
+/** Anything a tile holds: hourly weather, wind aloft, or daily values (history and the snow model). */
+export type TileVariable = WeatherVariable | DailyVariable | AloftVariable;
 /**
  * The grid a tile file holds. Hourly weather is a WeatherGrid; a daily product travels the same way, with its days as
  * `times` (YYYY-MM-DD) and the product as `model` (see dailyFromTiles).
@@ -33,14 +33,18 @@ export const tileKey = (t: TileId) => `${t.level}/${t.x}/${t.y}`;
  * What one tile file holds: the variables one map layer needs, fetched and sent together. The app only downloads the
  * group of the layer it shows.
  */
-export type TileGroup = 'temperature' | 'wind' | 'precipitation' | 'cloud' | 'freezingLevel';
-export const TILE_GROUPS: Record<TileGroup, WeatherVariable[]> = {
+export type TileGroup = 'temperature' | 'wind' | 'precipitation' | 'cloud' | 'freezingLevel' | 'aloft';
+export const TILE_GROUPS: Record<TileGroup, TileVariable[]> = {
   temperature: ['temperature'],
   wind: ['windSpeed', 'windDirection', 'windGust'],
   precipitation: ['precipitation', 'rain', 'snowfall'],
   cloud: ['cloudCover', 'cloudBase', 'cloudTop'],
   freezingLevel: ['freezingLevel'],
+  /** Wind aloft for the 3D wind view: fetched on demand only (it is five times the wind group). */
+  aloft: ALOFT_VARIABLES,
 };
+/** Groups the builder makes ahead for all of Norway; the others are made when asked for. */
+export const PREBUILT_GROUPS: TileGroup[] = ['temperature', 'wind', 'precipitation', 'cloud', 'freezingLevel'];
 export const groupOf = (v: WeatherVariable) =>
   (Object.keys(TILE_GROUPS) as TileGroup[]).find((g) => TILE_GROUPS[g].includes(v))!;
 
@@ -132,6 +136,8 @@ export const AGGREGATION: Record<TileVariable, 'smooth' | 'max' | 'vector'> = {
   newSnowDepth: 'smooth',
   snowWetness: 'smooth',
   driftIndex: 'smooth',
+  // Wind aloft as east and north parts: a smooth fit of each is a fit of the vector.
+  ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, 'smooth'])) as Record<AloftVariable, 'smooth'>,
 };
 
 /** Speed and direction pairs fitted together as a vector. */
@@ -328,6 +334,8 @@ export const TILE_STEP: Record<TileVariable, number> = {
   newSnowDepth: 0.1,
   snowWetness: 0.1, // %
   driftIndex: 0.1,
+  // Wind aloft: 0.1 m/s; level heights to the metre.
+  ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, v.startsWith('aloftZ') ? 1 : 0.1])) as Record<AloftVariable, number>,
 };
 const MISSING = -32768;
 

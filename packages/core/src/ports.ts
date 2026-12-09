@@ -1,5 +1,6 @@
 // Ports: what the app needs from the outside world. Adapters implement these.
 import type {
+  AloftVariable,
   AvalancheForecast,
   BBox,
   DailyGrid,
@@ -45,13 +46,13 @@ export interface WeatherModelSource {
   grid(modelId: string, req: GridRequest): Promise<WeatherGrid>;
 }
 
-export type PointsRequest = Omit<GridRequest, 'bbox' | 'dLat' | 'dLon' | 'aloft'>;
+export type PointsRequest = Omit<GridRequest, 'bbox' | 'dLat' | 'dLon'>;
 
-/** A forecast at a list of points: values[variable][time][point]. */
+/** A forecast at a list of points: values[variable][time][point]; with `aloft` asked for, also the AloftVariables. */
 export type PointSeries = Provenance & {
   model: WeatherModel;
   times: string[];
-  values: Partial<Record<WeatherVariable, number[][]>>;
+  values: Partial<Record<WeatherVariable | AloftVariable, number[][]>>;
 };
 
 /** The latest run of a model the source has: when it started, when it became available, how often a new one comes. */
@@ -61,7 +62,7 @@ export type ModelRun = { modelId: string; run: string; availableAt: string; ever
 export interface TileableWeatherSource extends WeatherModelSource {
   points(modelId: string, points: { lat: number; lon: number }[], req: PointsRequest): Promise<PointSeries>;
   /** What fetching these variables at n points costs against the source's limits, in its own unit (calls). */
-  cost(points: number, variables: WeatherVariable[]): number;
+  cost(points: number, variables: WeatherVariable[], aloft?: number[]): number;
   lastRun(modelId: string): Promise<ModelRun | undefined>;
 }
 

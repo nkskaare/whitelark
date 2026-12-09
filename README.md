@@ -56,7 +56,7 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   ring of one tile, and tiles not loaded yet are filled from coarser ones, so panning and zooming never blank the map.
 - The **point card**, its graphs and a **route's timing** ask the service for every model and the daily values at the
   finest cells around the point or the route (`/cells?bbox=…`, ~40 KB for a point), so they work anywhere in Norway.
-- The area's bundle below still answers for wind aloft (3D), in pack mode, and when offline without a saved copy.
+- The area's bundle below still answers in pack mode, and when offline without a saved copy (wind aloft included).
   Nothing comes from the service in pack mode.
 
 ### Conditions bundle
@@ -98,7 +98,7 @@ Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
 
 - **Weather layers** move with the time slider. One at a time, plus wind direction on top. In the side panel, with the
   forecast model, as six buttons with options (`WEATHER_GROUPS`; each button remembers its last option):
-  - **Wind:** speed · gusts · **3D aloft** (a toggle, over any layer; only in the area's bundle for now).
+  - **Wind:** speed · gusts · **3D aloft** (a toggle, over any layer; all of Norway when zoomed in to a region or closer).
   - **Temperature:** air · freezing level.
   - **Precipitation:** **per hour** (snow in blues, cm/h; rain in greens, mm/h; the larger in water shows) · **on
     terrain** · rain Σ · radar. Before the forecast starts, per hour falls back to radar.
@@ -180,12 +180,24 @@ Wind direction (on/off in the weather section or W, over any weather layer) is d
 drifting with the wind (dark on maps, white on imagery). Particles move in map coordinates, so they follow the
 terrain in 3D, at the same screen speed at every zoom. `apps/app/src/map/wind.ts`.
 
-**Wind aloft in 3D** (settings → Appearance, saved with a view; needs 3D and wind direction on): the forecast wind at
-1000–6000 m, drawn in the same style as on the ground, never both. Arrows and barbs stand at fixed altitudes over the
-grid cells, thinned as the map zooms out (~110 px apart) and kept only where the terrain under them is at least 150 m
-lower; particles drift through the whole column and restart where they come near the ground. An altitude band slider
-(right edge) limits the heights shown. WebGL custom layer `apps/app/src/map/windAloftLayer.ts`, data
-`apps/app/src/windAloft.ts`, core `aloft.ts`.
+**Wind aloft in 3D** (the "3D aloft" toggle under Wind, saved with a view; needs 3D and wind direction on): the
+forecast wind at 1000–6000 m over all of Norway, drawn in the wind direction's style; the ground wind fades to 30 %
+under it.
+- **Data:** the weather tiles' `aloft` group (`TILE_GROUPS` in core): per pressure level (925–500 hPa) the wind's east
+  and north parts and the level's height, per cell. Made by the service when asked (not ahead), about 140 KB a tile;
+  the app fetches only the tiles in view, at levels 0–1 (`aloftInView` in `data/conditions.ts`). Zoomed out further,
+  the button says to zoom in. Offline and in pack mode, the area's bundle.
+- **Arrows and barbs, as wind profiles:** per column a dashed line stands from the terrain to the highest symbol, and
+  at each altitude (at most three: the band's lowest, middle and highest with wind) an arrow starts from the line and
+  points downwind, longer = stronger (barbs: the staff runs upwind from the line). Thin lines in the map's ink (black,
+  white on imagery, red at night) with a halo in the wind's colour; one flat shape each, turned about its axis to
+  face the camera, widths in screen pixels. Thinned as the map zooms out (~110 px apart), kept only where the terrain
+  under the whole symbol is at least 150 m lower.
+- **Particles:** move by the time between frames, start evenly over the screen, fade in, and fade out as their tail
+  runs out when they near the ground or leave the view; tails face the camera, ~1.6 px wide at any distance.
+- The terrain under the wind is loaded for the view (`useGround`, zoom 9 or coarser for a wide view).
+- An altitude band slider (right edge) limits the heights shown. WebGL custom layer
+  `apps/app/src/map/windAloftLayer.ts`, data `apps/app/src/windAloft.ts`, core `aloft.ts`.
 
 ### Local wind model (a small CFD)
 

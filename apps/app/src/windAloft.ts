@@ -5,7 +5,7 @@
 // - the field particles drift in: the wind per altitude and cell, and the ground, so a particle that comes within
 //   CLEAR of the terrain starts again elsewhere.
 import { useEffect, useMemo, useState } from 'react';
-import { windAloftAt, type AloftArrow, type GridGeometry, type WeatherGrid } from '@snowy/core';
+import { windAloftAt, type AloftArrow, type BBox, type GridGeometry, type WeatherGrid } from '@snowy/core';
 import { elevationSampler } from './map/analysisProtocol';
 
 /** Altitudes drawn (m above sea level). */
@@ -15,6 +15,13 @@ export const ALOFT_LENGTH_M = 3000;
 /** How far above the terrain wind is drawn (m). */
 export const ALOFT_CLEAR = 150;
 const M_PER_DEG = 111320;
+/**
+ * The altitudes that get symbols: at most three, spread over the band (its lowest, middle and highest), so they don't
+ * stack into walls. A narrower band shows the ones in it. Particles use every altitude in the band.
+ */
+export function symbolAltitudes(alts: number[]) {
+  return alts.length <= 3 ? alts : [alts[0], alts[Math.round((alts.length - 1) / 2)], alts[alts.length - 1]];
+}
 /** Symbols at least this far apart on screen (px): every 2nd, 4th… cell when zoomed out. */
 const MIN_GAP_PX = 110;
 
@@ -29,29 +36,49 @@ export type AloftField = {
 
 export type AloftView = {
   key: string;
-  /** Symbols, thinned for the zoom. */
-  arrows: AloftArrow[];
+  /** Symbols, thinned for the zoom, with the ground under each (m). */
+  arrows: (AloftArrow & { ground: number })[];
   lengthM: number;
   field: AloftField;
 };
 
 type Ground = { at: (lat: number, lon: number) => number };
 
-/** Ground heights over the grid's box (zoom 9, ~200 m), loaded once per box. */
-function useGround(grid: WeatherGrid | undefined, on: boolean) {
-  const b = grid?.bbox;
-  const key = b && on ? `${b.west},${b.south},${b.east},${b.north}` : '';
+const ids = new WeakMap<object, number>();
+let nextId = 0;
+/** A number for an object, the same as long as it lives. */
+const idOf = (o: object) => { let n = ids.get(o); if (n === undefined) ids.set(o, (n = ++nextId)); return n; };
+
+/** The finest zoom (9 at most) at which a box needs at most 25 elevation tiles. */
+function groundZoom(b: BBox) {
+  for (let z = 9; z > 5; z--) {
+    const n = 2 ** z, tx = (lon: number) => Math.floor(((lon + 180) / 360) * n);
+    const ty = (lat: number) => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
+    if ((tx(b.east) - tx(b.west) + 1) * (ty(b.south) - ty(b.north) + 1) <= 25) return z;
+  }
+  return 5;
+}
+
+/**
+ * Ground heights under the view (with a margin, snapped to half degrees so small pans load nothing), at zoom 9
+ * (~200 m), or coarser where the box needs more than the 25 elevation tiles the reader takes at once. The last loaded stays in use while the next loads; outside it the ground is
+ * unknown (NaN), and no wind is drawn there.
+ */
+function useGround(view: BBox | undefined, on: boolean) {
+  const snap = (x: number, up: boolean) => (up ? Math.ceil(x * 2) : Math.floor(x * 2)) / 2;
+  const box = view && on ? { west: snap(view.west - 0.25, false), south: snap(view.south - 0.15, false), east: snap(view.east + 0.25, true), north: snap(view.north + 0.15, true) } : undefined;
+  const z = box ? groundZoom(box) : 9;
+  const key = box ? `${box.west},${box.south},${box.east},${box.north}` : '';
   const [ground, setGround] = useState<{ key: string; g: Ground }>();
   useEffect(() => {
     if (!key || ground?.key === key) return;
     const ac = new AbortController();
-    const pad = 0.1;
-    elevationSampler(9, b!.west - pad, b!.south - pad, b!.east + pad, b!.north + pad, ac.signal)
+    elevationSampler(z, box!.west, box!.south, box!.east, box!.north, ac.signal)
       .then((g) => setGround({ key, g }))
       .catch(() => {});
     return () => ac.abort();
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return ground?.key === key ? ground.g : undefined;
+  return on ? ground?.g : undefined;
 }
 
 /** Every `stride`-th cell keeps a symbol, so symbols stay MIN_GAP_PX apart at this zoom (a power of 2: zooming out drops every other one). */
@@ -65,15 +92,15 @@ export function aloftStride(grid: GridGeometry, zoom: number) {
   return s;
 }
 
-export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: number; hi: number }, zoom: number, on: boolean): AloftView | undefined {
-  const ground = useGround(grid, on && !!grid?.aloft);
+export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: number; hi: number }, view: BBox | undefined, zoom: number, on: boolean): AloftView | undefined {
+  // The view, clipped to the grid (a tilted view's box reaches the horizon).
+  const g = grid?.bbox;
+  const clipped = view && g && { west: Math.max(view.west, g.west), south: Math.max(view.south, g.south), east: Math.min(view.east, g.east), north: Math.min(view.north, g.north) };
+  const ground = useGround(clipped && clipped.west < clipped.east && clipped.south < clipped.north ? clipped : undefined, on && !!grid?.aloft);
   const stride = grid ? aloftStride(grid, zoom) : 1;
   return useMemo(() => {
     if (!on || !grid?.aloft || !ground) return undefined;
-    const at = (lat: number, lon: number) => {
-      const e = ground.at(lat, lon);
-      return Number.isNaN(e) ? 0 : e;
-    };
+    const at = (lat: number, lon: number) => ground.at(lat, lon); // NaN outside what is loaded: no wind drawn there
     const alts = ALOFT_ALTITUDES.filter((z) => z >= band.lo && z <= band.hi);
     const cells = grid.nx * grid.ny;
     const dLon = (grid.bbox.east - grid.bbox.west) / Math.max(1, grid.nx - 1), dLat = (grid.bbox.north - grid.bbox.south) / Math.max(1, grid.ny - 1);
@@ -89,24 +116,33 @@ export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: n
     }
 
     const lengthM = ALOFT_LENGTH_M * Math.min(stride, 4);
-    const arrows = windAloftAt(grid, t, alts, at, ALOFT_CLEAR).filter((a) => {
+    // A profile per column: the altitudes stand over each other, each symbol starting from the column's line.
+    // (Only altitudes with wind: up to 500 m over the top level.)
+    const top = Math.max(...grid.aloft.height[grid.aloft.height.length - 1].filter(Number.isFinite)) + 500;
+    const symAlts = symbolAltitudes(alts.filter((z) => z <= top));
+    const arrows = windAloftAt(grid, t, symAlts, at, ALOFT_CLEAR).flatMap((a) => {
       const [i, j] = cellOf(a);
-      return i % stride === 0 && j % stride === 0 && clear(a, at, lengthM);
+      if (i % stride || j % stride) return [];
+      return clear(a, at, lengthM) ? [{ ...a, ground: at(a.lat, a.lon) }] : [];
     });
     return {
-      key: `${grid.model.id}/${grid.times[0]}/${t}/${band.lo}-${band.hi}/${stride}`,
+      // The grid and the ground are part of it: a new place, or its terrain coming in, redraws.
+      key: `${grid.model.id}/${grid.times[0]}/${t}/${band.lo}-${band.hi}/${stride}/${idOf(grid)}/${idOf(ground)}`,
       arrows, lengthM,
       field: { grid, alts, u, v, ground: at },
     };
   }, [grid, t, band.lo, band.hi, on, ground, stride]);
 }
 
-/** The terrain stays CLEAR m below the symbol at its ends and middle (the longest it is drawn: see WindAloftLayer). */
+/**
+ * The terrain stays CLEAR m below the symbol along its length: arrows reach downwind from the column, barbs upwind
+ * (the longest either is drawn: see WindAloftLayer).
+ */
 function clear(a: AloftArrow, at: (lat: number, lon: number) => number, lengthM: number) {
   const to = ((a.fromDeg + 180) * Math.PI) / 180, cosLat = Math.cos((a.lat * Math.PI) / 180);
-  for (const f of [-1, -0.5, 0, 0.5]) {
+  for (const f of [-1, -0.5, 0, 0.5, 1]) {
     const lat = a.lat + (Math.cos(to) * f * lengthM) / M_PER_DEG, lon = a.lon + (Math.sin(to) * f * lengthM) / (M_PER_DEG * cosLat);
-    if (at(lat, lon) + ALOFT_CLEAR > a.z) return false;
+    if (!(at(lat, lon) + ALOFT_CLEAR <= a.z)) return false; // unknown ground counts as too close
   }
   return true;
 }

@@ -1,7 +1,7 @@
 // Wind aloft: the wind profile in every grid cell, read at fixed altitudes for the 3D wind view. Between pressure
 // levels the wind is interpolated by its east and north parts (so it turns smoothly instead of through the long way
 // round); near the ground the 10 m wind sits at the cell's terrain height. Nothing below the ground.
-import type { WeatherGrid } from './domain';
+import { ALOFT_LEVELS, aloftVar, type WeatherGrid, type WindAloft } from './domain';
 import { gridCellCoord } from './grid';
 import { timeIndex } from './conditions';
 
@@ -31,7 +31,10 @@ export function windAloftAt(g: WeatherGrid, t: number, altitudes: number[], grou
         col.push({ z, e: -s * Math.sin(d * R), n: -s * Math.cos(d * R) });
       };
       add(ground + 10, s10?.[c], d10?.[c]);
-      a.levels.forEach((_, l) => { if (a.height[l][ti] > ground + 10) add(a.height[l][ti], a.speed[l][ti]?.[c], a.fromDeg[l][ti]?.[c]); });
+      a.levels.forEach((_, l) => {
+        const h = a.heightCell?.[l]?.[ti]?.[c] ?? a.height[l][ti];
+        if (h > ground + 10) add(h, a.speed[l][ti]?.[c], a.fromDeg[l][ti]?.[c]);
+      });
       col.sort((p, q) => p.z - q.z);
       if (!col.length) continue;
       for (const z of altitudes) {
@@ -45,4 +48,27 @@ export function windAloftAt(g: WeatherGrid, t: number, altitudes: number[], grou
       }
     }
   return out;
+}
+
+/**
+ * Wind aloft from the weather tiles' values (east and north parts and heights per level, see AloftVariable), in the
+ * form the 3D view reads: speed and direction per level, time and cell, heights per cell and their mean. Undefined
+ * when the grid has none.
+ */
+export function aloftFromValues(g: { times: string[]; values: Partial<Record<string, ArrayLike<number>[]>> }): WindAloft | undefined {
+  const levels = ALOFT_LEVELS.filter((l) => g.values[aloftVar('U', l)] && g.values[aloftVar('V', l)] && g.values[aloftVar('Z', l)]);
+  if (!levels.length) return undefined;
+  const speed: number[][][] = [], fromDeg: number[][][] = [], height: number[][] = [], heightCell: ArrayLike<number>[][] = [];
+  for (const l of levels) {
+    const U = g.values[aloftVar('U', l)]!, V = g.values[aloftVar('V', l)]!, Z = g.values[aloftVar('Z', l)]!;
+    speed.push(g.times.map((_, t) => Array.from(U[t], (u, c) => Math.hypot(u, V[t][c]))));
+    fromDeg.push(g.times.map((_, t) => Array.from(U[t], (u, c) => ((Math.atan2(-u, -V[t][c]) / R) + 360) % 360)));
+    heightCell.push(g.times.map((_, t) => Z[t]));
+    height.push(g.times.map((_, t) => {
+      let sum = 0, n = 0;
+      for (let c = 0; c < Z[t].length; c++) if (Number.isFinite(Z[t][c])) { sum += Z[t][c]; n++; }
+      return n ? sum / n : NaN;
+    }));
+  }
+  return { levels: [...levels], height, heightCell, speed, fromDeg };
 }

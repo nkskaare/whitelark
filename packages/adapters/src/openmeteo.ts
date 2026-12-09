@@ -3,6 +3,7 @@ import type {
   DailyConditionsSource, DailyGrid, DailyPointSeries, DailyPointsRequest, DailyRequest, DailyVariable, GridRequest, ModelRun, PointSeries, PointsRequest,
   TileableDailySource, TileableWeatherSource, WeatherGrid, WeatherModel, WeatherVariable, WindProfile,
 } from '@snowy/core';
+import { aloftVar } from '@snowy/core';
 import { getJson } from './http';
 import { addDays, gridPoints, isoDay } from './grid';
 
@@ -145,8 +146,8 @@ export class OpenMeteoAdapter implements TileableWeatherSource {
   }
 
   /** Open-Meteo counts a location as one call per 10 variables (and per 2 weeks of data; we ask 1 week). */
-  cost(points: number, variables: WeatherVariable[]): number {
-    return points * Math.max(1, Math.ceil(apiVariables(variables).hourly.length / 10));
+  cost(points: number, variables: WeatherVariable[], aloft: number[] = []): number {
+    return points * Math.max(1, Math.ceil(apiVariables(variables, aloft).hourly.length / 10));
   }
 
   /** From the model's metadata file (<runs>/<model>/static/meta.json). */
@@ -207,11 +208,23 @@ export class OpenMeteoAdapter implements TileableWeatherSource {
 
   async points(modelId: string, points: { lat: number; lon: number }[], req: PointsRequest): Promise<PointSeries> {
     const model = this.model(modelId);
-    const { hourly, wantsFl, wantsCloud } = apiVariables(req.variables);
+    const aloft = req.aloft ?? [];
+    const { hourly, wantsFl, wantsCloud } = apiVariables(req.variables, aloft);
     const results = await this.fetchPoints(model.apiId, points, hourly, req.hours);
     if (wantsFl || wantsCloud) deriveMissing(results, { fl: wantsFl, cloud: wantsCloud });
-    const { times, values } = this.assemble(results, req);
-    return { source: this.id, fetchedAt: new Date().toISOString(), model: this.models().find((m) => m.id === modelId)!, times, values };
+    const { keep, times, values } = this.assemble(results, req);
+    // Wind aloft per level: east and north parts (m/s) and the level's height (m), at each point (instant values).
+    const out: PointSeries['values'] = values;
+    for (const l of aloft) {
+      if (!results[0].hourly[`wind_speed_${l}hPa`]) continue;
+      const at = (k: string, i: number, r: OmPoint) => r.hourly[k]?.[i] ?? NaN;
+      const part = (f: (s: number, d: number) => number) => keep.map((i) => results.map((r) =>
+        Math.round(f(at(`wind_speed_${l}hPa`, i, r), (at(`wind_direction_${l}hPa`, i, r) * Math.PI) / 180) * 10) / 10));
+      out[aloftVar('U', l)] = part((s, d) => -s * Math.sin(d));
+      out[aloftVar('V', l)] = part((s, d) => -s * Math.cos(d));
+      out[aloftVar('Z', l)] = keep.map((i) => results.map((r) => Math.round(at(`geopotential_height_${l}hPa`, i, r))));
+    }
+    return { source: this.id, fetchedAt: new Date().toISOString(), model: this.models().find((m) => m.id === modelId)!, times, values: out };
   }
 
   async grid(modelId: string, req: GridRequest): Promise<WeatherGrid> {

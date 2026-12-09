@@ -218,6 +218,30 @@ async function load(src: Source | undefined, view: BBox): Promise<void> {
   await Promise.all(ids.flatMap(src.urls).map(fetchTile));
 }
 
+/**
+ * Wind aloft (the 3D wind view) in view: its own tile group, only at levels 0 and 1 (a region or closer), and only
+ * the tiles in view: no country-wide coarse level and no ring, since each tile is five times a wind tile and the
+ * service makes them when asked. Undefined when zoomed out further.
+ */
+function aloftTiles(m: ConditionsManifest, model: string, view: BBox) {
+  const src = weatherSource(m, model, ['aloft']), a = src && intersect(view, src.built);
+  if (!src || !a) return undefined;
+  const level = levelFor(a, SCREEN_TILES);
+  return level > 1 ? { src, level, ids: [] } : { src, level, ids: tilesFor(a, level) };
+}
+export function aloftInView(m: ConditionsManifest, model: string, view: BBox): (TileView & { level: number }) | { level: number; grid?: undefined } | undefined {
+  const at = aloftTiles(m, model, view);
+  if (!at) return undefined;
+  if (!at.ids.length) return { level: at.level };
+  const tiles = at.ids.flatMap((id) => { const g = own(at.src, id); return g ? [{ id, grid: g }] : []; });
+  const grid = mergeGrids(tiles) as WeatherGrid | undefined;
+  return grid ? { grid, level: at.level, key: `${at.src.key}/${tiles.map((t) => tileKey(t.id)).join(',')}` } : { level: at.level };
+}
+export async function loadAloft(m: ConditionsManifest, model: string, view: BBox) {
+  const at = aloftTiles(m, model, view);
+  if (at) await Promise.all(at.ids.flatMap(at.src.urls).map(fetchTile));
+}
+
 /** The weather in view, from memory (see compose). */
 export const weatherInView = (m: ConditionsManifest, model: string, view: BBox, groups: TileGroup[]) =>
   compose(weatherSource(m, model, groups), view) as TileView | undefined;

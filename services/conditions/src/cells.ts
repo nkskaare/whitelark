@@ -3,12 +3,12 @@
 // variables of all models at a few cells; fetching whole tiles for that would cost a device ~1 MB.
 import { gunzipSync } from 'node:zlib';
 import {
-  TILE_CELLS, TILE_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile,
+  TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile,
   type BBox, type ConditionsManifest, type DailyGrid, type TileGrid, type TileGroup, type TileId, type TileVariable, type WeatherGrid,
 } from '@snowy/core';
 import type { Context } from './context';
 
-const GROUPS = Object.keys(TILE_GROUPS) as TileGroup[];
+const GROUPS = PREBUILT_GROUPS; // the aloft group is made when asked for
 /** At most this many cells a side (~390 km × 360 km): a long route, not a region. */
 export const MAX_CELLS = 48;
 

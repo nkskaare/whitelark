@@ -449,6 +449,7 @@ export function MapView(p: Props) {
     // Dark on maps, white on imagery; in the night theme, the theme's red (the map under them is dark there).
     pt.color = document.documentElement.dataset.theme === 'night' ? '#ff3b30'
       : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
+    pt.opacity = p.layers.terrain3d && p.aloft ? 0.3 : 1; // under 3D wind aloft, the ground wind steps back
     if (particlesOn && p.arrows) {
       pt.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
       pt.start();
@@ -526,6 +527,8 @@ function sync(m: MlMap, p: Props, first: boolean) {
   const renderer = p.field && rendererFor(p.field.layer);
   m.setLayoutProperty('weather', 'visibility', vis(renderer?.kind === 'colour'));
   m.setLayoutProperty('wind', 'visibility', vis(p.layers.arrows && !!p.arrows && p.windStyle !== 'particles'));
+  // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
+  m.setPaintProperty('wind', 'icon-opacity', p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
   if (changed('windStyle', p.windStyle)) {
     const barbs = p.windStyle === 'barbs';
     m.setLayoutProperty('wind', 'icon-image', barbs ? ['get', 'barb'] : 'arrow');
@@ -553,10 +556,14 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
   // Wind aloft follows the wind direction setting: arrows, barbs or particles, like the wind on the ground.
   const aloft = aloftLayers.get(m), al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
-  if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}` : '')) {
+  if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${p.basemap}/${document.documentElement.dataset.theme}` : '')) {
     if (!al) aloft.clear();
     else if (p.windStyle === 'particles') aloft.setParticles(al.field, getScales().wind);
-    else aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, al.lengthM, m.getTerrain()?.exaggeration ?? 1.2);
+    else {
+      // Ink as the ground wind's: dark on maps, white on imagery, the theme's red at night.
+      const ink = document.documentElement.dataset.theme === 'night' ? '#ff3b30' : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
+      aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, al.lengthM, ink);
+    }
   }
   if (changed('windModel', [resultId(p.windModel?.result), JSON.stringify(p.windModel?.show), scalesVersion()].join('|')))
     setWindModel(m, p.windModel?.result, getScales().wind, p.windModel?.show ?? { speed: false, lines: false });

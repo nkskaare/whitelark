@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  levelFor,
+  aloftFromValues,
   FIELDS,
   waterOf,
   SNOW_CM_PER_MM,
@@ -33,7 +35,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { dailyInView, dailyProductsFor, getCells, getCore, getManifest, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
+import { aloftInView, dailyInView, dailyProductsFor, getCells, getCore, getManifest, loadAloft, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -219,7 +221,9 @@ export function App() {
     : loaded?.bundle), [loaded, core]);
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
 
-  // Weather tiles in view, for the layers shown: the field's group, wind for arrows, cloud for the sun.
+  // Wind aloft in 3D: over 3D terrain, with the wind direction on.
+  const aloftOn = look.wind3d.on && look.layers.arrows && look.layers.terrain3d;
+  // Weather tiles in view, for the layers shown: the field's group, wind for arrows, cloud for the sun, wind aloft.
   const tileGroups = useMemo(() => {
     const g = new Set<TileGroup>();
     const hourly = field && isGridField(field) ? FIELDS[field].hourly : undefined;
@@ -378,7 +382,27 @@ export function App() {
   };
   const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
 
-  const aloft = useAloft(grid, t, look.wind3d, liveCamera?.zoom ?? 8, look.wind3d.on && look.layers.arrows && look.layers.terrain3d);
+  // Wind aloft from the national tiles when zoomed in to a region or closer (level 0 or 1: coarser cells say little
+  // about a mountain); else the area's bundle, inside the area.
+  const [aloftView, setAloftView] = useState<ReturnType<typeof aloftInView>>();
+  useEffect(() => {
+    if (!manifest || !view || !tileModel || pack || !aloftOn) return setAloftView(undefined);
+    const show = () => setAloftView((old) => {
+      const v = aloftInView(manifest, tileModel, view);
+      return v && old && v.level === old.level && v.grid && old.grid && 'key' in v && 'key' in old && v.key === old.key ? old : v;
+    });
+    let live = true;
+    show();
+    loadAloft(manifest, tileModel, view).then(() => { if (live) show(); }, () => undefined);
+    return () => { live = false; };
+  }, [manifest, tileModel, JSON.stringify(view), !!pack, aloftOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aloftTiles = useMemo(() => {
+    const g = aloftView?.grid, a = g && aloftFromValues(g);
+    return a ? { ...g, aloft: a } : undefined;
+  }, [aloftView]);
+  const camIn = (() => { const cc = liveCamera?.center, b = bundle?.area.bbox; return !cc || !b || (cc[0] >= b.west && cc[0] <= b.east && cc[1] >= b.south && cc[1] <= b.north); })();
+  const aloftGrid = aloftTiles ?? (camIn && grid?.aloft ? grid : undefined);
+  const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn);
 
   // The picked point and the route read every model and the daily values at their own cells from the service, so
   // the cards, their graphs and a route's timing work anywhere; the area's bundle answers in pack mode or offline.
@@ -488,9 +512,12 @@ export function App() {
   };
   const cc = liveCamera?.center, b0 = bundle.area.bbox;
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
-  const aloftMissing: { why: string; fix?: string } | undefined = !inArea
-    ? { why: `Wind aloft is only in ${bundle.area.name} for now` }
-    : !grid.aloft ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id } : undefined;
+  // Wind aloft comes from the national tiles when zoomed in (levels 0–1), else from the area's bundle inside the area.
+  const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
+  const aloftMissing: { why: string; fix?: string } | undefined = aloftGrid ? undefined
+    : aloftLevel !== undefined ? (aloftLevel > 1 ? { why: 'Zoom in to a region to see wind aloft' } : undefined)
+      : !inArea ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
+        : !grid.aloft ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id } : undefined;
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon, WindIcon = OVERLAY_SYMBOLS.arrows.icon;
 
   const openObs = (o: Observation) => {
@@ -576,8 +603,8 @@ export function App() {
               const na = aloftMissing, on = look.wind3d.on;
               return (
                 <div className="seg" role="group" aria-label="Wind aloft">
-                  <button className={`${on ? 'on' : ''} ${na && !on ? 'na' : ''}`} aria-pressed={on}
-                    title={na && !on ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}`
+                  <button className={`${on ? 'on' : ''} ${na ? 'na' : ''}`} aria-pressed={on}
+                    title={na ? `${na.why}${na.fix && !on ? `: click to switch to ${modelName(na.fix)}` : ''}`
                       : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'}
                     onClick={() => {
                       if (on) return set({ wind3d: { ...look.wind3d, on: false } });

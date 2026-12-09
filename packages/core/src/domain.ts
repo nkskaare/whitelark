@@ -170,6 +170,13 @@ export type WeatherGrid = Provenance & {
   aloft?: WindAloft;
 };
 
+/** The pressure levels of wind aloft (hPa): about 0.8, 1.5, 3, 4.2 and 5.5 km. */
+export const ALOFT_LEVELS = [925, 850, 700, 600, 500] as const;
+/** Wind aloft in the weather tiles: east (U) and north (V) parts in m/s, and the level's height (Z, m), per level. */
+export type AloftVariable = `aloft${'U' | 'V' | 'Z'}${(typeof ALOFT_LEVELS)[number]}`;
+export const aloftVar = (part: 'U' | 'V' | 'Z', level: number) => `aloft${part}${level}` as AloftVariable;
+export const ALOFT_VARIABLES: AloftVariable[] = ALOFT_LEVELS.flatMap((l) => (['U', 'V', 'Z'] as const).map((p) => aloftVar(p, l)));
+
 /**
  * Wind on pressure levels over a grid: a wind profile in every cell. Heights are one per level and time (the mean
  * over the grid: within an area they differ by tens of metres), wind per level, time and cell.
@@ -177,8 +184,11 @@ export type WeatherGrid = Provenance & {
 export type WindAloft = {
   /** Pressure levels (hPa), from the lowest altitude up. */
   levels: number[];
-  /** Height of each level (m above sea level), [level][time]. */
+  /** Height of each level (m above sea level), [level][time]: the mean over the grid. */
   height: number[][];
+  /** Height of each level per cell, [level][time][cell], where known (the national tiles: over Norway a level's height
+   *  varies by a few hundred metres between a low and a high). */
+  heightCell?: ArrayLike<number>[][];
   /** [level][time][cell]: speed (m/s) and where the wind comes from (° from north). */
   speed: number[][][];
   fromDeg: number[][][];

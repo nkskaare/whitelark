@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.16', date: '2026-12-09', title: 'Wind aloft for all of Norway',
+    items: [
+      '3D wind aloft now works anywhere in Norway when zoomed in to a region or closer. Zoomed out further, the button says to zoom in.',
+      '3D arrows as wind profiles: a dashed line stands from the terrain, and at each height a thin arrow starts from it, longer = stronger, with a halo in the wind’s colour. Three heights at a time; the ground wind fades under them.',
+      'Smoother particles in 3D: the same speed on any screen, spread evenly from near to far, fading in and out, and readable from low angles.',
+    ],
+  },
+  {
     id: '0.15', date: '2026-12-09', title: 'A sleet band on the terrain',
     items: [
       'Precipitation “on terrain” no longer switches from rain to snow at a hard line: over a band of about 300 m around the snow line the colours blend from rain to snow. That is where to expect sleet or wet snow, and where the estimate is least sure.',

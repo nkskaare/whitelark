@@ -87,3 +87,27 @@ test('the sleet band: rain below, snow above, half and half at the snow line, sm
   assert.ok(Math.abs(at(600) + at(800) - 1) < 1e-12); // symmetric
   assert.ok(Number.isNaN(e.snowFraction({ elevation: 700, lat: 61, lon: 8, time: 0, weather: { freezingLevel: NaN } })));
 });
+
+test('wind aloft from tile values: speed, direction, heights per cell; read at altitudes with them', async () => {
+  const { aloftFromValues, windAloftAt } = await import('../src/aloft');
+  const { ALOFT_LEVELS, aloftVar } = await import('../src/domain');
+  const values: Record<string, number[][]> = {};
+  for (const l of ALOFT_LEVELS) {
+    // Wind from the west at 10 m/s (blowing east), heights differ between the two cells.
+    values[aloftVar('U', l)] = [[10, 10]];
+    values[aloftVar('V', l)] = [[0, 0]];
+    values[aloftVar('Z', l)] = [[l === 850 ? 1400 : l === 925 ? 700 : 3000 + (850 - l) * 10, l === 850 ? 1600 : l === 925 ? 900 : 3200 + (850 - l) * 10]];
+  }
+  const a = aloftFromValues({ times: ['2026-12-09T12:00:00Z'], values })!;
+  assert.deepEqual(a.levels, [...ALOFT_LEVELS]);
+  assert.equal(Math.round(a.speed[0][0][0]), 10);
+  assert.equal(Math.round(a.fromDeg[0][0][0]), 270);
+  assert.equal(a.height[1][0], 1500); // mean of 1400 and 1600
+  const grid = {
+    source: 'x', fetchedAt: '', model: { id: 'm', name: 'm' }, bbox: { south: 61, west: 8, north: 61, east: 8.15 }, nx: 2, ny: 1,
+    times: ['2026-12-09T12:00:00Z'], values: { windSpeed: [[2, 2]], windDirection: [[270, 270]] }, aloft: a,
+  } as unknown as import('../src/domain').WeatherGrid;
+  const at = windAloftAt(grid, Date.parse('2026-12-09T12:00:00Z'), [1500], () => 0, 100);
+  assert.equal(at.length, 2);
+  assert.ok(at.every((x) => Math.abs(x.speed - 10) < 0.01 && Math.round(x.fromDeg) === 270));
+});

@@ -54,8 +54,8 @@ So: the global models decide the phase themselves (in their physics, from the ai
 inferred from temperature alone. In both cases it is at the **model's ground height**: a 25 km ECMWF cell can be
 800 m below the summit, so "rain" in the model can be snow on the mountain.
 
-Wind aloft comes only with the area's bundle today; the national tiles have none. Outside the area the 3D option
-would be greyed out with a reason until the tiles carry levels (a later step).
+Wind aloft comes from the national tiles' `aloft` group since 2026-12-09 (see `PLAN-aloft.md`), zoomed in to a
+region or closer; zoomed out further the 3D option says to zoom in.
 
 **Greying out:** an option a model can't answer is shown greyed with the reason in its tooltip ("MET Nordic has no
 wind aloft"), and a click switches to a model that can (decision 3).

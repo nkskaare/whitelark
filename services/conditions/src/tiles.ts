@@ -5,7 +5,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
   TILE_CELLS, TILE_GROUPS, aggregateTile, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
-  type TileGroup, type TileId, type TileableWeatherSource, type WeatherGrid,
+  ALOFT_LEVELS, type TileGroup, type TileId, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
 } from '@snowy/core';
 import { RateLimited } from '@snowy/adapters';
 import { BudgetExceeded, type Budget } from './budget';
@@ -84,7 +84,10 @@ export class TileStore {
 
   /** Fetch the tile's cells over land. Cells at sea or abroad stay empty (NaN); a tile with none is written empty. */
   private async fetchTile(model: string, run: string, group: TileGroup, id: TileId, priority: Priority): Promise<Tile> {
-    const variables = TILE_GROUPS[group];
+    // Hourly weather variables, or (the aloft group) the pressure levels whose wind and height the source gives as AloftVariables.
+    const all_ = TILE_GROUPS[group];
+    const variables = all_.filter((v): v is WeatherVariable => !v.startsWith('aloft'));
+    const aloft = group === 'aloft' ? [...ALOFT_LEVELS] : undefined;
     const all = tilePoints(id), mask = this.mask();
     const wanted = all.flatMap((p, k) => (!mask || mask.covers(p.lat, p.lon, id.level) ? [k] : []));
     if (!wanted.length) {
@@ -93,13 +96,13 @@ export class TileStore {
     }
     const N = TILE_CELLS * TILE_CELLS;
     let times: string[] = [];
-    const values: WeatherGrid['values'] = {};
+    const values: Partial<Record<TileVariable, number[][]>> = {};
     for (let k = 0; k < wanted.length; k += CHUNK) {
       const idx = wanted.slice(k, k + CHUNK);
-      const cost = this.source.cost(idx.length, variables);
+      const cost = this.source.cost(idx.length, variables, aloft);
       await this.budget.take(cost, priority);
       this.stats.calls += cost;
-      const s = await this.source.points(model, idx.map((i) => all[i]), { hours: this.opts.hours, hourlyFor: this.opts.hourlyFor, variables })
+      const s = await this.source.points(model, idx.map((i) => all[i]), { hours: this.opts.hours, hourlyFor: this.opts.hourlyFor, variables, aloft })
         .catch((e) => {
           if (!(e instanceof RateLimited)) throw e;
           this.budget.block(Date.now() + e.retryAfterSec * 1000);
@@ -107,10 +110,10 @@ export class TileStore {
         });
       if (!times.length) {
         times = s.times;
-        for (const v of variables) values[v] = times.map(() => new Array<number>(N).fill(NaN));
+        for (const v of all_) values[v] = times.map(() => new Array<number>(N).fill(NaN));
       }
-      for (const v of variables) {
-        s.values[v]?.forEach((row, t) => row.forEach((x, p) => { if (values[v]![t]) values[v]![t][idx[p]] = x; }));
+      for (const v of all_) {
+        s.values[v as keyof typeof s.values]?.forEach((row, t) => row.forEach((x, p) => { if (values[v]![t]) values[v]![t][idx[p]] = x; }));
       }
     }
     this.stats.fetched++;

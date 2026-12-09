@@ -89,6 +89,8 @@ export class WindParticles {
   private raf = 0;
   private moving = false;
   color = '#000';
+  /** The whole layer's opacity (lower under 3D wind aloft). */
+  set opacity(v: number) { this.canvas.style.opacity = String(v); }
 
   constructor(private map: MlMap) {
     Object.assign(this.canvas.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });

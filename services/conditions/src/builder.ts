@@ -2,7 +2,7 @@
 // Every few minutes it checks each model for a new run; for a new one it makes the finest tiles over the build box and
 // the kept places, fits the coarser levels from them, and then points the manifest at the new run and deletes runs
 // older than the few it keeps. Each hour it also makes a new core file.
-import { MAX_LEVEL, TILE_GROUPS, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
+import { MAX_LEVEL, PREBUILT_GROUPS, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
 import { config } from './config';
 import { BudgetExceeded } from './budget';
 import { buildCore, pruneCore } from './core';
@@ -10,7 +10,7 @@ import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './daily';
 import type { Context } from './context';
 import { stationsRound } from './stations';
 
-const GROUPS = Object.keys(TILE_GROUPS) as TileGroup[];
+const GROUPS = PREBUILT_GROUPS; // the aloft group is made when asked for
 
 /** Run jobs with at most n at once; stop starting new ones after a budget error. */
 async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
