@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.12', date: '2026-12-09', title: 'Weather for all of Norway',
+    items: [
+      'The weather layers cover all of Norway: zoom out for the whole country (36 km cells), in for a region (18 km) or a valley (9 km). Only what is on screen is downloaded, and only for the layer shown.',
+      'Smoother weather between grid points: each point is a curve through the 16 points around it instead of straight lines.',
+      'Avalanche forecasts and observations for all of Norway. The forecast list follows the map: the region at the centre first. The header names the region you look at.',
+    ],
+  },
+  {
     id: '0.11', date: '2026-12-08', title: 'Avalanche insight, wind aloft in 3D',
     items: [
       'Avalanche insight (Settings → Appearance), saved with each view: on from November to May. Off hides everything avalanche, for summer activities such as the new Trail running view.',

@@ -5,14 +5,19 @@ import {
   basemapsFor,
   dayOf,
   fieldAt,
+  groupOf,
   pointInRing,
   sampleField,
   timeRange,
   windAt,
+  type ConditionsManifest,
+  type CorePart,
   type ElevationBand,
   type LatLon,
   type Observation,
   type Route,
+  type TileGroup,
+  type WeatherVariable,
 } from '@snowy/core';
 import { TbCloudComputing, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { frameAt, useRadarFrames } from './data/radar';
@@ -22,6 +27,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
+import { getCore, getManifest, weatherInView, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -170,9 +176,51 @@ export function App() {
     cacheApiBundleStore.load('jotunheimen-hemsedal', skip).then(setLoaded, (e) => setError(String(e)));
   }, [skip]);
 
-  const bundle = loaded?.bundle;
+  // The conditions service: the manifest (latest model runs), the national core file and weather tiles in view.
+  // Nothing from the network in pack mode; refreshed while the app is in front.
+  const [manifest, setManifest] = useState<ConditionsManifest>();
+  useEffect(() => {
+    if (pack) return;
+    const load = () => document.visibilityState === 'visible' &&
+      getManifest().then((m) => m && setManifest((old) => (old?.generatedAt === m.generatedAt ? old : m)));
+    load();
+    const id = setInterval(load, 5 * 60e3);
+    document.addEventListener('visibilitychange', load);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', load); };
+  }, [!!pack]);
+  const [core, setCore] = useState<CorePart & { generatedAt: string }>();
+  useEffect(() => { if (manifest) getCore(manifest).then((c) => c && setCore(c), () => undefined); }, [manifest?.core?.path]);
+
+  // Avalanche regions, forecasts and observations for all of Norway when the core file is in; else the area's.
+  const bundle = useMemo(() => (loaded && core
+    ? { ...loaded.bundle, regions: core.regions, forecasts: core.forecasts, observations: core.observations }
+    : loaded?.bundle), [loaded, core]);
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
-  const range = useMemo(() => (bundle ? timeRange(bundle, grid) : undefined), [bundle, grid]);
+
+  // Weather tiles in view, for the layers shown: the field's group, wind for arrows, cloud for the sun.
+  const tileGroups = useMemo(() => {
+    const g = new Set<TileGroup>();
+    const hourly = field && isGridField(field) ? FIELDS[field].hourly : undefined;
+    if (hourly) g.add(groupOf(hourly));
+    if (layers.arrows) g.add('wind');
+    if (field === 'sun') g.add('cloud');
+    return [...g].sort();
+  }, [field, layers.arrows]);
+  const view = liveCamera?.bounds;
+  const [tiles, setTiles] = useState<TileView>();
+  const tileModel = grid?.model.id ?? modelId;
+  useEffect(() => {
+    if (!manifest || !view || !tileModel || pack) return setTiles(undefined);
+    let live = true;
+    weatherInView(manifest, tileModel, view, tileGroups).then((v) => { if (live) setTiles(v); }, () => undefined);
+    return () => { live = false; };
+  }, [manifest, tileModel, JSON.stringify(view), tileGroups.join(), !!pack]);
+  const tileGrid = tiles && tiles.grid.model.id === tileModel ? tiles.grid : undefined;
+  /** The tiles where they hold the variable, else the area's grid (while tiles load, or for a layer they lack). */
+  const gridFor = (v: WeatherVariable | undefined) => (tileGrid && v && tileGrid.values[v] ? tileGrid : grid);
+  const tilesKey = tileGrid ? tiles!.key : bundle?.generatedAt;
+
+  const range = useMemo(() => (bundle ? timeRange(bundle, tileGrid ?? grid) : undefined), [bundle, tileGrid?.times[0], tileGrid?.times.length, grid]);
   // tExact may fall between hours (the sun animates in 10-minute steps); everything else reads the hour.
   const tExact = range ? Math.min(range.end, Math.max(range.start, time)) : time;
   const t = Math.floor(tExact / HOUR) * HOUR;
@@ -186,22 +234,25 @@ export function App() {
   const gridField = field && isGridField(field) ? field : undefined;
   const spec = gridField ? FIELDS[gridField] : undefined;
   const scale = spec ? scales[spec.scale] : undefined;
-  const result = useMemo(() => (bundle && gridField ? fieldAt(bundle, gridField, grid, t, windowH) : undefined), [bundle, gridField, grid, t, windowH]);
+  const fieldGrid = gridFor(spec?.hourly);
+  const result = useMemo(() => (bundle && gridField ? fieldAt(bundle, gridField, fieldGrid, t, windowH) : undefined), [bundle, gridField, fieldGrid, t, windowH]);
   // Weather layers the map draws itself.
   const radar = useRadarFrames(field === 'radar');
   const radarFrame = field === 'radar' ? frameAt(radar.frames, t) : undefined;
   const sunHour = Math.round(t / HOUR) * HOUR;
-  const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', grid, sunHour, 1) : undefined), [bundle, field, grid, sunHour]);
+  const cloudGrid = gridFor('cloudCover');
+  const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', cloudGrid, sunHour, 1) : undefined), [bundle, field, cloudGrid, sunHour]);
   const prefs = usePrefs(), sunModel = sunModelOf(prefs.sunModel);
   // Fast enough to move in minutes: the light model, or cast shadows on the GPU.
   const sunFine = field === 'sun' && (sunModel === 'light' || (prefs.sunGpu && hasWebGpu()));
   const sunTime = sunFine ? tExact : sunHour;
-  const mapSun = field === 'sun' ? { key: `${sunTime}/${sunModel}/${prefs.sunGpu}/${modelId}/${bundle?.generatedAt}/${scalesVersion()}`, time: sunTime, model: sunModel, gpu: prefs.sunGpu, cloud: sunCloud } : undefined;
+  const mapSun = field === 'sun' ? { key: `${sunTime}/${sunModel}/${prefs.sunGpu}/${modelId}/${tilesKey}/${scalesVersion()}`, time: sunTime, model: sunModel, gpu: prefs.sunGpu, cloud: sunCloud } : undefined;
 
   // Sun through time at one place (the picked point, else the map centre): a strip and hours per day on the timeline.
   const skyAt = field === 'sun' ? (pick ?? (liveCamera && { lat: liveCamera.center[1], lon: liveCamera.center[0] })) : undefined;
   const sky = useSky(skyAt && { lat: +skyAt.lat.toFixed(3), lon: +skyAt.lon.toFixed(3) });
   const sunAlong = useMemo(() => {
+    const grid = cloudGrid;
     if (!sky || !range || !grid) return undefined;
     const times = grid.times.map((x) => Date.parse(x)), cloud = grid.values.cloudCover;
     const cloudAt = (tt: number) => {
@@ -210,7 +261,7 @@ export function App() {
       return best >= 0 && dist <= 1.5 * HOUR && cloud ? sampleField(grid, cloud[best], sky.lat, sky.lon) : NaN;
     };
     return { ...sunSeries(sky, range.start, range.end, scales.sun, cloudAt), where: pick ? 'at the picked point' : 'at the map centre' };
-  }, [sky, range, grid, scales.sun, !!pick]);
+  }, [sky, range, cloudGrid, scales.sun, !!pick]);
 
   // The local wind model: a box at a place, fed the forecast wind there at the hour shown (or wind set by hand).
   const [windSetup, setWindSetup] = useState<WindSetup>();
@@ -249,17 +300,28 @@ export function App() {
     const id = window.setTimeout(() => nextSunStep(sunTime), Math.max(0, 1500 - (performance.now() - stepBegan.current.at)));
     return () => clearTimeout(id);
   });
-  const wind = useMemo(() => (bundle ? windAt(bundle, grid, t) : undefined), [bundle, grid, t]);
+  const windGrid = gridFor('windDirection');
+  const wind = useMemo(() => (bundle ? windAt(bundle, windGrid, t) : undefined), [bundle, windGrid, t]);
 
   const mapField: FieldLayer | undefined = result && scale && gridField && {
-    key: `${field}/${modelId}/${t}/${windowH}/${bundle?.generatedAt}/${scalesVersion()}`, layer: gridField,
+    key: `${field}/${modelId}/${t}/${windowH}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${scalesVersion()}`, layer: gridField,
     grid: result.grid, values: result.values, upper: result.upper, scale,
   };
-  const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${bundle?.generatedAt}`, ...wind };
+  const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}`, ...wind };
 
   const aloft = useAloft(grid, t, look.wind3d, liveCamera?.zoom ?? 8, look.wind3d.on && look.layers.arrows && look.layers.terrain3d);
 
   const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');
+  const centre = liveCamera?.center;
+  const centreRegion = centre && bundle?.regions.find((r) => pointInRing(centre[0], centre[1], r.polygon));
+  const placeInView = centreRegion?.name;
+  /** Regions that reach into the map: the forecast list shows these (all of Norway is in the core file). */
+  const regionsInView = useMemo(() => {
+    const v = liveCamera?.bounds;
+    if (!v || !bundle) return undefined;
+    return new Set(bundle.regions.filter((r) => r.polygon.some(([lon, lat]) => lat >= v.south && lat <= v.north && lon >= v.west && lon <= v.east)
+      || pointInRing(centre![0], centre![1], r.polygon)).map((r) => r.id));
+  }, [bundle, JSON.stringify(liveCamera?.bounds)]);
   const timing = useRouteTiming(route, routeProfile, bundle, grid, t);
   const setCursor = (i: number | undefined) => {
     setRouteCursorIdx(i);
@@ -267,8 +329,11 @@ export function App() {
   };
 
   const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
-  const sortedForecasts = [...forecasts].sort((a, b) =>
-    a.regionId === pickRegion?.id ? -1 : b.regionId === pickRegion?.id ? 1 : b.dangerLevel - a.dangerLevel);
+  // The picked point's region first, else the one at the map centre; then the rest in view, highest danger first.
+  const focusRegion = pickRegion ?? centreRegion;
+  const sortedForecasts = forecasts
+    .filter((f) => !regionsInView || regionsInView.has(f.regionId) || f.regionId === focusRegion?.id)
+    .sort((a, b) => a.regionId === focusRegion?.id ? -1 : b.regionId === focusRegion?.id ? 1 : b.dangerLevel - a.dangerLevel);
 
   // Desktop hotkeys (list and help text: ui/hotkeys.ts). Before the early returns: hooks run on every render.
   const weatherIds = Object.keys(FIELD_SYMBOLS) as WeatherLayerId[];
@@ -351,7 +416,7 @@ export function App() {
     <>
       <header>
         <div className="title">
-          <h1>Snowy <small>{bundle.area.name}</small></h1>
+          <h1>Snowy <small title="The avalanche region at the map centre">{placeInView ?? bundle.area.name}</small></h1>
           <div className={stale ? 'stamp stale' : 'stamp'}>
             {loaded!.from === 'offline-copy' && <TbWifiOff title="Offline copy" />}
             data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
@@ -402,11 +467,11 @@ export function App() {
         onAdd={(r, edit) => { setRoutes([...routes, r]); setRouteId(r.id); setEditing(edit); show('route'); }} />
 
       <ViewsPanel state={look} views={views} onViews={setViews} onApply={applyView}
-        current={() => ({ ...look, camera: cameraRef.current?.() })} />
+        current={() => { const { bounds: _, ...c } = cameraRef.current?.() ?? ({} as Camera); return { ...look, camera: cameraRef.current ? c : undefined }; }} />
 
       {insight && <Section id="forecast" title={<><DangerIcon size={14} /> Avalanche forecast · {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</>}>
         {sortedForecasts.map((f) => (
-          <details key={f.regionId} open={f.regionId === (pickRegion?.id ?? sortedForecasts[0]?.regionId)}>
+          <details key={f.regionId} open={f.regionId === (focusRegion?.id ?? sortedForecasts[0]?.regionId)}>
             <summary>
               <span className="level" style={{ background: dangerBg(f.dangerLevel), color: f.dangerLevel === 5 ? '#fff' : '#000' }}>{f.dangerLevel || '–'}</span>
               {f.regionName}
@@ -427,7 +492,7 @@ export function App() {
       </Section>}
 
       <OfflinePanel active={pack} onUse={setPack} />
-      <DataPanel index={loaded.index} skip={skip} kept={loaded.kept} onChange={setSkip} />
+      <DataPanel index={loaded!.index} skip={skip} kept={loaded!.kept} onChange={setSkip} />
     </>
   );
 

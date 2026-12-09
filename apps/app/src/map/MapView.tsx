@@ -14,9 +14,10 @@ import type { OpenPack } from '../data/packStore';
 import {
   basemap,
   gridCellCoord,
-  sampleField,
+  sampleFieldCubic,
   scaleColor,
   type AreaBundle,
+  type BBox,
   type AvalancheForecast,
   type FieldLayerId,
   type GridGeometry,
@@ -63,7 +64,11 @@ export type RouteLayer = {
   editable: boolean;
 };
 
-export type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number };
+export type Camera = {
+  center: [number, number]; zoom: number; pitch: number; bearing: number;
+  /** What the map shows (reported, not applied; not saved in views). */
+  bounds?: BBox;
+};
 
 /** A value per grid cell, drawn as a smooth colour layer. `key` changes when the content does. */
 export type FieldLayer = {
@@ -127,18 +132,25 @@ maplibregl.addProtocol('pmtiles', pmtiles.tile);
 
 const DANGER_FILL = ['#999', '#4fb446', '#f8d225', '#f47a1f', '#dc1e1e', '#300'];
 
+/**
+ * The field as an image over its box, bicubic between the grid's nodes. Rows are spaced as the map draws them
+ * (Web Mercator), so a box spanning all of Norway lines up with the coast at every latitude.
+ */
 function fieldImage({ grid: g, values, scale }: FieldLayer): string {
-  const w = (g.nx - 1) * 8, h = (g.ny - 1) * 8;
+  const w = Math.min(1024, (g.nx - 1) * 8), h = Math.min(1024, (g.ny - 1) * 8);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(w, h);
+  const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const yN = merc(g.bbox.north), yS = merc(g.bbox.south);
   for (let py = 0; py < h; py++) {
-    const lat = g.bbox.north - ((py + 0.5) / h) * (g.bbox.north - g.bbox.south);
+    const y = yN - ((py + 0.5) / h) * (yN - yS);
+    const lat = (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
     for (let px = 0; px < w; px++) {
       const lon = g.bbox.west + ((px + 0.5) / w) * (g.bbox.east - g.bbox.west);
-      img.data.set(scaleColor(scale, sampleField(g, values, lat, lon)), 4 * (py * w + px));
+      img.data.set(scaleColor(scale, sampleFieldCubic(g, values, lat, lon)), 4 * (py * w + px));
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -269,7 +281,11 @@ export function MapView(p: Props) {
     scaleEl.current.remove();
     const camera = () => {
       const c = m.getCenter();
-      return { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)] as [number, number], zoom: +m.getZoom().toFixed(2), pitch: Math.round(m.getPitch()), bearing: Math.round(m.getBearing()) };
+      const b = m.getBounds(), r = (x: number) => +x.toFixed(3);
+      return {
+        center: [+c.lng.toFixed(5), +c.lat.toFixed(5)] as [number, number], zoom: +m.getZoom().toFixed(2), pitch: Math.round(m.getPitch()), bearing: Math.round(m.getBearing()),
+        bounds: { south: r(b.getSouth()), west: r(b.getWest()), north: r(b.getNorth()), east: r(b.getEast()) },
+      };
     };
     m.on('moveend', () => props.current.onCameraChange?.(camera()));
     m.once('idle', () => props.current.onCameraChange?.(camera()));

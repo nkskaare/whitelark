@@ -35,6 +35,25 @@ part of the file: the app downloads it with an HTTP range request (the manifest'
 gains nothing (0.1%): WebP is already compressed. In pack mode, the map, 3D terrain, slope and danger layers come from
 local storage (OPFS) and make no network requests. Elevation comes from Kartverket's DTM 10 m (z12–14), with the global set at z8–11.
 
+### Weather tiles and the national core file
+
+When the conditions service runs (`infra/README.md`), the map reads the weather for all of Norway from it, in tiles
+(`apps/app/src/data/conditions.ts`):
+
+- `manifest.json` names each model's latest run and the latest core file; read on start, every 5 minutes while the
+  app is in front, and when it comes back to the front.
+- The **core file** has Varsom's regions and forecasts and the week's observations for all of Norway. The avalanche
+  forecast list shows the regions in view, the one at the map centre (or the picked point) first; the header names
+  the region at the centre.
+- **Weather tiles** of 16 × 16 cells load for what the map shows when it stops moving: only the shown layer's group
+  (and wind for arrows, cloud for the sun), for the selected model, at the finest level where a screen needs at most
+  16 tiles (9 km cells for a valley, 18 km for a region, 36 km for the country). They are decoded in a worker,
+  stitched into one grid, and drawn bicubic between the nodes. A tile's address includes its model run, so the Cache
+  API keeps it for good and it works offline; about 60 decoded tiles stay in memory.
+- Until tiles are in, and for what they don't have yet, the area's bundle below still answers: the daily history,
+  wind aloft, the point card, the footer graphs and the routes (the point card moves to the service in step 4 of
+  `docs/PLAN-norway.md`). Nothing comes from the service in pack mode.
+
 ### Conditions bundle
 
 Small, refreshed often, kept offline in the browser: avalanche forecasts, observations, a 7-day forecast from up to four

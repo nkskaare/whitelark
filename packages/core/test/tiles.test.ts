@@ -107,3 +107,17 @@ test('the tile file keeps values to its resolution and missing values as missing
   assert.ok(Math.abs(grid.values.windDirection![0][0] - 360) < 1e-9);
   assert.equal(grid.values.freezingLevel![0][0], 1234);
 });
+
+test('bicubic sampling: exact at nodes, curves between them, bilinear next to a gap', async () => {
+  const { sampleField, sampleFieldCubic } = await import('../src/grid');
+  const g = { bbox: { south: 0, west: 0, north: 3, east: 3 }, nx: 4, ny: 4 };
+  const f = Array.from({ length: 16 }, (_, k) => (k % 4) ** 2); // x² along each row
+  assert.equal(sampleFieldCubic(g, f, 1, 2), 4);
+  // Between x = 1 and 2: x² at 1.5 is 2.25; bilinear gives 2.5, the cubic is closer.
+  const cubic = sampleFieldCubic(g, f, 1, 1.5), linear = sampleField(g, f, 1, 1.5);
+  assert.ok(Math.abs(cubic - 2.25) < Math.abs(linear - 2.25));
+  const gap = [...f];
+  gap[3] = NaN; // a missing node in the 4 × 4 around (1, 1.5)
+  assert.equal(sampleFieldCubic(g, gap, 1, 1.5), sampleField(g, gap, 1, 1.5));
+  assert.ok(Number.isNaN(sampleFieldCubic(g, f, 4, 1)));
+});

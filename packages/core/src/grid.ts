@@ -31,6 +31,40 @@ export function sampleField(g: GridGeometry, field: ArrayLike<number | null> | u
   );
 }
 
+/** Catmull-Rom weights for the four nodes around t ∈ [0, 1]. */
+function cubicWeights(t: number): [number, number, number, number] {
+  const t2 = t * t, t3 = t2 * t;
+  return [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2];
+}
+
+/**
+ * Bicubic sample of one field: a cubic through the 4 × 4 nodes around the position, so a coarse grid curves smoothly
+ * between its nodes instead of showing straight ramps. Where one of those nodes is missing (the coast, the border),
+ * it falls back to bilinear. NaN outside the grid.
+ */
+export function sampleFieldCubic(g: GridGeometry, field: ArrayLike<number | null> | undefined, lat: number, lon: number): number {
+  if (!field) return NaN;
+  const fx = ((lon - g.bbox.west) / (g.bbox.east - g.bbox.west)) * (g.nx - 1);
+  const fy = ((lat - g.bbox.south) / (g.bbox.north - g.bbox.south)) * (g.ny - 1);
+  if (fx < 0 || fy < 0 || fx > g.nx - 1 || fy > g.ny - 1) return NaN;
+  const x0 = Math.min(Math.floor(fx), g.nx - 2), y0 = Math.min(Math.floor(fy), g.ny - 2);
+  if (x0 < 0 || y0 < 0) return sampleField(g, field, lat, lon);
+  const wx = cubicWeights(fx - x0), wy = cubicWeights(fy - y0);
+  let sum = 0;
+  for (let r = 0; r < 4; r++) {
+    const y = Math.max(0, Math.min(g.ny - 1, y0 - 1 + r));
+    let row = 0;
+    for (let c = 0; c < 4; c++) {
+      const x = Math.max(0, Math.min(g.nx - 1, x0 - 1 + c));
+      const v = field[y * g.nx + x];
+      if (v == null || Number.isNaN(v)) return sampleField(g, field, lat, lon);
+      row += v * wx[c];
+    }
+    sum += row * wy[r];
+  }
+  return sum;
+}
+
 /**
  * A layer of air (base and top per cell, NaN where there is none) at a position, fading out towards cells without
  * it instead of stopping at the cell edge: the base is interpolated over the cells that have the layer, the thickness

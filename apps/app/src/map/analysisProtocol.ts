@@ -14,6 +14,7 @@ import {
   matchingProblems,
   pointInRing,
   sampleField,
+  sampleFieldCubic,
   sampleLayer,
   type TerrainCell,
   type GridGeometry,
@@ -220,7 +221,7 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
         const [lo, hi] = sampleLayer(grid, values, upper, lat, lon);
         d[k] = elev[k] - lo;
         if (d[k] > 0 && elev[k] > hi) d[k] = -1e-3;
-      } else d[k] = elev[k] - sampleField(grid, values, lat, lon);
+      } else d[k] = elev[k] - sampleFieldCubic(grid, values, lat, lon);
     }
   }
   const [above, below, line, halo] = [style.above, style.below, style.line, style.halo].map(hexToRgba);

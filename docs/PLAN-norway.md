@@ -211,5 +211,13 @@ Decisions 1–10 confirmed on 2026-12-08 (8 changed the same day: no list of are
   roles by `ROLE`, a Dockerfile. Measured: all of Norway, 4 models, 3 levels, 5 groups = 28 MB in the bucket; builds of
   80–400 s per run; tiles from the API in ~8 ms; the bucket serves them with CDN headers.
 - Not yet: a CDN in front (the manifest's `base`), the land mask beyond Norway, a progress line during a build.
-- Next: step 2b or step 3.
+- Step 3 done (2026-12-09), the first part: `apps/app/src/data/conditions.ts` reads the manifest, the national core
+  file and the tiles in view (shown layer's group only, level by `levelFor` with 16 tiles a screen, Cache API, decoded
+  in `tileWorker.ts`, 60 in memory) and stitches them with `mergeGrids`; `sampleFieldCubic` in core draws between the
+  nodes (colour layers and the freezing level / cloud base on the terrain); the field image is spaced in Web Mercator so
+  the country-wide image lines up with the coast. The forecast list shows the regions in view, the header the region
+  at the centre. Checked in the browser: levels switch 2 → 1 → 0 as you zoom in; tiles load in ~0.1 s from the cache.
+  Still from the area's bundle: daily history, wind aloft, point card and footer graphs (step 4), routes. The model
+  list still comes from the bundle.
+- Next: step 4 (point endpoint) or 2b.
 
