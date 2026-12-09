@@ -385,15 +385,18 @@ export function App() {
   // Wind aloft from the national tiles when zoomed in to a region or closer (level 0 or 1: coarser cells say little
   // about a mountain); else the area's bundle, inside the area.
   const [aloftView, setAloftView] = useState<ReturnType<typeof aloftInView>>();
+  // While the tiles in view load (the service makes a region's on the first ask after each run: a few seconds).
+  const [aloftLoading, setAloftLoading] = useState(false);
   useEffect(() => {
-    if (!manifest || !view || !tileModel || pack || !aloftOn) return setAloftView(undefined);
+    if (!manifest || !view || !tileModel || pack || !aloftOn) { setAloftLoading(false); return setAloftView(undefined); }
     const show = () => setAloftView((old) => {
       const v = aloftInView(manifest, tileModel, view);
       return v && old && v.level === old.level && v.grid && old.grid && 'key' in v && 'key' in old && v.key === old.key ? old : v;
     });
     let live = true;
     show();
-    loadAloft(manifest, tileModel, view).then(() => { if (live) show(); }, () => undefined);
+    setAloftLoading(true);
+    loadAloft(manifest, tileModel, view).then(() => { if (live) show(); }, () => undefined).finally(() => { if (live) setAloftLoading(false); });
     return () => { live = false; };
   }, [manifest, tileModel, JSON.stringify(view), !!pack, aloftOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const aloftTiles = useMemo(() => {
@@ -516,7 +519,8 @@ export function App() {
   // Wind aloft comes from the national tiles when zoomed in (levels 0–1), else from the area's bundle inside the area.
   const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
   const aloftMissing: { why: string; fix?: string } | undefined = aloftGrid ? undefined
-    : aloftLevel !== undefined ? (aloftLevel > 1 ? { why: 'Zoom in to a region to see wind aloft' } : undefined)
+    : aloftLevel !== undefined ? (aloftLevel > 1 ? { why: 'Zoom in to a region to see wind aloft' }
+      : aloftLoading ? { why: 'Loading wind aloft…' } : undefined)
       : !inArea ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
         : !grid.aloft ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id } : undefined;
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon, WindIcon = OVERLAY_SYMBOLS.arrows.icon;
@@ -619,6 +623,7 @@ export function App() {
             })()}
           </div>
         )}
+        {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing.why}</p>}
         {spec?.kind === 'amount' && (() => {
           // One strip for the totals: left of the dot is before the slider's time, right of it after (like the
           // bracket on the time slider). One tap sets both the direction and the length.

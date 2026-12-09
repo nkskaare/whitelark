@@ -192,7 +192,7 @@ under it.
 - **Data:** the weather tiles' `aloft` group (`TILE_GROUPS` in core): per pressure level (925–500 hPa) the wind's east
   and north parts and the level's height, per cell. Made by the service when asked (not ahead), about 140 KB a tile;
   the app fetches only the tiles in view, at levels 0–1 (`aloftInView` in `data/conditions.ts`). Zoomed out further,
-  the button says to zoom in. Offline and in pack mode, the area's bundle.
+  a line under the button says to zoom in; while a region's tiles load it says so. Offline and in pack mode, the area's bundle.
 - **Arrows and barbs, as wind profiles:** per column a dashed line stands from the terrain to the highest symbol, and
   at each altitude (at most three: the band's lowest, middle and highest with wind) an arrow starts from the line and
   points downwind, longer = stronger (barbs: the staff runs upwind from the line). Thin lines in the map's ink (black,
