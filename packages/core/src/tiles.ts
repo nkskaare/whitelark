@@ -274,7 +274,8 @@ export function mergeGrids<G extends TileGrid>(tiles: { id: TileId; grid: G }[])
   const x0 = Math.min(...tiles.map((t) => t.id.x)), x1 = Math.max(...tiles.map((t) => t.id.x));
   const y0 = Math.min(...tiles.map((t) => t.id.y)), y1 = Math.max(...tiles.map((t) => t.id.y));
   const N = TILE_CELLS, nx = (x1 - x0 + 1) * N, ny = (y1 - y0 + 1) * N;
-  const base = tiles[0].grid;
+  // Empty tiles (sea, abroad) have no times: the times come from one that has them.
+  const base = tiles.find((t) => t.grid.times.length)?.grid ?? tiles[0].grid;
   const vars = [...new Set(tiles.flatMap((t) => Object.keys(t.grid.values)))] as TileVariable[];
   const values: TileGrid['values'] = {};
   for (const v of vars) values[v] = base.times.map(() => new Float32Array(nx * ny).fill(NaN) as unknown as number[]);
@@ -285,6 +286,7 @@ export function mergeGrids<G extends TileGrid>(tiles: { id: TileId; grid: G }[])
       if (!src) continue;
       for (let t = 0; t < base.times.length; t++) {
         const from = src[t], to = values[v]![t];
+        if (!to) continue;
         if (!from) continue;
         for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) to[(oy + r) * nx + ox + c] = from[r * N + c] ?? NaN;
       }

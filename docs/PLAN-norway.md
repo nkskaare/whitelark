@@ -178,7 +178,7 @@ Nordic domain plus the global models), which is a change of `OPEN_METEO_URL`.
 | 2c | Shared storage: bucket, run-keyed tiles, manifest, separate builder, kept places in the bucket; Docker stack | medium |
 | 2b | Daily history tiles (Open-Meteo daily, seNorge) in the service; new-snow sums stay on the device (measured) | medium |
 | 3 | App: read the manifest; load core + visible tiles for the shown layer at the zoom's level from the manifest's base, stitch, bicubic drawing between nodes, fetch when the map stops, decode in a worker; header shows the place in view | medium–large |
-| 4 | Point endpoint; the point card reads from it | small |
+| 4 | Cells endpoint (a point or a route's box); the point card, its graphs and route timing read from it | small |
 | 5 | Device presets and battery rules (redraw loop, particles, refresh timer) | medium |
 | 6 | Kept places: "Keep this area offline" for the area in view, confirmation with sizes, tiles kept and refreshed (replaces "Conditions data kept offline") | medium |
 | 7 | Map packs built by the service for a kept place's box | medium |
@@ -234,5 +234,12 @@ Decisions 1–10 confirmed on 2026-12-08 (8 changed the same day: no list of are
 - Decision 7 revisited: **new-snow sums stay on the device.** Summing 72 hours over a screen of tiles takes ~1 ms on a
   laptop (2 300–4 100 cells), so precomputed sums would add files and downloads for nothing. Wind loading is the wind
   tiles as they are; the local wind model already runs on the server.
-- Next: step 4 (point endpoint): the point card, footer graphs and routes still read the area bundle.
+- Step 4 done (2026-12-09), widened to boxes: `GET /cells?bbox=s,w,n,e` returns every model and both daily products
+  at the level-0 cells around a box (one more cell on each side), cut from the tiles (made on the spot where missing),
+  at most 48 × 48 cells. A point: 3 × 3 cells, ~41 KB gzipped, <0.1 s; a 40 km route box ~230 KB. The point card, the
+  footer graphs and a route's timing read it (the same grid code as before), so they work anywhere in Norway; the
+  area's bundle still answers in pack mode and offline without a saved copy. Daily tiles over the sea now answer with
+  an empty tile instead of a 404; `mergeGrids` takes its times from a tile that has them.
+- Still from the area's bundle: wind aloft (3D), and the model list.
+- Next: step 5 (device presets and battery rules) or 6 (kept places).
 

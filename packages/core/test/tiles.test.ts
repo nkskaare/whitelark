@@ -150,3 +150,12 @@ test('daily tiles: same file and fitting, wind as a vector, back as a DailyGrid'
   assert.equal(d.product.id, 'senorge');
   assert.ok(Math.abs(d.values.snowDepth![1][5] - up.values.snowDepth![1][5]) <= 0.05 + 1e-9);
 });
+
+test('an empty tile first (sea) does not empty the stitched grid', () => {
+  const sea = { ...tile({ level: 0, x: 1, y: 2 }, {}), times: [], values: {} };
+  const land = tile({ level: 0, x: 2, y: 2 }, { temperature: () => 3 });
+  const g = mergeGrids([{ id: { level: 0, x: 1, y: 2 }, grid: sea }, { id: { level: 0, x: 2, y: 2 }, grid: land }])!;
+  assert.equal(g.times.length, land.times.length);
+  assert.equal(g.values.temperature![0][2 * TILE_CELLS - 1], 3);
+  assert.ok(Number.isNaN(g.values.temperature![0][0]));
+});

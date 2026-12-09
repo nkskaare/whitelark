@@ -54,9 +54,10 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   loaded like the weather tiles for the layer shown, so the history and snow depth work across Norway.
 - What is drawn comes from tiles in memory: the whole country at the coarsest level is always there, the view gets a
   ring of one tile, and tiles not loaded yet are filled from coarser ones, so panning and zooming never blank the map.
-- Until tiles are in, and for what they don't have yet, the area's bundle below still answers:
-  wind aloft, the point card, the footer graphs and the routes (the point card moves to the service in step 4 of
-  `docs/PLAN-norway.md`). Nothing comes from the service in pack mode.
+- The **point card**, its graphs and a **route's timing** ask the service for every model and the daily values at the
+  finest cells around the point or the route (`/cells?bbox=…`, ~40 KB for a point), so they work anywhere in Norway.
+- The area's bundle below still answers for wind aloft (3D), in pack mode, and when offline without a saved copy.
+  Nothing comes from the service in pack mode.
 
 ### Conditions bundle
 

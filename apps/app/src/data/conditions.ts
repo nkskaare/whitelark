@@ -239,3 +239,16 @@ export function dailyInView(m: ConditionsManifest, products: string[], view: BBo
 }
 export const loadDaily = (m: ConditionsManifest, products: string[], view: BBox) =>
   Promise.all(products.map((p) => load(dailySource(m, p), view))).then(() => undefined);
+
+// ---------- The finest cells around a point or a route (the cards, their graphs, a route's timing) ----------
+
+export type Cells = { generatedAt: string; weather: WeatherGrid[]; daily: DailyGrid[] };
+
+/** All models and daily products at the finest cells around a box, from the service; the last copy when offline. */
+export async function getCells(b: BBox): Promise<Cells | undefined> {
+  const r = (x: number) => x.toFixed(3);
+  const res = await cachedFetch(`${CONDITIONS_API}/cells?bbox=${r(b.south)},${r(b.west)},${r(b.north)},${r(b.east)}`, false);
+  if (!res) return undefined;
+  const c = await res.json().catch(() => undefined);
+  return c?.weather ? (c as Cells) : undefined;
+}

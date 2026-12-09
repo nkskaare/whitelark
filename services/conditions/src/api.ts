@@ -7,13 +7,16 @@
 //   GET    /tile/<model>/<group>/<level>/<x>/<y>          the same, latest run
 //   GET    /daily/<product>/<day>/<level>/<x>/<y>.bin        daily history / snow model tile (built once a day)
 //   GET    /core/<time>/core.json.gz, GET /core           avalanche regions, forecasts, observations (gzip)
+//   GET    /cells?bbox=s,w,n,e                            all models and daily products at the finest cells around a box
 //   GET    /status
 //   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { MAX_LEVEL, TILE_GROUPS, runKey, type BBox, type ConditionsManifest, type TileGroup } from '@snowy/core';
+import { MAX_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup } from '@snowy/core';
 import { config } from './config';
 import { BudgetExceeded } from './budget';
 import { IMMUTABLE } from './tiles';
+import { gzipSync } from 'node:zlib';
+import { TooLarge, cellsFor } from './cells';
 import type { Context } from './context';
 
 const GROUPS = Object.keys(TILE_GROUPS) as TileGroup[];
@@ -83,10 +86,28 @@ export function startApi(ctx: Context) {
         if (!mm) return send(res, 404, { error: `no runs of ${model} yet` });
         return await tile(res, model, mm.run, group, l, x, y, 'public, max-age=60');
       }
+      if (req.method === 'GET' && parts[0] === 'cells') {
+        const [south, west, north, east] = (url.searchParams.get('bbox') ?? '').split(',').map(Number);
+        if (![south, west, north, east].every(Number.isFinite) || north < south || east < west) return send(res, 400, { error: 'bbox=south,west,north,east' });
+        if (!m) return send(res, 503, { error: 'nothing built yet' }, { 'Retry-After': '60' });
+        const cells = await cellsFor(ctx, m, { south, west, north, east });
+        // NaN as null, two decimals: JSON stays small (one point: ~40 KB gzipped for 4 models and 2 daily products).
+        const json = JSON.stringify(cells, (_k, v) => (typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 100) / 100 : null) : v));
+        return sendFile(res, gzipSync(json), 'application/json', 'public, max-age=300');
+      }
       if (req.method === 'GET' && parts[0] === 'daily' && parts.length === 6) {
         // Built once a day by the builder; nothing is made on request.
         const file = await ctx.store.get(url.pathname.slice(1));
-        if (!file) return send(res, 404, { error: 'no such daily tile' });
+        if (!file) {
+          // A tile over the sea or abroad has no file; for a day that was built, answer with an empty tile (cached like
+          // the others) rather than a 404 the app would ask again for.
+          const [, product, key, l, x, y] = parts;
+          const d = m?.daily?.[product];
+          if (!d?.days.some((day) => dayKey(day) === key)) return send(res, 404, { error: 'no such daily tile' });
+          const id = { level: Number(l), x: Number(x), y: Number(y.replace(/\.bin$/, '')) };
+          const empty = encodeTile(id, { model: { id: product, name: d.name, provider: '', resolutionKm: 0 }, source: product, fetchedAt: d.builtAt, ...tileGeometry(id), times: [], values: {} });
+          return sendFile(res, gzipSync(empty), 'application/octet-stream', IMMUTABLE);
+        }
         return sendFile(res, file, 'application/octet-stream', IMMUTABLE);
       }
       if (req.method === 'GET' && parts[0] === 'core') {
@@ -125,6 +146,7 @@ export function startApi(ctx: Context) {
       }
       send(res, 404, { error: 'not found' });
     } catch (e) {
+      if (e instanceof TooLarge) return send(res, 400, { error: e.message });
       const busy = e instanceof BudgetExceeded;
       console.warn(`  ✗ ${req.method} ${url.pathname}: ${(e as Error).message}`);
       send(res, busy ? 503 : 500, { error: (e as Error).message }, busy ? { 'Retry-After': '600' } : {});

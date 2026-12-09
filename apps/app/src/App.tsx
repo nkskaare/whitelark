@@ -11,6 +11,7 @@ import {
   timeRange,
   windAt,
   type ConditionsManifest,
+  type BBox,
   type CorePart,
   type DailyGrid,
   type DailyVariable,
@@ -29,7 +30,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { dailyInView, dailyProductsFor, getCore, getManifest, loadDaily, loadView, weatherInView, type TileView } from './data/conditions';
+import { dailyInView, dailyProductsFor, getCells, getCore, getManifest, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -346,6 +347,32 @@ export function App() {
 
   const aloft = useAloft(grid, t, look.wind3d, liveCamera?.zoom ?? 8, look.wind3d.on && look.layers.arrows && look.layers.terrain3d);
 
+  // The picked point and the route read every model and the daily values at their own cells from the service, so
+  // the cards, their graphs and a route's timing work anywhere; the area's bundle answers in pack mode or offline.
+  const cellsAt = (b: BBox | undefined) => {
+    const [cells, setCells] = useState<{ key: string; cells: Cells }>();
+    const key = b && !pack ? [b.south, b.west, b.north, b.east].map((x) => x.toFixed(3)).join(',') : undefined;
+    useEffect(() => {
+      if (!key || !manifest) return;
+      let live = true;
+      getCells(b!).then((c) => { if (live && c) setCells({ key, cells: c }); }, () => undefined);
+      return () => { live = false; };
+    }, [key, manifest?.generatedAt]);
+    const c = cells?.key === key ? cells?.cells : undefined;
+    return useMemo(() => {
+      if (!bundle || !c?.weather.length) return { bundle, grid };
+      const b2 = { ...bundle, weather: c.weather, daily: c.daily };
+      return { bundle: b2, grid: c.weather.find((g) => g.model.id === modelId) ?? c.weather[0] };
+    }, [bundle, grid, c, modelId]);
+  };
+  const pickCells = cellsAt(pick && { south: pick.lat, west: pick.lon, north: pick.lat, east: pick.lon });
+  const routeBox = useMemo(() => {
+    const ps = route?.points ?? [];
+    if (!ps.length) return undefined;
+    const lats = ps.map((p) => p.lat), lons = ps.map((p) => p.lon);
+    return { south: Math.min(...lats), west: Math.min(...lons), north: Math.max(...lats), east: Math.max(...lons) };
+  }, [route?.points]);
+  const routeCells = cellsAt(routeBox);
   const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');
   const centre = liveCamera?.center;
   const centreRegion = centre && bundle?.regions.find((r) => pointInRing(centre[0], centre[1], r.polygon));
@@ -357,7 +384,7 @@ export function App() {
     return new Set(bundle.regions.filter((r) => r.polygon.some(([lon, lat]) => lat >= v.south && lat <= v.north && lon >= v.west && lon <= v.east)
       || pointInRing(centre![0], centre![1], r.polygon)).map((r) => r.id));
   }, [bundle, JSON.stringify(liveCamera?.bounds)]);
-  const timing = useRouteTiming(route, routeProfile, bundle, grid, t);
+  const timing = useRouteTiming(route, routeProfile, routeCells.bundle, routeCells.grid, t);
   const setCursor = (i: number | undefined) => {
     setRouteCursorIdx(i);
     setRouteCursor(i === undefined || !routeProfile ? undefined : { lat: routeProfile[i].lat, lon: routeProfile[i].lon });
@@ -541,7 +568,7 @@ export function App() {
         observations={insight ? bundle.observations : undefined} onObservation={openObs}
         onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
     : pointTab
-      ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={bundle} grid={grid} point={pick} time={t}
+      ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
           windowH={windowH} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
           observations={insight ? bundle.observations : undefined} onObservation={openObs} />
       : layersBody;
@@ -550,7 +577,7 @@ export function App() {
   const drawer = routeTab || (!pointTab && route)
     ? <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
     : pick
-      ? <PointDrawer bundle={bundle} grid={grid} range={range} point={pick} elevation={terrain?.elevation} time={t} onTime={setTimeFromChart} />
+      ? <PointDrawer bundle={pickCells.bundle!} grid={pickCells.grid!} range={range} point={pick} elevation={terrain?.elevation} time={t} onTime={setTimeFromChart} />
       : undefined;
 
   const legend: LegendProps = {

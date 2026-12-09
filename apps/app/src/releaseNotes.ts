@@ -9,6 +9,7 @@ export const RELEASES: Release[] = [
       'The weather layers cover all of Norway: zoom out for the whole country (36 km cells), in for a region (18 km) or a valley (9 km). Only what is on screen is downloaded, and only for the layer shown.',
       'Smoother weather between grid points: each point is a curve through the 16 points around it instead of straight lines.',
       'The last 14 days (new snow, rain, wind, temperature) and the snow model (snow depth, wet snow) for all of Norway too.',
+      'Tap anywhere in Norway: the point card, its graphs and a route’s timing have every model and the last 14 days there.',
       'Panning and zooming no longer blank the weather: a coarse map of the whole country stays underneath while the detail loads.',
       'Avalanche forecasts and observations for all of Norway. The forecast list follows the map: the region at the centre first. The header names the region you look at.',
     ],

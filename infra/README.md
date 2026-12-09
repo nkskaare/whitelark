@@ -30,7 +30,9 @@ The app's dev server proxies `/api/conditions` to the API on http://localhost:52
 4. Once a day (MET Nordic daily from 06:00 Oslo time, seNorge from 12:00) the builder makes the daily tiles: 14 days
    back and 2 ahead, all levels, at `daily/<product>/<day>/<level>/<x>/<y>.bin`, and keeps the last three days' builds.
    A build with failed tiles is tried again an hour later.
-5. The API answers the same paths from the bucket. A tile not in the bucket (outside the build box, or a kept place
+5. The point card and routes ask the API for `/cells?bbox=…`: every model and daily product at the finest cells
+   around a box, cut from the tiles (a point: ~40 KB, under 0.1 s).
+6. The API answers the same paths from the bucket. A tile not in the bucket (outside the build box, or a kept place
    not built yet) is made on the spot and written there for everyone after.
 
 Nothing in the API or the builder lives only in its own memory or disk: every copy reads and writes the bucket. The
