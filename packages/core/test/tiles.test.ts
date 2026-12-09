@@ -1,0 +1,109 @@
+// The weather tile pyramid: which tiles cover a box, how levels combine, stitching, and the 16-bit file.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  TILE_CELLS, aggregateTile, fitCentre, cellCentre, decodeTile, encodeTile, levelFor, mergeGrids, tileBBox, tileGeometry, tileKey,
+  tileOf, tilePoints, tilesFor, type TileId,
+} from '../src/tiles';
+import { AREAS } from '../src/areas';
+import { sampleField } from '../src/grid';
+import type { WeatherGrid, WeatherVariable } from '../src/domain';
+
+const NORWAY = { south: 57.9, west: 4.5, north: 71.2, east: 31.2 };
+const N = TILE_CELLS * TILE_CELLS;
+
+/** A tile filled by f(cell centre, time). */
+function tile(id: TileId, vars: Partial<Record<WeatherVariable, (lat: number, lon: number, t: number) => number>>, times = 2): WeatherGrid {
+  const pts = tilePoints(id);
+  const values: WeatherGrid['values'] = {};
+  for (const [v, f] of Object.entries(vars)) {
+    values[v as WeatherVariable] = Array.from({ length: times }, (_, t) => pts.map((p) => f!(p.lat, p.lon, t)));
+  }
+  const { bbox, nx, ny } = tileGeometry(id);
+  return {
+    model: { id: 'm', name: 'M', provider: 'p', resolutionKm: 9 }, source: 's', fetchedAt: '2026-12-08T00:00:00Z',
+    bbox, nx, ny, times: Array.from({ length: times }, (_, t) => `2026-12-08T0${t}:00Z`), values,
+  };
+}
+
+test('a tile contains its own points, and its box', () => {
+  const id = tileOf(61.5, 8.4, 0);
+  const b = tileBBox(id);
+  assert.ok(b.south <= 61.5 && 61.5 < b.north && b.west <= 8.4 && 8.4 < b.east);
+  for (const p of tilePoints(id)) assert.deepEqual(tileOf(p.lat, p.lon, 0), id);
+  assert.equal(tilePoints(id).length, N);
+});
+
+test('levels: all of Norway in 3 × 3 tiles at the coarsest level, an area at the finest', () => {
+  assert.equal(tilesFor(NORWAY, 2).length, 9);
+  assert.equal(levelFor(NORWAY), 2);
+  assert.equal(levelFor(NORWAY, 4), 2); // never coarser than the coarsest level
+  assert.equal(levelFor(AREAS[0].bbox), 0);
+});
+
+test('one level up: a smooth fit, the strongest gust, wind as a vector', () => {
+  const parent: TileId = { level: 1, x: 2, y: 1 };
+  const children = new Map<string, WeatherGrid>();
+  for (const dy of [0, 1]) for (const dx of [0, 1]) {
+    const id = { level: 0, x: 2 * parent.x + dx, y: 2 * parent.y + dy };
+    children.set(tileKey(id), tile(id, {
+      temperature: (lat) => lat, // linear: the fit gives the parent centre's latitude
+      windGust: (lat, lon) => lat + lon,
+      windSpeed: () => 10,
+      windDirection: (_, lon) => (Math.round((lon - 4.2) / 0.15 - 0.5) % 2 ? 350 : 10), // alternating columns
+    }));
+  }
+  const g = aggregateTile(parent, (t) => children.get(tileKey(t)));
+  const c = cellCentre(parent.x * TILE_CELLS + 3, parent.y * TILE_CELLS + 5, 1), k = 5 * TILE_CELLS + 3;
+  assert.ok(Math.abs(g.values.temperature![0][k] - c.lat) < 1e-9);
+  assert.ok(Math.abs(g.values.windGust![0][k] - (c.lat + 0.04 + c.lon + 0.075)) < 1e-9); // the north-east child
+  const d = g.values.windDirection![0][k];
+  assert.ok(d < 1e-6 || d > 360 - 1e-6, `direction ${d}`); // 350° and 10° average to north, not south
+  assert.ok(Math.abs(g.values.windSpeed![0][k] - 10 * Math.cos((10 * Math.PI) / 180)) < 1e-9);
+});
+
+test('one level up with a child missing: the cells it covers stay missing', () => {
+  const parent: TileId = { level: 1, x: 0, y: 0 };
+  const id = { level: 0, x: 0, y: 0 };
+  const only = tile(id, { temperature: () => 1 });
+  const g = aggregateTile(parent, (t) => (tileKey(t) === tileKey(id) ? only : undefined));
+  assert.equal(g.values.temperature![0][0], 1);
+  assert.ok(Number.isNaN(g.values.temperature![0][TILE_CELLS - 1])); // east half came from a tile not given
+});
+
+test('the fit keeps a curve that a plain mean would flatten', () => {
+  // z = x² over the 4 × 4 finer cells: the mean of the inner four is 0.25, the surface at the centre is 0.
+  const samples = [];
+  for (const y of [-1.5, -0.5, 0.5, 1.5]) for (const x of [-1.5, -0.5, 0.5, 1.5]) samples.push({ x, y, z: x * x });
+  assert.ok(Math.abs(fitCentre(samples)) < 1e-9);
+  // Too few cells for a surface: the mean of those inside the cell.
+  assert.equal(fitCentre([{ x: -0.5, y: -0.5, z: 2 }, { x: 0.5, y: 0.5, z: 4 }, { x: 1.5, y: 1.5, z: 100 }]), 3);
+  assert.ok(Number.isNaN(fitCentre([{ x: 0, y: 0, z: NaN }])));
+});
+
+test('stitched tiles sample like one grid, with gaps as NaN', () => {
+  const ids = [{ level: 0, x: 1, y: 2 }, { level: 0, x: 2, y: 2 }, { level: 0, x: 2, y: 3 }];
+  const g = mergeGrids(ids.map((id) => ({ id, grid: tile(id, { temperature: (lat, lon) => lat * 10 + lon }) })))!;
+  assert.equal(g.nx, 2 * TILE_CELLS);
+  assert.equal(g.ny, 2 * TILE_CELLS);
+  for (const [lat, lon] of [[61.0, 7.0], [61.3, 8.99], [61.45, 10.0], [62.5, 10.0]]) {
+    assert.ok(Math.abs(sampleField(g, g.values.temperature![1], lat, lon) - (lat * 10 + lon)) < 1e-6, `${lat},${lon}`);
+  }
+  assert.ok(Number.isNaN(sampleField(g, g.values.temperature![0], 62.7, 7.0))); // tile (1, 3) was not given
+});
+
+test('the tile file keeps values to its resolution and missing values as missing', () => {
+  const id = { level: 2, x: 1, y: 0 };
+  const g = tile(id, { temperature: (lat, lon) => lat - lon, windDirection: () => 359.6, freezingLevel: () => 1234.4 });
+  g.values.temperature![1][7] = NaN;
+  const bytes = encodeTile(id, g);
+  assert.equal(bytes.length > 3 * 2 * N * 2, true);
+  const { header, grid } = decodeTile(bytes);
+  assert.deepEqual(header.tile, id);
+  assert.equal(grid.model.name, 'M');
+  assert.deepEqual(grid.bbox, g.bbox);
+  for (let k = 0; k < N; k++) assert.ok(Math.abs(grid.values.temperature![0][k] - g.values.temperature![0][k]) <= 0.05 + 1e-9);
+  assert.ok(Number.isNaN(grid.values.temperature![1][7]));
+  assert.ok(Math.abs(grid.values.windDirection![0][0] - 360) < 1e-9);
+  assert.equal(grid.values.freezingLevel![0][0], 1234);
+});

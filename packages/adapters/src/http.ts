@@ -7,16 +7,35 @@ export class HttpError extends Error {
   }
 }
 
+/** The source said to wait longer than is worth waiting in one request (its hourly or daily limit). */
+export class RateLimited extends HttpError {
+  constructor(message: string, body: string, readonly retryAfterSec: number) {
+    super(message, 429, body);
+  }
+}
+
+/** Longer waits than this are not waited out: the caller gets a RateLimited error and decides. */
+const MAX_WAIT_S = 120;
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** GET JSON. On 429 (rate limit) waits a minute and retries, up to `retries429` times. */
+/**
+ * GET JSON. On 429 (rate limit) waits as long as the source asks and retries, up to `retries429` times, if that is at
+ * most two minutes (the per-minute limit); a longer wait throws RateLimited.
+ */
 export async function getJson<T>(url: string, init: RequestInit = {}, retries429 = 2): Promise<T> {
   const res = await fetch(url, {
+    // Never hang: a source that stops answering fails the request after two minutes (cold reads can take ~45 s).
+    signal: AbortSignal.timeout(120_000),
     ...init,
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...(init.headers ?? {}) },
   });
-  if (res.status === 429 && retries429 > 0) {
+  if (res.status === 429) {
     const wait = Number(res.headers.get('retry-after')) || 61;
+    if (wait > MAX_WAIT_S || retries429 <= 0) {
+      const body = await res.text().catch(() => '');
+      throw new RateLimited(`rate limited by ${new URL(url).host} for ${Math.round(wait / 60)} min: ${body.slice(0, 160)}`, body, wait);
+    }
     console.warn(`  rate limited by ${new URL(url).host}, retrying in ${wait} s`);
     await sleep(wait * 1000);
     return getJson(url, init, retries429 - 1);

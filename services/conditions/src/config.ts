@@ -1,0 +1,65 @@
+// Settings, all from the environment, so the same service runs on localhost now and hosted later.
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const num = (name: string, fallback: number) => {
+  const v = Number(process.env[name]);
+  return Number.isFinite(v) && process.env[name] !== '' && process.env[name] != null ? v : fallback;
+};
+
+const openMeteoUrl = process.env.OPEN_METEO_URL ?? 'https://api.open-meteo.com/v1/forecast';
+/** Our own Open-Meteo has no call limits; Open-Meteo's public API has the free tier's. */
+export const publicApi = new URL(openMeteoUrl).host.endsWith('open-meteo.com');
+const NONE = 1e12;
+
+export const config = {
+  port: num('PORT', 5201),
+  /** Tiles, the core file, kept places and the budget's ledger. */
+  cacheDir: process.env.CACHE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../.cache'),
+  /** Open-Meteo's forecast endpoint; point it at a self-hosted Open-Meteo to drop the limits below. */
+  openMeteoUrl,
+  /** The source's limits, in its calls. Defaults: the free tier's, a little under, for the public API; none for our own. */
+  limits: publicApi
+    ? { minute: num('CALLS_PER_MINUTE', 550), hour: num('CALLS_PER_HOUR', 4500), day: num('CALLS_PER_DAY', 9500) }
+    : { minute: num('CALLS_PER_MINUTE', NONE), hour: num('CALLS_PER_HOUR', NONE), day: num('CALLS_PER_DAY', NONE) },
+  /** One ledger of calls per source host. */
+  budgetFile: `budget-${new URL(openMeteoUrl).host.replace(/[^\w.-]/g, '_')}.json`,
+  /** The builder may spend up to this share of the hour's and the day's calls; the rest is kept for requests. */
+  refreshShare: num('REFRESH_SHARE', 0.6),
+  /**
+   * Where tiles, the core file, the manifest and kept places live. STORE=disk: a folder (one machine). STORE=s3: a
+   * bucket every copy of the service shares (MinIO locally, S3/R2 in the cloud), which a CDN can serve directly.
+   */
+  store: (process.env.STORE ?? 'disk') as 'disk' | 's3',
+  storeDir: process.env.STORE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../.cache/store'),
+  s3: {
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    region: process.env.S3_REGION ?? 'us-east-1',
+    bucket: process.env.S3_BUCKET ?? 'snowy',
+    accessKeyId: process.env.S3_ACCESS_KEY_ID,
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+    forcePathStyle: (process.env.S3_FORCE_PATH_STYLE ?? (process.env.S3_ENDPOINT ? 'true' : 'false')) === 'true',
+  },
+  /** Where the app should fetch tiles and files from, if not from this service (a CDN in front of the bucket). */
+  publicBase: process.env.PUBLIC_BASE || undefined,
+  /** The builder: which models it builds ahead, over which box (lat1,lon1,lat2,lon2), how often it checks for runs. */
+  build: {
+    models: (process.env.BUILD_MODELS ?? 'met-nordic,ecmwf,icon,gfs').split(',').map((s) => s.trim()).filter(Boolean),
+    bbox: (() => {
+      const [south, west, north, east] = (process.env.BUILD_BBOX ?? '57.9,4.5,71.3,31.3').split(',').map(Number);
+      return { south, west, north, east };
+    })(),
+    everyMin: num('BUILD_EVERY_MIN', 5),
+    /**
+     * Minutes to wait after the source has a new run before building it: our own Open-Meteo's sync checks for new
+     * files every 10 minutes, so building at once would label the previous run's data as the new run.
+     */
+    lagMin: num('BUILD_LAG_MIN', publicApi ? 0 : 15),
+    /** Runs kept per model (older tiles are deleted). */
+    keepRuns: num('KEEP_RUNS', 3),
+    concurrency: num('BUILD_CONCURRENCY', 4),
+  },
+  /** Forecast length, and how long it stays hourly before 3-hourly steps. */
+  hours: 168,
+  hourlyFor: 72,
+};

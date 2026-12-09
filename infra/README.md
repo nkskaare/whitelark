@@ -1,0 +1,62 @@
+# The conditions stack
+
+Weather tiles and avalanche data for the app, laid out the way it would run in the cloud. One command runs it all
+locally:
+
+```bash
+docker compose -f infra/docker-compose.yml --profile sync up -d --build
+```
+
+| Service | What it does | In the cloud |
+|---|---|---|
+| `open-meteo` | Weather API over the models' open data ([open-meteo/](open-meteo/README.md)) | a container with a disk |
+| `open-meteo-sync` | Keeps Norway's data on that disk, checked every 10 min (profile `sync`) | the same machine |
+| `storage` | An S3 bucket: tiles, core files, manifest, kept places (SeaweedFS here) | S3, R2 or GCS, a CDN in front |
+| `conditions-builder` | After each model run: all tiles for Norway; every hour: the core file (one copy) | a long-running or scheduled job |
+| `conditions-api` | Manifest, tiles, core file, kept places; makes tiles the builder didn't (any number of copies) | a container service |
+
+The app's dev server proxies `/api/conditions` to the API on http://localhost:5201.
+
+## How data flows
+
+1. `open-meteo-sync` copies Norway's box of MET Nordic, ECMWF, ICON and GFS from Open-Meteo's open data on AWS to the
+   `open-meteo` disk. Elsewhere `open-meteo` reads from AWS when asked and caches it.
+2. The builder checks each model's latest run every 5 minutes. For a new run (15 minutes after it appears, so the
+   sync has it) it makes the finest tiles over Norway, fits the two coarser levels from them, writes everything to the
+   bucket under the run's own path, points `manifest.json` at the run, and deletes runs older than the last three.
+3. Devices read `manifest.json` (kept for a minute), then tiles at `tiles/<model>/<run>/<group>/<level>/<x>/<y>.bin`
+   and the core file at `core/<time>/core.json.gz`. These never change, so the CDN and the device keep them for good.
+4. The API answers the same paths from the bucket. A tile not in the bucket (outside the build box, or a kept place
+   not built yet) is made on the spot and written there for everyone after.
+
+Nothing in the API or the builder lives only in its own memory or disk: every copy reads and writes the bucket. The
+call ledger for Open-Meteo's public API is per process; against our own Open-Meteo it isn't needed.
+
+## Measured (2026-12-09, a MacBook, home connection)
+
+| | |
+|---|---|
+| First sync of Norway's box, 6 data sets, ~60 variables | ~4 min, 1.2 GB on disk |
+| Building a MET Nordic run (all of Norway, 3 levels, 5 groups) | 80 s |
+| ECMWF / ICON run | 151 s / 401 s (ICON's blend reads data sets not synced) |
+| All of Norway in the bucket: 4 models, 3 levels, 5 groups | 28 MB, ~3 800 files (6–8 MB per model) |
+| A tile through the API, from the bucket | ~8 ms |
+
+## Settings
+
+The conditions service reads everything from the environment (`services/conditions/src/config.ts`): `ROLE`
+(`api`, `builder`, `all`), `OPEN_METEO_URL`, `STORE` (`s3`, `disk`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
+`S3_SECRET_ACCESS_KEY`, `PUBLIC_BASE` (a CDN's URL, put in the manifest for devices), `BUILD_MODELS`, `BUILD_BBOX`,
+`BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY`.
+
+Without Docker, for development: `OPEN_METEO_URL=http://localhost:8080/v1/forecast pnpm conditions` runs the API and
+the builder in one process with a folder as the store (`services/conditions/.cache/store`).
+
+The bucket's keys in `seaweedfs/s3.json` are for local use only; anyone may read (as through a CDN), only the service
+may write.
+
+## Notes
+
+- MinIO no longer publishes container images, so the local bucket is SeaweedFS (Apache 2.0, S3 interface). The
+  service only uses plain S3 calls, so any S3-compatible store works.
+- `packageManager` in the root `package.json` pins pnpm, so the image installs the way the host does.

@@ -6,6 +6,7 @@ import type {
   DailyProduct,
   ForecastRegion,
   Observation,
+  Provenance,
   WeatherGrid,
   WeatherModel,
   WeatherVariable,
@@ -40,6 +41,26 @@ export interface WeatherModelSource {
   readonly id: string;
   models(): WeatherModel[];
   grid(modelId: string, req: GridRequest): Promise<WeatherGrid>;
+}
+
+export type PointsRequest = Omit<GridRequest, 'bbox' | 'dLat' | 'dLon' | 'aloft'>;
+
+/** A forecast at a list of points: values[variable][time][point]. */
+export type PointSeries = Provenance & {
+  model: WeatherModel;
+  times: string[];
+  values: Partial<Record<WeatherVariable, number[][]>>;
+};
+
+/** The latest run of a model the source has: when it started, when it became available, how often a new one comes. */
+export type ModelRun = { modelId: string; run: string; availableAt: string; everySec: number };
+
+/** A weather source the conditions service can tile: any points, the cost of a request, and the latest run. */
+export interface TileableWeatherSource extends WeatherModelSource {
+  points(modelId: string, points: { lat: number; lon: number }[], req: PointsRequest): Promise<PointSeries>;
+  /** What fetching these variables at n points costs against the source's limits, in its own unit (calls). */
+  cost(points: number, variables: WeatherVariable[]): number;
+  lastRun(modelId: string): Promise<ModelRun | undefined>;
 }
 
 export type DailyRequest = {

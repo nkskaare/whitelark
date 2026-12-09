@@ -1,0 +1,56 @@
+# The whole conditions stack, laid out as it would run in the cloud:
+#
+#   open-meteo        weather API over the models' open data (infra/open-meteo)    → a container with a disk
+#   open-meteo-sync   keeps Norway's data on that disk (optional profile "sync")    → the same machine
+#   storage           an S3 bucket (SeaweedFS here)                                → S3, R2 or GCS, a CDN in front
+#   conditions-builder makes tiles for each model run and the core file (one)      → a scheduled or long-running job
+#   conditions-api    manifest, tiles, core file, kept places (any number of copies) → a container service
+#
+#   docker compose -f infra/docker-compose.yml up -d --build
+#   docker compose -f infra/docker-compose.yml --profile sync up -d     # with Norway's data on disk
+#
+# The app's dev server proxies /api/conditions to http://localhost:5201.
+name: snowy
+
+include:
+  - open-meteo/docker-compose.yml
+
+x-conditions: &conditions
+  build: { context: .., dockerfile: services/conditions/Dockerfile }
+  image: snowy-conditions
+  environment: &env
+    OPEN_METEO_URL: http://open-meteo:8080/v1/forecast
+    STORE: s3
+    S3_ENDPOINT: http://storage:8333
+    S3_BUCKET: snowy
+    S3_ACCESS_KEY_ID: snowy
+    S3_SECRET_ACCESS_KEY: snowy-local-only
+    CACHE_DIR: /tmp/conditions
+  depends_on: [storage, open-meteo]
+  restart: unless-stopped
+
+services:
+  storage:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=1024"]
+    ports: ["${STORAGE_PORT:-8333}:8333"]
+    volumes:
+      - storage:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    restart: unless-stopped
+
+  conditions-builder:
+    <<: *conditions
+    environment:
+      <<: *env
+      ROLE: builder
+
+  conditions-api:
+    <<: *conditions
+    environment:
+      <<: *env
+      ROLE: api
+    ports: ["${CONDITIONS_PORT:-5201}:5201"]
+
+volumes:
+  storage:

@@ -238,10 +238,12 @@ Tap the map: the side panel shows the terrain under the point (elevation, slope 
 as the overlays, so it works from offline packs), the avalanche forecast for that exact slope (which problems match its
 aspect and elevation, and whether it is steep enough to matter), and the conditions at the slider's time (same time
 logic as the map: forecast ahead, daily history behind). Under the time slider, the graph covers the slider's whole span
-on its own time axis, so the thumb, "now" and the days line up: the past day by day (temperature range, strongest wind
-and where it blew, new snow and rain with the day's total in cm, snow depth), the forecast hour by hour (temperature
-with the other models in grey, wind with gusts, snow and rain, freezing level against the point's elevation). Same
-value axes on both sides; precipitation as a rate per hour, so equal areas hold equal amounts. Tap or drag on it to
+on its own time axis, so the thumb, "now" and the days line up: the past day by day, the forecast hour by hour. Each
+row holds one quantity on both sides, marked by its symbol at the left edge (named on hover): temperature (day range;
+hourly with the other models in grey), wind direction right above wind speed (day maximum; hourly with gusts), snow and
+rain (the day's snow total in cm), snow depth (the snow model's days, which reach a little past now), and the freezing
+level against the point's elevation (forecast only). A row without data on one side says so. Same value axes on both
+sides; precipitation as a rate per hour, so equal areas hold equal amounts. Tap or drag on it to
 move the time. Charts are plain SVG (`apps/app/src/ui/chart.ts`).
 Weather values are at the model's ground height, not the point's: no elevation correction yet.
 
@@ -320,6 +322,8 @@ map from the pack). Notes:
 | `services/ingest` | Wires adapters together and writes an `AreaBundle` |
 | `packages/windmodel` | The local wind model's solver (mass-consistent, SOR), pure TypeScript |
 | `services/wind` | HTTP service that runs the wind model for a box: terrain, forecast wind by height, solve |
+| `services/conditions` | Weather tiles at three levels of detail and the national avalanche file, fetched once and cached for every device (in progress: `docs/PLAN-norway.md`) |
+| `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the API (`infra/README.md`) |
 | `pipeline/packs` | Python (uv): builds offline area packs |
 | `apps/app` | React UI. All MapLibre code is in `src/map/`. Local storage ports: `src/data/bundleStore.ts`, `src/data/packStore.ts` |
 

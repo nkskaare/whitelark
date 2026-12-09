@@ -1,0 +1,73 @@
+# Our own Open-Meteo, for the conditions service: no call limits. See README.md here.
+#
+#   docker compose -f infra/open-meteo/docker-compose.yml up -d          # the API on http://localhost:8080
+#   (or the whole stack: infra/docker-compose.yml)
+#   OPEN_METEO_URL=http://localhost:8080/v1/forecast pnpm conditions
+#
+# By default the API reads the model data from Open-Meteo's open data on AWS (S3) as it is asked for, and keeps what
+# it read in a local cache. Nothing to download first, every model and variable works (also the blended "seamless"
+# ones), and only the parts of the world we ask about are ever read.
+#
+# Optional, `--profile sync`: also keep a full copy of Norway's data on disk, refreshed every 10 minutes, so the API
+# no longer depends on S3 for it. See README.md for the size.
+name: snowy
+
+x-image: &image
+  # The same image as ghcr.io/open-meteo/open-meteo, from Open-Meteo's mirror on AWS.
+  image: public.ecr.aws/w5w8t1y7/openmeteo:latest
+
+services:
+  open-meteo:
+    <<: *image
+    command: ["serve", "--env", "production", "--hostname", "0.0.0.0", "--port", "8080"]
+    ports: ["${OPEN_METEO_PORT:-8080}:8080"]
+    environment:
+      DATA_DIRECTORY: /app/data/
+      REMOTE_DATA_DIRECTORY: https://openmeteo.s3.amazonaws.com/data/
+      # In the data volume: the image's user owns /app/data, not a fresh volume's root.
+      CACHE_FILE: /app/data/cache.bin
+      CACHE_SIZE: ${OPEN_METEO_CACHE_SIZE:-8GB}
+      LOG_LEVEL: ${OPEN_METEO_LOG_LEVEL:-info}
+    volumes:
+      - data:/app/data
+    restart: unless-stopped
+    # After a network outage (a laptop asleep) the API can keep S3 marked as down and fail every request. Every 5
+    # minutes, ask for one point; after three failed tries, stop the server so Docker starts it again, fresh.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          for i in 1 2 3; do
+          curl -fsS -m 60 -o /dev/null 'http://localhost:8080/v1/forecast?latitude=59.9&longitude=10.75&hourly=temperature_2m&forecast_hours=1&models=ecmwf_ifs025' && exit 0;
+          sleep 10; done; kill 1; exit 1
+      interval: 5m
+      timeout: 4m
+      start_period: 1m
+
+  open-meteo-sync:
+    <<: *image
+    profiles: ["sync"]
+    # Norway's box (lat1,lon1,lat2,lon2) and the data sets behind the models we ask for (MET Nordic, ECMWF, the ICON
+    # and GFS blends; ICON-D2 doesn't reach Norway). The variables are what the API derives ours from: each data set
+    # stores different ones (ECMWF keeps wind as east and north parts, snow as water equivalent), names a data set
+    # doesn't have are skipped. Pressure levels 1000–500 hPa: freezing level, cloud base and wind aloft.
+    command:
+      - sync
+      - ${OPEN_METEO_SYNC_MODELS:-metno_nordic_pp,ecmwf_ifs025,dwd_icon_global_native,dwd_icon_eu_native,ncep_gfs013,ncep_gfs025}
+      - ${OPEN_METEO_SYNC_VARIABLES:-temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_u_component_10m,wind_v_component_10m,wind_gusts_10m,precipitation,rain,showers,snowfall,snowfall_water_equivalent,snowfall_convective_water_equivalent,cloud_cover,freezing_level_height,temperature_1000hPa,geopotential_height_1000hPa,relative_humidity_1000hPa,cloud_cover_1000hPa,wind_u_component_1000hPa,wind_v_component_1000hPa,wind_speed_1000hPa,wind_direction_1000hPa,temperature_925hPa,geopotential_height_925hPa,relative_humidity_925hPa,cloud_cover_925hPa,wind_u_component_925hPa,wind_v_component_925hPa,wind_speed_925hPa,wind_direction_925hPa,temperature_850hPa,geopotential_height_850hPa,relative_humidity_850hPa,cloud_cover_850hPa,wind_u_component_850hPa,wind_v_component_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_700hPa,geopotential_height_700hPa,relative_humidity_700hPa,cloud_cover_700hPa,wind_u_component_700hPa,wind_v_component_700hPa,wind_speed_700hPa,wind_direction_700hPa,temperature_600hPa,geopotential_height_600hPa,relative_humidity_600hPa,cloud_cover_600hPa,wind_u_component_600hPa,wind_v_component_600hPa,wind_speed_600hPa,wind_direction_600hPa,temperature_500hPa,geopotential_height_500hPa,relative_humidity_500hPa,cloud_cover_500hPa,wind_u_component_500hPa,wind_v_component_500hPa,wind_speed_500hPa,wind_direction_500hPa}
+      - --bounding-box
+      - "57.6,4.2,71.5,31.5"
+      - --past-days
+      - "1"
+      - --repeat-interval
+      - "10"
+    environment:
+      DATA_DIRECTORY: /app/data/
+    volumes:
+      - data:/app/data
+    restart: unless-stopped
+
+volumes:
+  data:
+    # A fixed name: the same volume whether this file runs alone or included in infra/docker-compose.yml.
+    name: snowy-open-meteo_data

@@ -1,0 +1,128 @@
+// The API: holds no state of its own, so any number of copies can run. Serves the manifest, tiles and core files
+// from the shared store at the same paths as the store (so a CDN in front of the bucket and this API answer the same
+// URLs), and makes a tile the builder didn't (outside the build box) when it is first asked for.
+//
+//   GET    /manifest.json                                 latest run per model, the core file's path
+//   GET    /tiles/<model>/<run>/<group>/<level>/<x>/<y>.bin one weather tile (gzip; see core/tiles.ts)
+//   GET    /tile/<model>/<group>/<level>/<x>/<y>          the same, latest run
+//   GET    /core/<time>/core.json.gz, GET /core           avalanche regions, forecasts, observations (gzip)
+//   GET    /status
+//   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { MAX_LEVEL, TILE_GROUPS, runKey, type BBox, type ConditionsManifest, type TileGroup } from '@snowy/core';
+import { config } from './config';
+import { BudgetExceeded } from './budget';
+import { IMMUTABLE } from './tiles';
+import type { Context } from './context';
+
+const GROUPS = Object.keys(TILE_GROUPS) as TileGroup[];
+/** A kept place may span at most this much (about one finest tile): its pack and its builds stay small. */
+const MAX_PLACE = { dLat: 1.3, dLon: 2.6 };
+
+function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', ...headers });
+  res.end(typeof body === 'string' ? body : JSON.stringify(body));
+}
+
+function sendFile(res: ServerResponse, file: Buffer, type: string, cache: string, gzip = true) {
+  res.writeHead(200, {
+    'Content-Type': type, ...(gzip ? { 'Content-Encoding': 'gzip' } : {}), 'Access-Control-Allow-Origin': '*', 'Cache-Control': cache,
+  });
+  res.end(file);
+}
+
+async function readBody(req: IncomingMessage) {
+  let s = '';
+  for await (const c of req) s += c;
+  return s ? JSON.parse(s) : {};
+}
+
+export function startApi(ctx: Context) {
+  // The manifest, read again every 30 s: the builder may have pointed it at a new run.
+  let manifest: ConditionsManifest | undefined, readAt = 0;
+  const current = async () => {
+    if (Date.now() - readAt > 30e3) {
+      manifest = (await ctx.manifest()) ?? manifest;
+      readAt = Date.now();
+    }
+    return manifest;
+  };
+  ctx.loadMask().catch(() => undefined);
+  setInterval(() => ctx.loadMask().catch(() => undefined), 3600e3);
+
+  const tile = async (res: ServerResponse, model: string, run: string, group: string, l: string, x: string, y: string, cache: string) => {
+    const id = { level: Number(l), x: Number(x), y: Number(y) };
+    if (!GROUPS.includes(group as TileGroup)) return send(res, 404, { error: `unknown group ${group}` });
+    if (![id.level, id.x, id.y].every(Number.isInteger) || id.level < 0 || id.level > MAX_LEVEL) return send(res, 400, { error: 'bad tile' });
+    const t = await ctx.tiles.make(model, run, group as TileGroup, id, 'request');
+    sendFile(res, t.file, 'application/octet-stream', cache);
+  };
+
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://x');
+    const parts = url.pathname.split('/').filter(Boolean);
+    try {
+      if (req.method === 'OPTIONS') {
+        return send(res, 204, '', { 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Content-Type' });
+      }
+      const m = await current();
+      if (req.method === 'GET' && (parts[0] === 'manifest.json' || parts[0] === 'manifest')) {
+        if (!m) return send(res, 503, { error: 'nothing built yet' }, { 'Retry-After': '60' });
+        return send(res, 200, m, { 'Cache-Control': 'public, max-age=60' });
+      }
+      if (req.method === 'GET' && parts[0] === 'tiles' && parts.length === 7) {
+        const [, model, key, group, l, x, yFile] = parts;
+        const run = m?.models[model]?.runs.find((r) => runKey(r) === key);
+        if (!run) return send(res, 404, { error: `no run ${key} of ${model}` });
+        return await tile(res, model, run, group, l, x, yFile.replace(/\.bin$/, ''), IMMUTABLE);
+      }
+      if (req.method === 'GET' && parts[0] === 'tile' && parts.length === 6) {
+        const [, model, group, l, x, y] = parts;
+        const mm = m?.models[model];
+        if (!mm) return send(res, 404, { error: `no runs of ${model} yet` });
+        return await tile(res, model, mm.run, group, l, x, y, 'public, max-age=60');
+      }
+      if (req.method === 'GET' && parts[0] === 'core') {
+        const path = parts.length > 1 ? url.pathname.slice(1) : m?.core?.path;
+        const file = path && (await ctx.store.get(path));
+        if (!file) return send(res, 404, { error: 'no core file' });
+        return sendFile(res, file, 'application/json', parts.length > 1 ? IMMUTABLE : 'public, max-age=300');
+      }
+      if (req.method === 'GET' && parts[0] === 'status') {
+        return send(res, 200, {
+          store: ctx.store.kind, source: config.openMeteoUrl, budget: ctx.budget.status(),
+          tiles: { ...ctx.tiles.stats, inMemory: ctx.tiles.memorySize() },
+          manifest: m && { generatedAt: m.generatedAt, core: m.core, models: Object.fromEntries(Object.entries(m.models).map(([k, v]) => [k, { run: v.run, builtAt: v.builtAt }])) },
+        });
+      }
+      if (parts[0] === 'places') {
+        const places = await ctx.places();
+        if (req.method === 'GET') return send(res, 200, places);
+        if (req.method === 'POST') {
+          const b = await readBody(req);
+          const bbox = b.bbox as BBox;
+          if (!b.id || !bbox || !(bbox.north > bbox.south && bbox.east > bbox.west)) return send(res, 400, { error: 'id and bbox are needed' });
+          if (bbox.north - bbox.south > MAX_PLACE.dLat || bbox.east - bbox.west > MAX_PLACE.dLon) {
+            return send(res, 400, { error: 'too large: zoom in to keep an area offline' });
+          }
+          const known = ctx.source.models().map((x) => x.id);
+          const models = (Array.isArray(b.models) ? b.models : [known[0]]).filter((x: string) => known.includes(x));
+          const place = { id: String(b.id), name: b.name, bbox, models, keptAt: new Date().toISOString() };
+          await ctx.savePlaces([...places.filter((p) => p.id !== place.id), place]);
+          return send(res, 200, place);
+        }
+        if (req.method === 'DELETE' && parts[1]) {
+          await ctx.savePlaces(places.filter((p) => p.id !== parts[1]));
+          return send(res, 204, '');
+        }
+      }
+      send(res, 404, { error: 'not found' });
+    } catch (e) {
+      const busy = e instanceof BudgetExceeded;
+      console.warn(`  ✗ ${req.method} ${url.pathname}: ${(e as Error).message}`);
+      send(res, busy ? 503 : 500, { error: (e as Error).message }, busy ? { 'Retry-After': '600' } : {});
+    }
+  });
+  server.listen(config.port, () => console.log(`API on http://localhost:${config.port} (source ${config.openMeteoUrl}, store ${ctx.store.kind})`));
+  return server;
+}

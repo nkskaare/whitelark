@@ -7,9 +7,11 @@
     "dev": "pnpm --filter @snowy/app dev",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
-    "wind": "pnpm --filter @snowy/wind dev"
+    "wind": "pnpm --filter @snowy/wind dev",
+    "conditions": "pnpm --filter @snowy/conditions dev"
   },
   "devDependencies": {
     "typescript": "^7.0.2"
-  }
+  },
+  "packageManager": "pnpm@10.30.1"
 }

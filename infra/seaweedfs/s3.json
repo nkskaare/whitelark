@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "snowy",
+      "credentials": [{ "accessKey": "snowy", "secretKey": "snowy-local-only" }],
+      "actions": ["Admin", "Read", "List", "Write", "Tagging"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read"]
+    }
+  ]
+}

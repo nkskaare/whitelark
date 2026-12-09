@@ -7,7 +7,10 @@ export default defineConfig(({ mode }) => ({
   server: {
     port: 5199, host: true, cors: true,
     // The local wind model runs in its own service (services/wind, `pnpm wind`).
-    proxy: { '/api/wind': { target: 'http://localhost:5200', rewrite: (p) => p.replace(/^\/api/, '') } },
+    proxy: {
+      '/api/wind': { target: 'http://localhost:5200', rewrite: (p) => p.replace(/^\/api/, '') },
+      '/api/conditions': { target: 'http://localhost:5201', rewrite: (p) => p.replace(/^\/api\/conditions/, '') },
+    },
   },
   // MapLibre 6 loads its worker relative to its own module; pre-bundling breaks that path.
   optimizeDeps: { exclude: ['maplibre-gl'] },

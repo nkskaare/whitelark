@@ -1,0 +1,395 @@
+// Weather tiles for all of Norway, at three levels of detail. One fixed lattice anchored at a national origin:
+// level 0 cells are 0.08° × 0.15° (about 9 × 8 km), each level above doubles the cell (18 km, 36 km), and every tile is
+// 16 × 16 cells at any level. So a screen needs about the same number of tiles whether it shows a valley or the whole
+// country: zoomed out, the app asks for a coarser level, and the amount of data stays about the same. All of Norway at
+// level 2 is 3 × 3 tiles, about 40 × 45 cells over land.
+//
+// A cell's value stands for the cell's centre, so a set of tiles at one level is a regular grid of cell centres, and
+// tiles stitch into one WeatherGrid (mergeGrids) that the renderers use as before.
+import type { BBox, WeatherGrid, WeatherModel, WeatherVariable } from './domain';
+
+/** South-west corner of the lattice, a little outside mainland Norway (57.9–71.2 °N, 4.5–31.2 °E). */
+export const LATTICE = { lat0: 57.6, lon0: 4.2, dLat: 0.08, dLon: 0.15 } as const;
+/** Mainland Norway's extent (Svalbard is outside the lattice's useful range but the lattice extends to it). */
+export const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
+/** Cells per tile side, at every level. */
+export const TILE_CELLS = 16;
+/** The coarsest level: 36 km cells. */
+export const MAX_LEVEL = 2;
+
+export type TileId = { level: number; x: number; y: number };
+
+export const tileKey = (t: TileId) => `${t.level}/${t.x}/${t.y}`;
+
+/**
+ * What one tile file holds: the variables one map layer needs, fetched and sent together. The app only downloads the
+ * group of the layer it shows.
+ */
+export type TileGroup = 'temperature' | 'wind' | 'precipitation' | 'cloud' | 'freezingLevel';
+export const TILE_GROUPS: Record<TileGroup, WeatherVariable[]> = {
+  temperature: ['temperature'],
+  wind: ['windSpeed', 'windDirection', 'windGust'],
+  precipitation: ['precipitation', 'rain', 'snowfall'],
+  cloud: ['cloudCover', 'cloudBase', 'cloudTop'],
+  freezingLevel: ['freezingLevel'],
+};
+export const groupOf = (v: WeatherVariable) =>
+  (Object.keys(TILE_GROUPS) as TileGroup[]).find((g) => TILE_GROUPS[g].includes(v))!;
+
+/** Cell size at a level, in degrees. */
+export const cellSize = (level: number) => ({ dLat: LATTICE.dLat * 2 ** level, dLon: LATTICE.dLon * 2 ** level });
+
+/** The level-`level` cell containing a position (column i from the west, row j from the south). */
+export function cellOf(lat: number, lon: number, level: number) {
+  const { dLat, dLon } = cellSize(level);
+  return { i: Math.floor((lon - LATTICE.lon0) / dLon), j: Math.floor((lat - LATTICE.lat0) / dLat) };
+}
+
+/** Centre of a cell. */
+export function cellCentre(i: number, j: number, level: number) {
+  const { dLat, dLon } = cellSize(level);
+  return { lat: LATTICE.lat0 + (j + 0.5) * dLat, lon: LATTICE.lon0 + (i + 0.5) * dLon };
+}
+
+export function tileOf(lat: number, lon: number, level: number): TileId {
+  const { i, j } = cellOf(lat, lon, level);
+  return { level, x: Math.floor(i / TILE_CELLS), y: Math.floor(j / TILE_CELLS) };
+}
+
+/** The area a tile covers (its cells' outer edges). */
+export function tileBBox(t: TileId): BBox {
+  const { dLat, dLon } = cellSize(t.level);
+  const south = LATTICE.lat0 + t.y * TILE_CELLS * dLat, west = LATTICE.lon0 + t.x * TILE_CELLS * dLon;
+  return { south, west, north: south + TILE_CELLS * dLat, east: west + TILE_CELLS * dLon };
+}
+
+/** The tiles at a level that touch a box, row by row from the south-west. */
+export function tilesFor(b: BBox, level: number): TileId[] {
+  const sw = tileOf(b.south, b.west, level), ne = tileOf(b.north, b.east, level);
+  const out: TileId[] = [];
+  for (let y = sw.y; y <= ne.y; y++) for (let x = sw.x; x <= ne.x; x++) out.push({ level, x, y });
+  return out;
+}
+
+/** The finest level at which a box needs at most `maxTiles` tiles (the device preset's budget); else the coarsest. */
+export function levelFor(b: BBox, maxTiles = 16): number {
+  for (let level = 0; level < MAX_LEVEL; level++) if (tilesFor(b, level).length <= maxTiles) return level;
+  return MAX_LEVEL;
+}
+
+/** Cell centres of a tile, row by row from the south-west: the points to fetch for level 0. */
+export function tilePoints(t: TileId): { lat: number; lon: number }[] {
+  const out: { lat: number; lon: number }[] = [];
+  for (let r = 0; r < TILE_CELLS; r++) {
+    for (let c = 0; c < TILE_CELLS; c++) out.push(cellCentre(t.x * TILE_CELLS + c, t.y * TILE_CELLS + r, t.level));
+  }
+  return out;
+}
+
+/** A tile's cell centres as a grid geometry (bbox from the first to the last centre). */
+export function tileGeometry(t: TileId) {
+  const first = cellCentre(t.x * TILE_CELLS, t.y * TILE_CELLS, t.level);
+  const last = cellCentre((t.x + 1) * TILE_CELLS - 1, (t.y + 1) * TILE_CELLS - 1, t.level);
+  return { bbox: { south: first.lat, west: first.lon, north: last.lat, east: last.lon }, nx: TILE_CELLS, ny: TILE_CELLS };
+}
+
+// ---------- Coarser levels from finer ones ----------
+//
+// A coarse cell's value is not the plain mean of the four finer cells under it. The server fits a smooth surface (a
+// quadratic in x and y, by least squares) through the 4 × 4 finer cells around it, its own four and a ring of
+// neighbours, and takes the surface's value at the cell centre. That keeps gradients and peaks that a box average
+// flattens, and the neighbours keep it continuous from one coarse cell to the next. Gusts keep the strongest of the
+// four; wind is fitted as its east and north parts (a vector), so 350° and 10° give north, not south.
+
+export const AGGREGATION: Record<WeatherVariable, 'smooth' | 'max' | 'vector'> = {
+  temperature: 'smooth',
+  windSpeed: 'vector',
+  windDirection: 'vector',
+  windGust: 'max',
+  precipitation: 'smooth',
+  rain: 'smooth',
+  snowfall: 'smooth',
+  cloudCover: 'smooth',
+  freezingLevel: 'smooth',
+  cloudBase: 'smooth',
+  cloudTop: 'smooth',
+};
+
+/** A fit may overshoot near a sharp edge: clamp to what the variable can be. */
+const BOUNDS: Partial<Record<WeatherVariable, [number, number]>> = {
+  precipitation: [0, Infinity], rain: [0, Infinity], snowfall: [0, Infinity], cloudCover: [0, 100],
+  freezingLevel: [0, Infinity], cloudBase: [0, Infinity], cloudTop: [0, Infinity],
+};
+
+type Sample = { x: number; y: number; z: number };
+
+/** Solve a small linear system (Gaussian elimination, partial pivoting). Undefined when singular. */
+function solve(A: number[][], b: number[]): number[] | undefined {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-9) return undefined;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < n; r++) {
+      const f = M[r][c] / M[c][c];
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  const x = new Array<number>(n);
+  for (let r = n - 1; r >= 0; r--) {
+    let v = M[r][n];
+    for (let k = r + 1; k < n; k++) v -= M[r][k] * x[k];
+    x[r] = v / M[r][r];
+  }
+  return x;
+}
+
+/**
+ * The value at (0, 0) of the quadratic surface z = a + bx + cy + dx² + exy + fy² that best fits the samples. With too
+ * few samples for a surface (or ones on a line), the mean of the samples inside the cell (|x|, |y| < 1), else of all.
+ */
+export function fitCentre(samples: Sample[]): number {
+  const ok = samples.filter((s) => Number.isFinite(s.z));
+  if (!ok.length) return NaN;
+  const inner = ok.filter((s) => Math.abs(s.x) < 1 && Math.abs(s.y) < 1);
+  const mean = (xs: Sample[]) => xs.reduce((a, s) => a + s.z, 0) / xs.length;
+  const fallback = inner.length ? mean(inner) : mean(ok);
+  if (ok.length < 8 || inner.length < 2) return fallback;
+  const A = Array.from({ length: 6 }, () => new Array<number>(6).fill(0)), b = new Array<number>(6).fill(0);
+  for (const { x, y, z } of ok) {
+    const f = [1, x, y, x * x, x * y, y * y];
+    for (let i = 0; i < 6; i++) {
+      b[i] += f[i] * z;
+      for (let j = 0; j < 6; j++) A[i][j] += f[i] * f[j];
+    }
+  }
+  return solve(A, b)?.[0] ?? fallback;
+}
+
+/** The four tiles one level down that make up a tile. */
+export const childrenOf = (t: TileId): TileId[] =>
+  [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => ({ level: t.level - 1, x: 2 * t.x + dx, y: 2 * t.y + dy }));
+
+export const parentOf = (t: TileId): TileId => ({ level: t.level + 1, x: Math.floor(t.x / 2), y: Math.floor(t.y / 2) });
+
+/**
+ * A tile one level up, from the finer tiles under and around it (`get` returns a finer tile, or undefined where there
+ * is none). Finer tiles with other times than the first one found are left out.
+ */
+export function aggregateTile(parent: TileId, get: (t: TileId) => WeatherGrid | undefined): WeatherGrid {
+  const any = childrenOf(parent).map(get).find((g) => g);
+  if (!any) throw new Error('aggregateTile: no finer tiles');
+  const N = TILE_CELLS, level = parent.level - 1, run = any.times.join();
+  const tiles = new Map<string, WeatherGrid | undefined>();
+  const tile = (t: TileId) => {
+    const k = tileKey(t);
+    if (!tiles.has(k)) {
+      const g = get(t);
+      tiles.set(k, g && g.times.join() === run ? g : undefined);
+    }
+    return tiles.get(k);
+  };
+  /** A finer cell's value, NaN where there is no tile. */
+  const at = (v: WeatherVariable, t: number, fi: number, fj: number) => {
+    const id = { level, x: Math.floor(fi / N), y: Math.floor(fj / N) };
+    return tile(id)?.values[v]?.[t]?.[(fj - id.y * N) * N + (fi - id.x * N)] ?? NaN;
+  };
+  const vars = Object.keys(any.values) as WeatherVariable[];
+  const values: WeatherGrid['values'] = {};
+  for (const v of vars) values[v] = any.times.map(() => new Array<number>(N * N).fill(NaN));
+  // Offsets of the 4 × 4 finer cells around a coarse cell, in finer cells from its centre.
+  const window: [number, number][] = [];
+  for (let dj = -1; dj <= 2; dj++) for (let di = -1; di <= 2; di++) window.push([di, dj]);
+  const hasWind = values.windSpeed && values.windDirection;
+  for (let t = 0; t < any.times.length; t++) {
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const fi0 = 2 * (parent.x * N + c), fj0 = 2 * (parent.y * N + r), k = r * N + c;
+        const samples = (z: (fi: number, fj: number) => number) =>
+          window.map(([di, dj]) => ({ x: di - 0.5, y: dj - 0.5, z: z(fi0 + di, fj0 + dj) }));
+        for (const v of vars) {
+          const rule = AGGREGATION[v];
+          if (rule === 'vector') continue;
+          let x: number;
+          if (rule === 'max') {
+            const xs = [at(v, t, fi0, fj0), at(v, t, fi0 + 1, fj0), at(v, t, fi0, fj0 + 1), at(v, t, fi0 + 1, fj0 + 1)].filter(Number.isFinite);
+            x = xs.length ? Math.max(...xs) : NaN;
+          } else {
+            x = fitCentre(samples((fi, fj) => at(v, t, fi, fj)));
+            const lim = BOUNDS[v];
+            if (lim && Number.isFinite(x)) x = Math.min(lim[1], Math.max(lim[0], x));
+          }
+          values[v]![t][k] = x;
+        }
+        if (hasWind) {
+          // Wind blows towards -(sin, cos) of where it comes from; fit east and north parts, then back.
+          const part = (f: typeof Math.sin) => (fi: number, fj: number) =>
+            -at('windSpeed', t, fi, fj) * f((at('windDirection', t, fi, fj) * Math.PI) / 180);
+          const u = fitCentre(samples(part(Math.sin))), w = fitCentre(samples(part(Math.cos)));
+          values.windSpeed![t][k] = Math.hypot(u, w);
+          values.windDirection![t][k] = ((Math.atan2(-u, -w) * 180) / Math.PI + 360) % 360;
+        }
+      }
+    }
+  }
+  const { bbox, nx, ny } = tileGeometry(parent);
+  return { ...any, bbox, nx, ny, values, aloft: undefined };
+}
+
+// ---------- Stitching ----------
+
+/**
+ * Tiles of one model, level and run as one grid over the rectangle they span. Cells no tile covers are NaN (the
+ * renderers and samplers treat NaN as missing). Wind aloft is dropped: it comes per point, not per tile.
+ */
+export function mergeGrids(tiles: { id: TileId; grid: WeatherGrid }[]): WeatherGrid | undefined {
+  if (!tiles.length) return undefined;
+  const level = tiles[0].id.level;
+  if (tiles.some((t) => t.id.level !== level)) throw new Error('mergeGrids: tiles from different levels');
+  const x0 = Math.min(...tiles.map((t) => t.id.x)), x1 = Math.max(...tiles.map((t) => t.id.x));
+  const y0 = Math.min(...tiles.map((t) => t.id.y)), y1 = Math.max(...tiles.map((t) => t.id.y));
+  const N = TILE_CELLS, nx = (x1 - x0 + 1) * N, ny = (y1 - y0 + 1) * N;
+  const base = tiles[0].grid;
+  const vars = [...new Set(tiles.flatMap((t) => Object.keys(t.grid.values)))] as WeatherVariable[];
+  const values: WeatherGrid['values'] = {};
+  for (const v of vars) values[v] = base.times.map(() => new Array<number>(nx * ny).fill(NaN));
+  for (const { id, grid } of tiles) {
+    const ox = (id.x - x0) * N, oy = (id.y - y0) * N;
+    for (const v of vars) {
+      const src = grid.values[v];
+      if (!src) continue;
+      for (let t = 0; t < base.times.length; t++) {
+        const from = src[t], to = values[v]![t];
+        if (!from) continue;
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) to[(oy + r) * nx + ox + c] = from[r * N + c] ?? NaN;
+      }
+    }
+  }
+  const sw = tileGeometry({ level, x: x0, y: y0 }).bbox, ne = tileGeometry({ level, x: x1, y: y1 }).bbox;
+  return { ...base, bbox: { south: sw.south, west: sw.west, north: ne.north, east: ne.east }, nx, ny, values, aloft: undefined };
+}
+
+// ---------- The tile file: 16-bit numbers on fixed scales ----------
+//
+// [u32 header length][header JSON, UTF-8][Int16 LE: variable × time × cell]. Each variable has a fixed step (its
+// resolution) so a number means the same in every tile; -32768 marks a missing value. Gzipped in transit.
+
+/**
+ * Resolution of each variable in the tile file: what the sources give (Open-Meteo rounds to 0.1), no finer, so the
+ * fitted coarse levels compress as well as the fetched ones. The range is ±32767 steps. Each file names its steps.
+ */
+export const TILE_STEP: Record<WeatherVariable, number> = {
+  temperature: 0.1, // °C
+  windSpeed: 0.1, // m/s
+  windGust: 0.1,
+  windDirection: 1, // °
+  precipitation: 0.1, // mm
+  rain: 0.1,
+  snowfall: 0.1, // cm
+  cloudCover: 1, // %
+  freezingLevel: 1, // m
+  cloudBase: 1,
+  cloudTop: 1,
+};
+const MISSING = -32768;
+
+export type TileHeader = {
+  tile: TileId;
+  model: WeatherModel;
+  source: string;
+  fetchedAt: string;
+  /** When the model run that made these values started (ISO UTC), if known. */
+  run?: string;
+  times: string[];
+  vars: WeatherVariable[];
+  /** The step of each variable in this file (TILE_STEP when it was written). */
+  steps?: number[];
+};
+
+/** A tile as a file: all its variables, or only `only` (the ones a map layer needs). */
+export function encodeTile(id: TileId, g: WeatherGrid, opts: { run?: string; only?: WeatherVariable[] } = {}): Uint8Array {
+  const vars = (Object.keys(g.values) as WeatherVariable[]).filter((v) => g.values[v] && (!opts.only || opts.only.includes(v)));
+  const header: TileHeader = { tile: id, model: g.model, source: g.source, fetchedAt: g.fetchedAt, run: opts.run, times: g.times, vars, steps: vars.map((v) => TILE_STEP[v]) };
+  const head = new TextEncoder().encode(JSON.stringify(header));
+  const cells = TILE_CELLS * TILE_CELLS, n = vars.length * g.times.length * cells;
+  const out = new Uint8Array(4 + head.length + n * 2);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, head.length, true);
+  out.set(head, 4);
+  let o = 4 + head.length;
+  for (const v of vars) {
+    const step = TILE_STEP[v];
+    for (let t = 0; t < g.times.length; t++) {
+      for (let k = 0; k < cells; k++) {
+        const x = g.values[v]![t]?.[k];
+        const q = x == null || !Number.isFinite(x) ? MISSING : Math.max(-32767, Math.min(32767, Math.round(x / step)));
+        view.setInt16(o, q, true);
+        o += 2;
+      }
+    }
+  }
+  return out;
+}
+
+/** The tile back as a grid. */
+export function decodeTile(bytes: Uint8Array): { header: TileHeader; grid: WeatherGrid } {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const hl = view.getUint32(0, true);
+  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + hl))) as TileHeader;
+  const cells = TILE_CELLS * TILE_CELLS;
+  let o = 4 + hl;
+  const values: WeatherGrid['values'] = {};
+  for (const [n, v] of header.vars.entries()) {
+    const step = header.steps?.[n] ?? TILE_STEP[v];
+    values[v] = header.times.map(() => {
+      const row = new Array<number>(cells);
+      for (let k = 0; k < cells; k++, o += 2) {
+        const q = view.getInt16(o, true);
+        row[k] = q === MISSING ? NaN : q * step;
+      }
+      return row;
+    });
+  }
+  const { bbox, nx, ny } = tileGeometry(header.tile);
+  return {
+    header,
+    grid: {
+      model: header.model,
+      source: header.source, fetchedAt: header.fetchedAt, bbox, nx, ny, times: header.times, values,
+    },
+  };
+}
+
+// ---------- Where tiles live: one address per model run ----------
+//
+// Tiles are written once per model run and never change, so a CDN or the device may keep them for good; a new run
+// gets new addresses. The manifest (short-lived) says which run is the latest of each model and where the core file is.
+
+/** A run's start (ISO UTC) as a short key: 2026-12-09T08:00:00Z → 20261209T08Z. */
+export const runKey = (run: string) => `${run.slice(0, 13).replace(/[-:]/g, '')}Z`;
+
+/** Path of a tile file, relative to the conditions base URL. */
+export const tilePath = (model: string, run: string, group: TileGroup, t: TileId) =>
+  `tiles/${model}/${runKey(run)}/${group}/${t.level}/${t.x}/${t.y}.bin`;
+
+export type ManifestModel = {
+  /** The latest run with tiles, and the ones before it still kept (newest first). */
+  run: string;
+  runs: string[];
+  /** When the source had the latest run, and how often a new one comes. */
+  availableAt: string;
+  everySec: number;
+  /** Where all levels were built ahead; elsewhere tiles are built when first asked for. */
+  built?: BBox;
+  builtAt?: string;
+};
+
+export type ConditionsManifest = {
+  generatedAt: string;
+  models: Record<string, ManifestModel>;
+  /** The national core file (avalanche regions, forecasts, observations): its path and when it was made. */
+  core?: { path: string; generatedAt: string };
+  /** Where to fetch tiles and files from (a CDN), when not from the conditions service itself. */
+  base?: string;
+};

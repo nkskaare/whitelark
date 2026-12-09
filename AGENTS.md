@@ -17,6 +17,8 @@ pnpm monorepo, TypeScript everywhere, React 19, MapLibre GL JS 6, Vite.
 | `packages/windmodel` | The local wind solver, pure TypeScript, no dependencies. |
 | `services/ingest` | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`. |
 | `services/wind` | HTTP service for the wind model (port 5200). |
+| `services/conditions` | Weather tiles and the national core file for all of Norway, cached, within the sources' limits (port 5201, `pnpm conditions`). See `docs/PLAN-norway.md`. |
+| `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the API (`infra/README.md`). |
 | `apps/app` | The UI. All MapLibre code in `src/map/`; storage in `src/data/`. |
 | `pipeline/packs` | Python (uv) offline pack builder. |
 
@@ -28,6 +30,7 @@ pnpm ingest      # fetch live data into apps/app/public/data (≈ 40 s); needed 
 pnpm dev         # app on http://localhost:5199 (.claude/launch.json entry "app")
 pnpm test        # node:test via tsx, in core and adapters
 pnpm typecheck   # every package
+docker compose -f infra/docker-compose.yml --profile sync up -d --build   # conditions stack, API on :5201
 ```
 
 Single package: `pnpm --filter @snowy/core test`, `cd apps/app && npx tsc --noEmit -p .`.

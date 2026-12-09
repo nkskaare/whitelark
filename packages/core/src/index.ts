@@ -14,3 +14,4 @@ export * from './snowpack';
 export * from './snowNotation';
 export * from './nearby';
 export * from './snowInsight';
+export * from './tiles';

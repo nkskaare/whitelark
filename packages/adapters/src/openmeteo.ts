@@ -1,16 +1,17 @@
 // Adapter: Open-Meteo → WeatherModelSource. One adapter, many models.
 import type {
-  DailyConditionsSource, DailyGrid, DailyRequest, DailyVariable, GridRequest, WeatherGrid, WeatherModel, WeatherModelSource,
-  WeatherVariable, WindProfile,
+  DailyConditionsSource, DailyGrid, DailyRequest, DailyVariable, GridRequest, ModelRun, PointSeries, PointsRequest,
+  TileableWeatherSource, WeatherGrid, WeatherModel, WeatherVariable, WindProfile,
 } from '@snowy/core';
 import { getJson } from './http';
 import { addDays, gridPoints, isoDay } from './grid';
 
-const MODELS: (WeatherModel & { apiId: string })[] = [
-  { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', resolutionKm: 2.5, apiId: 'metno_seamless' },
-  { id: 'ecmwf', name: 'ECMWF IFS', provider: 'ECMWF via Open-Meteo', resolutionKm: 25, apiId: 'ecmwf_ifs025' },
-  { id: 'icon', name: 'DWD ICON', provider: 'DWD via Open-Meteo', resolutionKm: 7, apiId: 'icon_seamless' },
-  { id: 'gfs', name: 'NOAA GFS', provider: 'NOAA via Open-Meteo', resolutionKm: 25, apiId: 'gfs_seamless' },
+/** apiId: the model asked for. runId: the model whose runs mark a new forecast (the first part of a seamless blend). */
+const MODELS: (WeatherModel & { apiId: string; runId: string })[] = [
+  { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', resolutionKm: 2.5, apiId: 'metno_seamless', runId: 'metno_nordic_pp' },
+  { id: 'ecmwf', name: 'ECMWF IFS', provider: 'ECMWF via Open-Meteo', resolutionKm: 25, apiId: 'ecmwf_ifs025', runId: 'ecmwf_ifs025' },
+  { id: 'icon', name: 'DWD ICON', provider: 'DWD via Open-Meteo', resolutionKm: 7, apiId: 'icon_seamless', runId: 'dwd_icon_global_native' },
+  { id: 'gfs', name: 'NOAA GFS', provider: 'NOAA via Open-Meteo', resolutionKm: 25, apiId: 'gfs_seamless', runId: 'ncep_gfs025' },
 ];
 
 const VARS: Record<WeatherVariable, string> = {
@@ -108,45 +109,73 @@ function deriveMissing(results: OmPoint[], wants: { fl: boolean; cloud: boolean 
 
 const CHUNK = 100; // locations per request
 
-export class OpenMeteoAdapter implements WeatherModelSource {
+/** The API variables a request needs, derived ones replaced by what they're derived from. */
+function apiVariables(variables: WeatherVariable[], aloft: number[] = []) {
+  const wantsFl = variables.includes('freezingLevel');
+  const wantsCloud = variables.includes('cloudBase') || variables.includes('cloudTop');
+  const aloftVars = aloft.flatMap((l) => [`wind_speed_${l}hPa`, `wind_direction_${l}hPa`, `geopotential_height_${l}hPa`]);
+  const hourly = [...new Set([
+    ...variables.filter((v) => !DERIVED.has(v)).map((v) => VARS[v]),
+    ...(wantsFl ? PROFILE_VARS : []), ...(wantsCloud ? CLOUD_VARS : []), ...aloftVars,
+  ])];
+  return { hourly, wantsFl, wantsCloud };
+}
+
+export class OpenMeteoAdapter implements TileableWeatherSource {
   readonly id = 'open-meteo';
-  constructor(private base = 'https://api.open-meteo.com/v1/forecast') {}
+  /**
+   * base: the forecast endpoint; a self-hosted Open-Meteo answers the same paths. runs: where the models' metadata
+   * lives (Open-Meteo's open data on AWS, where both the public API and a self-hosted one read from; no API calls).
+   */
+  constructor(private base = 'https://api.open-meteo.com/v1/forecast', private runs = 'https://openmeteo.s3.amazonaws.com/data/') {}
 
   models(): WeatherModel[] {
-    return MODELS.map(({ apiId: _, ...m }) => m);
+    return MODELS.map(({ apiId: _, runId: __, ...m }) => m);
   }
 
-  async grid(modelId: string, req: GridRequest): Promise<WeatherGrid> {
+  private model(modelId: string) {
     const model = MODELS.find((m) => m.id === modelId);
     if (!model) throw new Error(`Unknown model ${modelId}`);
-    const { bbox, dLat, dLon } = req;
-    const { nx, ny, points, bbox: extent } = gridPoints(bbox, dLat, dLon);
+    return model;
+  }
 
-    const wantsFl = req.variables.includes('freezingLevel');
-    const wantsCloud = req.variables.includes('cloudBase') || req.variables.includes('cloudTop');
-    const aloft = req.aloft ?? [];
-    const aloftVars = aloft.flatMap((l) => [`wind_speed_${l}hPa`, `wind_direction_${l}hPa`, `geopotential_height_${l}hPa`]);
-    const hourly = [...new Set([
-      ...req.variables.filter((v) => !DERIVED.has(v)).map((v) => VARS[v]),
-      ...(wantsFl ? PROFILE_VARS : []), ...(wantsCloud ? CLOUD_VARS : []), ...aloftVars,
-    ])].join(',');
+  /** Open-Meteo counts a location as one call per 10 variables (and per 2 weeks of data; we ask 1 week). */
+  cost(points: number, variables: WeatherVariable[]): number {
+    return points * Math.max(1, Math.ceil(apiVariables(variables).hourly.length / 10));
+  }
+
+  /** From the model's metadata file (<runs>/<model>/static/meta.json). */
+  async lastRun(modelId: string): Promise<ModelRun | undefined> {
+    const model = this.model(modelId);
+    const url = `${this.runs}${model.runId}/static/meta.json`;
+    const m = await getJson<{ last_run_initialisation_time?: number; last_run_availability_time?: number; update_interval_seconds?: number }>(url);
+    if (!m.last_run_initialisation_time) return undefined;
+    const iso = (s: number) => new Date(s * 1000).toISOString();
+    return {
+      modelId, run: iso(m.last_run_initialisation_time),
+      availableAt: iso(m.last_run_availability_time ?? m.last_run_initialisation_time), everySec: m.update_interval_seconds ?? 3600,
+    };
+  }
+
+  private async fetchPoints(apiId: string, points: { lat: number; lon: number }[], hourly: string[], hours: number) {
     const results: OmPoint[] = [];
     for (let k = 0; k < points.length; k += CHUNK) {
       const chunk = points.slice(k, k + CHUNK);
       const url =
-        `${this.base}?latitude=${chunk.map((p) => p.lat).join(',')}` +
-        `&longitude=${chunk.map((p) => p.lon).join(',')}` +
-        `&hourly=${hourly}&models=${model.apiId}&forecast_hours=${req.hours}` +
+        `${this.base}?latitude=${chunk.map((p) => +p.lat.toFixed(4)).join(',')}` +
+        `&longitude=${chunk.map((p) => +p.lon.toFixed(4)).join(',')}` +
+        `&hourly=${hourly.join(',')}&models=${apiId}&forecast_hours=${hours}` +
         `&wind_speed_unit=ms&timezone=UTC`;
       const res = await getJson<OmPoint | OmPoint[]>(url);
       results.push(...(Array.isArray(res) ? res : [res]));
     }
+    return results;
+  }
 
-    if (wantsFl || wantsCloud) deriveMissing(results, { fl: wantsFl, cloud: wantsCloud });
-
+  /** Hourly for the first `hourlyFor` hours, then every 3rd hour (on 00, 03, 06 … UTC), amounts summed. */
+  private assemble(results: OmPoint[], req: PointsRequest) {
     const allTimes = results[0].hourly.time.map((t) => `${t}:00Z`);
-    // Hourly for the first `hourlyFor` hours, then every 3rd hour (on 00, 03, 06 … UTC). Smaller bundle,
-    // and the models themselves get coarser further out.
+    // Smaller files, and the models themselves get coarser further out.
     const keep = allTimes.flatMap((t, i) =>
       i < (req.hourlyFor ?? Infinity) || new Date(t).getUTCHours() % 3 === 0 ? [i] : []);
     const times = keep.map((i) => allTimes[i]);
@@ -166,6 +195,28 @@ export class OpenMeteoAdapter implements WeatherModelSource {
         return seen ? Math.round(sum * 10) / 10 : NaN;
       }));
     }
+    return { keep, times, values };
+  }
+
+  async points(modelId: string, points: { lat: number; lon: number }[], req: PointsRequest): Promise<PointSeries> {
+    const model = this.model(modelId);
+    const { hourly, wantsFl, wantsCloud } = apiVariables(req.variables);
+    const results = await this.fetchPoints(model.apiId, points, hourly, req.hours);
+    if (wantsFl || wantsCloud) deriveMissing(results, { fl: wantsFl, cloud: wantsCloud });
+    const { times, values } = this.assemble(results, req);
+    return { source: this.id, fetchedAt: new Date().toISOString(), model: this.models().find((m) => m.id === modelId)!, times, values };
+  }
+
+  async grid(modelId: string, req: GridRequest): Promise<WeatherGrid> {
+    const model = this.model(modelId);
+    const { bbox, dLat, dLon } = req;
+    const { nx, ny, points, bbox: extent } = gridPoints(bbox, dLat, dLon);
+    const aloft = req.aloft ?? [];
+    const { hourly, wantsFl, wantsCloud } = apiVariables(req.variables, aloft);
+    const results = await this.fetchPoints(model.apiId, points, hourly, req.hours);
+    if (wantsFl || wantsCloud) deriveMissing(results, { fl: wantsFl, cloud: wantsCloud });
+    const { keep, times, values } = this.assemble(results, req);
+
     // Wind aloft: per level, time and cell; one height per level and time (the grid's mean).
     const series = (k: string) => keep.map((i) => results.map((r) => round(r.hourly[k]?.[i])));
     const levels = aloft.filter((l) => results[0].hourly[`wind_speed_${l}hPa`]);
