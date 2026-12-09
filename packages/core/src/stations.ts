@@ -12,8 +12,9 @@ export type StationElement =
   | 'windDirection' // degrees the wind comes from; absent in light and variable wind
   | 'precipitation' // mm in the hour
   | 'snowDepth' // cm
+  | 'snowWater' // mm of water in the snowpack (snow pillows)
   | 'humidity'; // %
-export const STATION_ELEMENTS: StationElement[] = ['temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'snowDepth', 'humidity'];
+export const STATION_ELEMENTS: StationElement[] = ['temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'snowDepth', 'snowWater', 'humidity'];
 
 /**
  * How well the station is placed for what it measures (WMO's exposure category, as MET gives it): a wind sensor in a
@@ -40,7 +41,23 @@ export type Station = {
   exposure?: StationExposure;
   /** The network the data comes from, for the credit line. */
   source: string;
+  /** The station's page at its source, where there is one. */
+  url?: string;
 };
+
+/**
+ * Stations from several networks as one list: the first network's stations first; a station of a later network within
+ * `withinM` of one already in the list is the same station reported twice (Frost carries many of Statens vegvesen's
+ * and NVE's stations) and is left out.
+ */
+export function mergeStations(lists: Station[][], withinM = 300): Station[] {
+  const out: Station[] = [];
+  for (const list of lists) {
+    const before = out.length;
+    for (const s of list) if (!out.slice(0, before).some((o) => distanceM(o.position, s.position) <= withinM)) out.push(s);
+  }
+  return out;
+}
 
 /** Values of one station in one hour (the hour ending at `time`). Missing = not measured or not trusted. */
 export type StationValues = Partial<Record<StationElement, number>>;

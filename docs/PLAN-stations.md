@@ -125,6 +125,20 @@ history blending into the forecast.
 6. "Stations nearby" in the point and route cards.
 7. Docs: README, release notes, this plan's status; `infra/README.md` for the new setting.
 
+## More networks (2026-12-09)
+
+- **NVE HydAPI**, for snow: stations with hourly snow depth or snow water (snow pillows); NLOD, credit NVE; key by
+  e-mail. Parameter ids looked up by their English names (the list needs a key to read). Corrections 13–16 (computed
+  from statistics or another station, broken) are left out.
+- **Statens vegvesen DATEX II 3.1**: the site table and the measured-data snapshot (every 10 minutes, no history, no
+  heights). Free, but access asks for an organisation, its number and a fixed IP address or DNS name. Wind speed is
+  read as km/h (DATEX II's unit; to check against a live response). Tested on Statens vegvesen's published samples.
+- **Merging**: Frost first, then NVE, then Statens vegvesen; a later network's station within 300 m of one listed is
+  left out. The list is made again when a network is added or removed.
+- **Later: clubs register their own stations** (Holfuy and others): a station owner adds their station and its key in
+  Snowy, safely (the key stays on the server, the owner can withdraw it, and we show Holfuy's credit and link as their
+  terms ask). Needs accounts and a small admin flow; its own plan.
+
 ## Status
 
 - 2026-12-09: research done, proposal written; decisions confirmed.
@@ -137,5 +151,7 @@ history blending into the forecast.
 - Open, needs the client id (step 1): run against Frost; check the element ids (gusts, 10-minute versus hourly
   values, snow depth's resolution), the size of a round, which owners appear; replace the test responses with trimmed
   real ones.
+- 2026-12-09: NVE and Statens vegvesen added (adapters, tests, merged list, settings). Not run against either: needs
+  `NVE_API_KEY` and a DATEX user.
 - Later: precipitation and new snow sums over the window at the stations (the map shows the last hour today);
   Statens vegvesen and NVE for stations Frost lacks.

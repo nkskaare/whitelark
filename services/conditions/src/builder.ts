@@ -121,10 +121,10 @@ export async function buildOnce(ctx: Context) {
 
 export function startBuilder(ctx: Context) {
   console.log(`Builder: ${config.build.models.join(', ')} over ${JSON.stringify(config.build.bbox)}, every ${config.build.everyMin} min, store ${ctx.store.kind}`);
-  if (!ctx.frost) console.log('  Stations: off (no FROST_CLIENT_ID)');
+  console.log(ctx.stationSources.length ? `  Stations: ${ctx.stationSources.map((s) => s.id).join(', ')}` : '  Stations: off (no FROST_CLIENT_ID, NVE_API_KEY or VEGVESEN_USER)');
   const tick = () => {
     // Stations on their own: a slow model run must not hold them up.
-    if (ctx.frost) stationsRound(ctx.store, ctx.stations, ctx.frost, config.build.bbox).catch((e) => console.error('stations:', e));
+    if (ctx.stationSources.length) stationsRound(ctx.store, ctx.stations, ctx.stationSources, config.build.bbox).catch((e) => console.error('stations:', e));
     buildOnce(ctx).catch((e) => console.error('builder:', e));
   };
   tick();

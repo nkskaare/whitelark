@@ -36,6 +36,7 @@ export function stationText(el: StationElement, v: number): string {
     case 'windDirection': return `${Math.round(v)}°`;
     case 'precipitation': return v === 0 ? '0' : v < 10 ? v.toFixed(1) : v.toFixed(0);
     case 'snowDepth': return `${Math.round(v)} cm`;
+    case 'snowWater': return `${Math.round(v)}`;
     case 'humidity': return `${Math.round(v)} %`;
   }
 }

@@ -6,7 +6,7 @@
 //   stations/day/<YYYY-MM-DD>.json { day, updatedAt, hours: StationHours }   (UTC days)
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
-  STATION_ELEMENTS, latestValues,
+  STATION_ELEMENTS, latestValues, mergeStations,
   type BBox, type Station, type StationHours, type StationSeries, type StationSource, type StationValues,
 } from '@snowy/core';
 import { config } from './config';
@@ -18,7 +18,7 @@ const dayFile = (day: string) => `${DAYS}${day}.json`;
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-export type StationList = { builtAt: string; stations: Station[] };
+export type StationList = { builtAt: string; networks?: string[]; stations: Station[] };
 type DayFile = { day: string; updatedAt: string; hours: StationHours };
 
 export class StationStore {
@@ -112,29 +112,45 @@ let busy = false, lastRound = 0;
 /** Up to when values were fetched in this process: at start the last 24 hours are fetched, then the last 3 each round. */
 let fetchedTo = 0;
 
+/** Which network a station id belongs to (the adapters prefix theirs; Frost's are bare, "SN…"). */
+const networkOf = (id: string) => (id.startsWith('NVE:') ? 'nve' : id.startsWith('SVV:') ? 'vegvesen' : 'frost');
+
 /**
- * One round, when due: the station list once a day, the last 3 hours of values (Frost's values come in late and get
- * corrected), and one missing past day (so the 14 days fill up over a few hours without a burst of requests).
+ * One round, when due: the station list once a day (all networks, merged), the last 3 hours of values (late values and
+ * corrections come in), and one missing past day (so the 14 days fill up over a few hours without a burst of
+ * requests). A network that fails is skipped for the round; the others go on.
  */
-export async function stationsRound(store: ObjectStore, st: StationStore, source: StationSource, bbox: BBox) {
+export async function stationsRound(store: ObjectStore, st: StationStore, sources: StationSource[], bbox: BBox) {
   if (busy || Date.now() - lastRound < config.stations.everyMin * 60e3 - 30e3) return;
   busy = true;
   lastRound = Date.now();
   const t0 = Date.now();
   try {
     let list = await getJsonObject<StationList>(store, STATION_LIST);
-    if (!list || Date.now() - Date.parse(list.builtAt) > DAY) {
-      list = { builtAt: new Date().toISOString(), stations: await source.stations(bbox) };
+    const ids = new Set(sources.map((s) => s.id));
+    if (!list || Date.now() - Date.parse(list.builtAt) > DAY || !sameNetworks(list, ids)) {
+      const lists = await Promise.all(sources.map((s) => s.stations(bbox).catch((e) => {
+        console.warn(`  ✗ stations from ${s.id}: ${(e as Error).message}`);
+        return list?.stations.filter((x) => networkOf(x.id) === s.id) ?? []; // keep yesterday's
+      })));
+      list = { builtAt: new Date().toISOString(), networks: [...ids], stations: mergeStations(lists) };
       await putJsonObject(store, STATION_LIST, list, 'public, max-age=3600');
-      console.log(`  ✓ stations: ${list.stations.length} in the list`);
+      console.log(`  ✓ stations: ${list.stations.length} in the list (${sources.map((s, i) => `${s.id} ${lists[i].length}`).join(', ')}; same place in two networks counted once)`);
     }
-    const ids = list.stations.map((s) => s.id);
     const now = Date.now(), hourNow = Math.floor(now / HOUR) * HOUR;
     let n = 0;
     const fetch = async (from: number, to: number) => {
-      const h = await source.hours(ids, new Date(from), new Date(to));
-      n += Object.values(h).reduce((a, x) => a + x.length, 0);
-      await merge(st, h);
+      for (const s of sources) {
+        const mine = list!.stations.filter((x) => networkOf(x.id) === s.id).map((x) => x.id);
+        if (!mine.length) continue;
+        try {
+          const h = await s.hours(mine, new Date(from), new Date(to));
+          n += Object.values(h).reduce((a, x) => a + x.length, 0);
+          await merge(st, h);
+        } catch (e) {
+          console.warn(`  ✗ values from ${s.id}: ${(e as Error).message}`);
+        }
+      }
     };
     await fetch(Math.max(hourNow - DAY, Math.min(fetchedTo, hourNow) - 3 * HOUR), now);
     fetchedTo = now;
@@ -155,6 +171,9 @@ export async function stationsRound(store: ObjectStore, st: StationStore, source
     busy = false;
   }
 }
+
+/** The list was made from the networks set now (a key added or removed: make it again). */
+const sameNetworks = (l: StationList, ids: Set<string>) => (l.networks ?? ['frost']).length === ids.size && (l.networks ?? ['frost']).every((x) => ids.has(x));
 
 /** The days kept, from a store that only lists "folders": day files are listed by trying the kept span. */
 async function listDays(store: ObjectStore) {

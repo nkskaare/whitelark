@@ -1,0 +1,128 @@
+<ns2:messageContainer xmlns="http://datex2.eu/schema/3/common"
+                      xmlns:ns2="http://datex2.eu/schema/3/messageContainer"
+                      xmlns:ns3="http://datex2.eu/schema/3/cisInformation"
+                      xmlns:ns4="http://datex2.eu/schema/3/exchangeInformation"
+                      xmlns:ns5="http://datex2.eu/schema/3/informationManagement"
+                      xmlns:ns6="http://datex2.eu/schema/3/dataDictionaryExtension"
+                      xmlns:ns7="http://datex2.eu/schema/3/cctvExtension"
+                      xmlns:ns8="http://datex2.eu/schema/3/locationReferencing"
+                      xmlns:ns9="http://datex2.eu/schema/3/alertCLocationCodeTableExtension"
+                      xmlns:ns10="http://datex2.eu/schema/3/roadTrafficData"
+                      xmlns:ns11="http://datex2.eu/schema/3/vms"
+                      xmlns:ns12="http://datex2.eu/schema/3/situation">
+    <ns2:payload xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ns10:MeasuredDataPublication" lang="en"
+                 modelBaseVersion="3">
+        <publicationTime>2025-09-09T12:02:04.821+02:00</publicationTime>
+        <publicationCreator>
+            <country>no</country>
+            <nationalIdentifier>NPRA</nationalIdentifier>
+        </publicationCreator>
+        <ns10:measurementSiteTableReference targetClass="roa:MeasurementSiteTable" id="WOST"
+                                            version="20250909083620000"/>
+        <ns10:headerInformation>
+            <confidentiality>noRestriction</confidentiality>
+            <informationStatus>real</informationStatus>
+        </ns10:headerInformation>
+        <ns10:siteMeasurements>
+            <ns10:measurementSiteReference targetClass="roa:MeasurementSite" id="1629006" version="3557"/>
+            <ns10:physicalQuantity index="101">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:TemperatureInformation">
+                        <ns10:temperature>
+                            <airTemperature>
+                                <temperature>16.7</temperature>
+                            </airTemperature>
+                        </ns10:temperature>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:physicalQuantity index="201">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:HumidityInformation">
+                        <ns10:humidity>
+                            <relativeHumidity>
+                                <percentage>56.5</percentage>
+                            </relativeHumidity>
+                        </ns10:humidity>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:physicalQuantity index="301">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:TemperatureInformation">
+                        <ns10:temperature>
+                            <dewPointTemperature>
+                                <temperature>8.0</temperature>
+                            </dewPointTemperature>
+                        </ns10:temperature>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:physicalQuantity index="2501">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:PrecipitationInformation">
+                        <ns10:precipitationDetail>
+                            <precipitationIntensity>
+                                <millimetresPerHourIntensity>0.0</millimetresPerHourIntensity>
+                            </precipitationIntensity>
+                        </ns10:precipitationDetail>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:physicalQuantity index="901">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:WindInformation">
+                        <ns10:wind>
+                            <windSpeed>
+                                <windSpeed>0.0</windSpeed>
+                            </windSpeed>
+                        </ns10:wind>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:physicalQuantity index="1001">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:WindInformation">
+                        <ns10:wind>
+                            <windDirectionBearing>
+                                <directionBearing>0</directionBearing>
+                            </windDirectionBearing>
+                        </ns10:wind>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:physicalQuantity index="3101">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:WindInformation">
+                        <ns10:measurementOrCalculationTime>
+                            <ns10:timeValue>2025-09-09T11:50:00.000+02:00</ns10:timeValue>
+                            <ns10:period>
+                                <startOfPeriod>2025-09-09T11:40:00.000+02:00</startOfPeriod>
+                                <endOfPeriod>2025-09-09T11:49:59.000+02:00</endOfPeriod>
+                            </ns10:period>
+                        </ns10:measurementOrCalculationTime>
+                        <ns10:wind>
+                            <maximumWindSpeed>
+                                <windSpeed>0.0</windSpeed>
+                            </maximumWindSpeed>
+                        </ns10:wind>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:physicalQuantity index="801">
+                <ns10:physicalQuantity xsi:type="ns10:SinglePhysicalQuantity">
+                    <ns10:basicData xsi:type="ns10:RoadSurfaceConditionInformation">
+                        <ns10:roadSurfaceConditionMeasurements>
+                            <roadSurfaceTemperature>
+                                <temperature>0.0</temperature>
+                            </roadSurfaceTemperature>
+                        </ns10:roadSurfaceConditionMeasurements>
+                    </ns10:basicData>
+                </ns10:physicalQuantity>
+            </ns10:physicalQuantity>
+            <ns10:measurementTimeDefault>
+                <ns10:timeValue>2025-09-09T11:50:00.000+02:00</ns10:timeValue>
+            </ns10:measurementTimeDefault>
+        </ns10:siteMeasurements>
+    </ns2:payload>
+</ns2:messageContainer>

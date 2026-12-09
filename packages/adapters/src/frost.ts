@@ -11,7 +11,7 @@ import { HttpError, getJson } from './http';
 const BASE = 'https://frost.met.no';
 
 /** Our elements and Frost's element ids for them. */
-const ELEMENTS: Record<StationElement, string> = {
+const ELEMENTS: Partial<Record<StationElement, string>> = {
   temperature: 'air_temperature',
   windSpeed: 'wind_speed',
   windGust: 'max(wind_speed_of_gust PT1H)',

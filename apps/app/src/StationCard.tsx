@@ -23,11 +23,12 @@ const ROWS: { el: StationElement; label: string }[] = [
   { el: 'windGust', label: 'Strongest gust in the hour' },
   { el: 'precipitation', label: 'Precipitation in the last hour (rain and snow as water)' },
   { el: 'snowDepth', label: 'Snow depth' },
+  { el: 'snowWater', label: 'Water in the snowpack (snow pillow)' },
   { el: 'humidity', label: 'Relative humidity' },
 ];
-const UNIT: Record<StationElement, string> = { temperature: '', windSpeed: 'm/s', windGust: 'm/s gust', windDirection: '', precipitation: 'mm/h', snowDepth: '', humidity: '' };
+const UNIT: Record<StationElement, string> = { temperature: '', windSpeed: 'm/s', windGust: 'm/s gust', windDirection: '', precipitation: 'mm/h', snowDepth: '', snowWater: 'mm water', humidity: '' };
 const ICON: Partial<Record<StationElement, keyof typeof FIELD_SYMBOLS>> = {
-  temperature: 'temperature', windSpeed: 'wind', windGust: 'gust', precipitation: 'precip', snowDepth: 'snowDepth',
+  temperature: 'temperature', windSpeed: 'wind', windGust: 'gust', precipitation: 'precip', snowDepth: 'snowDepth', snowWater: 'snowDepth',
 };
 
 /** The station's hours over the slider's span up to now (at most the 14 days kept). */
@@ -88,7 +89,7 @@ export function StationCard({ station, latest, elevation, onPoint, onClose }: {
         Measured at the station, at its own height and place: a valley station can be calm while the ridge above blows.
         Under the timeline: what it measured, then the forecast for this spot.
       </p>
-      <div className="muted credit">Data: {station.source}{station.owners.length ? `, ${station.owners.join(', ')}` : ''}. Values MET flags as doubtful are left out.</div>
+      <div className="muted credit">Data: {[station.source, ...station.owners.filter((o) => !station.source.includes(o))].join(', ')}. Values the network flags as doubtful are left out.</div>
     </div>
   );
 }

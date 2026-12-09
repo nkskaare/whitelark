@@ -2,7 +2,8 @@
 // and the small JSON state in the store (the manifest, kept places).
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { FrostAdapter, OpenMeteoAdapter, VarsomAdapter } from '@snowy/adapters';
+import { FrostAdapter, HydApiAdapter, OpenMeteoAdapter, VarsomAdapter, VegvesenAdapter } from '@snowy/adapters';
+import type { StationSource } from '@snowy/core';
 import type { BBox, ConditionsManifest } from '@snowy/core';
 import { config, publicApi } from './config';
 import { Budget } from './budget';
@@ -29,12 +30,17 @@ export function createContext() {
     hours: config.hours, hourlyFor: config.hourlyFor, fitOnDemand: !publicApi,
   });
 
-  // Weather stations: only with a Frost client id.
-  const frost = config.stations.frostClientId ? new FrostAdapter(config.stations.frostClientId) : undefined;
+  // Weather stations: each network whose key or user is set, Frost first (it carries many of the others' stations).
+  const st = config.stations;
+  const stationSources: StationSource[] = [
+    ...(st.frostClientId ? [new FrostAdapter(st.frostClientId)] : []),
+    ...(st.nveApiKey ? [new HydApiAdapter(st.nveApiKey)] : []),
+    ...(st.vegvesenUser && st.vegvesenPassword ? [new VegvesenAdapter(st.vegvesenUser, st.vegvesenPassword)] : []),
+  ];
   const stations = new StationStore(store);
 
   return {
-    store, source, budget, tiles, frost, stations,
+    store, source, budget, tiles, stationSources, stations,
     mask: () => mask,
     /** Varsom's region outlines (A and B: mainland Norway and Svalbard), kept in the store, fetched again weekly. */
     async loadMask(refresh = false) {

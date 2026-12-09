@@ -1,0 +1,114 @@
+<ns2:messageContainer xmlns="http://datex2.eu/schema/3/common"
+                      xmlns:ns2="http://datex2.eu/schema/3/messageContainer"
+                      xmlns:ns3="http://datex2.eu/schema/3/cisInformation"
+                      xmlns:ns4="http://datex2.eu/schema/3/exchangeInformation"
+                      xmlns:ns5="http://datex2.eu/schema/3/informationManagement"
+                      xmlns:ns6="http://datex2.eu/schema/3/dataDictionaryExtension"
+                      xmlns:ns7="http://datex2.eu/schema/3/cctvExtension"
+                      xmlns:ns8="http://datex2.eu/schema/3/locationReferencing"
+                      xmlns:ns9="http://datex2.eu/schema/3/alertCLocationCodeTableExtension"
+                      xmlns:ns10="http://datex2.eu/schema/3/roadTrafficData"
+                      xmlns:ns11="http://datex2.eu/schema/3/vms"
+                      xmlns:ns12="http://datex2.eu/schema/3/situation">
+    <ns2:payload xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ns10:MeasurementSiteTablePublication"
+                 lang="en" modelBaseVersion="3">
+        <publicationTime>2025-09-10T10:22:03.230+02:00</publicationTime>
+        <publicationCreator>
+            <country>no</country>
+            <nationalIdentifier>NPRA</nationalIdentifier>
+        </publicationCreator>
+        <ns10:headerInformation>
+            <confidentiality>noRestriction</confidentiality>
+            <informationStatus>real</informationStatus>
+        </ns10:headerInformation>
+        <ns10:measurementSiteTable id="WOST" version="20250910102149000">
+            <ns10:measurementSiteTableIdentification>WEATHER_OBSERVATION_STATION_TABLE
+            </ns10:measurementSiteTableIdentification>
+            <ns10:measurementSite id="1629006" version="3557">
+                <ns10:measurementSiteName>
+                    <values>
+                        <value lang="nob">Fv 714 Våvatnet</value>
+                    </values>
+                </ns10:measurementSiteName>
+                <ns10:measurementSiteIdentification>1629006</ns10:measurementSiteIdentification>
+                <ns10:measurementSpecificCharacteristics index="101">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>temperatureInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="201">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>humidityInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="301">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>temperatureInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="701">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>precipitationInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="801">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>roadSurfaceConditionInformation
+                        </ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="901">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>windInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="1001">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>windInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="2201">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>precipitationInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="2501">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>precipitationInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSpecificCharacteristics index="3101">
+                    <ns10:measurementSpecificCharacteristics>
+                        <ns10:specificMeasurementValueType>windInformation</ns10:specificMeasurementValueType>
+                    </ns10:measurementSpecificCharacteristics>
+                </ns10:measurementSpecificCharacteristics>
+                <ns10:measurementSiteLocation xsi:type="ns8:PointLocation">
+                    <ns8:externalReferencing>
+                        <ns8:externalLocationCode>72346</ns8:externalLocationCode>
+                        <ns8:externalReferencingSystem>NVDB;POINT;ID</ns8:externalReferencingSystem>
+                    </ns8:externalReferencing>
+                    <ns8:supplementaryPositionalDescription>
+                        <ns8:namedArea xsi:type="ns8:IsoNamedArea">
+                            <ns8:areaName>
+                                <values>
+                                    <value lang="nob">Trøndelag</value>
+                                </values>
+                            </ns8:areaName>
+                            <ns8:subdivisionType>county</ns8:subdivisionType>
+                            <ns8:subdivisionCode>50</ns8:subdivisionCode>
+                        </ns8:namedArea>
+                        <ns8:roadInformation>
+                            <ns8:roadNumber>F714</ns8:roadNumber>
+                        </ns8:roadInformation>
+                    </ns8:supplementaryPositionalDescription>
+                    <ns8:pointByCoordinates>
+                        <ns8:pointCoordinates>
+                            <ns8:latitude>63.309277</ns8:latitude>
+                            <ns8:longitude>9.568446</ns8:longitude>
+                        </ns8:pointCoordinates>
+                    </ns8:pointByCoordinates>
+                </ns10:measurementSiteLocation>
+            </ns10:measurementSite>
+        </ns10:measurementSiteTable>
+    </ns2:payload>
+</ns2:messageContainer>

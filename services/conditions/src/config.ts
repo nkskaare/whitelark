@@ -70,6 +70,11 @@ export const config = {
    */
   stations: {
     frostClientId: process.env.FROST_CLIENT_ID || undefined,
+    /** NVE's HydAPI key (free, an e-mail at hydapi.nve.no/Users): NVE's snow stations. */
+    nveApiKey: process.env.NVE_API_KEY || undefined,
+    /** Statens vegvesen's DATEX user (free, "Request access to DATEX"): road weather stations. Never shown to users. */
+    vegvesenUser: process.env.VEGVESEN_USER || undefined,
+    vegvesenPassword: process.env.VEGVESEN_PASSWORD || undefined,
     everyMin: num('STATIONS_EVERY_MIN', 20),
     keepDays: num('STATIONS_KEEP_DAYS', 14),
   },

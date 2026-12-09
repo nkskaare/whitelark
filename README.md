@@ -327,10 +327,16 @@ What was measured, next to the models. A map feature (map-layers menu, on by def
   Norway. Adapter: `packages/adapters/src/frost.ts` (element names, quality codes, special values such as "light and
   variable" or "no snow"); values MET flags as very uncertain or wrong (quality 5–7) are left out. Domain types and
   helpers: `packages/core/src/stations.ts`.
+- **More networks:** NVE's HydAPI (`packages/adapters/src/hydapi.ts`; the stations that measure snow: snow depth, the
+  water in the snowpack, with temperature and precipitation where they have them; parameter ids found by name) and
+  Statens vegvesen's road weather (`vegvesen.ts`, DATEX II 3.1 XML read by `xml.ts`; only the latest 10 minutes, so
+  their history starts when the service does; no heights in the feed, so the card shows the terrain's). Frost comes
+  first; a station of a later network within 300 m of one already listed is the same one twice and is left out
+  (`mergeStations` in core). Ids: `SN…` (Frost), `NVE:…`, `SVV:…`.
 - **Service:** the conditions builder fetches the last hours of every station every 20 minutes (the last day after a
   start) and fills in one missing past day per round, up to 14 days, as one gzipped file per UTC day in the store; the
-  list of stations once a day. The Frost client id stays on the server (`FROST_CLIENT_ID`); without it, stations are
-  off. API: `/stations`, `/stations/latest`, `/stations/at/<hour>`, `/stations/<id>?hours=` (`services/conditions/src/stations.ts`).
+  list of stations once a day. The keys stay on the server (`FROST_CLIENT_ID`, `NVE_API_KEY`, `VEGVESEN_USER` and
+  `VEGVESEN_PASSWORD`); a network without its key is off, and one that fails is skipped for the round. API: `/stations`, `/stations/latest`, `/stations/at/<hour>`, `/stations/<id>?hours=` (`services/conditions/src/stations.ts`).
 - **On the map** (`apps/app/src/stations.ts`): each station shows what the weather layer shows, in the same colours:
   wind (with an arrow where it blows), gusts, temperature (also under the freezing level), precipitation in the last
   hour (all precipitation layers), snow depth (the snow layers). Other layers: a plain dot. In the past the value in

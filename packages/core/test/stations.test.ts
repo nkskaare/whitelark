@@ -28,3 +28,10 @@ test('stations nearby: within the radius, nearest first', () => {
   const n = nearbyStations([st('far', 61.5, 9), st('near', 61.51, 8.31), st('mid', 61.55, 8.3)], { lat: 61.5, lon: 8.3 });
   assert.deepEqual(n.map((x) => x.station.id), ['near', 'mid']);
 });
+
+test('merging networks: a later network’s copy of a station is left out', async () => {
+  const { mergeStations } = await import('../src/stations');
+  const st = (id: string, lat: number, lon: number): Station => ({ id, name: id, position: { lat, lon }, elevation: 1000, owners: [], elements: [], source: '' });
+  const m = mergeStations([[st('SN1', 61.5, 8.3)], [st('SVV:1', 61.5005, 8.3005), st('SVV:2', 61.6, 8.3)]]);
+  assert.deepEqual(m.map((s) => s.id), ['SN1', 'SVV:2']);
+});
