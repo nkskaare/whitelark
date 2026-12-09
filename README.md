@@ -103,8 +103,10 @@ Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
   - **Precipitation:** **per hour** (snow in blues, cm/h; rain in greens, mm/h; the larger in water shows) · **on
     terrain** · rain Σ · radar. Before the forecast starts, per hour falls back to radar.
   - **On terrain** splits all precipitation into rain or snow on the real terrain, per pixel of the elevation tiles:
-    snow above the snow line (the model's freezing level minus `SNOW_LINE_MARGIN_M`, 300 m), rain below, and a line
-    where the terrain crosses it (`terrain-phase` renderer, `phaseTile` in `map/analysisProtocol.ts`). It is our
+    the snow line is the model's freezing level minus `SNOW_LINE_MARGIN_M` (300 m); rain below, snow above, and a
+    sleet band `SLEET_BAND_M` (300 m, about ±1 °C) wide around it, where the share of snow rises along a smoothstep
+    and the colours blend from rain to snow; no line is drawn (`terrain-phase` renderer, `phaseTile` in
+    `map/analysisProtocol.ts`; the legend's details have a rain–sleet–snow key). It is our
     estimate, behind the `PhaseEstimator` interface (`packages/core/src/phase.ts`) so it can be swapped; the
     estimator brings its own explanation, shown next to the layer and in the legend.
   - **Snow:** new snow Σ · snow depth · wet snow.

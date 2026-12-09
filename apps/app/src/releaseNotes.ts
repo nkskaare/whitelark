@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.15', date: '2026-12-09', title: 'A sleet band on the terrain',
+    items: [
+      'Precipitation “on terrain” no longer switches from rain to snow at a hard line: over a band of about 300 m around the snow line the colours blend from rain to snow. That is where to expect sleet or wet snow, and where the estimate is least sure.',
+      'The line along the snow line is gone: the band shows it. The legend’s details have a rain, sleet, snow key.',
+    ],
+  },
+  {
     id: '0.14', date: '2026-12-09', title: 'Weather stations',
     items: [
       'Weather stations on the map (map layers menu): what was measured, from MET Norway and the stations of NVE, Statens vegvesen and others.',

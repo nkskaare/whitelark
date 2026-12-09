@@ -2,7 +2,7 @@
 // In the footer it stays lean: one line per layer on screen (minimised: the weather layer's colours and the ruler).
 // Clicking it opens the details for what is on the map; the settings have the full legend, colours and hotkeys.
 import type { ReactNode } from 'react';
-import { rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type PhaseEstimator, type RadarFrame, type Scale } from '@snowy/core';
+import { SNOW_CM_PER_MM, rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type PhaseEstimator, type RadarFrame, type Scale } from '@snowy/core';
 import { TbCloud, TbInfoCircle, TbWindmill, TbX } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';
@@ -255,6 +255,18 @@ export function Legend(p: LegendProps & {
 }
 
 /** The legend in full for what is on the map, in a popup: scales with values, notes, symbols, the map's state. */
+/** Rain to snow through sleet, at 3 mm/h of water: the colours of the band on the terrain. */
+function SleetKey({ snow, rain }: { snow: Scale; rain: Scale }) {
+  const rc = scaleColor(rain, 3), sc = scaleColor(snow, 3 * SNOW_CM_PER_MM);
+  const stops = [0, 0.25, 0.5, 0.75, 1].map((f) => rgbaCss(rc.map((c, i) => c + (sc[i] - c) * f) as typeof rc));
+  return (
+    <div className="sleet-key" title="At 3 mm/h of water: rain, then rain and snow mixed over the band, then snow.">
+      <div className="bar" style={{ background: `linear-gradient(to right, ${stops[0]} 0 20%, ${stops.slice(1, 4).join(', ')}, ${stops[4]} 80% 100%)` }}/>
+      <div className="ticks"><span>rain</span><span>sleet</span><span>snow</span></div>
+    </div>
+  );
+}
+
 export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings: (tab: 'legend' | 'hotkeys') => void }) {
   const { f, note, thr, thrRange, sunNote } = describe(p);
   const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
@@ -268,6 +280,7 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
             {f.second && <div className="head"><Snow size={14} />Snow<span className="u">{f.scale.unit}</span></div>}
             {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
             {f.second && <><div className="head"><Rain size={14} />Rain<span className="u">{f.second.unit}</span></div><ScaleBar scale={f.second} /></>}
+            {f.phase && f.second && <SleetKey snow={f.scale} rain={f.second} />}
             <div className="note">{note}</div>
             {f.phase && <div className="note">{f.phase.note}</div>}
           </div>

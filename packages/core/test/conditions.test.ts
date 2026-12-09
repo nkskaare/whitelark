@@ -72,3 +72,18 @@ test('state: the snow model’s latest value dated 06:00 at or before t', () => 
   assert.equal(fieldAt(b, 'snowDepth', undefined, Date.parse('2026-12-09T07:00'), 1)!.source.kind, 'snow-model');
   assert.equal(fieldAt(b, 'snowDepth', undefined, Date.parse('2026-12-09T07:00'), 1)!.values[0], 45);
 });
+
+test('the sleet band: rain below, snow above, half and half at the snow line, smooth between', async () => {
+  const { freezingLevelBand, phaseEstimator } = await import('../src/phase');
+  const e = freezingLevelBand(300, 300);
+  assert.equal(phaseEstimator().id, e.id); // the default
+  const at = (elevation: number) => e.snowFraction({ elevation, lat: 61, lon: 8, time: 0, weather: { freezingLevel: 1000 } });
+  assert.equal(at(500), 0); // below the band (550–850)
+  assert.equal(at(550), 0);
+  assert.equal(at(700), 0.5); // the snow line
+  assert.equal(at(850), 1);
+  assert.equal(at(1200), 1);
+  assert.ok(at(600) > 0 && at(600) < at(650) && at(650) < 0.5);
+  assert.ok(Math.abs(at(600) + at(800) - 1) < 1e-12); // symmetric
+  assert.ok(Number.isNaN(e.snowFraction({ elevation: 700, lat: 61, lon: 8, time: 0, weather: { freezingLevel: NaN } })));
+});

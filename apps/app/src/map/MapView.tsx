@@ -649,7 +649,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
       (m.getSource('weather') as ImageSource).updateImage({ url: fieldImage(p.field), coordinates: corners(p.field.grid) });
     else {
       const ph = p.field.phase, style = renderer.kind === 'terrain-threshold' ? renderer : undefined;
-      const phase = ph && renderer.kind === 'terrain-phase' ? { ...ph, snow: p.field.scale, line: renderer.line, halo: renderer.halo } : undefined;
+      const phase = ph && renderer.kind === 'terrain-phase' ? { ...ph, snow: p.field.scale } : undefined;
       Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, upper: p.field.upper, style, phase, version: fieldContext.version + 1 });
       (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
     }

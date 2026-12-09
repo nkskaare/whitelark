@@ -78,7 +78,7 @@ export const fieldContext: {
   /** Rain or snow on the terrain: values are precipitation (mm/h of water), split at height − margin. */
   phase?: {
     inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>; estimator: PhaseEstimator; time: number;
-    snow: Scale; rain: Scale; snowCmPerMm: number; line: string; halo: string;
+    snow: Scale; rain: Scale; snowCmPerMm: number;
   };
   version: number;
 } = { version: 0 };
@@ -241,6 +241,7 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
 }
 
 /** A line (with a halo) where d changes sign: the terrain crossing a height. */
+/** Draw where d changes sign: the line, with a halo beside it. */
 function outline(out: Uint8ClampedArray, d: Float32Array, line: number[], halo: number[]) {
   const edge = new Uint8Array(SIZE * SIZE);
   for (let py = 0; py < SIZE; py++)
@@ -281,10 +282,17 @@ function phaseTile(out: Uint8ClampedArray<ArrayBuffer>, elev: Float32Array, grid
       d[k] = p.estimator.snowFraction(input) - 0.5; // > 0: mostly snow
     }
   }
-  outline(out, d, hexToRgba(p.line), hexToRgba(p.halo));
+  // No line: the band itself shows where the snow line is, and how unsure it is.
   for (let k = 0; k < d.length; k++) {
-    if (Number.isNaN(d[k]) || out[4 * k + 3] !== 0) continue;
-    out.set(d[k] > 0 ? scaleColor(p.snow, mm[k] * p.snowCmPerMm) : scaleColor(p.rain, mm[k]), 4 * k);
+    if (Number.isNaN(d[k])) continue;
+    const f = d[k] + 0.5; // share of snow
+    if (f >= 1) out.set(scaleColor(p.snow, mm[k] * p.snowCmPerMm), 4 * k);
+    else if (f <= 0) out.set(scaleColor(p.rain, mm[k]), 4 * k);
+    else {
+      // Sleet: the snow and rain colours for this amount, mixed by the share of snow.
+      const sc = scaleColor(p.snow, mm[k] * p.snowCmPerMm), rc = scaleColor(p.rain, mm[k]);
+      for (let c = 0; c < 4; c++) out[4 * k + c] = rc[c] + (sc[c] - rc[c]) * f;
+    }
   }
   return out;
 }

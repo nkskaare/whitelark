@@ -139,5 +139,11 @@ The idea: run estimators over past forecasts and score them against what was see
   (1011 m, −6.8 °C) got 0 m, and between points 9 km apart the snow line rose and fell with them. A frozen column now
   gets 0 m, as GFS does. The model's pressure levels under the ground were no help: they are warmer under mountains
   and give the same pattern. Over Jotunheimen on 9 Dec at 16:00, 295 of 330 cells are now 0 m.
+- 2026-12-09: the hard line became a band: `freezingLevelBand(300, 300)` (the default; the hard `freezingLevelMargin`
+  stays in `PHASE_ESTIMATORS`). Share of snow = smoothstep over 300 m (about ±1 °C, as seNorge and HBV ramp over about
+  ±1 °C) centred on the snow line: 0 below, 1 above, flat at both ends. The map blends the rain and snow colours for
+  the amount by that share; no line is drawn (a dashed half-and-half line was tried and dropped: the band says it). Checked in Hardanger on 10 Dec at 18:00:
+  rain on the fjord, a blended band up the slopes, snow above. Later: widen the band where the models disagree on
+  the freezing level (needs the other models' freezing levels in the tiles).
 - Open: a margin that follows the air (drier air: lower snow line) or a wet-bulb freezing level, if a source gives
   one; the point card could say rain or snow at the point's own height.

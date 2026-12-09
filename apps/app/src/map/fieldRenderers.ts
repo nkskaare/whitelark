@@ -23,7 +23,7 @@ export type TerrainThresholdRenderer = {
  * Precipitation split into rain and snow on the terrain: per pixel, snow (in the field's scale) where the terrain is
  * above the snow line, rain below, and a line where the terrain crosses the snow line (where it falls).
  */
-export type TerrainPhaseRenderer = { kind: 'terrain-phase'; line: string; halo: string };
+export type TerrainPhaseRenderer = { kind: 'terrain-phase' };
 
 export type FieldRenderer = ColourRenderer | TerrainThresholdRenderer | TerrainPhaseRenderer;
 
@@ -33,7 +33,7 @@ export const onTerrain = (r: FieldRenderer | undefined) => r?.kind === 'terrain-
 const COLOUR: ColourRenderer = { kind: 'colour' };
 
 export const FIELD_RENDERERS: Partial<Record<FieldLayerId, FieldRenderer>> = {
-  precipTerrain: { kind: 'terrain-phase', line: '#1e1b4b', halo: '#ffffffc0' },
+  precipTerrain: { kind: 'terrain-phase' },
   freezingLevel: {
     kind: 'terrain-threshold',
     above: '#1d4ed84d', // terrain above the freezing level: below 0 °C
