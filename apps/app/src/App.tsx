@@ -402,7 +402,8 @@ export function App() {
   }, [aloftView]);
   const camIn = (() => { const cc = liveCamera?.center, b = bundle?.area.bbox; return !cc || !b || (cc[0] >= b.west && cc[0] <= b.east && cc[1] >= b.south && cc[1] <= b.north); })();
   const aloftGrid = aloftTiles ?? (camIn && grid?.aloft ? grid : undefined);
-  const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn);
+  // The 3D columns stand on the ground arrows' cells, so each ground arrow lifts into its own column.
+  const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn, wind);
 
   // The picked point and the route read every model and the daily values at their own cells from the service, so
   // the cards, their graphs and a route's timing work anywhere; the area's bundle answers in pack mode or offline.

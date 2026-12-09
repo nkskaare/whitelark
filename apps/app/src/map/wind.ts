@@ -5,73 +5,7 @@ import { sampleField, type GridGeometry } from '@snowy/core';
 
 export type WindStyle = 'arrows' | 'barbs' | 'particles';
 
-export const KNOTS = 1.943844;
-export const BARB_MAX = 150;
-/** Barb image id for a speed in m/s: speed rounded to 5 kt. */
-export const barbId = (ms: number) => `barb-${Math.min(BARB_MAX, Math.round((ms * KNOTS) / 5) * 5)}`;
-
-/**
- * A wind barb for `kt` knots, drawn at 2× for sharp edges. The staff starts at the image centre (the grid point) and
- * points up; the map rotates it to point where the wind comes from. Pennant = 50 kt, barb = 10, half barb = 5.
- * Feathers on the right of the staff (northern hemisphere convention). Black with a white halo, like the arrows.
- */
-export function barbImage(kt: number): ImageData {
-  const S = 96, c = document.createElement('canvas');
-  c.width = c.height = S;
-  const ctx = c.getContext('2d')!;
-  const cx = S / 2, top = 6, step = 7, len = 20;
-  const pennants = Math.floor(kt / 50), rest = kt - pennants * 50;
-  const barbs = Math.floor(rest / 10);
-  const half = rest - barbs * 10 >= 5;
-
-  const draw = (stroke: string, width: number, fill: boolean) => {
-    ctx.strokeStyle = stroke;
-    ctx.fillStyle = stroke;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    if (kt < 3) {
-      ctx.beginPath(); // calm: a ring around the point
-      ctx.arc(cx, cx, 7, 0, Math.PI * 2);
-      ctx.stroke();
-      return;
-    }
-    ctx.beginPath();
-    ctx.moveTo(cx, cx);
-    ctx.lineTo(cx, top);
-    ctx.stroke();
-    let y = top;
-    for (let k = 0; k < pennants; k++, y += step + 2) {
-      ctx.beginPath();
-      ctx.moveTo(cx, y);
-      ctx.lineTo(cx + len, y - 2);
-      ctx.lineTo(cx, y + step);
-      ctx.closePath();
-      if (fill) ctx.fill();
-      ctx.stroke();
-    }
-    for (let k = 0; k < barbs; k++, y += step) {
-      ctx.beginPath();
-      ctx.moveTo(cx, y);
-      ctx.lineTo(cx + len, y - 6);
-      ctx.stroke();
-    }
-    if (half) {
-      if (pennants === 0 && barbs === 0) y += step; // a lone half barb sits away from the tip
-      ctx.beginPath();
-      ctx.moveTo(cx, y);
-      ctx.lineTo(cx + len / 2, y - 3);
-      ctx.stroke();
-    }
-  };
-  draw('#fff', 7, true);
-  draw('#000', 2.6, true);
-  return ctx.getImageData(0, 0, S, S);
-}
-
-export function addBarbImages(m: MlMap) {
-  for (let kt = 0; kt <= BARB_MAX; kt += 5) m.addImage(`barb-${kt}`, barbImage(kt), { pixelRatio: 2 });
-}
+export { KNOTS } from './windGlyph';
 
 type Field = { grid: GridGeometry; u: Float32Array; v: Float32Array };
 type Particle = { lon: number; lat: number; age: number; x?: number; y?: number };
@@ -93,7 +27,7 @@ export class WindParticles {
   set opacity(v: number) { this.canvas.style.opacity = String(v); }
 
   constructor(private map: MlMap) {
-    Object.assign(this.canvas.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+    Object.assign(this.canvas.style, { position: 'absolute', inset: '0', pointerEvents: 'none', transition: 'opacity 0.9s' });
     this.canvas.className = 'wind-particles';
     map.getCanvasContainer().after(this.canvas);
     map.on('movestart', this.onMoveStart);

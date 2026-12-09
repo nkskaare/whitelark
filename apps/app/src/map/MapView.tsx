@@ -31,7 +31,8 @@ import {
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
-import { addBarbImages, barbId, WindParticles, type WindStyle } from './wind';
+import { WindParticles, type WindStyle } from './wind';
+import { arrowId, barbId, setWindIcons } from './windGlyph';
 import { useHotkeys } from '../ui/hotkeys';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
@@ -196,33 +197,10 @@ function windPoints({ grid: g, dir, spd }: ArrowLayer): FeatureCollection {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [lon, lat] },
           // arrow points where the wind blows to; a barb's staff where it comes from
-          properties: { dir: (d + 180) % 360, from: d, spd: v, barb: barbId(v) },
+          properties: { dir: (d + 180) % 360, from: d, spd: v, arrow: arrowId(v), barb: barbId(v) },
         });
       }
   return { type: 'FeatureCollection', features };
-}
-
-/** A slim arrow: black core, white outline, readable on any background. Points up; rotated per feature. */
-function arrowImage(): ImageData {
-  const s = 48, c = document.createElement('canvas');
-  c.width = c.height = s;
-  const ctx = c.getContext('2d')!;
-  const path = () => {
-    ctx.beginPath();
-    ctx.moveTo(24, 6); ctx.lineTo(24, 42); // shaft
-    ctx.moveTo(16, 15); ctx.lineTo(24, 5); ctx.lineTo(32, 15); // head
-  };
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 6;
-  path();
-  ctx.stroke();
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 2.5;
-  path();
-  ctx.stroke();
-  return ctx.getImageData(0, 0, s, s);
 }
 
 const vis = (on: boolean) => (on ? 'visible' : 'none');
@@ -319,8 +297,7 @@ export function MapView(p: Props) {
     // Compact attribution unfolds itself while the map loads: fold it to the (i) button once it is idle.
     m.once('idle', () => el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
     m.on('load', () => {
-      m.addImage('arrow', arrowImage());
-      addBarbImages(m);
+      setWindIcons(m, '#000');
       particles.current = new WindParticles(m);
       m.addSource('regions', {
         type: 'geojson',
@@ -343,10 +320,9 @@ export function MapView(p: Props) {
       m.addLayer({
         id: 'wind', type: 'symbol', source: 'wind',
         layout: {
-          'icon-image': 'arrow', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map',
+          'icon-image': ['get', 'arrow'], 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map',
           'icon-allow-overlap': true,
-          // Length grows with speed; calm air gets no arrow.
-          'icon-size': ['interpolate', ['linear'], ['get', 'spd'], 1, 0.25, 8, 0.5, 20, 0.85],
+          // One icon per m/s (windGlyph.ts): longer = stronger, the same lines at every length; calm air gets none.
         },
         filter: ['>=', ['get', 'spd'], 1],
       });
@@ -375,7 +351,7 @@ export function MapView(p: Props) {
         id: 'stations-dir', type: 'symbol', source: 'stations', filter: ['has', 'dir'],
         layout: { 'icon-image': 'arrow', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 0.7,
           // The tail at the station, the head where the wind blows.
-          'icon-offset': [0, -20] },
+          'icon-offset': [0, -14] },
       }, 'obs');
       m.addLayer({
         id: 'stations', type: 'circle', source: 'stations',
@@ -528,13 +504,13 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('weather', 'visibility', vis(renderer?.kind === 'colour'));
   m.setLayoutProperty('wind', 'visibility', vis(p.layers.arrows && !!p.arrows && p.windStyle !== 'particles'));
   // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
+  m.setPaintProperty('wind', 'icon-opacity-transition', { duration: 900, delay: 0 }); // with the lift
   m.setPaintProperty('wind', 'icon-opacity', p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
   if (changed('windStyle', p.windStyle)) {
     const barbs = p.windStyle === 'barbs';
-    m.setLayoutProperty('wind', 'icon-image', barbs ? ['get', 'barb'] : 'arrow');
+    m.setLayoutProperty('wind', 'icon-image', ['get', barbs ? 'barb' : 'arrow']);
     // Barbs point where the wind comes from, arrows where it goes.
     m.setLayoutProperty('wind', 'icon-rotate', ['get', barbs ? 'from' : 'dir']);
-    m.setLayoutProperty('wind', 'icon-size', barbs ? 1 : ['interpolate', ['linear'], ['get', 'spd'], 1, 0.25, 8, 0.5, 20, 0.85]);
     m.setFilter('wind', barbs ? null : ['>=', ['get', 'spd'], 1]);
   }
   m.setLayoutProperty('obs', 'visibility', vis(p.layers.observations));
@@ -555,15 +531,15 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
   // Wind aloft follows the wind direction setting: arrows, barbs or particles, like the wind on the ground.
+  // Ink as everywhere on the map: dark on maps, white on imagery, the theme's red at night. The ground icons and the
+  // 3D symbols share it.
+  const ink = document.documentElement.dataset.theme === 'night' ? '#ff3b30' : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
+  if (changed('windIcons', ink)) setWindIcons(m, ink);
   const aloft = aloftLayers.get(m), al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
   if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${p.basemap}/${document.documentElement.dataset.theme}` : '')) {
-    if (!al) aloft.clear();
+    if (!al) aloft.clear(p.layers.terrain3d); // arrows and barbs sink back into the ground arrows
     else if (p.windStyle === 'particles') aloft.setParticles(al.field, getScales().wind);
-    else {
-      // Ink as the ground wind's: dark on maps, white on imagery, the theme's red at night.
-      const ink = document.documentElement.dataset.theme === 'night' ? '#ff3b30' : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
-      aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, al.lengthM, ink);
-    }
+    else aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, al.lengthM, ink);
   }
   if (changed('windModel', [resultId(p.windModel?.result), JSON.stringify(p.windModel?.show), scalesVersion()].join('|')))
     setWindModel(m, p.windModel?.result, getScales().wind, p.windModel?.show ?? { speed: false, lines: false });

@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.18', date: '2026-12-09', title: 'Wind lifts off the ground',
+    items: [
+      'Turning on 3D wind aloft lifts each ground arrow up its own column, growing and turning into the wind at each height. Turning it off sinks them back.',
+      'Ground and 3D wind arrows and barbs now share one shape: thin lines, equally crisp at every length. Aloft they get a halo in the wind’s colour.',
+    ],
+  },
+  {
     id: '0.17', date: '2026-12-09', title: 'UV index',
     items: [
       'A UV option under Sun: the UV index from the weather model, in WHO’s bands from low to extreme.',

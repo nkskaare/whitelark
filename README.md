@@ -197,8 +197,18 @@ under it.
   at each altitude (at most three: the band's lowest, middle and highest with wind) an arrow starts from the line and
   points downwind, longer = stronger (barbs: the staff runs upwind from the line). Thin lines in the map's ink (black,
   white on imagery, red at night) with a halo in the wind's colour; one flat shape each, turned about its axis to
-  face the camera, widths in screen pixels. Thinned as the map zooms out (~110 px apart), kept only where the terrain
-  under the whole symbol is at least 150 m lower.
+  face the camera, widths in screen pixels. The columns stand on the ground arrows' cells (thinned to ~110 px apart
+  if those are denser), with the wind aloft read there; kept only where the terrain under the whole symbol is at
+  least 150 m lower. Turning 3D aloft on lifts each ground arrow up its column in 0.9 s, turning and growing from
+  its ground length into the wind at each height, its halo fading in (the ground arrows fade at the same time);
+  the column slides from the ground arrow's tail to its point, so the tails stay on the line. Over the first quarter
+  of the way up they fade in (out on the way down), across the ground arrows fading the other way, and they're drawn
+  over the terrain while moving so none dips into a slope. Turning it off sinks them back.
+- **One look for the wind symbols** (`map/windGlyph.ts`): ground and 3D arrows and barbs are built from the same
+  shapes: an open arrow head and a 1.6 px ink line, widths in screen pixels at any length; aloft with a 2.2 px halo
+  in the wind's colour. The ground ones have no halo (it could disagree with the wind field under them: another
+  grid, another hour). The ground icons are drawn per m/s (arrows) and per 5 kt (barbs), redrawn when the ink
+  changes.
 - **Particles:** move by the time between frames, start evenly over the screen, fade in, and fade out as their tail
   runs out when they near the ground or leave the view; tails face the camera, ~1.6 px wide at any distance.
 - The terrain under the wind is loaded for the view (`useGround`, zoom 9 or coarser for a wide view).

@@ -104,5 +104,17 @@ Proposals:
   terrain to the highest symbol, each arrow starting from the line (tail at the column, tip downwind; barbs' staff
   upwind), drawn as thin ink lines (1.6 px, the map's ink) with a 2.2 px halo in the wind's colour. The stagger is
   gone (the profile wants the altitudes over each other).
+- 2026-12-09, lift: the 3D columns stand on the ground arrows' cells (`useAloft` takes the ground arrows; the wind
+  aloft is read there bilinearly), so turning 3D aloft on lifts each ground arrow up its column: height, direction,
+  length and colour go from the ground arrow's to each altitude's over 0.9 s, eased in and out; off sinks them back.
+  About 3 ms a frame for ~900 symbols while it runs.
+- 2026-12-09, one look: `map/windGlyph.ts` holds the arrow and barb shapes for both the ground icons (drawn per m/s
+  and per 5 kt, no icon scaling, so line widths stay the same at every length) and the 3D symbols. The halo is only
+  aloft (on the ground it could disagree with the field under it) and fades in during the lift. The lift starts at
+  the ground icon's px length, centred as on the ground: the whole column (line and tails) is offset by half the
+  ground arrow and slides to the point, so the tails stay on the line.
+- 2026-12-09, smoother ends: symbols fade over the quarter of the lift nearest the ground (smoothstep), so they
+  cross-fade with the ground arrows instead of shrinking away, and depth testing is off while they move (near the
+  ground they dipped into slopes and seemed to vanish).
 - Not done: aloft tiles for kept places (offline outside the area); the button doesn't say when tiles are still
   being made (the first view of a new region takes a few seconds per tile).
