@@ -69,8 +69,9 @@ export function SunDay({ sky, time, scale, cloud }: { sky?: PointSky; time: numb
               </>}
         </div>
       </div>
-      {light !== undefined && <span className="light" title="Daylight: sunrise to sunset (flat horizon)"><b>{hm(light)}</b> h</span>}
-      {Number.isFinite(cover) && <span className="cover" title="Cloud cover at the time shown"><TbCloud size={15} />{Math.round(cover)} %</span>}
+      {/* Fixed slots: the bar keeps its length whatever the numbers (0 % or 100 %, 5:09 or 18:40). */}
+      <span className="light" title="Daylight: sunrise to sunset (flat horizon)">{light !== undefined && <><b>{hm(light)}</b> h</>}</span>
+      <span className="cover" title="Cloud cover at the time shown">{Number.isFinite(cover) && <><TbCloud size={15} />{Math.round(cover)} %</>}</span>
     </div>
   );
 }

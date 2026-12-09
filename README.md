@@ -288,6 +288,13 @@ the centre of the view); minimised, only the weather layer's colours and the rul
 details: full scales with their values, notes (source, totals, sun altitude, radar time), symbols, base map, zoom,
 tilt, bearing, with links to the full legend and the hotkeys in settings.
 
+Every colour bar is one component, `ui/ScaleBar.tsx`: slots for an icon, a label at each end, the bar, the unit and an
+"i" helper. The bar is made of parts: boxes (one colour, with or without a label, text in black or white by the colour)
+and gradients (start, middle, end), any of them wider than the rest. In a `.scalebars` box the slots line up as
+columns (CSS subgrid), so every bar in the legend starts and ends at the same place. `ScaleKey` (in `ui/Legend.tsx`)
+turns a colour scale into one; the sun, radar and aspect keys are built on it too. Labels that change (the time, a
+sun strip's day length and cloud cover) sit in fixed-width slots, so nothing beside them shifts.
+
 ### Hotkeys (desktop)
 
 Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…6 a weather button, [ ] previous/next · W wind direction ·

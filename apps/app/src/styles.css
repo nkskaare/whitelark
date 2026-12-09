@@ -155,8 +155,8 @@ tr.fc td { color: var(--muted); }
 .card .sun-day .marks i { position: absolute; top: 0; left: 0; transform: translateX(-50%); font-style: normal; }
 .card .sun-day .marks em { position: absolute; top: 0; font-style: normal; white-space: nowrap; }
 .card .sun-day .marks .rise em { right: 6px; } .card .sun-day .marks .set em { left: 6px; }
-.card .sun-day .light { white-space: nowrap; color: var(--muted); } .card .sun-day .light b { color: var(--fg); font-size: 13px; }
-.card .sun-day .cover { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--muted); }
+.card .sun-day .light { display: inline-block; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; width: 50px; text-align: right; } .card .sun-day .light b { color: var(--fg); font-size: 13px; }
+.card .sun-day .cover { flex: none; width: 54px; justify-content: flex-end; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--muted); }
 .card h3 { margin: 10px 0 2px; }
 .card .key { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10px; color: var(--muted); }
 .card .key span { display: inline-flex; align-items: center; gap: 4px; }
@@ -233,7 +233,7 @@ tr.fc td { color: var(--muted); }
 .footer.min .footer-tools { padding-top: 3px; }
 .footer.min .footer-legend { padding-top: 4px; }
 .footer.min .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
-.footer.min .legend-box.minimal .item { flex: 1; min-width: 0; }
+.footer.min .legend-box.minimal .item, .footer.min .legend-box.minimal .sbar { flex: 1; min-width: 0; }
 
 @media (max-width: 720px) {
   .footer { grid-template-columns: minmax(0, 1fr) auto; }
@@ -249,7 +249,7 @@ tr.fc td { color: var(--muted); }
 /* Time bar. The track comes first and sits on the footer's top edge (margin −1 px: its line covers the border). */
 .timebar { padding: 0 0 2px; }
 .timebar .top { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
-.timebar .when { font-size: 16px; font-weight: 700; } .timebar .rel { color: var(--muted); font-size: 12px; }
+.timebar .when { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-block; min-width: 9.8em; white-space: nowrap; } .timebar .rel { color: var(--muted); font-size: 12px; }
 .timebar .src { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
 .track { position: relative; height: 26px; margin-top: -1px; cursor: pointer; touch-action: none; user-select: none; border-top: 1px solid var(--line); }
 .track .past { position: absolute; top: 0; bottom: 12px; background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
@@ -265,7 +265,7 @@ tr.fc td { color: var(--muted); }
 .timebar.compact { display: flex; align-items: flex-start; gap: 6px; padding: 0; }
 .timebar.compact > :not(.track) { margin-top: 3px; }
 .timebar.compact .track { flex: 1; min-width: 60px; height: 25px; }
-.timebar.compact .when { font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 22px; }
+.timebar.compact .when { font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 22px; min-width: 5.8em; }
 .timebar.compact .src { margin-left: 0; height: 22px; }
 .timebar.compact .daylbl { font-size: 9px; bottom: 1px; }
 
@@ -281,12 +281,26 @@ tr.fc td { color: var(--muted); }
 .mapline .ratio { font-size: 11px; font-weight: 600; }
 .scale-slot .maplibregl-ctrl-scale { margin: 0; background: transparent; border: 1.5px solid var(--fg); border-top: none;
   color: var(--fg); font-size: 10px; line-height: 1.2; padding: 0 3px; box-sizing: border-box; }
-.scalebar.compact { display: flex; align-items: center; gap: 4px; flex: 1; font-size: 10px; }
-.scalebar.compact .bar { flex: 1; min-width: 80px; height: 8px; }
+/* ScaleBar (ui/ScaleBar.tsx): icon | start | bar | end | unit | info. In a .scalebars box the slots are shared
+   columns, so every bar starts and ends at the same place; an empty slot takes no room. */
+.sbar { display: grid; grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto; align-items: center; font-size: 10px; min-width: 0; }
+.scalebars { display: grid; grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto; }
+.scalebars > .sbar { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.scalebars > :not(.sbar) { grid-column: 1 / -1; }
+.sbar .sb-icon { display: inline-flex; } .sbar .sb-icon:not(:empty) { padding-right: 6px; }
+.sbar .sb-start { text-align: right; white-space: nowrap; } .sbar .sb-start:not(:empty) { padding-right: 4px; }
+.sbar .sb-end { white-space: nowrap; } .sbar .sb-end:not(:empty) { padding-left: 4px; }
+.sbar .sb-unit { color: var(--muted); font-size: 11px; white-space: nowrap; } .sbar .sb-unit:not(:empty) { padding-left: 6px; }
+.sbar .sb-info { display: inline-flex; } .sbar .sb-info:not(:empty) { padding-left: 4px; }
+.sbar .sb-bar { grid-column: 3; display: flex; gap: 2px; height: 16px; min-width: 0; }
+.sbar .sb-bar .grad { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-right: -2px; min-width: 0; }
+.sbar .sb-bar .grad:first-child { border-left: 1px solid var(--line); } .sbar .sb-bar .grad:last-child { border-right: 1px solid var(--line); margin-right: 0; }
+.sbar .sb-bar .box { border: 1px solid var(--line); text-align: center; font-size: 10px; line-height: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sbar .sb-ticks { grid-column: 3; display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
+.footer.min .sbar .sb-bar { height: 10px; } .footer.min .sbar .sb-bar .box { line-height: 8px; font-size: 0; }
 .bar { display: flex; height: 10px; border: 1px solid var(--line); }
 .bar span { flex: 1; }
 .ticks { display: flex; font-size: 10px; } .ticks span { flex: 1; text-align: left; }
-.classes { display: flex; gap: 2px; } .classes span { flex: 1; text-align: center; font-size: 10px; border: 1px solid var(--line); padding: 1px 0; color: #000; }
 .sunkey { display: grid; gap: 2px 3px; font-size: 10px; flex: 1; align-items: center; }
 .sunkey .col { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sunkey .rowlabel, .sunkey .corner { color: var(--muted); white-space: nowrap; display: inline-flex; }
@@ -348,8 +362,9 @@ tr.fc td { color: var(--muted); }
 .legend-box.lean { cursor: pointer; position: relative; gap: 5px; }
 .legend-box.lean .more { position: absolute; top: 0; right: 0; color: var(--muted); }
 .legend-box.lean:hover .more { color: var(--fg); }
-.legend-box.lean .item.row1 { padding-right: 18px; }
-.legend-box.minimal .item.row1 { padding-right: 0; }
+.legend-box.lean.scalebars { row-gap: 5px; column-gap: 0; grid-template-columns: auto auto minmax(80px, 1fr) auto auto 18px; }
+/* The legend's "more" mark sits in the info column (kept 18px wide here), so it never covers a unit. */
+.legend-box.lean.scalebars > .more { grid-column: auto; }
 .legend-box.lean:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 /* Legend details and help: a popup over the map, left of the map buttons. */
@@ -362,7 +377,6 @@ tr.fc td { color: var(--muted); }
 .hotkeys div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; }
 .hotkeys dt { display: flex; gap: 3px; flex-wrap: wrap; } .hotkeys dd { margin: 0; }
 kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 2px 4px; min-width: 10px; text-align: center; }
-.legend-box .row1 > .classes { flex: 1; }
 
 /* Settings: a dialog over the map. Tabs on the left (a row of icons on a phone), the content scrolls. */
 .settings-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, .25); }

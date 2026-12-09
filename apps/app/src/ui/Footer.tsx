@@ -43,14 +43,15 @@ export function Footer({ mode, onMode, slider, legend, drawer }: {
       <div className="footer-time">{slider(shown === 'min')}</div>
       <div className="footer-legend">{legend}</div>
       <div className="footer-tools">
-        {shown === 'min'
-          ? <button className="ib small" title="Bigger (F)" onClick={() => onMode('normal')}><TbChevronUp /></button>
-          : <button className="ib small" title="Smaller (F)" onClick={() => onMode('min')}><TbChevronDown /></button>}
+        {/* The graphs button first: the arrow stays rightmost whatever is shown. */}
         {drawer && shown !== 'min' && (
           <button className={`ib small ${shown === 'open' ? 'on' : ''}`} aria-pressed={shown === 'open'}
             title={shown === 'open' ? 'Hide the graphs (G)' : 'Graphs for the picked point or route (G)'}
             onClick={() => onMode(shown === 'open' ? 'normal' : 'open')}><TbChartLine /></button>
         )}
+        {shown === 'min'
+          ? <button className="ib small" title="Bigger (F)" onClick={() => onMode('normal')}><TbChevronUp /></button>
+          : <button className="ib small" title="Smaller (F)" onClick={() => onMode('min')}><TbChevronDown /></button>}
       </div>
       {shown === 'open' && drawer}
     </footer>

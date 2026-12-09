@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.21', date: '2026-12-10', title: 'A steadier footer',
+    items: [
+      'Every colour bar in the legend is now the same length, with its numbers, unit and icon in the same places.',
+      'The arrow that folds the footer stays at the far right, also when the graphs button shows.',
+      'The time and the sun strip’s numbers no longer push the timeline or the bar sideways as they change.',
+    ],
+  },
+  {
     id: '0.20', date: '2026-12-09', title: 'Stations show their place',
     items: [
       'The station card shows the ground under the station like the point card does (height, slope, the way it faces), and its sun through the day.',

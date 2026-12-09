@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { TbPlus, TbRestore, TbTrash } from 'react-icons/tb';
 import type { Scale, ScaleId } from '@snowy/core';
 import { isEdited, resetScale, setScale, useScales } from '../scales';
-import { ScaleBar } from './Legend';
+import { ScaleKey } from './Legend';
 
 const NAMES: Record<ScaleId, string> = {
   wind: 'Wind and gusts', temperature: 'Temperature', snow: 'New snow', rain: 'Rain', snowRate: 'Snow per hour', rainRate: 'Rain per hour', snowDepth: 'Snow depth',
@@ -31,7 +31,7 @@ export function ScaleEditor({ fixed }: { fixed?: ScaleId } = {}) {
         </select>
         <button className="ib small" title="Back to the default colours" disabled={!isEdited(id)} onClick={() => resetScale(id)}><TbRestore /></button>
       </div>}
-      {!fixed && <ScaleBar scale={s} />}
+      {!fixed && <ScaleKey scale={s} />}
       <div className="chips">
         {(['continuous', 'classes'] as const).map((m) => (
           <button key={m} className={`chip ${s.mode === m ? 'on' : ''}`} onClick={() => put(s.stops, m)}

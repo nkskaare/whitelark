@@ -10,37 +10,34 @@ import type { WindStyle } from '../map/wind';
 import { WIND_STYLES } from './LayerPanel';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } from './symbols';
 import { InfoTip } from './InfoTip';
+import { ScaleBar } from './ScaleBar';
+import type { IconType } from 'react-icons';
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}k` : String(v));
 
-/** Stops shown evenly spaced: what matters is which colour means which amount, not a linear axis. */
-export function ScaleBar({ scale, compact }: { scale: Scale; compact?: boolean }) {
+/** What a key row may carry besides its colours (see ScaleBar). */
+export type KeyRow = { icon?: IconType; unit?: ReactNode; title?: string; info?: ReactNode };
+
+/**
+ * A colour scale as a bar. Stops shown evenly spaced: what matters is which colour means which amount, not a linear
+ * axis. Classes are labelled boxes (the last one "and up"); a continuous scale is a gradient per step (start, middle,
+ * end), its ends labelled (compact) or every stop under it (full).
+ */
+export function ScaleKey({ scale, compact, ...row }: { scale: Scale; compact?: boolean } & KeyRow) {
   if (scale.mode === 'classes')
     return (
-      <div className="classes">
-        {scale.stops.map(([v, c], i) => (
-          <span key={v} style={{ background: c }}>
-            {scale.id === 'danger' ? v : `${v}${i === scale.stops.length - 1 ? '+' : ''}`}
-          </span>
-        ))}
-      </div>
+      <ScaleBar {...row} parts={scale.stops.map(([v, c], i) => ({
+        color: c, label: scale.id === 'danger' ? v : `${v}${i === scale.stops.length - 1 ? '+' : ''}`,
+      }))} />
     );
-  // Each segment is a gradient between two stops; paint over white so transparent ends still read.
-  const segs = scale.stops.slice(0, -1).map(([v, c], i) => {
+  const parts = scale.stops.slice(0, -1).map(([v, c], i) => {
     const [v2, c2] = scale.stops[i + 1];
-    const mid = rgbaCss(scaleColor(scale, (v + v2) / 2));
-    return `linear-gradient(to right, ${c}, ${mid}, ${c2}), #fff`;
+    return { gradient: [c, rgbaCss(scaleColor(scale, (v + v2) / 2)), c2] };
   });
   const first = scale.stops[0][0], last = scale.stops[scale.stops.length - 1][0];
-  return (
-    <div className={compact ? 'scalebar compact' : 'scalebar'}>
-      {compact && <span className="end">{fmt(first)}</span>}
-      <div className="bar">{segs.map((bg, i) => <span key={i} style={{ background: bg }} />)}</div>
-      {compact
-        ? <span className="end">{fmt(last)}</span>
-        : <div className="ticks">{scale.stops.map(([v]) => <span key={v}>{fmt(v)}</span>)}</div>}
-    </div>
-  );
+  return compact
+    ? <ScaleBar {...row} start={fmt(first)} end={fmt(last)} parts={parts} />
+    : <ScaleBar {...row} parts={parts} ticks={scale.stops.map(([v]) => fmt(v))} />;
 }
 
 /** Swatch + line for a field drawn against the terrain (e.g. freezing level). */
@@ -74,13 +71,13 @@ function WindKey({ style, history }: { style: WindStyle; history: boolean }) {
 /** RainViewer's colours (universal blue), light to heavy: their tiles can't be recoloured to our scales. */
 const RADAR_COLOURS = ['#c8bf9a', '#88ddee', '#0099cc', '#0055aa', '#ffee00', '#ff6600', '#dd0000'];
 
-export function RadarKey({ frame, error, compact }: { frame?: RadarFrame; error?: string; compact?: boolean }) {
+export function RadarKey({ frame, error, compact, ...row }: { frame?: RadarFrame; error?: string; compact?: boolean } & KeyRow) {
   const when = frame && new Date(frame.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const bar = <div className="bar">{RADAR_COLOURS.map((c) => <span key={c} style={{ background: c }} />)}</div>;
-  if (compact) return <div className="scalebar compact"><span className="end">light</span>{bar}<span className="end">heavy</span></div>;
+  const parts = RADAR_COLOURS.map((c) => ({ gradient: [c] }));
+  if (compact) return <ScaleBar {...row} start="light" end="heavy" parts={parts} />;
   return (
     <>
-      <div className="scalebar">{bar}<div className="ticks"><span>drizzle</span><span style={{ textAlign: 'center' }}>rain, snow</span><span style={{ textAlign: 'right' }}>heavy</span></div></div>
+      <ScaleBar {...row} parts={parts} ticks={['drizzle', 'rain, snow', 'heavy']} />
       <div className="note">{error ? `Not available: ${error}` : when ? `Radar ${when} · RainViewer composite` : 'No radar at this time: it covers the last 2 hours'}</div>
     </>
   );
@@ -92,7 +89,7 @@ const ASPECT_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
  * Sun on the terrain by band (night, facing away, a ridge's shadow, sun), each with the scale's own colours. In full it
  * is two-dimensional: down the rows, cloud cover fades every band towards the same flat light.
  */
-export function SunKey({ scale, compact, shadows = true }: { scale: Scale; compact?: boolean; shadows?: boolean }) {
+export function SunKey({ scale, compact, shadows = true, ...row }: { scale: Scale; compact?: boolean; shadows?: boolean } & KeyRow) {
   const B = SUN_BANDS;
   const bands = [
     { label: 'Night', a: B.night, b: B.night, title: 'Dark: the sun is more than 6° below the horizon' },
@@ -104,6 +101,9 @@ export function SunKey({ scale, compact, shadows = true }: { scale: Scale; compa
     const c = (v: number) => rgbaCss(sunColor(scale, v, k));
     return `linear-gradient(to right, ${c(x.a)}, ${c((x.a + x.b) / 2)}, ${c(x.b)}), #fff`;
   };
+  if (compact)
+    return <ScaleBar {...row} parts={bands.map((x) => ({ gradient: [x.a, (x.a + x.b) / 2, x.b].map((v) => rgbaCss(sunColor(scale, v, 1))),
+      weight: x.label === 'Sun' ? 2 : 1, title: `${x.label}: ${x.title}` }))} />;
   const rows = compact ? [{ label: '', cover: 0 }] : [{ label: 'Clear', cover: 0 }, { label: '50 %', cover: 0.5 }, { label: 'Overcast', cover: 1 }];
   return (
     <div className={compact ? 'sunkey compact' : 'sunkey'}
@@ -118,12 +118,8 @@ export function SunKey({ scale, compact, shadows = true }: { scale: Scale; compa
   );
 }
 
-export function AspectKey({ scale }: { scale: Scale }) {
-  return (
-    <div className="classes">
-      {ASPECT_NAMES.map((n, i) => <span key={n} style={{ background: rgbaCss(scaleColor(scale, (i * 45 + 360) % 360)) }}>{n}</span>)}
-    </div>
-  );
+export function AspectKey({ scale, ...row }: { scale: Scale } & KeyRow) {
+  return <ScaleBar {...row} parts={ASPECT_NAMES.map((n, i) => ({ color: rgbaCss(scaleColor(scale, (i * 45 + 360) % 360)), label: n }))} />;
 }
 
 const WINDOW_TEXT: Record<number, string> = { 24: '24 h', 72: '3 days', 168: '7 days', 336: '14 days' };
@@ -197,27 +193,23 @@ const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, 
 function WeatherLine({ p, d }: { p: LegendProps; d: ReturnType<typeof describe> }) {
   const { f, note, thr, thrRange, sunNote } = d;
   const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
-  if (p.radar) return <div className="item row1" title={FIELD_SYMBOLS.radar.label}><Radar size={15} /><RadarKey {...p.radar} compact /></div>;
-  if (p.sun) return <div className="item row1" title={sunNote}><Sun size={15} /><SunKey scale={p.sun.scale} shadows={p.sun.shadows} compact /></div>;
+  if (p.radar) return <RadarKey {...p.radar} compact icon={Radar} title={FIELD_SYMBOLS.radar.label} />;
+  if (p.sun) return <SunKey scale={p.sun.scale} shadows={p.sun.shadows} compact icon={Sun} title={sunNote} />;
   if ((!f || !FieldIcon) && p.windModel)
-    return <div className="item row1" title={`Local wind model: speed ${p.windModel.agl} m above ground`}><TbWindmill size={15} /><ScaleBar scale={p.windModel.scale} compact /><span className="u">m/s</span></div>;
+    return <ScaleKey scale={p.windModel.scale} compact icon={TbWindmill} unit="m/s" title={`Local wind model: speed ${p.windModel.agl} m above ground`} />;
   if (!f || !FieldIcon) return null;
   const title = `${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`;
   // Rain beside snow: a row each, marked snow and rain (the layer's own icon would not say which colours are which).
   if (f.second)
     return (
       <>
-        <div className="item row1" title={title}><Snow size={15} /><ScaleBar scale={f.scale} compact /><span className="u">{f.scale.unit}</span></div>
-        <div className="item row1" title={title}><Rain size={15} /><ScaleBar scale={f.second} compact /><span className="u">{f.second.unit}</span></div>
+        <ScaleKey scale={f.scale} compact icon={Snow} unit={f.scale.unit} title={title} />
+        <ScaleKey scale={f.second} compact icon={Rain} unit={f.second.unit} title={title} />
       </>
     );
-  return (
-    <div className="item row1" title={title}>
-      <FieldIcon size={15} />
-      {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} compact /> : <ScaleBar scale={f.scale} compact />}
-      <span className="u">{f.scale.unit}</span>
-    </div>
-  );
+  if (thr)
+    return <div className="item row1 wide" title={title}><FieldIcon size={15} /><ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} compact /></div>;
+  return <ScaleKey scale={f.scale} compact icon={FieldIcon} unit={f.scale.unit} title={title} />;
 }
 
 /**
@@ -239,12 +231,12 @@ export function Legend(p: LegendProps & {
   );
   const lines: ReactNode[] = [];
   if (!p.minimal) {
-    if (p.overlays.aspect) lines.push(<div key="aspect" className="item row1" title="Aspect, slopes ≥ 10°"><Aspect size={15} /><AspectKey scale={p.aspect} /></div>);
-    if (p.overlays.slope) lines.push(<div key="slope" className="item row1" title="Slope angle"><Slope size={15} /><ScaleBar scale={p.scales.slope} compact /><span className="u">°</span></div>);
-    if (p.overlays.danger) lines.push(<div key="danger" className="item row1" title="Avalanche danger on matching slopes"><Danger size={15} /><ScaleBar scale={p.scales.danger} compact /></div>);
+    if (p.overlays.aspect) lines.push(<AspectKey key="aspect" scale={p.aspect} icon={Aspect} title="Aspect, slopes ≥ 10°" />);
+    if (p.overlays.slope) lines.push(<ScaleKey key="slope" scale={p.scales.slope} compact icon={Slope} unit="°" title="Slope angle" />);
+    if (p.overlays.danger) lines.push(<ScaleKey key="danger" scale={p.scales.danger} compact icon={Danger} title="Avalanche danger on matching slopes" />);
   }
   return (
-    <div className={`legend-box lean ${p.minimal ? 'minimal' : ''}`} role="button" tabIndex={0} title="Legend: click for details (?)"
+    <div className={`legend-box lean ${p.minimal ? 'minimal' : 'scalebars'}`} role="button" tabIndex={0} title="Legend: click for details (?)"
       onClick={(e) => { if (!(e.target as HTMLElement).closest('.scale-slot')) p.onDetails(); }}
       onKeyDown={(e) => { if (e.key === 'Enter') p.onDetails(); }}>
       <WeatherLine p={p} d={d} />
@@ -279,8 +271,8 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
           <div className="item">
             <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
             {f.second && <div className="head"><Snow size={14} />Snow<span className="u">{f.scale.unit}</span></div>}
-            {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
-            {f.second && <><div className="head"><Rain size={14} />Rain<span className="u">{f.second.unit}</span></div><ScaleBar scale={f.second} /></>}
+            {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleKey scale={f.scale} />}
+            {f.second && <><div className="head"><Rain size={14} />Rain<span className="u">{f.second.unit}</span></div><ScaleKey scale={f.second} /></>}
             {f.phase && f.second && <SleetKey snow={f.scale} rain={f.second} />}
             <div className="note">{note}{f.phase && <> <InfoTip>{f.phase.note}</InfoTip></>}</div>
           </div>
@@ -294,7 +286,7 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
         {p.windModel && (
           <div className="item">
             <div className="head"><TbWindmill size={16} />Local wind model<span className="u">m/s</span></div>
-            <ScaleBar scale={p.windModel.scale} />
+            <ScaleKey scale={p.windModel.scale} />
             <div className="note">Speed {p.windModel.agl} m above the ground, in the box. Lines follow the wind there; the solid edge is where it comes in.</div>
           </div>
         )}
@@ -314,13 +306,13 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
         {p.overlays.slope && (
           <div className="item">
             <div className="head"><Slope size={16} />Slope<span className="u">°</span></div>
-            <ScaleBar scale={p.scales.slope} />
+            <ScaleKey scale={p.scales.slope} />
           </div>
         )}
         {p.overlays.danger && (
           <div className="item">
             <div className="head"><Danger size={16} />Danger, slopes ≥ 30° matching a problem</div>
-            <ScaleBar scale={p.scales.danger} />
+            <ScaleKey scale={p.scales.danger} />
           </div>
         )}
         {(p.overlays.arrows && p.arrowsKind) || p.overlays.observations ? (

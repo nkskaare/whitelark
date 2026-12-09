@@ -17,7 +17,7 @@ import { THEMES, type ThemeId } from '../themes';
 import { HOTKEYS } from './hotkeys';
 import { FEATURE_INFO, SCALE_USERS, WEATHER_INFO } from './layerInfo';
 import { WIND_STYLES } from './LayerPanel';
-import { AspectKey, RadarKey, ScaleBar, SunKey, ThresholdKey } from './Legend';
+import { AspectKey, RadarKey, ScaleKey, SunKey, ThresholdKey } from './Legend';
 import { ScaleEditor } from './ScaleEditor';
 import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
 
@@ -119,7 +119,7 @@ function ScaleRow({ id, scales }: { id: ScaleId; scales: Record<ScaleId, Scale> 
   return (
     <>
       <div className="scale-row">
-        {id === 'aspect' ? <AspectKey scale={scales.aspect} /> : id === 'sun' ? <SunKey scale={scales.sun} /> : <ScaleBar scale={scales[id]} />}
+        {id === 'aspect' ? <AspectKey scale={scales.aspect} /> : id === 'sun' ? <SunKey scale={scales.sun} /> : <ScaleKey scale={scales[id]} />}
         <span className="u">{scales[id].unit}</span>
       </div>
       <div className="scale-tools">
