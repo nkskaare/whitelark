@@ -80,6 +80,38 @@ wind aloft"), and a click switches to a model that can (decision 3).
 5. Docs: README, release notes.
 6. (Own step, later) Snow or rain on the real terrain, with its explanation of how it is inferred (decision 5).
 
+## Phase estimators (rain or snow on the terrain)
+
+The split is an estimate, so it sits behind one interface (`PhaseEstimator` in `packages/core/src/phase.ts`):
+
+- **In:** the terrain height at a point (elevation tiles), its position, the hour, and the forecast there for the
+  variables the estimator names in `inputs` (the app loads those tiles with the layer).
+- **Out:** `snowFraction`, 0 (rain) to 1 (snow), NaN when it can't tell. The map paints snow at ≥ 0.5 and draws the
+  line where it crosses 0.5. Called per pixel, so it must be cheap.
+- **Words:** `note` (how it is made and how far to trust it) and `short` (the legend line). The app shows these and
+  nothing else, so a new estimator brings its own explanation.
+- **Today:** `freezingLevelMargin(300)`: snow above the freezing level minus 300 m. `PHASE_ESTIMATORS` lists them; the
+  first is the default.
+
+### Later: fit one on the past
+
+The idea: run estimators over past forecasts and score them against what was seen.
+
+- **What was seen (ground truth), from best to weakest:**
+  - Regobs weather observations: precipitation type (rain, sleet, snow) with a position, height and time, from
+    people in the mountains. Few, but at the right places.
+  - MET stations with present-weather codes (Frost API, needs a client id): many hours, mostly low and near roads.
+  - Not seNorge or Open-Meteo history: those are models with their own temperature split, not observations.
+- **What was forecast at that point and hour:** our builder keeps only the latest runs. Scoring needs the forecast
+  saved at each observation (a small archive the builder writes as observations come in), or Open-Meteo's
+  historical-forecast API.
+- **Candidates:** the margin itself (fitted instead of 300 m); wet-bulb temperature from temperature and humidity
+  (drier air: snow lower); a small logistic model on height above the freezing level, wet-bulb temperature at
+  2 m, and precipitation rate (heavy precipitation drags the snow line down).
+- **Scoring:** hit rate on rain against snow, and how far the predicted snow line sits from where observers report the
+  change. A scratch script in `pipeline/` first; the app needs no change to try a new estimator beyond adding it to
+  `PHASE_ESTIMATORS` (and its `inputs` to the tiles if new, e.g. humidity).
+
 ## Reminder (not part of this plan)
 
 - A disclaimer everyone must accept before using Snowy: each person is responsible for their own decisions in the
@@ -92,4 +124,14 @@ wind aloft"), and a click switches to a model that can (decision 3).
   own scale), past and coming sums (a signed window), six buttons with options, 3D aloft as a wind option (greyed
   outside the area), greying by model with a switch. Found and fixed on the way: Open-Meteo's `rain` leaves out
   `showers`; ours now adds them (hourly and daily). Takes effect at the next build and ingest.
-- Next: step 6, snow or rain on the real terrain.
+- 2026-12-09: step 6 built: Precipitation → "on terrain". All precipitation (mm/h of water), split per pixel against
+  the elevation tiles at the snow line = freezing level − 300 m (`SNOW_LINE_MARGIN_M`); snow coloured as the same water
+  in cm (0.7 cm per mm), rain in mm; the snow line drawn only where something falls. The explanation (the estimator's `note`)
+  shows under the buttons, in the legend details and in the layer's help. Checked in the browser: Ryfylke on 9 Dec at
+  16:00 (freezing level ~1000 m) shows rain in the valleys, snow on the plateaus, the line between; Sogn on 10 Dec at
+  15:00 (freezing level ~150 m) is snow down to the fjord.
+- Fixed on the way: `waterOf` had the snow conversion the wrong way round (Open-Meteo: 0.7 cm of snow per mm).
+- 2026-12-09: the split moved behind `PhaseEstimator` (see "Phase estimators"); the map, legend and texts only use
+  the interface.
+- Open: a margin that follows the air (drier air: lower snow line) or a wet-bulb freezing level, if a source gives
+  one; the point card could say rain or snow at the point's own height.

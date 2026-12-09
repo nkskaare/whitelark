@@ -25,10 +25,12 @@ import {
   type Observation,
   type RadarFrame,
   type Scale,
+  type PhaseEstimator,
+  type WeatherVariable,
 } from '@snowy/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
-import { rendererFor } from './fieldRenderers';
+import { onTerrain, rendererFor } from './fieldRenderers';
 import { addBarbImages, barbId, WindParticles, type WindStyle } from './wind';
 import { useHotkeys } from '../ui/hotkeys';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
@@ -77,6 +79,8 @@ export type FieldLayer = {
   upper?: ArrayLike<number | null>;
   /** A second field with its own scale (rain beside snow): per pixel, the larger in water shows. */
   second?: { values: ArrayLike<number | null>; scale: Scale; water: number; firstWater: number };
+  /** Rain or snow on the terrain: values are all precipitation (mm/h); the estimator splits it per point, snow in `scale`. */
+  phase?: { inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>; estimator: PhaseEstimator; time: number; rain: Scale; snowCmPerMm: number };
 };
 /** Sun and shade on the terrain at `time`; cloud cover (%) dims it. `key` changes when either does. */
 export type SunLayer = { key: string; time: number; model: 'shadows' | 'light'; gpu: boolean; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> } };
@@ -523,7 +527,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&g=${sunContext.gpu ? 1 : 0}&v=${sunContext.version}`]);
   }
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
-  m.setLayoutProperty('field-terrain', 'visibility', vis(renderer?.kind === 'terrain-threshold'));
+  m.setLayoutProperty('field-terrain', 'visibility', vis(onTerrain(renderer)));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
   if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
@@ -604,7 +608,9 @@ function sync(m: MlMap, p: Props, first: boolean) {
     if (renderer.kind === 'colour')
       (m.getSource('weather') as ImageSource).updateImage({ url: fieldImage(p.field), coordinates: corners(p.field.grid) });
     else {
-      Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, upper: p.field.upper, style: renderer, version: fieldContext.version + 1 });
+      const ph = p.field.phase, style = renderer.kind === 'terrain-threshold' ? renderer : undefined;
+      const phase = ph && renderer.kind === 'terrain-phase' ? { ...ph, snow: p.field.scale, line: renderer.line, halo: renderer.halo } : undefined;
+      Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, upper: p.field.upper, style, phase, version: fieldContext.version + 1 });
       (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
     }
   }

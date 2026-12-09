@@ -27,6 +27,10 @@ import {
   SUN_CONTRAST_STEPS,
   type AvalancheForecast,
   type ForecastRegion,
+  type Scale,
+  type PhaseEstimator,
+  type PhaseInput,
+  type WeatherVariable,
 } from '@snowy/core';
 import { getScales } from '../scales';
 
@@ -71,6 +75,11 @@ export const fieldContext: {
   /** For a layer of air: its top. Terrain between values and upper is inside the layer. */
   upper?: ArrayLike<number | null>;
   style?: { above: string; below: string; line: string; halo: string };
+  /** Rain or snow on the terrain: values are precipitation (mm/h of water), split at height − margin. */
+  phase?: {
+    inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>; estimator: PhaseEstimator; time: number;
+    snow: Scale; rain: Scale; snowCmPerMm: number; line: string; halo: string;
+  };
   version: number;
 } = { version: 0 };
 
@@ -202,14 +211,15 @@ export const demSourceId = () => dem.id;
  */
 async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
   const out = new Uint8ClampedArray(SIZE * SIZE * 4);
-  const { grid, values, upper, style } = fieldContext;
-  if (!grid || !values || !style) return out;
+  const { grid, values, upper, style, phase } = fieldContext;
+  if (!grid || !values || (!style && !phase)) return out;
   const { z, x, y } = parse(url);
   if (z > dem.maxZoom) throw new Error('over max zoom');
   const { bbox } = grid;
   if (tileLon(x + 1, z) < bbox.west || tileLon(x, z) > bbox.east || tileLat(y, z) < bbox.south || tileLat(y + 1, z) > bbox.north) return out;
   const elev = await loadDem(z, x, y, signal);
   if (!elev) return out;
+  if (phase) return phaseTile(out, elev, grid, values, phase, z, x, y);
   // Terrain minus the field height. For a layer (base + top): terrain above the top counts as "below" again, so only
   // terrain inside the layer is shaded, and lines mark where the terrain enters it (base) and leaves it (top).
   const d = new Float32Array(SIZE * SIZE);
@@ -224,13 +234,19 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
       } else d[k] = elev[k] - sampleFieldCubic(grid, values, lat, lon);
     }
   }
-  const [above, below, line, halo] = [style.above, style.below, style.line, style.halo].map(hexToRgba);
+  const [above, below, line, halo] = [style!.above, style!.below, style!.line, style!.halo].map(hexToRgba);
+  outline(out, d, line, halo);
+  for (let k = 0; k < d.length; k++) if (!Number.isNaN(d[k]) && out[4 * k + 3] === 0) out.set(d[k] > 0 ? above : below, 4 * k);
+  return out;
+}
+
+/** A line (with a halo) where d changes sign: the terrain crossing a height. */
+function outline(out: Uint8ClampedArray, d: Float32Array, line: number[], halo: number[]) {
   const edge = new Uint8Array(SIZE * SIZE);
   for (let py = 0; py < SIZE; py++)
     for (let px = 0; px < SIZE; px++) {
       const k = py * SIZE + px, v = d[k];
       if (Number.isNaN(v)) continue;
-      out.set(v > 0 ? above : below, 4 * k);
       if ((px < SIZE - 1 && v > 0 !== d[k + 1] > 0 && !Number.isNaN(d[k + 1])) ||
         (py < SIZE - 1 && v > 0 !== d[k + SIZE] > 0 && !Number.isNaN(d[k + SIZE]))) edge[k] = 1;
     }
@@ -241,6 +257,35 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
       const near = (px > 0 && edge[k - 1]) || (px < SIZE - 1 && edge[k + 1]) || (py > 0 && edge[k - SIZE]) || (py < SIZE - 1 && edge[k + SIZE]);
       if (near) out.set(halo, 4 * k);
     }
+}
+
+/**
+ * Rain or snow on the terrain: where it is precipitating, the phase estimator decides per pixel (from the terrain
+ * height and the forecast there); snow in the snow colour for the same water as snow, rain in the rain colour, and a
+ * line where it changes. The estimator is all that knows how; this only samples and paints.
+ */
+function phaseTile(out: Uint8ClampedArray<ArrayBuffer>, elev: Float32Array, grid: GridGeometry, values: ArrayLike<number | null>,
+  p: NonNullable<typeof fieldContext.phase>, z: number, x: number, y: number) {
+  const d = new Float32Array(SIZE * SIZE), mm = new Float32Array(SIZE * SIZE);
+  const vars = Object.keys(p.inputs) as WeatherVariable[];
+  const input: PhaseInput = { elevation: 0, lat: 0, lon: 0, time: p.time, weather: {} };
+  for (let py = 0; py < SIZE; py++) {
+    const lat = tileLat(y + (py + 0.5) / SIZE, z);
+    for (let px = 0; px < SIZE; px++) {
+      const k = py * SIZE + px, lon = tileLon(x + (px + 0.5) / SIZE, z);
+      mm[k] = sampleFieldCubic(grid, values, lat, lon);
+      // Dry: nothing to split, and no line (it only matters where something falls).
+      if (!(mm[k] >= 0.05)) { d[k] = NaN; continue; }
+      input.elevation = elev[k]; input.lat = lat; input.lon = lon;
+      for (const v of vars) input.weather[v] = sampleFieldCubic(grid, p.inputs[v]!, lat, lon);
+      d[k] = p.estimator.snowFraction(input) - 0.5; // > 0: mostly snow
+    }
+  }
+  outline(out, d, hexToRgba(p.line), hexToRgba(p.halo));
+  for (let k = 0; k < d.length; k++) {
+    if (Number.isNaN(d[k]) || out[4 * k + 3] !== 0) continue;
+    out.set(d[k] > 0 ? scaleColor(p.snow, mm[k] * p.snowCmPerMm) : scaleColor(p.rain, mm[k]), 4 * k);
+  }
   return out;
 }
 

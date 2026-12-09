@@ -100,8 +100,13 @@ Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
   forecast model, as six buttons with options (`WEATHER_GROUPS`; each button remembers its last option):
   - **Wind:** speed · gusts · **3D aloft** (a toggle, over any layer; only in the area's bundle for now).
   - **Temperature:** air · freezing level.
-  - **Precipitation:** **per hour** (snow in blues, cm/h; rain in greens, mm/h; the larger in water shows) · rain Σ ·
-    radar. Before the forecast starts, per hour falls back to radar.
+  - **Precipitation:** **per hour** (snow in blues, cm/h; rain in greens, mm/h; the larger in water shows) · **on
+    terrain** · rain Σ · radar. Before the forecast starts, per hour falls back to radar.
+  - **On terrain** splits all precipitation into rain or snow on the real terrain, per pixel of the elevation tiles:
+    snow above the snow line (the model's freezing level minus `SNOW_LINE_MARGIN_M`, 300 m), rain below, and a line
+    where the terrain crosses it (`terrain-phase` renderer, `phaseTile` in `map/analysisProtocol.ts`). It is our
+    estimate, behind the `PhaseEstimator` interface (`packages/core/src/phase.ts`) so it can be swapped; the
+    estimator brings its own explanation, shown next to the layer and in the legend.
   - **Snow:** new snow Σ · snow depth · wet snow.
   - **Cloud:** cover · terrain in cloud. **Sun:** sun or shade on the terrain.
   - Sums (new snow, rain) are **past** (the hours before the time) or **coming** (the hours after it).

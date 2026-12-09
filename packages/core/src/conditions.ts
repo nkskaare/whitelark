@@ -4,16 +4,17 @@ import type { AreaBundle, DailyGrid, DailyVariable, WeatherGrid, WeatherVariable
 import { combineDays } from './daily';
 import type { GridGeometry } from './grid';
 import type { ScaleId } from './scales';
+import { phaseEstimator, type PhaseEstimator } from './phase';
 
 export type FieldLayerId =
-  | 'wind' | 'gust' | 'temperature' | 'precip' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase';
+  | 'wind' | 'gust' | 'temperature' | 'precip' | 'precipTerrain' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase';
 
 export type FieldSpec = {
   id: FieldLayerId;
   scale: ScaleId;
   /**
    * instant: value at t (history: the day's extreme).
-   * amount: total over the window ending at t.
+   * amount: total over the window before (or after) t.
    * state: snowpack state at t (snow model, daily).
    * rate: amount per hour in the step ending at t (forecast only).
    */
@@ -24,16 +25,27 @@ export type FieldSpec = {
   upper?: WeatherVariable;
   /** A second field drawn in the same layer with its own scale; the larger in water equivalent wins (rain and snow). */
   second?: { hourly: WeatherVariable; scale: ScaleId };
+  /**
+   * Rain or snow decided on the real terrain instead of by the model: `hourly` is all precipitation (water); a phase
+   * estimator (phase.ts) says per point whether it falls as snow (`scale`) or rain (`rainScale`).
+   */
+  phase?: { rainScale: ScaleId };
 };
 
-/** Water equivalent of an hourly amount: Open-Meteo's snowfall is cm of snow, 1 cm ≈ 0.7 mm of water. */
-export const waterOf = (v: WeatherVariable, x: number) => (v === 'snowfall' ? x * 0.7 : x);
+/** Open-Meteo's snow: 0.7 cm of snow per mm of water. */
+export const SNOW_CM_PER_MM = 0.7;
+/** Water equivalent (mm) of an hourly amount. */
+export const waterOf = (v: WeatherVariable, x: number) => (v === 'snowfall' ? x / SNOW_CM_PER_MM : x);
 
 export const FIELDS: Record<FieldLayerId, FieldSpec> = {
   wind: { id: 'wind', scale: 'wind', kind: 'instant', hourly: 'windSpeed', daily: 'windSpeedMax' },
   gust: { id: 'gust', scale: 'wind', kind: 'instant', hourly: 'windGust', daily: 'windGustMax' },
   temperature: { id: 'temperature', scale: 'temperature', kind: 'instant', hourly: 'temperature', daily: 'temperatureMax' },
   precip: { id: 'precip', scale: 'snowRate', kind: 'rate', hourly: 'snowfall', second: { hourly: 'rain', scale: 'rainRate' } },
+  precipTerrain: {
+    id: 'precipTerrain', scale: 'snowRate', kind: 'rate', hourly: 'precipitation',
+    phase: { rainScale: 'rainRate' },
+  },
   snow: { id: 'snow', scale: 'snow', kind: 'amount', hourly: 'snowfall', daily: 'snowfallSum' },
   rain: { id: 'rain', scale: 'rain', kind: 'amount', hourly: 'rain', daily: 'rainSum' },
   snowDepth: { id: 'snowDepth', scale: 'snowDepth', kind: 'state', daily: 'snowDepth' },
@@ -70,6 +82,8 @@ export type FieldResult = {
   upper?: number[];
   /** The spec's second field, per cell (rain beside snow). */
   second?: number[];
+  /** For a phase field: the forecast its estimator needs (`inputs`), per cell, at the same hour. */
+  inputs?: Partial<Record<WeatherVariable, number[]>>;
   /** Which data answered: for the legend ("MET Nordic forecast", "daily max", …). */
   source: { kind: 'forecast' | 'history' | 'snow-model' | 'mixed'; name: string };
 };
@@ -97,43 +111,36 @@ const nearestHour = (g: WeatherGrid, t: number) => timeIndex(g.times, t);
 
 const sameGrid = (a: GridGeometry, b: GridGeometry) => a.nx === b.nx && a.ny === b.ny;
 
-/**
- * The field for a layer at instant t. `grid` is the selected hourly model; `windowH` the hours summed for amounts:
- * positive, the hours before t (past); negative, the hours after t (coming).
- * Returns undefined when no data covers t (e.g. cloud cover in the past).
- */
-export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | undefined, t: number, windowH: number): FieldResult | undefined {
-  const spec = FIELDS[layer];
-  const daily = b.daily ?? [];
-  const hist = spec.daily && daily.find((d) => d.values[spec.daily!]);
-  const forecastStart = grid ? Date.parse(grid.times[0]) - HOUR : Infinity;
+/** What a field kind gets to answer with: the layer, the time, the selected model and the daily grid that has it. */
+type FieldQuery = {
+  spec: FieldSpec;
+  t: number;
+  /** The selected hourly model, if any. */
+  grid?: WeatherGrid;
+  /** The daily grid that has the spec's daily variable, if any. */
+  hist?: DailyGrid;
+  /** Hours summed for amounts (signed: see fieldAt). */
+  windowH: number;
+  estimator: PhaseEstimator;
+  /** When the hourly forecast starts (an hour before its first step: that value is the hour before). */
+  forecastStart: number;
+};
 
-  if (spec.kind === 'state') {
+/** One way of reading a field at a time. FieldSpec.kind picks it (strategy per kind). */
+type FieldKind = (q: FieldQuery) => FieldResult | undefined;
+
+const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
+  /** Snowpack state from the snow model: values dated 06:00, the latest one at or before t. */
+  state: ({ spec, t, hist }) => {
     if (!hist) return undefined;
-    // Snow model values are dated 06:00: the latest one at or before t.
     let di = -1;
     hist.days.forEach((d, i) => { if (dayStart(d) + 6 * HOUR <= t) di = i; });
     if (di < 0) di = 0;
-    const values = hist.values[spec.daily!]![di];
-    return { grid: hist, values, source: { kind: 'snow-model', name: hist.product.name } };
-  }
+    return { grid: hist, values: hist.values[spec.daily!]![di], source: { kind: 'snow-model', name: hist.product.name } };
+  },
 
-  if (spec.kind === 'rate') {
-    if (!grid || !spec.hourly || t < forecastStart) return undefined;
-    const i = nearestHour(grid, t);
-    if (i < 0) return undefined;
-    // Steps widen to 3 hours further out: the value is the step's total, so divide by its length.
-    const stepH = i > 0 ? (Date.parse(grid.times[i]) - Date.parse(grid.times[i - 1])) / HOUR : 1;
-    const per = (v: WeatherVariable) => {
-      const row = grid.values[v]?.[i];
-      return row ? Array.from(row as ArrayLike<number>, (x) => x / stepH) : undefined;
-    };
-    const values = per(spec.hourly);
-    if (!values) return undefined;
-    return { grid, values, second: spec.second && per(spec.second.hourly), source: { kind: 'forecast', name: grid.model.name } };
-  }
-
-  if (spec.kind === 'instant') {
+  /** The value at t: the hourly forecast, or the day's value (its extreme) in history. */
+  instant: ({ spec, t, grid, hist, forecastStart }) => {
     if (grid && spec.hourly && t >= forecastStart) {
       const i = nearestHour(grid, t);
       const values = i >= 0 ? grid.values[spec.hourly]?.[i] : undefined;
@@ -145,42 +152,83 @@ export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | 
       if (di >= 0) return { grid: hist, values: hist.values[spec.daily!]![di], source: { kind: 'history', name: hist.product.name } };
     }
     return undefined;
-  }
+  },
 
-  // amount: window (t - windowH, t], or (t, t + |windowH|] for coming hours. Hourly forecast where available, daily
-  // totals (pro rata) before it.
-  const [from, to] = windowH >= 0 ? [t - windowH * HOUR, t] : [t, t - windowH * HOUR];
-  let out: number[] | undefined;
-  let usedHourly = false, usedDaily = false;
-  const add = (vals: ArrayLike<number | null>, f = 1) => {
-    out ??= new Array(vals.length).fill(0);
-    for (let k = 0; k < vals.length; k++) {
-      const v = vals[k];
-      if (v != null && !Number.isNaN(v)) out[k] += v * f;
-    }
-  };
-  if (grid && spec.hourly) {
-    grid.times.forEach((x, i) => {
-      const h = Date.parse(x); // value at h = amount in the hour before h
-      if (h > from && h <= to) {
-        const v = grid.values[spec.hourly!]?.[i];
-        if (v) add(v), (usedHourly = true);
+  /** Amount per hour in the step ending at t (forecast only); a phase field adds its estimator's inputs. */
+  rate: ({ spec, t, grid, estimator, forecastStart }) => {
+    if (!grid || !spec.hourly || t < forecastStart) return undefined;
+    const i = nearestHour(grid, t);
+    if (i < 0) return undefined;
+    // Steps widen to 3 hours further out: the value is the step's total, so divide by its length.
+    const stepH = i > 0 ? (Date.parse(grid.times[i]) - Date.parse(grid.times[i - 1])) / HOUR : 1;
+    const per = (v: WeatherVariable) => {
+      const row = grid.values[v]?.[i];
+      return row ? Array.from(row as ArrayLike<number>, (x) => x / stepH) : undefined;
+    };
+    const values = per(spec.hourly);
+    if (!values) return undefined;
+    let inputs: FieldResult['inputs'];
+    if (spec.phase) {
+      inputs = {};
+      for (const v of estimator.inputs) {
+        const row = grid.values[v]?.[i];
+        if (!row) return undefined;
+        inputs[v] = Array.from(row as ArrayLike<number>);
       }
-    });
-  }
-  if (hist && (!grid || sameGrid(hist, grid))) {
-    hist.days.forEach((d, i) => {
-      const s = dayStart(d), e = s + DAY;
-      // The part of this day inside the window and before the hourly forecast starts.
-      const overlap = Math.max(0, Math.min(e, to, forecastStart) - Math.max(s, from));
-      if (overlap > 0) add(hist.values[spec.daily!]![i], overlap / DAY), (usedDaily = true);
-    });
-  }
-  if (!out) return undefined;
-  const g: GridGeometry = grid ?? hist!;
-  const kind = usedHourly && usedDaily ? 'mixed' : usedHourly ? 'forecast' : 'history';
-  const name = kind === 'history' ? hist!.product.name : grid!.model.name;
-  return { grid: g, values: out, source: { kind, name } };
+    }
+    return { grid, values, second: spec.second && per(spec.second.hourly), inputs, source: { kind: 'forecast', name: grid.model.name } };
+  },
+
+  /**
+   * Total over the window (t - windowH, t], or (t, t + |windowH|] for coming hours: the hourly forecast where it
+   * covers the window, daily totals (pro rata) before it.
+   */
+  amount: ({ spec, t, grid, hist, windowH, forecastStart }) => {
+    const [from, to] = windowH >= 0 ? [t - windowH * HOUR, t] : [t, t - windowH * HOUR];
+    let out: number[] | undefined;
+    let usedHourly = false, usedDaily = false;
+    const add = (vals: ArrayLike<number | null>, f = 1) => {
+      out ??= new Array(vals.length).fill(0);
+      for (let k = 0; k < vals.length; k++) {
+        const v = vals[k];
+        if (v != null && !Number.isNaN(v)) out[k] += v * f;
+      }
+    };
+    if (grid && spec.hourly) {
+      grid.times.forEach((x, i) => {
+        const h = Date.parse(x); // value at h = amount in the hour before h
+        if (h > from && h <= to) {
+          const v = grid.values[spec.hourly!]?.[i];
+          if (v) add(v), (usedHourly = true);
+        }
+      });
+    }
+    if (hist && (!grid || sameGrid(hist, grid))) {
+      hist.days.forEach((d, i) => {
+        const s = dayStart(d), e = s + DAY;
+        // The part of this day inside the window and before the hourly forecast starts.
+        const overlap = Math.max(0, Math.min(e, to, forecastStart) - Math.max(s, from));
+        if (overlap > 0) add(hist.values[spec.daily!]![i], overlap / DAY), (usedDaily = true);
+      });
+    }
+    if (!out) return undefined;
+    const kind = usedHourly && usedDaily ? 'mixed' : usedHourly ? 'forecast' : 'history';
+    const name = kind === 'history' ? hist!.product.name : grid!.model.name;
+    return { grid: grid ?? hist!, values: out, source: { kind, name } };
+  },
+};
+
+/**
+ * The field for a layer at instant t. `grid` is the selected hourly model; `windowH` the hours summed for amounts:
+ * positive, the hours before t (past); negative, the hours after t (coming). The spec's kind picks how it is read
+ * (FIELD_KINDS). Returns undefined when no data covers t (e.g. cloud cover in the past).
+ */
+export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | undefined, t: number, windowH: number,
+  estimator: PhaseEstimator = phaseEstimator()): FieldResult | undefined {
+  const spec = FIELDS[layer];
+  const hist = spec.daily ? (b.daily ?? []).find((d) => d.values[spec.daily!]) : undefined;
+  const forecastStart = grid ? Date.parse(grid.times[0]) - HOUR : Infinity;
+  return FIELD_KINDS[spec.kind]({ spec, t, grid, hist, windowH, estimator, forecastStart });
 }
 
 export type ArrowsResult = { grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null>; kind: 'forecast' | 'history' };

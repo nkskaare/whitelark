@@ -10,6 +10,7 @@ export const RELEASES: Release[] = [
       'Precipitation per hour on the map: snow in blues, rain in greens. Before the forecast starts it shows radar.',
       'New snow and rain totals for the coming hours as well as the past: pick past or coming, then the window.',
       'Wind aloft in 3D is now an option under the wind button.',
+      'Precipitation “on terrain”: rain or snow worked out on the real terrain, with the snow line drawn where it falls (the freezing level minus 300 m). An estimate, explained next to the layer.',
       'Rain totals now include showers, which were left out before for ECMWF, ICON and GFS.',
     ],
   },

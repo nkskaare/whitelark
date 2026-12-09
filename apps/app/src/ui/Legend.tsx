@@ -2,7 +2,7 @@
 // In the footer it stays lean: one line per layer on screen (minimised: the weather layer's colours and the ruler).
 // Clicking it opens the details for what is on the map; the settings have the full legend, colours and hotkeys.
 import type { ReactNode } from 'react';
-import { rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type RadarFrame, type Scale } from '@snowy/core';
+import { rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type PhaseEstimator, type RadarFrame, type Scale } from '@snowy/core';
 import { TbCloud, TbInfoCircle, TbWindmill, TbX } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';
@@ -153,6 +153,8 @@ export type LegendProps = {
     coming?: boolean;
     /** A second scale drawn in the same layer (rain beside snow). */
     second?: Scale;
+    /** For rain or snow on the terrain: how it is estimated. */
+    phase?: PhaseEstimator;
   };
   overlays: Record<OverlayId, boolean>;
   scales: { slope: Scale; danger: Scale };
@@ -174,7 +176,7 @@ function describe(p: LegendProps) {
     !f.result ? 'No data at this time'
       : [
         f.kind === 'amount' ? `total, ${f.coming ? 'next' : 'last'} ${WINDOW_TEXT[f.windowH] ?? `${f.windowH} h`}` :
-        f.kind === 'rate' ? 'in the hour before' : f.result.source.kind === 'history' && f.kind === 'instant' ? 'daily max' : '',
+        f.kind === 'rate' ? (f.phase ? `in the hour before · ${f.phase.short}` : 'in the hour before') : f.result.source.kind === 'history' && f.kind === 'instant' ? 'daily max' : '',
         f.result.source.name,
         f.result.source.kind === 'mixed' ? 'history + forecast' : '',
       ].filter(Boolean).join(' · ')
@@ -258,6 +260,7 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
             {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
             {f.second && <><div className="head"><Rain size={14} />Rain<span className="u">{f.second.unit}</span></div><ScaleBar scale={f.second} /></>}
             <div className="note">{note}</div>
+            {f.phase && <div className="note">{f.phase.note}</div>}
           </div>
         )}
         {p.radar && (

@@ -1,6 +1,6 @@
 // What each layer shows, in a sentence or two: for the full legend in the settings. Kept next to the symbols so a new
 // layer gets its explanation in the same place.
-import type { ScaleId } from '@snowy/core';
+import { phaseEstimator, type ScaleId } from '@snowy/core';
 import type { OverlayId, WeatherLayerId } from './symbols';
 
 export type LayerInfo = { text: string; scale?: ScaleId };
@@ -10,6 +10,7 @@ export const WEATHER_INFO: Record<WeatherLayerId, LayerInfo> = {
   gust: { scale: 'wind', text: 'The strongest gusts in the hour. Gusts move snow and knock you off balance on ridges. Same colours as wind.' },
   temperature: { scale: 'temperature', text: 'Air temperature 2 m above the model’s ground, °C. The model smooths the mountains, so summits are often colder than shown.' },
   precip: { scale: 'snowRate', text: 'Precipitation in the hour before the time shown (forecast only): snow in blues, cm/h, and rain in greens, mm/h; where both fall, the larger in water shows. Further out the model gives 3-hour totals, shown per hour. Whether it falls as rain or snow is the model’s own call at its ground height (MET Nordic: split at 0 °C air temperature), so high terrain may get snow where the map shows rain. Before the forecast starts: radar, for the last 2 hours.' },
+  precipTerrain: { scale: 'snowRate', text: `All precipitation in the hour before the time shown, split into snow (blues, cm/h) and rain (greens, mm/h) on the real terrain instead of at the model’s ground height; the dark line is the snow line where something falls. ${phaseEstimator().note}` },
   snow: { scale: 'snow', text: 'New snow summed over the chosen window, cm: past (the hours before the time) or coming (the hours after it). The bracket by the time arrow marks the window.' },
   rain: { scale: 'rain', text: 'Rain summed over the chosen window, past or coming, mm. Rain on snow weakens it quickly.' },
   snowDepth: { scale: 'snowDepth', text: 'All the snow on the ground, a daily value from the snow model (seNorge), cm.' },

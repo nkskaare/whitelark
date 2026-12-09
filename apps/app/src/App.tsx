@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FIELDS,
   waterOf,
+  SNOW_CM_PER_MM,
+  phaseEstimator,
   basemap,
   basemapsFor,
   dayOf,
@@ -120,6 +122,8 @@ export function App() {
   const setWindowH = (windowH: number) => set({ windowH });
   const setTheme = (theme: ViewState['theme']) => set({ theme });
   const scales = useScales();
+  // How rain or snow is told apart on the terrain (core/phase.ts): one estimator today, swappable later.
+  const estimator = phaseEstimator();
   const dangerBg = (level: number) => scales.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
   const [sideOpen, setSideOpen] = useState(() => stored('snowy.side', 'open') === 'open');
   const [tab, setTab] = useState<SideTab>('layers');
@@ -213,6 +217,7 @@ export function App() {
     const g = new Set<TileGroup>();
     const hourly = field && isGridField(field) ? FIELDS[field].hourly : undefined;
     if (hourly) g.add(groupOf(hourly));
+    if (field && isGridField(field) && FIELDS[field].phase) for (const v of estimator.inputs) g.add(groupOf(v));
     if (layers.arrows) g.add('wind');
     if (field === 'sun') g.add('cloud');
     return [...g].sort();
@@ -279,7 +284,7 @@ export function App() {
   const spec = gridField ? FIELDS[gridField] : undefined;
   const scale = spec ? scales[spec.scale] : undefined;
   const fieldGrid = gridFor(spec?.hourly);
-  const result = useMemo(() => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, t, signedWindow) : undefined), [mapBundle, gridField, fieldGrid, t, signedWindow]);
+  const result = useMemo(() => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, t, signedWindow, estimator) : undefined), [mapBundle, gridField, fieldGrid, t, signedWindow]);
   // Weather layers the map draws itself. Precipitation per hour has no forecast before the run: radar there.
   const radarOn = field === 'radar' || (field === 'precip' && !result && t < (range?.forecastStart ?? 0));
   const radar = useRadarFrames(radarOn);
@@ -353,6 +358,9 @@ export function App() {
     grid: result.grid, values: result.values, upper: result.upper, scale,
     second: result.second && spec?.second && spec.hourly
       ? { values: result.second, scale: scales[spec.second.scale], water: waterOf(spec.second.hourly, 1), firstWater: waterOf(spec.hourly, 1) }
+      : undefined,
+    phase: result.inputs && spec?.phase
+      ? { inputs: result.inputs, estimator, time: t, rain: scales[spec.phase.rainScale], snowCmPerMm: SNOW_CM_PER_MM }
       : undefined,
   };
   const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
@@ -572,7 +580,10 @@ export function App() {
             onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
         </div>
         {field === 'precip' && !radarOn && (
-          <p className="hint">Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain.</p>
+          <p className="hint">Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain. “On terrain” splits it on the real terrain.</p>
+        )}
+        {field === 'precipTerrain' && (
+          <p className="hint">{estimator.note}</p>
         )}
         {radarOn && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame
@@ -646,7 +657,7 @@ export function App() {
 
   const legend: LegendProps = {
     field: gridField && scale && spec && !radarOn
-      ? { id: gridField, scale, result, kind: spec.kind, windowH, coming: look.coming, second: spec.second && scales[spec.second.scale], renderer: rendererFor(gridField) }
+      ? { id: gridField, scale, result, kind: spec.kind, windowH, coming: look.coming, second: spec.second ? scales[spec.second.scale] : spec.phase && scales[spec.phase.rainScale], renderer: rendererFor(gridField), phase: spec.phase && estimator }
       : undefined,
     radar: radarOn ? { frame: radarFrame, error: radar.error } : undefined,
     sun: field === 'sun' ? { scale: scales.sun, time: sunTime, clouds: !!sunCloud, shadows: sunModel === 'shadows' } : undefined,

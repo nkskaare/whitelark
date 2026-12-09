@@ -6,7 +6,7 @@
 //                   Any number at once. In the map-layers menu, with the base map.
 import type { IconType } from 'react-icons';
 import {
-  TbAlertTriangle, TbAngle, TbCloud, TbCloudSnow, TbDroplets, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbNavigation,
+  TbAlertTriangle, TbAngle, TbCloud, TbCloudSnow, TbDroplets, TbMountain, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbNavigation,
   TbPolygon, TbRadar2, TbRuler2, TbSnowflake, TbSun, TbTemperature, TbTemperatureMinus, TbWind, TbWindsock,
 } from 'react-icons/tb';
 import type { FieldLayerId } from '@snowy/core';
@@ -30,7 +30,8 @@ export const FIELD_SYMBOLS: Record<WeatherLayerId, Symbol> = {
   wind: { icon: TbWind, label: 'Wind' },
   gust: { icon: TbWindsock, label: 'Gusts' },
   temperature: { icon: TbTemperature, label: 'Temperature' },
-  precip: { icon: TbCloudSnow, label: 'Precipitation per hour: snow and rain' },
+  precip: { icon: TbCloudSnow, label: 'Precipitation per hour: snow and rain, as the model splits them' },
+  precipTerrain: { icon: TbMountain, label: 'Precipitation per hour: snow or rain on the real terrain (estimated)' },
   snow: { icon: TbSnowflake, label: 'New snow' },
   rain: { icon: TbDroplets, label: 'Rain' },
   snowDepth: { icon: TbRuler2, label: 'Snow depth' },
@@ -51,7 +52,7 @@ export type WeatherGroup = { id: WeatherGroupId; icon: IconType; label: string; 
 export const WEATHER_GROUPS: WeatherGroup[] = [
   { id: 'wind', icon: TbWind, label: 'Wind', options: [{ id: 'wind', short: 'speed' }, { id: 'gust', short: 'gusts' }] },
   { id: 'temperature', icon: TbTemperature, label: 'Temperature', options: [{ id: 'temperature', short: 'air' }, { id: 'freezingLevel', short: 'freezing level' }] },
-  { id: 'precip', icon: TbCloudRain, label: 'Precipitation', options: [{ id: 'precip', short: 'per hour' }, { id: 'rain', short: 'rain Σ' }, { id: 'radar', short: 'radar' }] },
+  { id: 'precip', icon: TbCloudRain, label: 'Precipitation', options: [{ id: 'precip', short: 'per hour' }, { id: 'precipTerrain', short: 'on terrain' }, { id: 'rain', short: 'rain Σ' }, { id: 'radar', short: 'radar' }] },
   { id: 'snow', icon: TbSnowflake, label: 'Snow', options: [{ id: 'snow', short: 'new snow Σ' }, { id: 'snowDepth', short: 'depth' }, { id: 'wetness', short: 'wet snow' }] },
   { id: 'cloud', icon: TbCloud, label: 'Cloud', options: [{ id: 'cloud', short: 'cover' }, { id: 'cloudBase', short: 'terrain in cloud' }] },
   { id: 'sun', icon: TbSun, label: 'Sun or shade on the terrain', options: [{ id: 'sun', short: 'sun' }] },
