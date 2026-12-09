@@ -474,3 +474,23 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .test-row .rating { padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
 .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+
+/* Weather section: options as one bar of equal parts, the totals strip, then the settings under a divider. */
+.ibar + .seg-row { margin-top: 10px; }
+.seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
+.seg { display: flex; flex: 1; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--bg); }
+.seg-row .seg:last-child:not(:first-child) { flex: 0 0 auto; }
+.seg > button, .seg > .mid { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 5px 3px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--fg); font-size: 11px; line-height: 1.2; cursor: pointer; }
+.seg > :first-child { border-left: 0; }
+.seg > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.seg > button.on { background: var(--fg); color: var(--bg); }
+.seg > button.na { opacity: .45; }
+.seg > button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.seg.strip > button { font-size: 12px; padding: 6px 2px; }
+.seg.strip > .mid { flex: 0 0 18px; color: var(--muted); background: var(--soft); cursor: default; }
+.seg.strip > .mid + button { border-left: 0; }
+.seg-label { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
+.seg-cap { margin: 4px 0 10px; font-size: 11px; color: var(--muted); }
+.weather-settings { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.weather-settings .row { margin-top: 0; align-self: stretch; }

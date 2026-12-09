@@ -25,7 +25,7 @@ import {
   type TileGroup,
   type WeatherVariable,
 } from '@snowy/core';
-import { TbCloudComputing, TbCube3dSphere, TbStack2, TbWifiOff } from 'react-icons/tb';
+import { TbCloudComputing, TbCube3dSphere, TbPointFilled, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
 import { LayerPanel } from './ui/LayerPanel';
@@ -68,7 +68,10 @@ import { Section } from './ui/Section';
 const HOUR = 3600e3;
 /** The sun animates in steps of this (when it can draw fast enough). */
 const SUN_STEP = 10 * 60e3;
-const WINDOWS: { h: number; label: string }[] = [{ h: 24, label: '24h' }, { h: 72, label: '3d' }, { h: 168, label: '7d' }, { h: 336, label: '14d' }];
+/** The totals strip: these windows on each side of the slider's time. */
+const STRIP_HOURS = [24, 72, 168];
+const STRIP_LABEL: Record<number, string> = { 24: '24 h', 72: '3 d', 168: '7 d' };
+const WINDOW_WORDS: Record<number, string> = { 24: '24 h', 72: '3 days', 168: '7 days', 336: '14 days' };
 
 const ago = (iso: string) => {
   const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -119,7 +122,6 @@ export function App() {
   const pickGroup = (g: WeatherGroup) => setField(layerGroup(field)?.id === g.id ? null : look.options[g.id] ?? g.options[0].id);
   /** Amount windows carry a sign for fieldAt: negative is the hours after the time. */
   const signedWindow = look.coming ? -windowH : windowH;
-  const setWindowH = (windowH: number) => set({ windowH });
   const setTheme = (theme: ViewState['theme']) => set({ theme });
   const scales = useScales();
   // How rain or snow is told apart on the terrain (core/phase.ts): one estimator today, swappable later.
@@ -532,53 +534,64 @@ export function App() {
           })}
         </div>
         {groupNow && (groupNow.options.length > 1 || groupNow.id === 'wind') && (
-          <div className="chips" role="group" aria-label={`${groupNow.label}: options`}>
-            {groupNow.options.map((o) => {
-              const { icon: Icon, label } = FIELD_SYMBOLS[o.id];
-              const na = missing(o.id);
-              return (
-                <button key={o.id} className={`chip ${field === o.id ? 'on' : ''} ${na ? 'na' : ''}`} aria-pressed={field === o.id}
-                  title={na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label}
-                  onClick={() => { if (na && !na.fix) return; if (na?.fix) setModelId(na.fix); setField(o.id); }}>
-                  <Icon size={13} /> {o.short}
-                </button>
-              );
-            })}
+          <div className="seg-row">
+            <div className="seg" role="group" aria-label={`${groupNow.label}: options`}>
+              {groupNow.options.map((o) => {
+                const { icon: Icon, label } = FIELD_SYMBOLS[o.id];
+                const na = missing(o.id);
+                return (
+                  <button key={o.id} className={`${field === o.id ? 'on' : ''} ${na ? 'na' : ''}`} aria-pressed={field === o.id}
+                    title={na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label}
+                    onClick={() => { if (na && !na.fix) return; if (na?.fix) setModelId(na.fix); setField(o.id); }}>
+                    <Icon size={15} /><span>{o.short}</span>
+                  </button>
+                );
+              })}
+            </div>
             {groupNow.id === 'wind' && (() => {
+              // Not one of the options: 3D wind aloft shows on top of whichever wind layer is picked.
               const na = aloftMissing, on = look.wind3d.on;
               return (
-                <button className={`chip ${on ? 'on' : ''} ${na && !on ? 'na' : ''}`} aria-pressed={on}
-                  title={na && !on ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}`
-                    : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'}
-                  onClick={() => {
-                    if (on) return set({ wind3d: { ...look.wind3d, on: false } });
-                    if (na && !na.fix) return;
-                    set({ ...(na?.fix ? { modelId: na.fix } : {}), wind3d: { ...look.wind3d, on: true }, layers: { ...look.layers, arrows: true, terrain3d: true } });
-                  }}>
-                  <TbCube3dSphere size={13} /> 3D aloft
-                </button>
+                <div className="seg" role="group" aria-label="Wind aloft">
+                  <button className={`${on ? 'on' : ''} ${na && !on ? 'na' : ''}`} aria-pressed={on}
+                    title={na && !on ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}`
+                      : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'}
+                    onClick={() => {
+                      if (on) return set({ wind3d: { ...look.wind3d, on: false } });
+                      if (na && !na.fix) return;
+                      set({ ...(na?.fix ? { modelId: na.fix } : {}), wind3d: { ...look.wind3d, on: true }, layers: { ...look.layers, arrows: true, terrain3d: true } });
+                    }}>
+                    <TbCube3dSphere size={15} /><span>3D aloft</span>
+                  </button>
+                </div>
               );
             })()}
           </div>
         )}
-        {spec?.kind === 'amount' && (
-          <div className="chips" role="group" aria-label="Totals over">
-            <button className={`chip ${!look.coming ? 'on' : ''}`} aria-pressed={!look.coming} title="Total over the hours before the time shown"
-              onClick={() => set({ coming: false })}>past</button>
-            <button className={`chip ${look.coming ? 'on' : ''}`} aria-pressed={look.coming} title="Total over the hours after the time shown"
-              onClick={() => set({ coming: true, windowH: Math.min(windowH, 168) })}>coming</button>
-            <span className="sep" />
-            {WINDOWS.filter((w) => !look.coming || w.h <= 168).map((w) => (
-              <button key={w.h} className={`chip ${windowH === w.h ? 'on' : ''}`} title={`Total over the ${look.coming ? 'next' : 'last'} ${w.label}`}
-                onClick={() => setWindowH(w.h)}>Σ {w.label}</button>
-            ))}
-          </div>
-        )}
-        <div className="chips wind-style" role="group" aria-label="Wind direction">
-          <button className={`chip ${layers.arrows ? 'on' : ''}`} aria-pressed={layers.arrows}
-            title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
-            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
-        </div>
+        {spec?.kind === 'amount' && (() => {
+          // One strip for the totals: left of the dot is before the slider's time, right of it after (like the
+          // bracket on the time slider). One tap sets both the direction and the length.
+          const what = gridField === 'rain' ? 'Rain' : 'New snow';
+          const pick = (h: number, coming: boolean) => set({ windowH: h, coming });
+          const cell = (h: number, coming: boolean) => {
+            const on = windowH === h && look.coming === coming;
+            return (
+              <button key={`${coming}${h}`} className={on ? 'on' : ''} aria-pressed={on} onClick={() => pick(h, coming)}
+                title={`${what}, total over the ${coming ? 'next' : 'last'} ${WINDOW_WORDS[h]}`}>{STRIP_LABEL[h]}</button>
+            );
+          };
+          return (
+            <>
+              <p className="seg-label">Total over</p>
+              <div className="seg strip" role="group" aria-label="Total over">
+                {[...STRIP_HOURS].reverse().map((h) => cell(h, false))}
+                <span className="mid" title="The time on the slider"><TbPointFilled size={10} /></span>
+                {STRIP_HOURS.map((h) => cell(h, true))}
+              </div>
+              <p className="seg-cap">◂ before the time · after ▸ · {what.toLowerCase()} in the {look.coming ? 'next' : 'last'} {WINDOW_WORDS[windowH] ?? `${windowH} h`}</p>
+            </>
+          );
+        })()}
         {field === 'precip' && !radarOn && (
           <p className="hint">Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain. “On terrain” splits it on the real terrain.</p>
         )}
@@ -591,11 +604,16 @@ export function App() {
             : field === 'precip' ? 'No forecast per hour before the model run, and radar covers only the last 2 hours.'
             : 'Radar covers the last 2 hours only: move the time slider to now.'}</p>
         )}
-        <div className="row">
-          <TbCloudComputing size={18} title="Forecast model" />
-          <select value={grid.model.id} onChange={(e) => setModelId(e.target.value)} title="Forecast model">
-            {bundle.weather.map((g) => <option key={g.model.id} value={g.model.id}>{g.model.name} · {g.model.resolutionKm} km</option>)}
-          </select>
+        <div className="weather-settings">
+          <button className={`chip ${layers.arrows ? 'on' : ''}`} aria-pressed={layers.arrows}
+            title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
+            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
+          <div className="row">
+            <TbCloudComputing size={18} title="Forecast model" />
+            <select value={grid.model.id} onChange={(e) => setModelId(e.target.value)} title="Forecast model">
+              {bundle.weather.map((g) => <option key={g.model.id} value={g.model.id}>{g.model.name} · {g.model.resolutionKm} km</option>)}
+            </select>
+          </div>
         </div>
       </Section>
 

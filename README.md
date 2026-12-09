@@ -109,7 +109,9 @@ Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
     estimator brings its own explanation, shown next to the layer and in the legend.
   - **Snow:** new snow Σ · snow depth · wet snow.
   - **Cloud:** cover · terrain in cloud. **Sun:** sun or shade on the terrain.
-  - Sums (new snow, rain) are **past** (the hours before the time) or **coming** (the hours after it).
+  - The options sit in one bar under the buttons; wind direction and the model are under a divider below.
+  - Sums (new snow, rain) are picked on one strip, `7 d · 3 d · 24 h | • | 24 h · 3 d · 7 d`: left of the dot is before
+    the slider's time (past), right of it after (coming), with a line saying it in words.
   - An option the chosen model can't show is greyed with the reason; a click switches to a model that can.
   - Rain or snow is the model's own split at its ground height (MET Nordic: at 0 °C, done by Open-Meteo). Our rain is
     Open-Meteo's `rain` plus `showers`. See `docs/PLAN-layers.md`.
