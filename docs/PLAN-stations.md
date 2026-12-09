@@ -23,6 +23,19 @@ measured. They answer the questions a model can't:
 | **Holfuy** | Wind stations at take-off sites and ski resorts (e.g. Bjorli 1030 m, Strandafjellet). | Live data per station needs its owner's password. | **No** (only with owners' consent, station by station). |
 | **Netatmo** | Many home stations. | OAuth, strict terms; mostly in towns, not checked for quality. | **No.** |
 
+More providers, checked 9 Dec 2026:
+
+- **Holfuy** ([terms](https://holfuy.com/en/terms/), [API](https://api.holfuy.com)): API keys only for a station's
+  owner or admin; "not open by default"; Holfuy rarely answers third parties about the API. Collecting data by script
+  without an agreement is forbidden. Their terms do allow "direct API access to one or more station's data" free of
+  charge, and data shown elsewhere must name Holfuy and link the station's page. Routes: ask Holfuy (info@holfuy.hu)
+  for access to the Norwegian mountain stations, or ask the owners (paragliding clubs, ski resorts) to request a key
+  for us, station by station. Each station would need its owner's consent; the app would show the credit and link.
+- **OpenWindMap / Pioupiou**: open JSON, no key, free licence with attribution. 732 stations, none in Norway.
+- **Windy stations, Netatmo, Weather Underground**: mostly home stations in towns, keys and terms per platform; not
+  worth it for mountains.
+- **Statens vegvesen, NVE**: as above; first check how many of theirs Frost already carries.
+
 Sources: [Frost terms](https://frost.met.no/termsofuse2.html), [how to use Frost](https://frost.met.no/howto.html),
 [Frost concepts](https://frost.met.no/concepts2.html), [Frost data notes](https://frost.met.no/dataclarifications.html),
 [Statens vegvesen weather data](https://www.vegvesen.no/en/about-us/about-us/open-data/datex/publications/road-weather-data/),
