@@ -176,6 +176,9 @@ tr.fc td { color: var(--muted); }
 .chart .ax.halo { fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
 .chart .past { fill: var(--hatch); }
 .chart .grid.strong { stroke: var(--muted); }
+.chart .row-sym rect { fill: var(--bg); stroke: var(--soft); stroke-width: .6; }
+.chart .row-sym svg { color: var(--fg); }
+.chart .ax.nodata { fill: var(--muted); font-style: italic; }
 .chart .nowline { stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 3 3; }
 
 /* Footer: edge to edge along the bottom. The time track runs along its top edge (the track's line is the footer's
