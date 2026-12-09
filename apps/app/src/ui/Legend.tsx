@@ -189,7 +189,7 @@ function describe(p: LegendProps) {
   return { f, note, thr, thrRange, sunNote };
 }
 
-const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon, Rain = FIELD_SYMBOLS.rain.icon;
+const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon, Rain = FIELD_SYMBOLS.rain.icon, Snow = FIELD_SYMBOLS.snow.icon;
 const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon;
 
 /** The weather layer on one line: icon, colours, unit. */
@@ -201,12 +201,20 @@ function WeatherLine({ p, d }: { p: LegendProps; d: ReturnType<typeof describe> 
   if ((!f || !FieldIcon) && p.windModel)
     return <div className="item row1" title={`Local wind model: speed ${p.windModel.agl} m above ground`}><TbWindmill size={15} /><ScaleBar scale={p.windModel.scale} compact /><span className="u">m/s</span></div>;
   if (!f || !FieldIcon) return null;
+  const title = `${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`;
+  // Rain beside snow: a row each, marked snow and rain (the layer's own icon would not say which colours are which).
+  if (f.second)
+    return (
+      <>
+        <div className="item row1" title={title}><Snow size={15} /><ScaleBar scale={f.scale} compact /><span className="u">{f.scale.unit}</span></div>
+        <div className="item row1" title={title}><Rain size={15} /><ScaleBar scale={f.second} compact /><span className="u">{f.second.unit}</span></div>
+      </>
+    );
   return (
-    <div className="item row1" title={`${FIELD_SYMBOLS[f.id].label}${note ? ` · ${note}` : ''}`}>
+    <div className="item row1" title={title}>
       <FieldIcon size={15} />
       {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} compact /> : <ScaleBar scale={f.scale} compact />}
       <span className="u">{f.scale.unit}</span>
-      {f.second && <><Rain size={13} /><ScaleBar scale={f.second} compact /><span className="u">{f.second.unit}</span></>}
     </div>
   );
 }
@@ -257,6 +265,7 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
         {f && FieldIcon && (
           <div className="item">
             <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
+            {f.second && <div className="head"><Snow size={14} />Snow<span className="u">{f.scale.unit}</span></div>}
             {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
             {f.second && <><div className="head"><Rain size={14} />Rain<span className="u">{f.second.unit}</span></div><ScaleBar scale={f.second} /></>}
             <div className="note">{note}</div>
