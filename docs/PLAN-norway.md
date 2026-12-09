@@ -176,7 +176,7 @@ Nordic domain plus the global models), which is a change of `OPEN_METEO_URL`.
 | 1 | Core: tile pyramid (`tileOf`, `tilesFor(bbox, level)`, `levelFor(bbox, maxTiles)`), aggregation per field, `mergeGrids`, the 16-bit tile format; tests | small–medium |
 | 2 | `services/conditions`: hourly job (new-run check per model), national core file, tiles on request with land mask, fitted coarse levels, call budget, kept places; HTTP server with cache; dev proxy | medium–large |
 | 2c | Shared storage: bucket, run-keyed tiles, manifest, separate builder, kept places in the bucket; Docker stack | medium |
-| 2b | Daily history tiles (Open-Meteo daily, seNorge) and the view fields (new-snow sums) in the service | medium |
+| 2b | Daily history tiles (Open-Meteo daily, seNorge) in the service; new-snow sums stay on the device (measured) | medium |
 | 3 | App: read the manifest; load core + visible tiles for the shown layer at the zoom's level from the manifest's base, stitch, bicubic drawing between nodes, fetch when the map stops, decode in a worker; header shows the place in view | medium–large |
 | 4 | Point endpoint; the point card reads from it | small |
 | 5 | Device presets and battery rules (redraw loop, particles, refresh timer) | medium |
@@ -219,5 +219,20 @@ Decisions 1–10 confirmed on 2026-12-08 (8 changed the same day: no list of are
   at the centre. Checked in the browser: levels switch 2 → 1 → 0 as you zoom in; tiles load in ~0.1 s from the cache.
   Still from the area's bundle: daily history, wind aloft, point card and footer graphs (step 4), routes. The model
   list still comes from the bundle.
-- Next: step 4 (point endpoint) or 2b.
+- Tile loading reworked (2026-12-09, after trying it): what the map draws comes only from tiles in memory, so a pan
+  or zoom redraws at once, and missing tiles are fetched after. The whole country at level 2 is always loaded (9
+  tiles a layer); the view gets a ring of one tile; tiles not loaded yet are filled from coarser ones. The level always
+  follows the zoom (keeping a finer level when zooming out was tried: a grid up to 4× larger for detail the screen
+  can't show). Tiles kept as 32-bit floats, at most 100.
+- Step 2b done (2026-12-09): daily tiles, built once a day, same lattice, levels and file
+  (`daily/<product>/<day>/<level>/<x>/<y>.bin`, `ManifestDaily` in the manifest): MET Nordic daily from our Open-Meteo
+  (49 land tiles, 7 018 points, ~5 min; a second sync keeps 15 days of MET Nordic on disk, 2.3 GB in all, because 14
+  days read cold from AWS took minutes per request) and seNorge through NVE's multi-point request (one POST per tile and
+  variable; points without a cell fail a whole request, so a failing batch is split in halves to find them, and they
+  are kept in `state/senorge-no-cell.json`). A build with failed tiles is tried again an hour later. The app loads the
+  daily product a layer needs, like the weather groups, so the history and the snow model work across Norway.
+- Decision 7 revisited: **new-snow sums stay on the device.** Summing 72 hours over a screen of tiles takes ~1 ms on a
+  laptop (2 300–4 100 cells), so precomputed sums would add files and downloads for nothing. Wind loading is the wind
+  tiles as they are; the local wind model already runs on the server.
+- Next: step 4 (point endpoint): the point card, footer graphs and routes still read the area bundle.
 

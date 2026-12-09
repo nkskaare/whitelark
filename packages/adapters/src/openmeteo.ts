@@ -1,7 +1,7 @@
 // Adapter: Open-Meteo → WeatherModelSource. One adapter, many models.
 import type {
-  DailyConditionsSource, DailyGrid, DailyRequest, DailyVariable, GridRequest, ModelRun, PointSeries, PointsRequest,
-  TileableWeatherSource, WeatherGrid, WeatherModel, WeatherVariable, WindProfile,
+  DailyConditionsSource, DailyGrid, DailyPointSeries, DailyPointsRequest, DailyRequest, DailyVariable, GridRequest, ModelRun, PointSeries, PointsRequest,
+  TileableDailySource, TileableWeatherSource, WeatherGrid, WeatherModel, WeatherVariable, WindProfile,
 } from '@snowy/core';
 import { getJson } from './http';
 import { addDays, gridPoints, isoDay } from './grid';
@@ -282,40 +282,39 @@ const DAILY_VARS: Partial<Record<DailyVariable, string>> = {
 type OmDaily = { daily: Record<string, (number | null)[]> & { time: string[] } };
 
 /** Recent days (past model runs stitched together) plus the next days, from one model. */
-export class OpenMeteoDailyAdapter implements DailyConditionsSource {
+export class OpenMeteoDailyAdapter implements DailyConditionsSource, TileableDailySource {
   readonly id = 'open-meteo-daily';
   readonly product = { id: 'met-nordic-daily', name: 'MET Nordic, daily', provider: 'MET Norway via Open-Meteo', resolutionKm: 2.5 };
   constructor(private base = 'https://api.open-meteo.com/v1/forecast', private model = 'metno_seamless') {}
 
-  async daily(req: DailyRequest): Promise<DailyGrid> {
-    const { nx, ny, points, bbox } = gridPoints(req.bbox, req.dLat, req.dLon);
+  /** Days in Oslo time: past days, today, and the days ahead. */
+  async dailyPoints(req: DailyPointsRequest): Promise<DailyPointSeries> {
     const vars = Object.entries(DAILY_VARS) as [DailyVariable, string][];
     const results: OmDaily[] = [];
-    for (let k = 0; k < points.length; k += CHUNK) {
-      const chunk = points.slice(k, k + CHUNK);
+    for (let k = 0; k < req.points.length; k += CHUNK) {
+      const chunk = req.points.slice(k, k + CHUNK);
       const url =
-        `${this.base}?latitude=${chunk.map((p) => p.lat).join(',')}` +
-        `&longitude=${chunk.map((p) => p.lon).join(',')}` +
+        `${this.base}?latitude=${chunk.map((p) => p.lat.toFixed(4)).join(',')}` +
+        `&longitude=${chunk.map((p) => p.lon.toFixed(4)).join(',')}` +
         `&daily=${vars.map(([, v]) => v).join(',')}&models=${this.model}` +
         `&past_days=${req.pastDays}&forecast_days=${req.forecastDays + 1}` +
         `&wind_speed_unit=ms&timezone=Europe%2FOslo`;
       const res = await getJson<OmDaily | OmDaily[]>(url);
       results.push(...(Array.isArray(res) ? res : [res]));
     }
-    const days = results[0].daily.time;
-    const values: DailyGrid['values'] = {};
+    const days = results[0]?.daily.time ?? [];
+    const values: DailyPointSeries['values'] = {};
     for (const [v, key] of vars)
       values[v] = days.map((_, d) => results.map((r) => {
         const x = r.daily[key]?.[d];
         return x == null ? NaN : Math.round(x * 10) / 10;
       }));
-    return {
-      source: this.id,
-      fetchedAt: new Date().toISOString(),
-      product: this.product,
-      bbox, nx, ny, days,
-      forecastFrom: isoDay(addDays(new Date(), 1)),
-      values,
-    };
+    return { days, forecastFrom: isoDay(addDays(new Date(), 1)), values };
+  }
+
+  async daily(req: DailyRequest): Promise<DailyGrid> {
+    const { nx, ny, points, bbox } = gridPoints(req.bbox, req.dLat, req.dLon);
+    const { days, forecastFrom, values } = await this.dailyPoints({ points, pastDays: req.pastDays, forecastDays: req.forecastDays });
+    return { source: this.id, fetchedAt: new Date().toISOString(), product: this.product, bbox, nx, ny, days, forecastFrom, values };
   }
 }

@@ -6,6 +6,7 @@ import { MAX_LEVEL, TILE_GROUPS, parentOf, runKey, tileKey, tilesFor, type BBox,
 import { config } from './config';
 import { BudgetExceeded } from './budget';
 import { buildCore, pruneCore } from './core';
+import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './daily';
 import type { Context } from './context';
 
 const GROUPS = Object.keys(TILE_GROUPS) as TileGroup[];
@@ -96,6 +97,21 @@ export async function buildOnce(ctx: Context) {
       };
       await save();
       await pruneRuns(ctx, model, runs);
+    }
+
+    // Daily history and the snow model: once a day each, over the build box and the kept places.
+    for (const p of dailyProducts()) {
+      const id = p.source.product.id, old = manifest.daily?.[id];
+      if (!dailyDue(p, old)) continue;
+      try {
+        const built = await buildDaily(ctx, p, [config.build.bbox, ...places.map((x) => x.bbox)]);
+        const days = [built.day, ...(old?.days ?? []).filter((d) => d !== built.day)].slice(0, config.build.keepDays);
+        manifest.daily = { ...manifest.daily, [id]: { ...built, days, built: config.build.bbox } };
+        await save();
+        await pruneDaily(ctx, id, days);
+      } catch (e) {
+        console.warn(`  … ${id} stopped: ${(e as Error).message}; tried again next time`);
+      }
     }
   } finally {
     busy = false;

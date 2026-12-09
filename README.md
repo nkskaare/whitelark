@@ -50,7 +50,11 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   16 tiles (9 km cells for a valley, 18 km for a region, 36 km for the country). They are decoded in a worker,
   stitched into one grid, and drawn bicubic between the nodes. A tile's address includes its model run, so the Cache
   API keeps it for good and it works offline; about 60 decoded tiles stay in memory.
-- Until tiles are in, and for what they don't have yet, the area's bundle below still answers: the daily history,
+- **Daily tiles** (built once a day): MET Nordic's daily values and the seNorge snow model, 14 days back and 2 ahead,
+  loaded like the weather tiles for the layer shown, so the history and snow depth work across Norway.
+- What is drawn comes from tiles in memory: the whole country at the coarsest level is always there, the view gets a
+  ring of one tile, and tiles not loaded yet are filled from coarser ones, so panning and zooming never blank the map.
+- Until tiles are in, and for what they don't have yet, the area's bundle below still answers:
   wind aloft, the point card, the footer graphs and the routes (the point card moves to the service in step 4 of
   `docs/PLAN-norway.md`). Nothing comes from the service in pack mode.
 

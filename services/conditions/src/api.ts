@@ -5,6 +5,7 @@
 //   GET    /manifest.json                                 latest run per model, the core file's path
 //   GET    /tiles/<model>/<run>/<group>/<level>/<x>/<y>.bin one weather tile (gzip; see core/tiles.ts)
 //   GET    /tile/<model>/<group>/<level>/<x>/<y>          the same, latest run
+//   GET    /daily/<product>/<day>/<level>/<x>/<y>.bin        daily history / snow model tile (built once a day)
 //   GET    /core/<time>/core.json.gz, GET /core           avalanche regions, forecasts, observations (gzip)
 //   GET    /status
 //   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
@@ -81,6 +82,12 @@ export function startApi(ctx: Context) {
         const mm = m?.models[model];
         if (!mm) return send(res, 404, { error: `no runs of ${model} yet` });
         return await tile(res, model, mm.run, group, l, x, y, 'public, max-age=60');
+      }
+      if (req.method === 'GET' && parts[0] === 'daily' && parts.length === 6) {
+        // Built once a day by the builder; nothing is made on request.
+        const file = await ctx.store.get(url.pathname.slice(1));
+        if (!file) return send(res, 404, { error: 'no such daily tile' });
+        return sendFile(res, file, 'application/octet-stream', IMMUTABLE);
       }
       if (req.method === 'GET' && parts[0] === 'core') {
         const path = parts.length > 1 ? url.pathname.slice(1) : m?.core?.path;

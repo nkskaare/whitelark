@@ -86,8 +86,9 @@ test('stitched tiles sample like one grid, with gaps as NaN', () => {
   const g = mergeGrids(ids.map((id) => ({ id, grid: tile(id, { temperature: (lat, lon) => lat * 10 + lon }) })))!;
   assert.equal(g.nx, 2 * TILE_CELLS);
   assert.equal(g.ny, 2 * TILE_CELLS);
+  // Stitched grids are Float32 (the app keeps many): exact to about 1e-4 at these values.
   for (const [lat, lon] of [[61.0, 7.0], [61.3, 8.99], [61.45, 10.0], [62.5, 10.0]]) {
-    assert.ok(Math.abs(sampleField(g, g.values.temperature![1], lat, lon) - (lat * 10 + lon)) < 1e-6, `${lat},${lon}`);
+    assert.ok(Math.abs(sampleField(g, g.values.temperature![1], lat, lon) - (lat * 10 + lon)) < 1e-3, `${lat},${lon}`);
   }
   assert.ok(Number.isNaN(sampleField(g, g.values.temperature![0], 62.7, 7.0))); // tile (1, 3) was not given
 });
@@ -120,4 +121,32 @@ test('bicubic sampling: exact at nodes, curves between them, bilinear next to a 
   gap[3] = NaN; // a missing node in the 4 × 4 around (1, 1.5)
   assert.equal(sampleFieldCubic(g, gap, 1, 1.5), sampleField(g, gap, 1, 1.5));
   assert.ok(Number.isNaN(sampleFieldCubic(g, f, 4, 1)));
+});
+
+test('daily tiles: same file and fitting, wind as a vector, back as a DailyGrid', async () => {
+  const { dailyFromTiles, childrenOf: kids } = await import('../src/tiles');
+  const days = ['2026-12-08', '2026-12-09'];
+  const make = (id: { level: number; x: number; y: number }) => {
+    const { bbox, nx, ny } = tileGeometry(id);
+    const cells = nx * ny;
+    return {
+      model: { id: 'senorge', name: 'seNorge', provider: 'NVE', resolutionKm: 1 }, source: 's', fetchedAt: '', bbox, nx, ny, times: days,
+      values: {
+        snowDepth: days.map(() => Array.from({ length: cells }, (_, k) => 50 + (k % nx))),
+        windSpeedMax: days.map(() => new Array(cells).fill(10)),
+        windDirectionDominant: days.map(() => Array.from({ length: cells }, (_, k) => (k % 2 ? 350 : 10))),
+      },
+    };
+  };
+  const parent = { level: 1, x: 0, y: 1 };
+  const tiles = new Map(kids(parent).map((id) => [tileKey(id), make(id)]));
+  const up = aggregateTile(parent, (id) => tiles.get(tileKey(id)));
+  const dir = up.values.windDirectionDominant![0][5 * 16 + 5];
+  assert.ok(dir < 10 || dir > 350, `${dir}`); // 350° and 10° average to north, not south
+  assert.ok(up.values.snowDepth![1][5] > 50);
+  const { grid } = decodeTile(encodeTile(parent, up));
+  const d = dailyFromTiles(grid, '2026-12-09');
+  assert.deepEqual(d.days, days);
+  assert.equal(d.product.id, 'senorge');
+  assert.ok(Math.abs(d.values.snowDepth![1][5] - up.values.snowDepth![1][5]) <= 0.05 + 1e-9);
 });

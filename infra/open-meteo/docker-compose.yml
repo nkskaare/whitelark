@@ -67,6 +67,27 @@ services:
       - data:/app/data
     restart: unless-stopped
 
+  # The last 15 days of MET Nordic's surface variables: the daily history (new snow, rain, wind, temperature) for all
+  # of Norway reads these. Read cold from AWS, 14 days at 100 points takes minutes; from disk, milliseconds.
+  open-meteo-sync-history:
+    <<: *image
+    profiles: ["sync"]
+    command:
+      - sync
+      - metno_nordic_pp
+      - temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,rain,snowfall,snowfall_water_equivalent
+      - --bounding-box
+      - "57.6,4.2,71.5,31.5"
+      - --past-days
+      - "15"
+      - --repeat-interval
+      - "60"
+    environment:
+      DATA_DIRECTORY: /app/data/
+    volumes:
+      - data:/app/data
+    restart: unless-stopped
+
 volumes:
   data:
     # A fixed name: the same volume whether this file runs alone or included in infra/docker-compose.yml.

@@ -58,6 +58,11 @@ export const config = {
     /** Runs kept per model (older tiles are deleted). */
     keepRuns: num('KEEP_RUNS', 3),
     concurrency: num('BUILD_CONCURRENCY', 4),
+    /** Daily history and the snow model: products built once a day, days back and ahead, days of builds kept. */
+    daily: (process.env.BUILD_DAILY ?? 'met-nordic-daily,senorge').split(',').map((s) => s.trim()).filter(Boolean),
+    pastDays: num('DAILY_PAST_DAYS', 14),
+    forecastDays: num('DAILY_FORECAST_DAYS', 2),
+    keepDays: num('KEEP_DAYS', 3),
   },
   /** Forecast length, and how long it stays hourly before 3-hourly steps. */
   hours: 168,

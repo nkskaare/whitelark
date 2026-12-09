@@ -3,8 +3,10 @@
 // at their address, so once in the Cache API they are kept and work offline; the manifest is asked for again each
 // time and the last copy used when offline.
 import {
-  mergeGrids, tileKey, tilePath, tilesFor, levelFor, NORWAY,
-  type BBox, type ConditionsManifest, type CorePart, type TileGroup, type TileHeader, type TileId, type WeatherGrid,
+  DAILY_PRODUCTS, MAX_LEVEL, NORWAY, TILE_CELLS, cellSize, dailyFromTiles, dailyPath, levelFor, mergeGrids, parentOf,
+  sampleField, tileGeometry, tileKey, tilePath, tilePoints, tilesFor,
+  type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
+  type TileHeader, type TileId, type TileVariable, type WeatherGrid,
 } from '@snowy/core';
 import { DATA_BASE } from './base';
 
@@ -13,8 +15,9 @@ export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
 const CACHE = 'snowy-conditions-v1';
 /** At most this many tiles to a screen; the level is chosen so a screen needs no more (later: the device preset). */
 export const SCREEN_TILES = 16;
-/** Decoded tiles kept in memory (about a screen and a ring around it for one layer). */
-const MEMORY_TILES = 60;
+/** Decoded tiles kept in memory: a few screens with their rings (~100 KB a tile per variable as 32-bit floats, so at
+ * most ~10 MB for one variable, ~30 MB for wind). */
+const MEMORY_TILES = 100;
 
 async function cachedFetch(url: string, immutable: boolean): Promise<Response | undefined> {
   const cache = await caches.open(CACHE);
@@ -58,10 +61,17 @@ export async function getCore(m: ConditionsManifest): Promise<(CorePart & { gene
 }
 
 // ---------- Tiles: fetched, decoded in a worker, kept in memory ----------
+//
+// What the map draws comes only from tiles already in memory, so a pan or zoom redraws at once; tiles still missing
+// are fetched and the map drawn again when they arrive. Three things keep the map from flickering:
+// - the whole country at the coarsest level is always loaded (9 tiles a layer), under everything;
+// - the view gets a ring of one tile, filled from coarser tiles where finer ones are not loaded;
+// The level always follows the zoom: keeping a finer level when zooming out would draw a grid up to four times larger
+// for detail the screen can't show.
 
 let worker: Worker | undefined, nextId = 0;
-const waiting = new Map<number, (r: { grid?: WeatherGrid; header?: TileHeader; error?: string }) => void>();
-function decode(bytes: ArrayBuffer): Promise<WeatherGrid | undefined> {
+const waiting = new Map<number, (r: { grid?: TileGrid; header?: TileHeader; error?: string }) => void>();
+function decode(bytes: ArrayBuffer): Promise<TileGrid | undefined> {
   if (!worker) {
     worker = new Worker(new URL('./tileWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => {
@@ -76,20 +86,39 @@ function decode(bytes: ArrayBuffer): Promise<WeatherGrid | undefined> {
   });
 }
 
-const memory = new Map<string, Promise<WeatherGrid | undefined>>();
-function tile(url: string): Promise<WeatherGrid | undefined> {
-  const hit = memory.get(url);
-  if (hit) {
-    memory.delete(url); // most recently used last
-    memory.set(url, hit);
-    return hit;
+/** Decoded tiles by address, least recently used first. The coarsest level is never dropped. */
+const ready = new Map<string, TileGrid>();
+const loading = new Map<string, Promise<void>>();
+/** Tiles that came back empty or failed: not asked again for a while. */
+const missing = new Map<string, number>();
+
+function use(url: string): TileGrid | undefined {
+  const g = ready.get(url);
+  if (g) {
+    ready.delete(url);
+    ready.set(url, g);
   }
-  const p = cachedFetch(url, true)
-    .then(async (r) => (r ? decode(await r.arrayBuffer()) : undefined))
-    .catch(() => undefined);
-  memory.set(url, p);
-  p.then((g) => { if (!g) memory.delete(url); }); // not there yet (being built, offline): ask again next time
-  while (memory.size > MEMORY_TILES) memory.delete(memory.keys().next().value!);
+  return g;
+}
+
+function fetchTile(url: string): Promise<void> {
+  if (ready.has(url) || (missing.get(url) ?? 0) > Date.now()) return Promise.resolve();
+  let p = loading.get(url);
+  if (!p) {
+    p = cachedFetch(url, true)
+      .then(async (r) => (r ? decode(await r.arrayBuffer()) : undefined))
+      .catch(() => undefined)
+      .then((g) => {
+        loading.delete(url);
+        if (!g) return void missing.set(url, Date.now() + 60e3); // being built, or offline: ask again in a minute
+        ready.set(url, g);
+        for (const k of ready.keys()) {
+          if (ready.size <= MEMORY_TILES) break;
+          if (!k.includes(`/${MAX_LEVEL}/`)) ready.delete(k);
+        }
+      });
+    loading.set(url, p);
+  }
   return p;
 }
 
@@ -97,35 +126,116 @@ const intersect = (a: BBox, b: BBox): BBox | undefined => {
   const r = { south: Math.max(a.south, b.south), west: Math.max(a.west, b.west), north: Math.min(a.north, b.north), east: Math.min(a.east, b.east) };
   return r.north > r.south && r.east > r.west ? r : undefined;
 };
+/** A box grown by one tile at a level on every side. */
+const ring = (b: BBox, level: number): BBox => {
+  const { dLat, dLon } = cellSize(level), n = TILE_CELLS;
+  return { south: b.south - n * dLat, west: b.west - n * dLon, north: b.north + n * dLat, east: b.east + n * dLon };
+};
 
-export type TileView = {
-  /** One grid over the tiles in view (cells outside Norway or not loaded are NaN). */
-  grid: WeatherGrid;
+export type TileView<G extends TileGrid = WeatherGrid> = {
+  /** One grid over the tiles in view and a ring around them (NaN outside Norway). */
+  grid: G;
   /** Changes when the content does. */
   key: string;
   level: number;
-  tiles: TileId[];
 };
 
-/**
- * The weather in view: the tiles of the given groups that cover the box (within what the service builds), at the
- * finest level that keeps a screen to SCREEN_TILES tiles, stitched into one grid. Undefined when nothing is there.
- */
-export async function weatherInView(m: ConditionsManifest, model: string, view: BBox, groups: TileGroup[]): Promise<TileView | undefined> {
+/** A set of tile files: per tile, the files that together hold its variables (weather groups, or a daily product). */
+type Source = { urls: (id: TileId) => string[]; built: BBox; key: string };
+
+function weatherSource(m: ConditionsManifest, model: string, groups: TileGroup[]): Source | undefined {
   const mm = m.models[model];
-  const area = mm && intersect(view, mm.built ?? NORWAY);
-  if (!mm || !area || !groups.length) return undefined;
-  const level = levelFor(area, SCREEN_TILES);
-  const ids = tilesFor(area, level);
-  const base = baseOf(m);
-  const loaded = await Promise.all(ids.map(async (id) => {
-    const parts = (await Promise.all(groups.map((g) => tile(`${base}/${tilePath(model, mm.run, g, id)}`)))).filter((g): g is WeatherGrid => !!g);
-    if (!parts.length) return undefined;
-    // The groups of one tile share its cells and times: one grid with all their variables.
-    return { id, grid: { ...parts[0], values: Object.assign({}, ...parts.map((p) => p.values)) } as WeatherGrid };
-  }));
-  const have = loaded.filter((t): t is { id: TileId; grid: WeatherGrid } => !!t);
-  const grid = mergeGrids(have);
-  if (!grid) return undefined;
-  return { grid, level, tiles: ids, key: `${model}/${mm.run}/${groups.join('+')}/${have.map((t) => tileKey(t.id)).join(',')}` };
+  if (!mm || !groups.length) return undefined;
+  return {
+    urls: (id) => groups.map((g) => `${baseOf(m)}/${tilePath(model, mm.run, g, id)}`),
+    built: mm.built ?? NORWAY, key: `${model}/${mm.run}/${groups.join('+')}`,
+  };
 }
+
+function dailySource(m: ConditionsManifest, product: string): Source | undefined {
+  const d = m.daily?.[product];
+  if (!d) return undefined;
+  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], built: d.built ?? NORWAY, key: `${product}/${d.day}` };
+}
+
+/** A tile with all its files' variables, if every file is in memory. */
+function own(src: Source, id: TileId): TileGrid | undefined {
+  const parts = src.urls(id).map(use);
+  if (parts.some((p) => !p)) return undefined;
+  return { ...parts[0]!, values: Object.assign({}, ...parts.map((p) => p!.values)) };
+}
+
+const filledCache = new Map<string, TileGrid>();
+/** A tile made from the nearest coarser tile in memory (bilinear), where the tile itself is not loaded. */
+function filled(src: Source, id: TileId): { grid: TileGrid; from: number } | undefined {
+  let up = id;
+  while (up.level < MAX_LEVEL) {
+    up = parentOf(up);
+    const from = own(src, up);
+    if (!from) continue;
+    const key = `${src.urls(id).join()}<${up.level}`;
+    let grid = filledCache.get(key);
+    if (!grid) {
+      const geo = tileGeometry(id), b = from.bbox;
+      const pts = tilePoints(id).map(({ lat, lon }) => [
+        Math.min(b.north, Math.max(b.south, lat)), Math.min(b.east, Math.max(b.west, lon))]);
+      const values: TileGrid['values'] = {};
+      for (const [v, steps] of Object.entries(from.values) as [TileVariable, number[][]][]) {
+        values[v] = steps.map((f) => Float32Array.from(pts, ([lat, lon]) => sampleField(from, f, lat, lon)) as unknown as number[]);
+      }
+      grid = { ...from, ...geo, values };
+      filledCache.set(key, grid);
+      if (filledCache.size > 64) filledCache.delete(filledCache.keys().next().value!);
+    }
+    return { grid, from: up.level };
+  }
+  return undefined;
+}
+
+/** The tiles in view from what is in memory, at once, at the zoom's level; missing ones filled from coarser ones. */
+function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | undefined {
+  const a = src && intersect(view, src.built);
+  if (!src || !a) return undefined;
+  const level = levelFor(a, SCREEN_TILES);
+  const ids = tilesFor(intersect(ring(a, level), src.built)!, level);
+  const marks: string[] = [];
+  const tiles = ids.flatMap((id) => {
+    const g = own(src, id);
+    if (g) return marks.push(tileKey(id)), [{ id, grid: g }];
+    const f = filled(src, id);
+    return f ? (marks.push(`${tileKey(id)}<${f.from}`), [{ id, grid: f.grid }]) : [];
+  });
+  const grid = mergeGrids(tiles);
+  return grid && { grid, level, key: `${src.key}/${marks.join(',')}` };
+}
+
+/** Fetch what the view needs: the country at the coarsest level, and the view at the zoom's level. */
+async function load(src: Source | undefined, view: BBox): Promise<void> {
+  const a = src && intersect(view, src.built);
+  if (!src || !a) return;
+  const level = levelFor(a, SCREEN_TILES);
+  const ids = [...tilesFor(src.built, MAX_LEVEL), ...(level < MAX_LEVEL ? tilesFor(a, level) : [])];
+  await Promise.all(ids.flatMap(src.urls).map(fetchTile));
+}
+
+/** The weather in view, from memory (see compose). */
+export const weatherInView = (m: ConditionsManifest, model: string, view: BBox, groups: TileGroup[]) =>
+  compose(weatherSource(m, model, groups), view) as TileView | undefined;
+export const loadView = (m: ConditionsManifest, model: string, view: BBox, groups: TileGroup[]) =>
+  load(weatherSource(m, model, groups), view);
+
+/** The daily products holding these variables. */
+export const dailyProductsFor = (vars: DailyVariable[]) =>
+  Object.entries(DAILY_PRODUCTS).filter(([, vs]) => vars.some((v) => vs.includes(v))).map(([p]) => p);
+
+/** Daily history and the snow model in view, one grid per product, from memory. */
+export function dailyInView(m: ConditionsManifest, products: string[], view: BBox): { daily: DailyGrid[]; key: string } | undefined {
+  const views = products.flatMap((p) => {
+    const v = compose(dailySource(m, p), view);
+    return v ? [{ v, forecastFrom: m.daily![p].forecastFrom }] : [];
+  });
+  if (!views.length) return undefined;
+  return { daily: views.map(({ v, forecastFrom }) => dailyFromTiles(v.grid, forecastFrom)), key: views.map(({ v }) => v.key).join('|') };
+}
+export const loadDaily = (m: ConditionsManifest, products: string[], view: BBox) =>
+  Promise.all(products.map((p) => load(dailySource(m, p), view))).then(() => undefined);

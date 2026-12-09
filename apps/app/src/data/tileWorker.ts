@@ -14,7 +14,7 @@ async function unzip(bytes: Uint8Array): Promise<Uint8Array> {
 self.addEventListener('message', async (e: MessageEvent<Request>) => {
   const { id, bytes } = e.data;
   try {
-    const { header, grid } = decodeTile(await unzip(new Uint8Array(bytes)));
+    const { header, grid } = decodeTile(await unzip(new Uint8Array(bytes)), { compact: true });
     post({ id, header, grid });
   } catch (err) {
     post({ id, error: String(err) });

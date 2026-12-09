@@ -4,6 +4,7 @@ import type {
   BBox,
   DailyGrid,
   DailyProduct,
+  DailyVariable,
   ForecastRegion,
   Observation,
   Provenance,
@@ -61,6 +62,17 @@ export interface TileableWeatherSource extends WeatherModelSource {
   /** What fetching these variables at n points costs against the source's limits, in its own unit (calls). */
   cost(points: number, variables: WeatherVariable[]): number;
   lastRun(modelId: string): Promise<ModelRun | undefined>;
+}
+
+/** Daily values at any points: values[variable][day][point], NaN where the source has none. */
+export type DailyPointsRequest = { points: { lat: number; lon: number }[]; pastDays: number; forecastDays: number };
+export type DailyPointSeries = { days: string[]; forecastFrom?: string; values: Partial<Record<DailyVariable, number[][]>> };
+
+/** A daily source the conditions service can tile. */
+export interface TileableDailySource {
+  readonly id: string;
+  readonly product: DailyProduct;
+  dailyPoints(req: DailyPointsRequest): Promise<DailyPointSeries>;
 }
 
 export type DailyRequest = {

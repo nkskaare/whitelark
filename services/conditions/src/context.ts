@@ -30,6 +30,7 @@ export function createContext() {
 
   return {
     store, source, budget, tiles,
+    mask: () => mask,
     /** Varsom's region outlines (A and B: mainland Norway and Svalbard), kept in the store, fetched again weekly. */
     async loadMask(refresh = false) {
       let o = await getJsonObject<{ at: number; rings: [number, number][][] }>(store, OUTLINES);

@@ -12,6 +12,8 @@ import {
   windAt,
   type ConditionsManifest,
   type CorePart,
+  type DailyGrid,
+  type DailyVariable,
   type ElevationBand,
   type LatLon,
   type Observation,
@@ -27,7 +29,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { getCore, getManifest, weatherInView, type TileView } from './data/conditions';
+import { dailyInView, dailyProductsFor, getCore, getManifest, loadDaily, loadView, weatherInView, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -211,11 +213,44 @@ export function App() {
   const tileModel = grid?.model.id ?? modelId;
   useEffect(() => {
     if (!manifest || !view || !tileModel || pack) return setTiles(undefined);
+    // Draw what is in memory now, then again once the missing tiles are in.
+    const show = () => setTiles((old) => {
+      const v = weatherInView(manifest, tileModel, view, tileGroups);
+      return v && old && v.key === old.key ? old : v ?? old;
+    });
     let live = true;
-    weatherInView(manifest, tileModel, view, tileGroups).then((v) => { if (live) setTiles(v); }, () => undefined);
+    show();
+    loadView(manifest, tileModel, view, tileGroups).then(() => { if (live) show(); }, () => undefined);
     return () => { live = false; };
   }, [manifest, tileModel, JSON.stringify(view), tileGroups.join(), !!pack]);
   const tileGrid = tiles && tiles.grid.model.id === tileModel ? tiles.grid : undefined;
+
+  // Daily history and the snow model in view, for the layer shown (and the wind arrows in the past).
+  const dailyProducts = useMemo(() => {
+    const vars: DailyVariable[] = [];
+    const d = field && isGridField(field) ? FIELDS[field].daily : undefined;
+    if (d) vars.push(d);
+    if (layers.arrows) vars.push('windDirectionDominant');
+    return dailyProductsFor(vars);
+  }, [field, layers.arrows]);
+  const [dailyTiles, setDailyTiles] = useState<{ daily: DailyGrid[]; key: string }>();
+  useEffect(() => {
+    if (!manifest || !view || pack || !dailyProducts.length) return setDailyTiles(undefined);
+    const show = () => setDailyTiles((old) => {
+      const v = dailyInView(manifest, dailyProducts, view);
+      return v && old && v.key === old.key ? old : v ?? old;
+    });
+    let live = true;
+    show();
+    loadDaily(manifest, dailyProducts, view).then(() => { if (live) show(); }, () => undefined);
+    return () => { live = false; };
+  }, [manifest, JSON.stringify(view), dailyProducts.join(), !!pack]);
+  /** What the map layers read: the area's bundle with the daily tiles in view in place of its own daily grids. */
+  const mapBundle = useMemo(() => {
+    if (!bundle || !dailyTiles) return bundle;
+    const have = new Set(dailyTiles.daily.map((d) => d.product.id));
+    return { ...bundle, daily: [...dailyTiles.daily, ...(bundle.daily ?? []).filter((d) => !have.has(d.product.id))] };
+  }, [bundle, dailyTiles]);
   /** The tiles where they hold the variable, else the area's grid (while tiles load, or for a layer they lack). */
   const gridFor = (v: WeatherVariable | undefined) => (tileGrid && v && tileGrid.values[v] ? tileGrid : grid);
   const tilesKey = tileGrid ? tiles!.key : bundle?.generatedAt;
@@ -235,7 +270,7 @@ export function App() {
   const spec = gridField ? FIELDS[gridField] : undefined;
   const scale = spec ? scales[spec.scale] : undefined;
   const fieldGrid = gridFor(spec?.hourly);
-  const result = useMemo(() => (bundle && gridField ? fieldAt(bundle, gridField, fieldGrid, t, windowH) : undefined), [bundle, gridField, fieldGrid, t, windowH]);
+  const result = useMemo(() => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, t, windowH) : undefined), [mapBundle, gridField, fieldGrid, t, windowH]);
   // Weather layers the map draws itself.
   const radar = useRadarFrames(field === 'radar');
   const radarFrame = field === 'radar' ? frameAt(radar.frames, t) : undefined;
@@ -301,13 +336,13 @@ export function App() {
     return () => clearTimeout(id);
   });
   const windGrid = gridFor('windDirection');
-  const wind = useMemo(() => (bundle ? windAt(bundle, windGrid, t) : undefined), [bundle, windGrid, t]);
+  const wind = useMemo(() => (mapBundle ? windAt(mapBundle, windGrid, t) : undefined), [mapBundle, windGrid, t]);
 
   const mapField: FieldLayer | undefined = result && scale && gridField && {
-    key: `${field}/${modelId}/${t}/${windowH}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${scalesVersion()}`, layer: gridField,
+    key: `${field}/${modelId}/${t}/${windowH}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`, layer: gridField,
     grid: result.grid, values: result.values, upper: result.upper, scale,
   };
-  const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}`, ...wind };
+  const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
 
   const aloft = useAloft(grid, t, look.wind3d, liveCamera?.zoom ?? 8, look.wind3d.on && look.layers.arrows && look.layers.terrain3d);
 

@@ -17,7 +17,8 @@ export class LandMask {
     }));
   }
 
-  private inside(lat: number, lon: number) {
+  /** Is this point inside one of the regions (on land, roughly: the outlines include some fjords and skerries)? */
+  inside(lat: number, lon: number) {
     return this.rings.some(({ ring, bbox: b }) =>
       lat >= b.south && lat <= b.north && lon >= b.west && lon <= b.east && pointInRing(lon, lat, ring));
   }

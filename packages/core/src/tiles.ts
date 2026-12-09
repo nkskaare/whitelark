@@ -6,7 +6,15 @@
 //
 // A cell's value stands for the cell's centre, so a set of tiles at one level is a regular grid of cell centres, and
 // tiles stitch into one WeatherGrid (mergeGrids) that the renderers use as before.
-import type { BBox, WeatherGrid, WeatherModel, WeatherVariable } from './domain';
+import type { BBox, DailyGrid, DailyVariable, WeatherGrid, WeatherModel, WeatherVariable } from './domain';
+
+/** Anything a tile holds: hourly weather, or daily values (history and the snow model). */
+export type TileVariable = WeatherVariable | DailyVariable;
+/**
+ * The grid a tile file holds. Hourly weather is a WeatherGrid; a daily product travels the same way, with its days as
+ * `times` (YYYY-MM-DD) and the product as `model` (see dailyFromTiles).
+ */
+export type TileGrid = Omit<WeatherGrid, 'values'> & { values: Partial<Record<TileVariable, number[][]>> };
 
 /** South-west corner of the lattice, a little outside mainland Norway (57.9–71.2 °N, 4.5–31.2 °E). */
 export const LATTICE = { lat0: 57.6, lon0: 4.2, dLat: 0.08, dLon: 0.15 } as const;
@@ -101,7 +109,7 @@ export function tileGeometry(t: TileId) {
 // flattens, and the neighbours keep it continuous from one coarse cell to the next. Gusts keep the strongest of the
 // four; wind is fitted as its east and north parts (a vector), so 350° and 10° give north, not south.
 
-export const AGGREGATION: Record<WeatherVariable, 'smooth' | 'max' | 'vector'> = {
+export const AGGREGATION: Record<TileVariable, 'smooth' | 'max' | 'vector'> = {
   temperature: 'smooth',
   windSpeed: 'vector',
   windDirection: 'vector',
@@ -113,12 +121,28 @@ export const AGGREGATION: Record<WeatherVariable, 'smooth' | 'max' | 'vector'> =
   freezingLevel: 'smooth',
   cloudBase: 'smooth',
   cloudTop: 'smooth',
+  snowfallSum: 'smooth',
+  rainSum: 'smooth',
+  windSpeedMax: 'vector',
+  windDirectionDominant: 'vector',
+  windGustMax: 'max',
+  temperatureMax: 'smooth',
+  temperatureMin: 'smooth',
+  snowDepth: 'smooth',
+  newSnowDepth: 'smooth',
+  snowWetness: 'smooth',
+  driftIndex: 'smooth',
 };
 
+/** Speed and direction pairs fitted together as a vector. */
+const VECTORS: [TileVariable, TileVariable][] = [['windSpeed', 'windDirection'], ['windSpeedMax', 'windDirectionDominant']];
+
 /** A fit may overshoot near a sharp edge: clamp to what the variable can be. */
-const BOUNDS: Partial<Record<WeatherVariable, [number, number]>> = {
+const BOUNDS: Partial<Record<TileVariable, [number, number]>> = {
   precipitation: [0, Infinity], rain: [0, Infinity], snowfall: [0, Infinity], cloudCover: [0, 100],
   freezingLevel: [0, Infinity], cloudBase: [0, Infinity], cloudTop: [0, Infinity],
+  snowfallSum: [0, Infinity], rainSum: [0, Infinity], snowDepth: [0, Infinity], newSnowDepth: [0, Infinity],
+  snowWetness: [0, 100], driftIndex: [0, Infinity],
 };
 
 type Sample = { x: number; y: number; z: number };
@@ -177,11 +201,11 @@ export const parentOf = (t: TileId): TileId => ({ level: t.level + 1, x: Math.fl
  * A tile one level up, from the finer tiles under and around it (`get` returns a finer tile, or undefined where there
  * is none). Finer tiles with other times than the first one found are left out.
  */
-export function aggregateTile(parent: TileId, get: (t: TileId) => WeatherGrid | undefined): WeatherGrid {
+export function aggregateTile<G extends TileGrid>(parent: TileId, get: (t: TileId) => G | undefined): G {
   const any = childrenOf(parent).map(get).find((g) => g);
   if (!any) throw new Error('aggregateTile: no finer tiles');
   const N = TILE_CELLS, level = parent.level - 1, run = any.times.join();
-  const tiles = new Map<string, WeatherGrid | undefined>();
+  const tiles = new Map<string, G | undefined>();
   const tile = (t: TileId) => {
     const k = tileKey(t);
     if (!tiles.has(k)) {
@@ -191,17 +215,17 @@ export function aggregateTile(parent: TileId, get: (t: TileId) => WeatherGrid | 
     return tiles.get(k);
   };
   /** A finer cell's value, NaN where there is no tile. */
-  const at = (v: WeatherVariable, t: number, fi: number, fj: number) => {
+  const at = (v: TileVariable, t: number, fi: number, fj: number) => {
     const id = { level, x: Math.floor(fi / N), y: Math.floor(fj / N) };
     return tile(id)?.values[v]?.[t]?.[(fj - id.y * N) * N + (fi - id.x * N)] ?? NaN;
   };
-  const vars = Object.keys(any.values) as WeatherVariable[];
-  const values: WeatherGrid['values'] = {};
+  const vars = Object.keys(any.values) as TileVariable[];
+  const values: TileGrid['values'] = {};
   for (const v of vars) values[v] = any.times.map(() => new Array<number>(N * N).fill(NaN));
   // Offsets of the 4 × 4 finer cells around a coarse cell, in finer cells from its centre.
   const window: [number, number][] = [];
   for (let dj = -1; dj <= 2; dj++) for (let di = -1; di <= 2; di++) window.push([di, dj]);
-  const hasWind = values.windSpeed && values.windDirection;
+  const pairs = VECTORS.filter(([s, d]) => values[s] && values[d]);
   for (let t = 0; t < any.times.length; t++) {
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
@@ -222,19 +246,19 @@ export function aggregateTile(parent: TileId, get: (t: TileId) => WeatherGrid | 
           }
           values[v]![t][k] = x;
         }
-        if (hasWind) {
+        for (const [sv, dv] of pairs) {
           // Wind blows towards -(sin, cos) of where it comes from; fit east and north parts, then back.
           const part = (f: typeof Math.sin) => (fi: number, fj: number) =>
-            -at('windSpeed', t, fi, fj) * f((at('windDirection', t, fi, fj) * Math.PI) / 180);
+            -at(sv, t, fi, fj) * f((at(dv, t, fi, fj) * Math.PI) / 180);
           const u = fitCentre(samples(part(Math.sin))), w = fitCentre(samples(part(Math.cos)));
-          values.windSpeed![t][k] = Math.hypot(u, w);
-          values.windDirection![t][k] = ((Math.atan2(-u, -w) * 180) / Math.PI + 360) % 360;
+          values[sv]![t][k] = Math.hypot(u, w);
+          values[dv]![t][k] = ((Math.atan2(-u, -w) * 180) / Math.PI + 360) % 360;
         }
       }
     }
   }
   const { bbox, nx, ny } = tileGeometry(parent);
-  return { ...any, bbox, nx, ny, values, aloft: undefined };
+  return { ...any, bbox, nx, ny, values, aloft: undefined } as G;
 }
 
 // ---------- Stitching ----------
@@ -243,7 +267,7 @@ export function aggregateTile(parent: TileId, get: (t: TileId) => WeatherGrid | 
  * Tiles of one model, level and run as one grid over the rectangle they span. Cells no tile covers are NaN (the
  * renderers and samplers treat NaN as missing). Wind aloft is dropped: it comes per point, not per tile.
  */
-export function mergeGrids(tiles: { id: TileId; grid: WeatherGrid }[]): WeatherGrid | undefined {
+export function mergeGrids<G extends TileGrid>(tiles: { id: TileId; grid: G }[]): G | undefined {
   if (!tiles.length) return undefined;
   const level = tiles[0].id.level;
   if (tiles.some((t) => t.id.level !== level)) throw new Error('mergeGrids: tiles from different levels');
@@ -251,9 +275,9 @@ export function mergeGrids(tiles: { id: TileId; grid: WeatherGrid }[]): WeatherG
   const y0 = Math.min(...tiles.map((t) => t.id.y)), y1 = Math.max(...tiles.map((t) => t.id.y));
   const N = TILE_CELLS, nx = (x1 - x0 + 1) * N, ny = (y1 - y0 + 1) * N;
   const base = tiles[0].grid;
-  const vars = [...new Set(tiles.flatMap((t) => Object.keys(t.grid.values)))] as WeatherVariable[];
-  const values: WeatherGrid['values'] = {};
-  for (const v of vars) values[v] = base.times.map(() => new Array<number>(nx * ny).fill(NaN));
+  const vars = [...new Set(tiles.flatMap((t) => Object.keys(t.grid.values)))] as TileVariable[];
+  const values: TileGrid['values'] = {};
+  for (const v of vars) values[v] = base.times.map(() => new Float32Array(nx * ny).fill(NaN) as unknown as number[]);
   for (const { id, grid } of tiles) {
     const ox = (id.x - x0) * N, oy = (id.y - y0) * N;
     for (const v of vars) {
@@ -267,7 +291,7 @@ export function mergeGrids(tiles: { id: TileId; grid: WeatherGrid }[]): WeatherG
     }
   }
   const sw = tileGeometry({ level, x: x0, y: y0 }).bbox, ne = tileGeometry({ level, x: x1, y: y1 }).bbox;
-  return { ...base, bbox: { south: sw.south, west: sw.west, north: ne.north, east: ne.east }, nx, ny, values, aloft: undefined };
+  return { ...base, bbox: { south: sw.south, west: sw.west, north: ne.north, east: ne.east }, nx, ny, values, aloft: undefined } as G;
 }
 
 // ---------- The tile file: 16-bit numbers on fixed scales ----------
@@ -279,7 +303,7 @@ export function mergeGrids(tiles: { id: TileId; grid: WeatherGrid }[]): WeatherG
  * Resolution of each variable in the tile file: what the sources give (Open-Meteo rounds to 0.1), no finer, so the
  * fitted coarse levels compress as well as the fetched ones. The range is ±32767 steps. Each file names its steps.
  */
-export const TILE_STEP: Record<WeatherVariable, number> = {
+export const TILE_STEP: Record<TileVariable, number> = {
   temperature: 0.1, // °C
   windSpeed: 0.1, // m/s
   windGust: 0.1,
@@ -291,6 +315,17 @@ export const TILE_STEP: Record<WeatherVariable, number> = {
   freezingLevel: 1, // m
   cloudBase: 1,
   cloudTop: 1,
+  snowfallSum: 0.1, // cm
+  rainSum: 0.1, // mm
+  windSpeedMax: 0.1,
+  windGustMax: 0.1,
+  windDirectionDominant: 1,
+  temperatureMax: 0.1,
+  temperatureMin: 0.1,
+  snowDepth: 0.1, // cm
+  newSnowDepth: 0.1,
+  snowWetness: 0.1, // %
+  driftIndex: 0.1,
 };
 const MISSING = -32768;
 
@@ -302,14 +337,14 @@ export type TileHeader = {
   /** When the model run that made these values started (ISO UTC), if known. */
   run?: string;
   times: string[];
-  vars: WeatherVariable[];
+  vars: TileVariable[];
   /** The step of each variable in this file (TILE_STEP when it was written). */
   steps?: number[];
 };
 
 /** A tile as a file: all its variables, or only `only` (the ones a map layer needs). */
-export function encodeTile(id: TileId, g: WeatherGrid, opts: { run?: string; only?: WeatherVariable[] } = {}): Uint8Array {
-  const vars = (Object.keys(g.values) as WeatherVariable[]).filter((v) => g.values[v] && (!opts.only || opts.only.includes(v)));
+export function encodeTile(id: TileId, g: TileGrid, opts: { run?: string; only?: TileVariable[] } = {}): Uint8Array {
+  const vars = (Object.keys(g.values) as TileVariable[]).filter((v) => g.values[v] && (!opts.only || opts.only.includes(v)));
   const header: TileHeader = { tile: id, model: g.model, source: g.source, fetchedAt: g.fetchedAt, run: opts.run, times: g.times, vars, steps: vars.map((v) => TILE_STEP[v]) };
   const head = new TextEncoder().encode(JSON.stringify(header));
   const cells = TILE_CELLS * TILE_CELLS, n = vars.length * g.times.length * cells;
@@ -333,17 +368,21 @@ export function encodeTile(id: TileId, g: WeatherGrid, opts: { run?: string; onl
 }
 
 /** The tile back as a grid. */
-export function decodeTile(bytes: Uint8Array): { header: TileHeader; grid: WeatherGrid } {
+/**
+ * Read a tile file. `compact` keeps each time step as a Float32Array (half the memory of plain numbers; the app keeps
+ * many tiles), typed as number[] like the rest of WeatherGrid: only read by index and length.
+ */
+export function decodeTile<G extends TileGrid = WeatherGrid>(bytes: Uint8Array, opts: { compact?: boolean } = {}): { header: TileHeader; grid: G } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const hl = view.getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + hl))) as TileHeader;
   const cells = TILE_CELLS * TILE_CELLS;
   let o = 4 + hl;
-  const values: WeatherGrid['values'] = {};
+  const values: TileGrid['values'] = {};
   for (const [n, v] of header.vars.entries()) {
     const step = header.steps?.[n] ?? TILE_STEP[v];
     values[v] = header.times.map(() => {
-      const row = new Array<number>(cells);
+      const row = opts.compact ? (new Float32Array(cells) as unknown as number[]) : new Array<number>(cells);
       for (let k = 0; k < cells; k++, o += 2) {
         const q = view.getInt16(o, true);
         row[k] = q === MISSING ? NaN : q * step;
@@ -357,7 +396,7 @@ export function decodeTile(bytes: Uint8Array): { header: TileHeader; grid: Weath
     grid: {
       model: header.model,
       source: header.source, fetchedAt: header.fetchedAt, bbox, nx, ny, times: header.times, values,
-    },
+    } as G,
   };
 }
 
@@ -372,6 +411,40 @@ export const runKey = (run: string) => `${run.slice(0, 13).replace(/[-:]/g, '')}
 /** Path of a tile file, relative to the conditions base URL. */
 export const tilePath = (model: string, run: string, group: TileGroup, t: TileId) =>
   `tiles/${model}/${runKey(run)}/${group}/${t.level}/${t.x}/${t.y}.bin`;
+
+/** A day (YYYY-MM-DD) as a key: 20261209. */
+export const dayKey = (day: string) => day.replace(/-/g, '');
+
+/** Path of a daily tile: one file per product and tile with all its variables, written once a day. */
+export const dailyPath = (product: string, day: string, t: TileId) => `daily/${product}/${dayKey(day)}/${t.level}/${t.x}/${t.y}.bin`;
+
+/** Which daily product holds which variables (the app loads only the product a layer needs). */
+export const DAILY_PRODUCTS: Record<string, DailyVariable[]> = {
+  'met-nordic-daily': ['snowfallSum', 'rainSum', 'windSpeedMax', 'windGustMax', 'windDirectionDominant', 'temperatureMax', 'temperatureMin'],
+  senorge: ['snowDepth', 'newSnowDepth', 'snowWetness'],
+};
+
+/** Daily tiles back as the DailyGrid the app's history code reads. */
+export function dailyFromTiles(g: TileGrid, forecastFrom?: string): DailyGrid {
+  const { id: _id, ...product } = g.model;
+  return {
+    source: g.source, fetchedAt: g.fetchedAt, product: { id: g.model.id, ...product }, bbox: g.bbox, nx: g.nx, ny: g.ny,
+    days: g.times, forecastFrom, values: g.values as DailyGrid['values'],
+  };
+}
+
+export type ManifestDaily = {
+  /** The day of the latest build (Oslo time) and the ones before it still kept (newest first). */
+  day: string;
+  days: string[];
+  /** Days from here on are forecasts. */
+  forecastFrom?: string;
+  name: string;
+  built?: BBox;
+  builtAt: string;
+  /** Tiles that failed in the latest build: it is tried again within the day. */
+  failed?: number;
+};
 
 export type ManifestModel = {
   /** The latest run with tiles, and the ones before it still kept (newest first). */
@@ -390,6 +463,8 @@ export type ConditionsManifest = {
   models: Record<string, ManifestModel>;
   /** The national core file (avalanche regions, forecasts, observations): its path and when it was made. */
   core?: { path: string; generatedAt: string };
+  /** Daily history and the snow model, by product (met-nordic-daily, senorge). */
+  daily?: Record<string, ManifestDaily>;
   /** Where to fetch tiles and files from (a CDN), when not from the conditions service itself. */
   base?: string;
 };
