@@ -41,7 +41,7 @@ export const DEFAULT_STATE: ViewState = {
   coming: false,
   options: {},
   modelId: 'met-nordic',
-  layers: { slope: false, aspect: false, danger: true, arrows: true, observations: true, regions: true, terrain3d: true },
+  layers: { slope: false, aspect: false, danger: true, arrows: true, observations: true, stations: true, regions: true, terrain3d: true },
   opacity: DEFAULT_OPACITY,
   windStyle: 'arrows',
   wind3d: { on: false, lo: 0, hi: 6000 },

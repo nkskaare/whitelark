@@ -3,9 +3,9 @@
 // panel's tabs (layers, the picked point or route), the layer buttons the user pinned there, and settings at the foot.
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
-import { TbEye, TbMapPin, TbMenu2, TbRoute, TbSettings, TbWindmill } from 'react-icons/tb';
+import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbMenu2, TbRoute, TbSettings, TbWindmill } from 'react-icons/tb';
 
-export type SideTab = 'layers' | 'point' | 'route' | 'wind' | 'obs';
+export type SideTab = 'layers' | 'point' | 'route' | 'wind' | 'obs' | 'station';
 
 const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'layers', icon: TbMenu2, label: 'Weather, forecast and data' },
@@ -13,6 +13,7 @@ const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'route', icon: TbRoute, label: 'Route' },
   { id: 'wind', icon: TbWindmill, label: 'Local wind model' },
   { id: 'obs', icon: TbEye, label: 'Observation' },
+  { id: 'station', icon: TbBuildingBroadcastTower, label: 'Weather station' },
 ];
 
 export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSettings, news, children }: {

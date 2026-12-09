@@ -64,6 +64,15 @@ export const config = {
     forecastDays: num('DAILY_FORECAST_DAYS', 2),
     keepDays: num('KEEP_DAYS', 3),
   },
+  /**
+   * Weather stations from MET Norway's Frost: the client id (free, registered with an e-mail at frost.met.no; never in
+   * the app or the repository), how often the latest values are fetched, and the days of hourly values kept.
+   */
+  stations: {
+    frostClientId: process.env.FROST_CLIENT_ID || undefined,
+    everyMin: num('STATIONS_EVERY_MIN', 20),
+    keepDays: num('STATIONS_KEEP_DAYS', 14),
+  },
   /** Forecast length, and how long it stays hourly before 3-hourly steps. */
   hours: 168,
   hourlyFor: 72,

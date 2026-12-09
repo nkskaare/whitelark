@@ -45,6 +45,8 @@ export type LayerToggles = {
   danger: boolean;
   arrows: boolean;
   observations: boolean;
+  /** Weather stations: what was measured. */
+  stations: boolean;
   regions: boolean;
   terrain3d: boolean;
 };
@@ -121,6 +123,9 @@ type Props = {
   pick?: { lat: number; lon: number };
   onPick: (p: { lat: number; lon: number }) => void;
   onObservation: (o: Observation) => void;
+  /** Weather stations, drawn with the value the weather layer shows. */
+  stations?: StationLayer;
+  onStation?: (id: string) => void;
   /** The sun layer has drawn every visible tile for this time (paces the sun animation). */
   onSunDrawn?: (time: number) => void;
   /** The local wind model: its box and, once solved, the result. */
@@ -128,6 +133,13 @@ type Props = {
   /** Wind aloft as 3D arrows (drawn only over 3D terrain). */
   aloft?: AloftView;
 };
+
+/**
+ * A station on the map: a dot in the colour of its value (grey when it doesn't measure what the layer shows; hollow
+ * when the value is old), the value beside it, and for wind an arrow where the wind blows.
+ */
+export type StationPoint = { id: string; lon: number; lat: number; color: string; label: string; dir?: number; old: boolean };
+export type StationLayer = { key: string; points: StationPoint[] };
 
 const aloftLayers = new WeakMap<MlMap, WindAloftLayer>();
 
@@ -357,8 +369,35 @@ export function MapView(p: Props) {
       });
       m.on('mouseenter', 'obs', () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', 'obs', () => (m.getCanvas().style.cursor = ''));
-      m.on('click', (e) => {
+      // Stations: under the observations (a report beats a station when both sit at the same spot).
+      m.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({
+        id: 'stations-dir', type: 'symbol', source: 'stations', filter: ['has', 'dir'],
+        layout: { 'icon-image': 'arrow', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 0.7,
+          // The tail at the station, the head where the wind blows.
+          'icon-offset': [0, -20] },
+      }, 'obs');
+      m.addLayer({
+        id: 'stations', type: 'circle', source: 'stations',
+        paint: {
+          'circle-radius': 5.5, 'circle-stroke-width': 2, 'circle-stroke-color': '#000',
+          'circle-color': ['case', ['get', 'old'], '#ffffff', ['get', 'color']],
+        },
+      }, 'obs');
+      m.addLayer({
+        id: 'stations-label', type: 'symbol', source: 'stations', minzoom: 7.5, filter: ['!=', ['get', 'label'], ''],
+        layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [0.8, 0], 'text-optional': true },
+        paint: { 'text-color': '#000', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+      }, 'obs');
+      m.on('click', 'stations', (e) => {
         if (m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
+        const id = e.features?.[0]?.properties?.id;
+        if (id) props.current.onStation?.(String(id));
+      });
+      m.on('mouseenter', 'stations', () => (m.getCanvas().style.cursor = 'pointer'));
+      m.on('mouseleave', 'stations', () => (m.getCanvas().style.cursor = ''));
+      m.on('click', (e) => {
+        if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
         props.current.onPick({ lat: e.lngLat.lat, lon: e.lngLat.lng });
       });
 
@@ -496,6 +535,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setFilter('wind', barbs ? null : ['>=', ['get', 'spd'], 1]);
   }
   m.setLayoutProperty('obs', 'visibility', vis(p.layers.observations));
+  for (const id of ['stations', 'stations-dir', 'stations-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.stations && !!p.stations));
   for (const id of ['regions-fill', 'regions-line', 'regions-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
   const packId = p.pack?.manifest.id ?? '';
@@ -621,6 +661,14 @@ function sync(m: MlMap, p: Props, first: boolean) {
     (m.getSource('route-cursor') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: r?.cursor ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [r.cursor.lon, r.cursor.lat] }, properties: {} }] : [],
+    });
+
+  if (p.stations && changed('stations', p.stations.key))
+    (m.getSource('stations') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: p.stations.points.map(({ lon, lat, dir, ...props }) => ({
+        type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: dir === undefined ? props : { ...props, dir },
+      })),
     });
 
   if (p.arrows && changed('arrows', p.arrows.key))

@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.14', date: '2026-12-09', title: 'Weather stations',
+    items: [
+      'Weather stations on the map (map layers menu): what was measured, from MET Norway and the stations of NVE, Statens vegvesen and others.',
+      'Each station shows what the weather layer shows, in its colours: wind with an arrow, temperature, precipitation in the last hour or snow depth. Move the slider back to see what they measured, hour by hour, up to 14 days back.',
+      'Tap a station: who runs it, how well it is placed, its latest values, and under the timeline what it measured, carried on by the forecast for that spot.',
+      'Stations nearby on the point and route cards.',
+    ],
+  },
+  {
     id: '0.13', date: '2026-12-09', title: 'Weather layers in groups, precipitation per hour',
     items: [
       'Six weather buttons (wind, temperature, precipitation, snow, cloud, sun), each with its options underneath. A button remembers the option you picked last.',

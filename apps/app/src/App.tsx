@@ -39,6 +39,8 @@ import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
 import { PointCard, useTerrain } from './PointCard';
 import { PointDrawer } from './PointDrawer';
+import { NearbyStations, StationCard, StationDrawer, useStationSeries } from './StationCard';
+import { useStationLayer, useStations } from './stations';
 import { sunSeries, useSky } from './sunHours';
 import { useAloft } from './windAloft';
 import { AltitudeBand } from './ui/AltitudeBand';
@@ -154,6 +156,7 @@ export function App() {
   // The observation card opens over whatever the side panel showed; back returns there.
   const [obsFrom, setObsFrom] = useState<SideTab>('layers');
   const [pack, setPack] = useState<OpenPack>();
+  const [stationId, setStationId] = useState<string>();
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -179,6 +182,7 @@ export function App() {
     if (sideOpen && tab === 'wind') return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
     if (route && editing && tab === 'route') return updateRoute({ ...route, points: [...route.points, p] });
     setPick(p);
+    setStationId(undefined);
     show('point');
   };
 
@@ -281,6 +285,12 @@ export function App() {
   const day = dayOf(t);
   const fcDay = fcDays.includes(day) ? day : day < fcDays[0] ? fcDays[0] : fcDays[fcDays.length - 1];
   const forecasts = useMemo(() => (look.avalanche ? bundle?.forecasts.filter((f) => f.validFrom.startsWith(fcDay ?? '')) ?? [] : []), [bundle, fcDay, look.avalanche]);
+
+  // Weather stations: on the map with the value the weather layer shows, at the slider's hour (or the latest).
+  const st = useStations(layers.stations || !!stationId || !!pick, !!pack, t);
+  const stationsMap = useStationLayer(layers.stations ? st.list : undefined, st.latest, st.at, st.past, field, scales, t);
+  const station = st.list?.find((s) => s.id === stationId);
+  const stationSeries = useStationSeries(station, range);
 
   const gridField = field && isGridField(field) ? field : undefined;
   const spec = gridField ? FIELDS[gridField] : undefined;
@@ -488,10 +498,22 @@ export function App() {
     setTab('obs');
     setSideOpen(true);
   };
+  /** A station opens its card; the point is set to it, so the forecast at its spot loads for the graphs. */
+  const openStation = (id: string) => {
+    const s = st.list?.find((x) => x.id === id);
+    if (!s) return;
+    setStationId(s.id);
+    setPick(s.position);
+    show('station');
+  };
+  const closeStation = () => { setStationId(undefined); setTab(pick ? 'point' : 'layers'); };
   const closeObs = () => { setObs(undefined); setTab(obsFrom === 'obs' ? 'layers' : obsFrom); };
   const closeRoute = () => { setRouteId(undefined); setEditing(false); setCursor(undefined); setTab('layers'); };
-  const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route;
-  const available = new Set<SideTab>(['layers', 'wind', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : [])]);
+  const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route, stationTab = tab === 'station' && station;
+  const nearStations = (target: LatLon | LatLon[], elevation?: number) => st.list && (
+    <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => openStation(s.id)} />
+  );
+  const available = new Set<SideTab>(['layers', 'wind', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   const pins = rail.map((item) => {
@@ -651,23 +673,27 @@ export function App() {
     </>
   );
 
-  const body = tab === 'obs' && obs && insight
+  const body = stationTab
+    ? <StationCard station={station} latest={st.latest?.[station.id]} elevation={terrain?.elevation} onPoint={() => setTab('point')} onClose={closeStation} />
+    : tab === 'obs' && obs && insight
     ? <ObservationCard obs={obs} onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined} onClose={closeObs} />
     : tab === 'wind'
     ? <WindModelPanel setup={windSetup} onSetup={setWindSetup} result={windResult} status={windStatus} pick={pick}
         onCentre={() => liveCamera && setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })} />
     : routeTab
     ? <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
-        observations={insight ? bundle.observations : undefined} onObservation={openObs}
+        observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(route.points)}
         onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
     : pointTab
       ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
           windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
-          observations={insight ? bundle.observations : undefined} onObservation={openObs} />
+          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(pick, terrain?.elevation)} />
       : layersBody;
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
-  const drawer = routeTab || (!pointTab && route)
+  const drawer = station && range && (stationTab || (!pointTab && !routeTab))
+    ? <StationDrawer station={station} series={stationSeries} grid={pickCells.grid!} range={range} time={t} onTime={setTimeFromChart} />
+    : routeTab || (!pointTab && route)
     ? <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
     : pick
       ? <PointDrawer bundle={pickCells.bundle!} grid={pickCells.grid!} range={range} point={pick} elevation={terrain?.elevation} time={t} onTime={setTimeFromChart} />
@@ -703,6 +729,7 @@ export function App() {
         route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={openObs}
+        stations={stationsMap} onStation={openStation}
         onSunDrawn={nextSunStep} />
       {aloft && <AltitudeBand lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 

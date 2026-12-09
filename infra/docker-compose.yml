@@ -26,6 +26,8 @@ x-conditions: &conditions
     S3_ACCESS_KEY_ID: snowy
     S3_SECRET_ACCESS_KEY: snowy-local-only
     CACHE_DIR: /tmp/conditions
+    # Weather stations: a Frost client id in infra/.env (FROST_CLIENT_ID=…; not committed). Empty: stations off.
+    FROST_CLIENT_ID: ${FROST_CLIENT_ID:-}
   depends_on: [storage, open-meteo]
   restart: unless-stopped
 

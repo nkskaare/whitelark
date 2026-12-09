@@ -11,7 +11,7 @@ import { download } from './store';
 import { clock, dayClock, hm, km, type RouteTiming } from './timing';
 import { useRouteSun } from './routeSun';
 
-export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing, observations, onObservation }: {
+export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing, observations, onObservation, stations }: {
   route: Route;
   profile?: RouteProfilePoint[];
   timing: RouteTiming;
@@ -23,6 +23,8 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
   /** Observations to pick those along the route from (avalanche insight on), and what opens one. */
   observations?: Observation[];
   onObservation?: (o: Observation) => void;
+  /** Weather stations along the route (a list made by the caller). */
+  stations?: React.ReactNode;
 }) {
   const { stats, along, legs, legEnds, start } = timing;
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
@@ -72,6 +74,7 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
       {observations && onObservation && route.points.length > 0 && (
         <NearbyObservations observations={observations} target={route.points} onOpen={onObservation} />
       )}
+      {route.points.length > 0 && stations}
 
       {legs.length > 0 && (
         <div className="legs">

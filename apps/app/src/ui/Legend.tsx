@@ -190,7 +190,7 @@ function describe(p: LegendProps) {
 }
 
 const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon, Rain = FIELD_SYMBOLS.rain.icon, Snow = FIELD_SYMBOLS.snow.icon;
-const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon;
+const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon, Station = OVERLAY_SYMBOLS.stations.icon;
 
 /** The weather layer on one line: icon, colours, unit. */
 function WeatherLine({ p, d }: { p: LegendProps; d: ReturnType<typeof describe> }) {
@@ -319,6 +319,14 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
             ))}
           </div>
         ) : null}
+        {p.overlays.stations && (
+          <div className="syms">
+            <span><Station size={14} /></span>
+            <span><i className="dot station" />measured, in the layer's colours</span>
+            <span><i className="dot station old" />latest, over 3 h old or the future</span>
+            <span><i className="dot station none" />doesn't measure this</span>
+          </div>
+        )}
         <div className="note details">
           {p.basemapName}
           {p.camera && <> · {ratio(p.camera)} · zoom {p.camera.zoom.toFixed(1)} · tilt {p.camera.pitch}°{p.camera.bearing ? ` · ${(p.camera.bearing + 360) % 360}° bearing` : ''}</>}

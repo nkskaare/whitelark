@@ -6,19 +6,19 @@
 //                   Any number at once. In the map-layers menu, with the base map.
 import type { IconType } from 'react-icons';
 import {
-  TbAlertTriangle, TbAngle, TbCloud, TbCloudSnow, TbDroplets, TbMountain, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbNavigation,
+  TbAlertTriangle, TbAngle, TbBuildingBroadcastTower, TbCloud, TbCloudSnow, TbDroplets, TbMountain, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbNavigation,
   TbPolygon, TbRadar2, TbRuler2, TbSnowflake, TbSun, TbTemperature, TbTemperatureMinus, TbWind, TbWindsock,
 } from 'react-icons/tb';
 import type { FieldLayerId } from '@snowy/core';
 
-export type OverlayId = 'slope' | 'aspect' | 'danger' | 'arrows' | 'observations' | 'regions' | 'terrain3d';
+export type OverlayId = 'slope' | 'aspect' | 'danger' | 'arrows' | 'observations' | 'stations' | 'regions' | 'terrain3d';
 
 /** Weather layers: the gridded forecast fields, plus layers drawn by the map itself (radar tiles, sun on terrain). */
 export type WeatherLayerId = FieldLayerId | 'radar' | 'sun';
 export const isGridField = (id: WeatherLayerId): id is FieldLayerId => id !== 'radar' && id !== 'sun';
 
 /** Map features, in menu order. */
-export const MAP_FEATURES: OverlayId[] = ['slope', 'aspect', 'danger', 'observations', 'regions'];
+export const MAP_FEATURES: OverlayId[] = ['slope', 'aspect', 'danger', 'observations', 'stations', 'regions'];
 /** Map features that are avalanche insight: hidden, wherever they appear, when it is off. */
 export const AVALANCHE_FEATURES: OverlayId[] = ['danger', 'observations', 'regions'];
 export const isAvalancheFeature = (id: string) => (AVALANCHE_FEATURES as string[]).includes(id);
@@ -65,6 +65,7 @@ export const OVERLAY_SYMBOLS: Record<OverlayId, Symbol> = {
   danger: { icon: TbAlertTriangle, label: 'Avalanche danger on matching slopes' },
   arrows: { icon: TbNavigation, label: 'Wind direction' },
   observations: { icon: TbEye, label: 'Observations' },
+  stations: { icon: TbBuildingBroadcastTower, label: 'Weather stations: what was measured' },
   regions: { icon: TbPolygon, label: 'Forecast regions' },
   terrain3d: { icon: TbCube3dSphere, label: '3D terrain' },
 };

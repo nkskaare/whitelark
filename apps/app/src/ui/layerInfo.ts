@@ -27,6 +27,7 @@ export const FEATURE_INFO: Partial<Record<OverlayId, LayerInfo>> = {
   aspect: { scale: 'aspect', text: 'The way a slope faces, in 8 sectors; slopes under 10° are left out. Avalanche problems are given by aspect.' },
   danger: { scale: 'danger', text: 'The day’s danger level, drawn only on slopes of 30° or more that match a problem’s aspects and elevations in the regional forecast (Varsom).' },
   observations: { text: 'Field observations from the last 7 days (regObs). Click one for the details.' },
+  stations: { text: 'Weather stations (MET Norway’s Frost, with the stations of NVE, Statens vegvesen and others): what was measured, hour by hour. Each dot shows what the weather layer shows, in its colours: wind with an arrow where it blows, temperature, precipitation in the last hour, snow depth. In the past: the value in that hour (14 days kept); from now on: the latest value, hollow when it is over 3 hours old or the slider is in the future. Grey: the station doesn’t measure it. Click one for its card and graphs.' },
   regions: { text: 'Avalanche forecast regions, outlined and tinted by the day’s danger level.' },
 };
 

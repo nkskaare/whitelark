@@ -57,6 +57,10 @@ The conditions service reads everything from the environment (`services/conditio
 `S3_SECRET_ACCESS_KEY`, `PUBLIC_BASE` (a CDN's URL, put in the manifest for devices), `BUILD_MODELS`, `BUILD_BBOX`,
 `BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY`, `BUILD_DAILY` (met-nordic-daily,senorge), `DAILY_PAST_DAYS`, `DAILY_FORECAST_DAYS`, `KEEP_DAYS`.
 
+Weather stations: `FROST_CLIENT_ID` (register one with an e-mail at https://frost.met.no/auth/requestCredentials.html),
+`STATIONS_EVERY_MIN` (20), `STATIONS_KEEP_DAYS` (14). Put the id in `infra/.env` (ignored by git) as
+`FROST_CLIENT_ID=…`; Compose passes it on. Without it the builder logs "Stations: off".
+
 Without Docker, for development: `OPEN_METEO_URL=http://localhost:8080/v1/forecast pnpm conditions` runs the API and
 the builder in one process with a folder as the store (`services/conditions/.cache/store`).
 

@@ -12,6 +12,7 @@ import type {
   WeatherModel,
   WeatherVariable,
 } from './domain';
+import type { Station, StationHours } from './stations';
 
 export interface AvalancheForecastSource {
   readonly id: string;
@@ -98,4 +99,11 @@ export interface DailyConditionsSource {
   readonly id: string;
   readonly product: DailyProduct;
   daily(req: DailyRequest): Promise<DailyGrid>;
+}
+
+/** A network of weather stations: the stations in a box, and their hourly values over a span (at most a day or so). */
+export interface StationSource {
+  readonly id: string;
+  stations(bbox: BBox): Promise<Station[]>;
+  hours(stationIds: string[], from: Date, to: Date): Promise<StationHours>;
 }

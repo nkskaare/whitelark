@@ -494,3 +494,16 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .seg-cap { margin: 4px 0 10px; font-size: 11px; color: var(--muted); }
 .weather-settings { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .weather-settings .row { margin-top: 0; align-self: stretch; }
+
+/* Weather stations: forecast lines dashed against the measured ones; measured precipitation dark */
+.chart .fc { stroke-dasharray: 4 2; }
+.chart .main.fc { stroke-width: 1.2; }
+.chart .measured-bar { fill: var(--fg); opacity: .55; }
+.key .ln.fc { border-top-style: dashed; }
+.key .sw.measured { background: var(--fg); opacity: .55; }
+.station-card header .name { flex: 1; }
+.station-card .val.old b { color: var(--muted); }
+.station-card .exposure.poor, .station-card .exposure.assumed-poor { color: var(--fg); }
+.station-card .credit { font-size: 10px; margin-top: 6px; }
+.nearby-stations li button > svg { flex: none; }
+.dot.station { background: #7dd3fc; border: 2px solid #000; } .dot.station.old { background: #fff; } .dot.station.none { background: #9aa0a6; }

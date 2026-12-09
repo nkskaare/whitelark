@@ -4,3 +4,6 @@ apps/app/public/data/
 .DS_Store
 apps/app/public/packs/
 .cache/
+
+# Local secrets (the Frost client id)
+.env

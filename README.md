@@ -319,6 +319,30 @@ The Regobs adapter (`packages/adapters/src/regobs.ts`) maps every part of a regi
 registrations (`packages/adapters/test/fixtures/regobs.json`). Regobs units: depths and snow depth in metres, grain size
 in units of 10 mm (×100 → mm), aspects as an 8-bit string from N clockwise.
 
+### Weather stations
+
+What was measured, next to the models. A map feature (map-layers menu, on by default, also with avalanche insight off).
+
+- **Source:** MET Norway's Frost API, which also carries the stations of NVE, Statens vegvesen, Bane NOR and others in
+  Norway. Adapter: `packages/adapters/src/frost.ts` (element names, quality codes, special values such as "light and
+  variable" or "no snow"); values MET flags as very uncertain or wrong (quality 5–7) are left out. Domain types and
+  helpers: `packages/core/src/stations.ts`.
+- **Service:** the conditions builder fetches the last hours of every station every 20 minutes (the last day after a
+  start) and fills in one missing past day per round, up to 14 days, as one gzipped file per UTC day in the store; the
+  list of stations once a day. The Frost client id stays on the server (`FROST_CLIENT_ID`); without it, stations are
+  off. API: `/stations`, `/stations/latest`, `/stations/at/<hour>`, `/stations/<id>?hours=` (`services/conditions/src/stations.ts`).
+- **On the map** (`apps/app/src/stations.ts`): each station shows what the weather layer shows, in the same colours:
+  wind (with an arrow where it blows), gusts, temperature (also under the freezing level), precipitation in the last
+  hour (all precipitation layers), snow depth (the snow layers). Other layers: a plain dot. In the past the value in
+  the slider's hour; from now on the latest value, hollow when over 3 hours old or when the slider is in the future;
+  grey where the station doesn't measure it.
+- **Station card** (side panel tab): name, height, who runs it, how well it is placed for wind (WMO exposure, in plain
+  words), the latest values with their age. Under the timeline (`ui/StationTimeline.tsx`): what it measured, hour by
+  hour, up to now (solid), carried on by the forecast at its spot (dashed; snow and rain in their colours, as mm of
+  water). Where both cover the same hours, both are drawn. The pin button opens the point card at the station.
+- **Stations nearby** on the point card (15 km) and the route card (10 km of the route), with the latest
+  temperature and wind.
+
 ### Routes
 
 "Routes" in the side panel: **+** starts a route (tap the map to add points; drag to move; double-click or right-click

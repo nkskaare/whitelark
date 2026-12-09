@@ -2,12 +2,13 @@
 // and the small JSON state in the store (the manifest, kept places).
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { OpenMeteoAdapter, VarsomAdapter } from '@snowy/adapters';
+import { FrostAdapter, OpenMeteoAdapter, VarsomAdapter } from '@snowy/adapters';
 import type { BBox, ConditionsManifest } from '@snowy/core';
 import { config, publicApi } from './config';
 import { Budget } from './budget';
 import { LandMask } from './mask';
 import { TileStore } from './tiles';
+import { StationStore } from './stations';
 import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from './store';
 
 export const MANIFEST = 'manifest.json';
@@ -28,8 +29,12 @@ export function createContext() {
     hours: config.hours, hourlyFor: config.hourlyFor, fitOnDemand: !publicApi,
   });
 
+  // Weather stations: only with a Frost client id.
+  const frost = config.stations.frostClientId ? new FrostAdapter(config.stations.frostClientId) : undefined;
+  const stations = new StationStore(store);
+
   return {
-    store, source, budget, tiles,
+    store, source, budget, tiles, frost, stations,
     mask: () => mask,
     /** Varsom's region outlines (A and B: mainland Norway and Svalbard), kept in the store, fetched again weekly. */
     async loadMask(refresh = false) {

@@ -8,6 +8,10 @@
 //   GET    /daily/<product>/<day>/<level>/<x>/<y>.bin        daily history / snow model tile (built once a day)
 //   GET    /core/<time>/core.json.gz, GET /core           avalanche regions, forecasts, observations (gzip)
 //   GET    /cells?bbox=s,w,n,e                            all models and daily products at the finest cells around a box
+//   GET    /stations                                      weather stations (list, refreshed daily)
+//   GET    /stations/latest                               each station's latest values (at most 6 h old)
+//   GET    /stations/at/<ISO hour>                        every station's values in that hour
+//   GET    /stations/<id>?hours=72&end=<ISO hour>         one station, hour by hour
 //   GET    /status
 //   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -115,6 +119,25 @@ export function startApi(ctx: Context) {
         const file = path && (await ctx.store.get(path));
         if (!file) return send(res, 404, { error: 'no core file' });
         return sendFile(res, file, 'application/json', parts.length > 1 ? IMMUTABLE : 'public, max-age=300');
+      }
+      if (req.method === 'GET' && parts[0] === 'stations') {
+        const json = (body: unknown, cache: string) => sendFile(res, gzipSync(JSON.stringify(body)), 'application/json', cache);
+        const list = await ctx.stations.stations();
+        if (!list) return send(res, 404, { error: 'no stations yet' }, { 'Retry-After': '600' });
+        if (parts.length === 1) return json(list, 'public, max-age=3600');
+        if (parts[1] === 'latest') return json(await ctx.stations.latest(), 'public, max-age=300');
+        if (parts[1] === 'at' && parts[2]) {
+          const t = Math.round(Date.parse(parts[2]) / 3600e3) * 3600e3;
+          if (!Number.isFinite(t)) return send(res, 400, { error: 'at/<ISO hour>' });
+          // An hour more than 3 h back no longer changes much (late values and corrections come within that).
+          return json({ time: new Date(t).toISOString(), values: await ctx.stations.at(t) }, Date.now() - t > 3 * 3600e3 ? 'public, max-age=86400' : 'public, max-age=300');
+        }
+        const station = list.stations.find((s) => s.id === parts[1]);
+        if (!station) return send(res, 404, { error: `no station ${parts[1]}` });
+        const hours = Math.min(14 * 24, Math.max(1, Number(url.searchParams.get('hours')) || 72));
+        const endQ = url.searchParams.get('end');
+        const end = Math.floor((endQ ? Date.parse(endQ) : Date.now()) / 3600e3) * 3600e3;
+        return json(await ctx.stations.series(station, end, hours), 'public, max-age=300');
       }
       if (req.method === 'GET' && parts[0] === 'status') {
         return send(res, 200, {

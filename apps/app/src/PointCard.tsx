@@ -31,6 +31,8 @@ type Props = {
   /** Observations to pick the nearby ones from (avalanche insight on), and what opens one. */
   observations?: Observation[];
   onObservation?: (o: Observation) => void;
+  /** Weather stations nearby (a list made by the caller). */
+  stations?: React.ReactNode;
 };
 
 /** Terrain under a point (elevation, slope, aspect): undefined while loading, null where there is none. */
@@ -46,7 +48,7 @@ export function useTerrain(point: { lat: number; lon: number } | undefined, demK
   return terrain;
 }
 
-export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation }: Props) {
+export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation, stations }: Props) {
   const S = useScales();
   const terrain = useTerrain(point, demKey);
   const sky = useSky(point);
@@ -154,7 +156,7 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
       {observations && onObservation && (
         <NearbyObservations observations={observations} target={point} elevation={terrain?.elevation} onOpen={onObservation} />
       )}
-
+      {stations}
     </div>
   );
 }
