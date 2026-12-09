@@ -7,7 +7,7 @@
 import type { IconType } from 'react-icons';
 import {
   TbAlertTriangle, TbAngle, TbBuildingBroadcastTower, TbCloud, TbCloudSnow, TbDroplets, TbMountain, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbNavigation,
-  TbPolygon, TbRadar2, TbRuler2, TbSnowflake, TbSun, TbTemperature, TbTemperatureMinus, TbWind, TbWindsock,
+  TbPolygon, TbRadar2, TbRuler2, TbSnowflake, TbSun, TbTemperature, TbTemperatureMinus, TbUvIndex, TbWind, TbWindsock,
 } from 'react-icons/tb';
 import type { FieldLayerId } from '@snowy/core';
 
@@ -39,6 +39,7 @@ export const FIELD_SYMBOLS: Record<WeatherLayerId, Symbol> = {
   cloud: { icon: TbCloud, label: 'Cloud cover' },
   freezingLevel: { icon: TbTemperatureMinus, label: 'Freezing level' },
   cloudBase: { icon: TbCloudFog, label: 'Cloud base: terrain in cloud' },
+  uv: { icon: TbUvIndex, label: 'UV index' },
   radar: { icon: TbRadar2, label: 'Weather radar (last 2 hours)' },
   sun: { icon: TbSun, label: 'Sun exposure: sun or shade on the terrain' },
 };
@@ -55,7 +56,7 @@ export const WEATHER_GROUPS: WeatherGroup[] = [
   { id: 'precip', icon: TbCloudRain, label: 'Precipitation', options: [{ id: 'precip', short: 'per hour' }, { id: 'precipTerrain', short: 'on terrain' }, { id: 'rain', short: 'rain Σ' }, { id: 'radar', short: 'radar' }] },
   { id: 'snow', icon: TbSnowflake, label: 'Snow', options: [{ id: 'snow', short: 'new snow Σ' }, { id: 'snowDepth', short: 'depth' }, { id: 'wetness', short: 'wet snow' }] },
   { id: 'cloud', icon: TbCloud, label: 'Cloud', options: [{ id: 'cloud', short: 'cover' }, { id: 'cloudBase', short: 'terrain in cloud' }] },
-  { id: 'sun', icon: TbSun, label: 'Sun or shade on the terrain', options: [{ id: 'sun', short: 'sun' }] },
+  { id: 'sun', icon: TbSun, label: 'Sun or shade on the terrain', options: [{ id: 'sun', short: 'sun' }, { id: 'uv', short: 'UV' }] },
 ];
 export const layerGroup = (id: WeatherLayerId | null | undefined) => (id ? WEATHER_GROUPS.find((g) => g.options.some((o) => o.id === id)) : undefined);
 

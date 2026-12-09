@@ -33,7 +33,7 @@ export const tileKey = (t: TileId) => `${t.level}/${t.x}/${t.y}`;
  * What one tile file holds: the variables one map layer needs, fetched and sent together. The app only downloads the
  * group of the layer it shows.
  */
-export type TileGroup = 'temperature' | 'wind' | 'precipitation' | 'cloud' | 'freezingLevel' | 'aloft';
+export type TileGroup = 'temperature' | 'wind' | 'precipitation' | 'cloud' | 'freezingLevel' | 'aloft' | 'uv';
 export const TILE_GROUPS: Record<TileGroup, TileVariable[]> = {
   temperature: ['temperature'],
   wind: ['windSpeed', 'windDirection', 'windGust'],
@@ -42,6 +42,8 @@ export const TILE_GROUPS: Record<TileGroup, TileVariable[]> = {
   freezingLevel: ['freezingLevel'],
   /** Wind aloft for the 3D wind view: fetched on demand only (it is five times the wind group). */
   aloft: ALOFT_VARIABLES,
+  /** The UV index: made when asked (only GFS and MET Nordic via GFS have it). */
+  uv: ['uvIndex'],
 };
 /** Groups the builder makes ahead for all of Norway; the others are made when asked for. */
 export const PREBUILT_GROUPS: TileGroup[] = ['temperature', 'wind', 'precipitation', 'cloud', 'freezingLevel'];
@@ -122,6 +124,7 @@ export const AGGREGATION: Record<TileVariable, 'smooth' | 'max' | 'vector'> = {
   rain: 'smooth',
   snowfall: 'smooth',
   cloudCover: 'smooth',
+  uvIndex: 'smooth',
   freezingLevel: 'smooth',
   cloudBase: 'smooth',
   cloudTop: 'smooth',
@@ -145,7 +148,7 @@ const VECTORS: [TileVariable, TileVariable][] = [['windSpeed', 'windDirection'],
 
 /** A fit may overshoot near a sharp edge: clamp to what the variable can be. */
 const BOUNDS: Partial<Record<TileVariable, [number, number]>> = {
-  precipitation: [0, Infinity], rain: [0, Infinity], snowfall: [0, Infinity], cloudCover: [0, 100],
+  precipitation: [0, Infinity], rain: [0, Infinity], snowfall: [0, Infinity], cloudCover: [0, 100], uvIndex: [0, Infinity],
   freezingLevel: [0, Infinity], cloudBase: [0, Infinity], cloudTop: [0, Infinity],
   snowfallSum: [0, Infinity], rainSum: [0, Infinity], snowDepth: [0, Infinity], newSnowDepth: [0, Infinity],
   snowWetness: [0, 100], driftIndex: [0, Infinity],
@@ -320,6 +323,7 @@ export const TILE_STEP: Record<TileVariable, number> = {
   rain: 0.1,
   snowfall: 0.1, // cm
   cloudCover: 1, // %
+  uvIndex: 0.1,
   freezingLevel: 1, // m
   cloudBase: 1,
   cloudTop: 1,

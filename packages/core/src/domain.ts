@@ -120,7 +120,9 @@ export type WeatherVariable =
   | 'freezingLevel'
   /** The lowest cloud layer: its base and top, metres above sea level. NaN when there is no such layer. */
   | 'cloudBase'
-  | 'cloudTop';
+  | 'cloudTop'
+  /** The UV index (WHO's scale, 0 to 11+), at the model's ground, as the model gives it. */
+  | 'uvIndex';
 
 export const WEATHER_UNITS: Record<WeatherVariable, string> = {
   temperature: '°C',
@@ -131,6 +133,7 @@ export const WEATHER_UNITS: Record<WeatherVariable, string> = {
   rain: 'mm',
   snowfall: 'cm/h',
   cloudCover: '%',
+  uvIndex: '',
   freezingLevel: 'm',
   cloudBase: 'm',
   cloudTop: 'm',

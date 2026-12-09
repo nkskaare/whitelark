@@ -24,6 +24,7 @@ const VARS: Record<WeatherVariable, string> = {
   rain: 'rain',
   snowfall: 'snowfall',
   cloudCover: 'cloud_cover',
+  uvIndex: 'uv_index',
   freezingLevel: 'freezing_level_height',
   // Derived here (deriveMissing), not asked from the API:
   cloudBase: 'cloud_base',
@@ -202,6 +203,8 @@ export class OpenMeteoAdapter implements TileableWeatherSource {
         }
         return seen ? Math.round(sum * 10) / 10 : NaN;
       }));
+      // A variable the model doesn't give at all (UV in ECMWF and ICON) is left out, so the app can say so.
+      if (!DERIVED.has(v) && !results.some((r) => r.hourly[key]?.some((x) => x != null))) delete values[v];
     }
     return { keep, times, values };
   }

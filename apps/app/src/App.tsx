@@ -508,7 +508,7 @@ export function App() {
     const vars = isGridField(id) ? [FIELDS[id].hourly, FIELDS[id].second?.hourly].filter((v) => !!v) : [];
     const lacks = (g: typeof grid) => vars.some((v) => !g.values[v!]);
     if (!lacks(grid)) return undefined;
-    return { why: `${grid.model.name} has no ${FIELD_SYMBOLS[id].label.toLowerCase()}`, fix: bundle.weather.find((g) => !lacks(g))?.model.id };
+    return { why: `${grid.model.name} has no ${FIELD_SYMBOLS[id].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, fix: bundle.weather.find((g) => !lacks(g))?.model.id };
   };
   const cc = liveCamera?.center, b0 = bundle.area.bbox;
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
@@ -647,6 +647,9 @@ export function App() {
         )}
         {field === 'precipTerrain' && (
           <p className="hint">Snowy’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip></p>
+        )}
+        {field === 'uv' && (
+          <p className="hint">Higher on snow and high up <InfoTip>The model’s UV index (NOAA GFS, about 25 km) at its own ground, without snow. Snow reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be well above what the map shows. Nothing is drawn under 1.</InfoTip></p>
         )}
         {radarOn && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame

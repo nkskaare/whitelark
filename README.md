@@ -110,7 +110,7 @@ Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
     estimate, behind the `PhaseEstimator` interface (`packages/core/src/phase.ts`) so it can be swapped; the
     estimator brings its own explanation, shown next to the layer and in the legend.
   - **Snow:** new snow Σ · snow depth · wet snow.
-  - **Cloud:** cover · terrain in cloud. **Sun:** sun or shade on the terrain.
+  - **Cloud:** cover · terrain in cloud. **Sun:** sun or shade on the terrain · UV index.
   - The options sit in one bar under the buttons; wind direction and the model are under a divider below.
   - Sums (new snow, rain) are picked on one strip, `7 d · 3 d · 24 h | • | 24 h · 3 d · 7 d`: left of the dot is before
     the slider's time (past), right of it after (coming), with a line saying it in words.
@@ -170,6 +170,12 @@ direct sun on that slope by the slider's time and in the whole day, the **route 
 walk it (Munter timing, 24 places along the way). A place's horizon is worked out once: for 120 directions, the
 highest angle terrain reaches within 15 km (`pointHorizon` in `map/analysisProtocol.ts`); then each step is the sun's
 position against it and the slope's own facing (`apps/app/src/sunHours.ts`, `route/routeSun.ts`). Cloud aside.
+
+**UV index** (Sun → UV): the weather model's UV index at the slider's hour, in WHO's bands (low under 3, moderate
+3–5, high 6–7, very high 8–10, extreme 11+; under 1 nothing is drawn). From NOAA GFS via Open-Meteo (about 25 km);
+MET Nordic returns the same values, ECMWF and ICON have none (the option then offers a model that has). At the
+model's ground and without snow, as the "i" says: correcting for height and snow's reflection is on the roadmap.
+Variable `uvIndex`, tile group `uv` (made when asked, not ahead), scale `uv`. Plan: `docs/PLAN-uv.md`.
 
 **Aspect** colours slopes of 10° and more by the way they face, in 8 sectors (cold north blue to warm south red).
 

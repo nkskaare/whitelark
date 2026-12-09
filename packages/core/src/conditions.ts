@@ -7,7 +7,7 @@ import type { ScaleId } from './scales';
 import { phaseEstimator, type PhaseEstimator } from './phase';
 
 export type FieldLayerId =
-  | 'wind' | 'gust' | 'temperature' | 'precip' | 'precipTerrain' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase';
+  | 'wind' | 'gust' | 'temperature' | 'precip' | 'precipTerrain' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase' | 'uv';
 
 export type FieldSpec = {
   id: FieldLayerId;
@@ -53,6 +53,7 @@ export const FIELDS: Record<FieldLayerId, FieldSpec> = {
   cloud: { id: 'cloud', scale: 'cloud', kind: 'instant', hourly: 'cloudCover' },
   freezingLevel: { id: 'freezingLevel', scale: 'freezingLevel', kind: 'instant', hourly: 'freezingLevel' },
   cloudBase: { id: 'cloudBase', scale: 'cloudBase', kind: 'instant', hourly: 'cloudBase', upper: 'cloudTop' },
+  uv: { id: 'uv', scale: 'uv', kind: 'instant', hourly: 'uvIndex' },
 };
 
 const HOUR = 3600e3, DAY = 24 * HOUR;

@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.17', date: '2026-12-09', title: 'UV index',
+    items: [
+      'A UV option under Sun: the UV index from the weather model, in WHO’s bands from low to extreme.',
+      'On snow and high up the real dose is higher than shown; the “i” next to the layer explains why.',
+    ],
+  },
+  {
     id: '0.16', date: '2026-12-09', title: 'Wind aloft for all of Norway',
     items: [
       '3D wind aloft now works anywhere in Norway when zoomed in to a region or closer. Zoomed out further, the button says to zoom in.',

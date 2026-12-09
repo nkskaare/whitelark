@@ -118,6 +118,9 @@ depth, new snow).
    other than ~25 m, feeding the model's wind into the point card or route timing, the service deployed somewhere
    the phone can reach (today: the dev machine), solving in a worker so requests don't queue.
 
+10. **UV index** (`docs/PLAN-uv.md`): the model's UV index as an option under Sun. Not yet: corrected for height
+    and for snow's reflection on the real terrain, clear-sky UV, CAMS and DSA's measured UV.
+
 Phone layout comes after this: the small-screen basics are in (rail, minimised footer, compact legend), still to do
 are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.
 

@@ -22,7 +22,8 @@ export type ScaleId =
   | 'danger'
   | 'cloudBase'
   | 'aspect'
-  | 'sun';
+  | 'sun'
+  | 'uv';
 
 export type Scale = {
   id: ScaleId;
@@ -83,6 +84,11 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
   cloudBase: {
     id: 'cloudBase', unit: 'm', mode: 'continuous',
     stops: [[0, '#374151c0'], [500, '#6b7280b0'], [1000, '#9ca3afa0'], [1500, '#d1d5db90'], [2500, '#e5e7eb70'], [4000, '#f3f4f640']],
+  },
+  // UV index in WHO's bands: low, moderate, high, very high, extreme. Below 1 nothing is drawn (night, winter).
+  uv: {
+    id: 'uv', unit: 'UV', mode: 'classes',
+    stops: [[0, '#ffffff00'], [1, '#4ade80a0'], [3, '#facc15b8'], [6, '#f97316c0'], [8, '#dc2626c8'], [11, '#7e22ced0']],
   },
   // Aspect: the way a slope faces, in 8 sectors. Cold (north) blue to warm (south) red. Classes from each sector's
   // start; north appears twice (337.5–360 and 0–22.5).
