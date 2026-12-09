@@ -711,7 +711,7 @@ export function App() {
   );
 
   const body = stationTab
-    ? <StationCard station={station} latest={st.latest?.[station.id]} elevation={terrain?.elevation} onPoint={() => setTab('point')} onClose={closeStation} />
+    ? <StationCard station={station} latest={st.latest?.[station.id]} time={t} cloud={pickCells.grid} demKey={pack?.manifest.id ?? 'online'} onPoint={() => setTab('point')} onClose={closeStation} />
     : tab === 'obs' && obs && insight
     ? <ObservationCard obs={obs} onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined} onClose={closeObs} />
     : tab === 'wind'

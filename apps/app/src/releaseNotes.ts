@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.20', date: '2026-12-09', title: 'Stations show their place',
+    items: [
+      'The station card shows the ground under the station like the point card does (height, slope, the way it faces), and its sun through the day.',
+    ],
+  },
+  {
     id: '0.19', date: '2026-12-09', title: 'The sun through the day, and matching cards',
     items: [
       'The point card shows the day’s sun on that slope as a strip: night, shade and sun in the map’s colours, dimmed under cloud, with sunrise, sunset, the day’s length and the cloud cover.',

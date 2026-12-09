@@ -15,6 +15,10 @@ import { FIELD_SYMBOLS } from './ui/symbols';
 import { useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { ValueCell } from './ui/ValueCell';
+import { TerrainRow } from './ui/TerrainRow';
+import { SunDay } from './ui/SunDay';
+import { useSky } from './sunHours';
+import { useTerrain } from './PointCard';
 
 const HOUR = 3600e3;
 const ago = (ms: number) => { const h = ms / HOUR; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; };
@@ -51,16 +55,24 @@ export function useStationSeries(station: Station | undefined, range: TimeRange 
   return series?.station.id === station?.id ? series : undefined;
 }
 
-export function StationCard({ station, latest, elevation, onPoint, onClose }: {
+export function StationCard({ station, latest, time, cloud, demKey, onPoint, onClose }: {
   station: Station;
   latest?: StationLatest[string];
-  /** The terrain under the station, from the elevation tiles (the station's own height may be rounded). */
-  elevation?: number;
+  /** The slider's time, for the sun through the day. */
+  time: number;
+  /** The model grid with cloud cover at the station, to dim the sun strip. */
+  cloud?: WeatherGrid;
+  /** Changes when the elevation source does: terrain is read again. */
+  demKey: string;
   /** Open the point card at the station: terrain, avalanche forecast, the model's values. */
   onPoint: () => void;
   onClose: () => void;
 }) {
   const S = useScales();
+  // The fixed facts of the place, as on the point card: the ground under the station and its sun through the day.
+  const here = station.position;
+  const terrain = useTerrain(here, demKey);
+  const sky = useSky(here);
   const now = Date.now();
   const dir = latest?.windDirection?.v;
   // Most values come in together: their age is said once, and on a value only where it is older.
@@ -75,10 +87,11 @@ export function StationCard({ station, latest, elevation, onPoint, onClose }: {
         <button className="ib small" title="This spot: terrain, forecast, avalanche problems" onClick={onPoint}><TbMapPin /></button>
         <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
       </header>
+      <TerrainRow terrain={terrain} elevation={Number.isFinite(station.elevation) ? station.elevation : undefined}
+        elevationTitle={Number.isFinite(station.elevation) ? 'The station’s height, as MET gives it' : 'Elevation'} />
       <div className="muted">
-        {Number.isFinite(station.elevation) ? `${Math.round(station.elevation)} m` : elevation != null ? `${Math.round(elevation)} m` : ''}
-        {station.owners.length > 0 && ` · run by ${station.owners.join(', ')}`}
-        {newest !== undefined ? ` · measured ${ago(now - newest)} ago` : ' · nothing in the last 6 hours'}
+        {station.owners.length > 0 && `Run by ${station.owners.join(', ')} · `}
+        {newest !== undefined ? `measured ${ago(now - newest)} ago` : 'nothing in the last 6 hours'}
       </div>
       {station.exposure && <div className={`muted exposure ${station.exposure}`} title="How well the station is placed for wind (WMO exposure category, as MET rates it)">Siting: {EXPOSURE_TEXT[station.exposure]}</div>}
 
@@ -98,6 +111,7 @@ export function StationCard({ station, latest, elevation, onPoint, onClose }: {
           );
         })}
       </div>
+      <SunDay sky={sky} time={time} scale={S.sun} cloud={cloud} />
       <div className="muted credit">
         Data: {[station.source, ...station.owners.filter((o) => !station.source.includes(o))].join(', ')}{' '}
         <InfoTip>

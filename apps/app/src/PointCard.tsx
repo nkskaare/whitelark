@@ -11,7 +11,7 @@ import { useSky } from './sunHours';
 import { SunDay } from './ui/SunDay';
 import { ValueCell } from './ui/ValueCell';
 import { terrainAt } from './map/analysisProtocol';
-import { AspectRose } from './ui/AspectRose';
+import { TerrainRow } from './ui/TerrainRow';
 import { FIELD_SYMBOLS } from './ui/symbols';
 import { useScales } from './scales';
 
@@ -93,19 +93,7 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
         <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
       </header>
 
-      <div className="terrain">
-        <div title="Elevation"><TbMountain size={18} /><b>{terrain ? fmtM(terrain.elevation) : terrain === null ? '–' : '…'}</b></div>
-        <div title="Slope angle (10 m)">
-          <TbAngle size={18} />
-          <span className="swatch" style={{ background: terrain ? rgbaCss(scaleColor(S.slope, terrain.slopeDeg)) : undefined }} />
-          <b>{terrain ? `${Math.round(terrain.slopeDeg)}°` : '–'}</b>
-        </div>
-        <div title="Aspect: the way the slope faces">
-          {terrain && terrain.slopeDeg >= 5
-            ? <><AspectRose aspects={[aspectSector(terrain.aspectDeg)]} size={30} /><b>{aspectSector(terrain.aspectDeg)}</b></>
-            : <span className="muted">flat</span>}
-        </div>
-      </div>
+      <TerrainRow terrain={terrain} />
 
       <div className="vals">
         <Value id="temperature" v={temp?.v} unit="°C" digits={1} />

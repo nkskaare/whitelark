@@ -377,7 +377,9 @@ What was measured, next to the models. A map feature (map-layers menu, on by def
   hour (all precipitation layers), snow depth (the snow layers). Other layers: a plain dot. In the past the value in
   the slider's hour; from now on the latest value, hollow when over 3 hours old or when the slider is in the future;
   grey where the station doesn't measure it.
-- **Station card** (side panel tab): name, height, who runs it, how well it is placed for wind (WMO exposure, in plain
+- **Station card** (side panel tab): name; the place's fixed facts as on the point card, from the same components
+  (`ui/TerrainRow.tsx`: the station's own height, slope and aspect under it; `ui/SunDay.tsx`: its sun through the day);
+  who runs it, how well it is placed for wind (WMO exposure, in plain
   words), the latest values in the point card's layout (`ui/ValueCell.tsx`: icon, a swatch in the layer's colour,
   value, unit; the gust beside the wind), their age said once and again only on an older value. Under the timeline (`ui/StationTimeline.tsx`): what it measured, hour by
   hour, up to now (solid), carried on by the forecast at its spot (dashed; snow and rain in their colours, as mm of
