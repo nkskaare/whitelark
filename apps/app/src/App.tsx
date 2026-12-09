@@ -58,6 +58,7 @@ import { hasUnseenNotes } from './releaseNotes';
 import { hasWebGpu, sunModelOf, usePrefs } from './prefs';
 import { loadRail, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
+import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
 import { loadRoutes, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
@@ -615,10 +616,10 @@ export function App() {
           );
         })()}
         {field === 'precip' && !radarOn && (
-          <p className="hint">Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain. “On terrain” splits it on the real terrain.</p>
+          <p className="hint">Snow or rain as the model splits it <InfoTip>Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain. “On terrain” splits it on the real terrain.</InfoTip></p>
         )}
         {field === 'precipTerrain' && (
-          <p className="hint">{estimator.note}</p>
+          <p className="hint">Snowy’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip></p>
         )}
         {radarOn && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame

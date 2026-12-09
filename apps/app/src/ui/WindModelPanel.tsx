@@ -3,6 +3,7 @@
 // wind. Solved by the wind service.
 import { TbCurrentLocation, TbMapPin, TbTrash, TbWindmill } from 'react-icons/tb';
 import type { WindLevel, WindModelResult } from '../windModel';
+import { InfoTip } from './InfoTip';
 
 export type WindSetup = {
   lat: number; lon: number;
@@ -32,10 +33,13 @@ export function WindModelPanel({ setup, onSetup, result, status, onCentre, pick 
     <div className="card wind-model">
       <header><TbWindmill size={16} /><b>Local wind model</b></header>
       <p className="hint">
+        A first look, not a forecast{' '}
+        <InfoTip>
         Wind over the terrain in a box turned to face the wind: air comes in on the upwind edge (solid line) with the
         forecast's wind at each height, finds its way over and around the terrain without piling up anywhere, and leaves
         through the sides and the back. Shows where it speeds up, slows and converges. No turbulence, no lee eddies: a
         first look, not a forecast.
+        </InfoTip>
       </p>
       <div className="tools">
         <button className="chip" onClick={onCentre} title="Put the box at the map centre"><TbCurrentLocation size={13} /> Map centre</button>

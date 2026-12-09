@@ -52,6 +52,8 @@ Single package: `pnpm --filter @snowy/core test`, `cd apps/app && npx tsc --noEm
 
 1. Readable outdoors first: high contrast, thin borders, colour only where it carries data.
 2. Symbols over text, but never a symbol without an explanation: a tooltip, a legend, or words in parentheses.
+   Longer explanations and disclaimers go behind the "i" helper (`ui/InfoTip.tsx`: hover or tap to read), with at
+   most a short line on screen.
 3. Absolute colour scales (`packages/core/src/scales.ts`): a colour always means the same amount. No auto-ranging.
 4. Time is the main control: one slider drives everything.
 5. Graphs over tables; numbers on demand.

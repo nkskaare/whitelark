@@ -510,3 +510,8 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .sleet-key { margin: 4px 0 2px; }
 .sleet-key .bar { position: relative; height: 10px; border: 1px solid var(--line); }
 .sleet-key .ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+/* The "i" helper: longer explanations one tap away */
+.info-tip { display: inline-flex; vertical-align: -2px; padding: 0 1px; border: none; background: none; color: var(--muted); cursor: pointer; }
+.info-tip:hover, .info-tip.on { color: var(--fg); }
+.info-pop { position: fixed; z-index: 1000; padding: 8px 10px; background: var(--bg, #fff); color: var(--fg); border: 1px solid var(--line);
+  border-radius: 6px; box-shadow: 0 4px 16px #0003; font-size: 12px; line-height: 1.4; font-weight: normal; text-transform: none; }

@@ -12,6 +12,7 @@ import { StationTimeline } from './ui/StationTimeline';
 import { useWidth } from './ui/useWidth';
 import { FIELD_SYMBOLS } from './ui/symbols';
 import { useScales } from './scales';
+import { InfoTip } from './ui/InfoTip';
 
 const HOUR = 3600e3;
 const ago = (ms: number) => { const h = ms / HOUR; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; };
@@ -85,11 +86,14 @@ export function StationCard({ station, latest, elevation, onPoint, onClose }: {
           );
         })}
       </div>
-      <p className="hint">
-        Measured at the station, at its own height and place: a valley station can be calm while the ridge above blows.
-        Under the timeline: what it measured, then the forecast for this spot.
-      </p>
-      <div className="muted credit">Data: {[station.source, ...station.owners.filter((o) => !station.source.includes(o))].join(', ')}. Values the network flags as doubtful are left out.</div>
+      <div className="muted credit">
+        Data: {[station.source, ...station.owners.filter((o) => !station.source.includes(o))].join(', ')}{' '}
+        <InfoTip>
+          Measured at the station, at its own height and place: a valley station can be calm while the ridge above blows.
+          Under the timeline: what it measured, then the forecast for this spot. Values the network flags as doubtful are
+          left out.
+        </InfoTip>
+      </div>
     </div>
   );
 }

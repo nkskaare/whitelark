@@ -8,6 +8,7 @@ export const RELEASES: Release[] = [
     items: [
       'Precipitation “on terrain” no longer switches from rain to snow at a hard line: over a band of about 300 m around the snow line the colours blend from rain to snow. That is where to expect sleet or wet snow, and where the estimate is least sure.',
       'The line along the snow line is gone: the band shows it. The legend’s details have a rain, sleet, snow key.',
+      'Longer explanations and disclaimers sit behind a small “i”: hover or tap it to read them. In the layer panel, the legend, observations, stations and the wind model.',
     ],
   },
   {

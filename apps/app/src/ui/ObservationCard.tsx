@@ -11,6 +11,7 @@ import {
 import { SnowProfileGraph } from './SnowProfileGraph';
 import { AspectRose } from './AspectRose';
 import { KindDots } from './NearbyObservations';
+import { InfoTip } from './InfoTip';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const ago = (iso: string) => {
@@ -22,8 +23,8 @@ const band = (e?: ElevationBand) => !e ? '' : e.kind === 'all' ? 'all elevations
 const compass = (d: number) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((d % 360) + 360) % 360) / 45) % 8];
 const Free = ({ text }: { text?: string }) => (text ? <p className="free">{text}</p> : null);
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="obs-part"><h4>{title}</h4>{children}</section>;
+function Part({ title, info, children }: { title: string; info?: ReactNode; children: ReactNode }) {
+  return <section className="obs-part"><h4>{title}{info && <> <InfoTip>{info}</InfoTip></>}</h4>{children}</section>;
 }
 
 const StabilityChip = ({ s }: { s?: Stability }) =>
@@ -151,7 +152,7 @@ export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation;
         </Part>
       )}
       {(p || tests.length > 0) && (
-        <Part title="Snow profile and tests">
+        <Part title="Snow profile and tests" info={INSIGHT_NOTE}>
           {p && (
             <>
               <div className="muted">
@@ -177,7 +178,6 @@ export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation;
             </>
           )}
           {tests.map((t, i) => <TestRow key={i} t={t} />)}
-          <p className="hint">{INSIGHT_NOTE}</p>
         </Part>
       )}
       {d.photos && (

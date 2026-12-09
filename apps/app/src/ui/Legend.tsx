@@ -9,6 +9,7 @@ import type { Camera } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import { WIND_STYLES } from './LayerPanel';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } from './symbols';
+import { InfoTip } from './InfoTip';
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}k` : String(v));
 
@@ -281,8 +282,7 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
             {thr ? <ThresholdKey r={thr} range={thrRange} unit={f.scale.unit} /> : <ScaleBar scale={f.scale} />}
             {f.second && <><div className="head"><Rain size={14} />Rain<span className="u">{f.second.unit}</span></div><ScaleBar scale={f.second} /></>}
             {f.phase && f.second && <SleetKey snow={f.scale} rain={f.second} />}
-            <div className="note">{note}</div>
-            {f.phase && <div className="note">{f.phase.note}</div>}
+            <div className="note">{note}{f.phase && <> <InfoTip>{f.phase.note}</InfoTip></>}</div>
           </div>
         )}
         {p.radar && (
