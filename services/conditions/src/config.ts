@@ -1,6 +1,7 @@
 // Settings, all from the environment, so the same service runs on localhost now and hosted later.
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sourcesFor } from '@snowy/core';
 
 const num = (name: string, fallback: number) => {
   const v = Number(process.env[name]);
@@ -44,7 +45,8 @@ export const config = {
   publicBase: process.env.PUBLIC_BASE || undefined,
   /** The builder: which models it builds ahead, over which box (lat1,lon1,lat2,lon2), how often it checks for runs. */
   build: {
-    models: (process.env.BUILD_MODELS ?? 'met-nordic,ecmwf,icon,gfs').split(',').map((s) => s.trim()).filter(Boolean),
+    /** Default: every model a region prefers (the source registry, packages/core/src/sources.ts). */
+    models: (process.env.BUILD_MODELS ?? sourcesFor('weather').map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     bbox: (() => {
       const [south, west, north, east] = (process.env.BUILD_BBOX ?? '57.9,4.5,71.3,31.3').split(',').map(Number);
       return { south, west, north, east };
@@ -59,7 +61,7 @@ export const config = {
     keepRuns: num('KEEP_RUNS', 3),
     concurrency: num('BUILD_CONCURRENCY', 4),
     /** Daily history and the snow model: products built once a day, days back and ahead, days of builds kept. */
-    daily: (process.env.BUILD_DAILY ?? 'met-nordic-daily,senorge').split(',').map((s) => s.trim()).filter(Boolean),
+    daily: (process.env.BUILD_DAILY ?? [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     pastDays: num('DAILY_PAST_DAYS', 14),
     forecastDays: num('DAILY_FORECAST_DAYS', 2),
     keepDays: num('KEEP_DAYS', 3),

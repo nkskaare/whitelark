@@ -7,7 +7,7 @@ import {
   MAX_LEVEL, aggregateTile, dailyPath, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
   type BBox, type DailyVariable, type ManifestDaily, type TileGrid, type TileId, type TileableDailySource,
 } from '@snowy/core';
-import { OpenMeteoDailyAdapter, SeNorgeAdapter } from '@snowy/adapters';
+import { OpenMeteoDailyAdapter, dailySources } from '@snowy/adapters';
 import { config, publicApi } from './config';
 import { getJsonObject, putJsonObject } from './store';
 import { IMMUTABLE } from './tiles';
@@ -23,12 +23,16 @@ type Product = {
   centreOnLand: boolean;
 };
 
+/** How each daily product is built (the sources come from the registry). seNorge's day appears about 11:15 Oslo time. */
+const BUILD: Record<string, Omit<Product, 'source'>> = {
+  'met-nordic-daily': { fromHour: 6, concurrency: config.build.concurrency, centreOnLand: false },
+  senorge: { fromHour: 12, concurrency: 2, centreOnLand: true },
+};
+
 export function dailyProducts(): Product[] {
-  const all: Product[] = [
-    { source: new OpenMeteoDailyAdapter(config.openMeteoUrl), fromHour: 6, concurrency: config.build.concurrency, centreOnLand: false },
-    // seNorge's grids for the day appear about 11:15 Oslo time.
-    { source: new SeNorgeAdapter(), fromHour: 12, concurrency: 2, centreOnLand: true },
-  ];
+  const all: Product[] = dailySources({ openMeteoUrl: config.openMeteoUrl }).map((source) => ({
+    source, ...(BUILD[source.product.id] ?? { fromHour: 12, concurrency: 2, centreOnLand: true }),
+  }));
   return all.filter((p) => config.build.daily.includes(p.source.product.id) && !(publicApi && p.source instanceof OpenMeteoDailyAdapter));
 }
 

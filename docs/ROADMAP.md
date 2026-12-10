@@ -121,6 +121,16 @@ depth, new snow).
 10. **UV index** (`docs/PLAN-uv.md`): the model's UV index as an option under Sun. Not yet: corrected for height
     and for snow's reflection on the real terrain, clear-sky UV, CAMS and DSA's measured UV.
 
+11. **New regions: Sweden and Switzerland** (`docs/PLAN-regions.md`). First a source registry (which source fills
+    each port, in which order, per region, with "Auto: the best model here" and a manual choice), then the open
+    sources: SMHI stations, MeteoSwiss ICON-CH1/CH2, the SLF bulletin, swisstopo, finer weather tiles where the model
+    is finer. **Later, they need a key, an account or a mailing list:**
+    - Lantmäteriet topowebb (Sweden's topo map): free key from an account at Lantmäteriet's API portal; served
+      through our service so the key stays on the server.
+    - Trafikverket road weather stations (Sweden): free API key.
+    - SLF IMIS snow and weather stations (Switzerland), live API: join SLF's mailing list; older data is a download.
+    - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): no open feed found; ask them for one.
+
 Phone layout comes after this: the small-screen basics are in (rail, minimised footer, compact legend), still to do
 are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.
 

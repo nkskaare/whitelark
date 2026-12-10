@@ -16,13 +16,13 @@ import {
   type WeatherModelSource,
   type WeatherVariable,
 } from '@snowy/core';
-import { OpenMeteoAdapter, OpenMeteoDailyAdapter, RegobsAdapter, SeNorgeAdapter, VarsomAdapter } from '@snowy/adapters';
+import { OpenMeteoAdapter, avalancheSources, dailySources as makeDaily, observationSources } from '@snowy/adapters';
 
-// Wiring: swap or add adapters here, nothing else changes.
-const avalanche: AvalancheForecastSource = new VarsomAdapter();
-const observations: ObservationSource[] = [new RegobsAdapter()];
+// Wiring: the sources come from the registry (packages/core/src/sources.ts); add a source there, not here.
+const avalanche: AvalancheForecastSource = avalancheSources()[0];
+const observations: ObservationSource[] = observationSources();
 const weatherSources: WeatherModelSource[] = [new OpenMeteoAdapter()];
-const dailySources: DailyConditionsSource[] = [new OpenMeteoDailyAdapter(), new SeNorgeAdapter()];
+const dailySources: DailyConditionsSource[] = makeDaily();
 
 const VARIABLES: WeatherVariable[] = [
   'temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'rain', 'snowfall', 'cloudCover', 'freezingLevel', 'cloudBase', 'cloudTop', 'uvIndex',

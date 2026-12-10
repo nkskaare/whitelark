@@ -1,0 +1,134 @@
+# Plan: new regions (Sweden, Switzerland) and a source registry
+
+Snowy is a POC for Norway. The ports and adapters keep the upstream formats out of the core, but **which** source
+fills each port is decided in the code, once, for Norway:
+
+- `services/ingest/src/main.ts` and `services/conditions/src/context.ts` and `core.ts` create the adapters by hand
+  (Varsom, Regobs, Frost, NVE, Vegvesen, Open-Meteo).
+- The default model is `'met-nordic'` in `apps/app/src/views.ts`; the builder's models are `BUILD_MODELS`.
+- Where weather is fetched is Varsom's region outlines (`services/conditions/src/mask.ts`); the core file is "all of
+  Norway" (`NORWAY` in `packages/core/src/tiles.ts`); the tile lattice starts at 57.6° N, 4.2° E.
+- Base maps already have coverage boxes (`packages/core/src/basemaps.ts`, with swisstopo and Lantmäteriet listed as
+  examples), and the 3D terrain online is global (Mapzen/AWS terrarium). These two scale already.
+
+So there is no registry today, and nothing says "in Switzerland, prefer this model". This plan adds one, then the
+two countries.
+
+## The idea: a source catalog and region profiles
+
+Two lists of data in `packages/core` (no fetching, no upstream formats):
+
+1. **The catalog: what each source is.** One entry per source: its id, which port it fills (weather model, daily
+   history, snowpack, avalanche forecast, observations, stations, base map, terrain), where it has data (an outline
+   or boxes), its detail (km), forecast length, what it lacks (for example no wind aloft), its licence and
+   attribution, and whether it needs a key. The adapters implement the sources; the catalog describes them.
+2. **The profiles: what each region prefers.** A region (to start: a country) has an outline and, for each port, an
+   **ordered list** of source ids: the first one that covers the place and is available wins, the next ones are the
+   fallback. Global sources (ECMWF, ICON, GFS, Mapzen terrain, Esri imagery) end every list.
+
+Example (illustrative):
+
+| Port | Norway | Sweden | Switzerland | Everywhere else |
+|---|---|---|---|---|
+| Weather (surface) | MET Nordic 2.5 km | MET Nordic 2.5 km | MeteoSwiss ICON-CH1 (1 km, 33 h), then ICON-CH2 (2 km, 5 days) | ECMWF, ICON, GFS |
+| Wind aloft | MET Nordic | MET Nordic | ICON or ECMWF (ICON-CH has no pressure levels on Open-Meteo yet) | ECMWF |
+| Daily history, snowpack | seNorge, MET Nordic daily | MET Nordic daily (SMHI snow maps to check) | model daily only (SLF snow maps not open) | model daily |
+| Avalanche forecast | Varsom | Lavinprognoser (no open feed found) | SLF (CAAML) | none |
+| Observations | Regobs | to check | none open | none |
+| Stations | Frost, NVE, Vegvesen | SMHI MetObs (open, no key), Trafikverket | SLF IMIS, MeteoSwiss SwissMetNet | none |
+| Base map, topo | Kartverket | Lantmäteriet topowebb (key) | swisstopo (no key) | OpenTopoMap or similar |
+| Terrain for packs | Kartverket DTM 10 m | Lantmäteriet elevation model | swissALTI3D | Mapzen |
+
+Per port, not per region: Switzerland shows why. Its best surface model has no wind aloft, so that port falls back to
+another model while temperature and snow still come from ICON-CH.
+
+**One function picks:** `pick(port, place, available)` returns the source to use there. The app asks it for the
+place it shows (the map's centre, or the picked point); the conditions service asks it for what to build where; the
+ingest for what to fetch. Settings can still pin a model (`views.ts` keeps `modelId`), with a new default **Auto: the
+best model here**.
+
+## Decisions (confirmed 2026-12-10)
+
+1. **The registry is data in `packages/core`**: the catalog and the region profiles, plus `pick()`. Adapters stay one
+   file per upstream; services and the app create adapters from the catalog instead of by hand.
+2. **A region is a country to start**, with an outline from Natural Earth's countries (Admin 0, 1:10 m, public
+   domain), simplified and kept as data in `packages/core` (the map does not know countries today; see "How a region
+   is defined" below). Sub-regions (a valley with its own model) can come later as profiles inside a country.
+3. **Priority is per port and per region**, an ordered list with fallback, global sources last.
+4. **The model is "Auto" by default**: the region's first model. A manual choice is always there: a user can pin
+   any model, and a saved view with a model keeps it (`complete()` gives old views their model, new views Auto).
+5. **At a border, no blending in the first version.** The map shows one model at a time: the one for the map's centre.
+   When it changes on panning, a short line says so ("Now MeteoSwiss ICON-CH1"). Point cards use the point's region.
+   Borders are to be revisited later (a blended composite, or per-tile models).
+6. **Avalanche forecasts from several services show side by side**: each region polygon from its own service, on the
+   same EAWS danger scale (1–5), each card naming its source. The avalanche switch and its season stay one.
+7. **One conditions service for all regions**: the builder builds each region's models over that region; the land
+   mask comes from the region outlines instead of Varsom's; the core file splits per country (`core-no`, `core-se`,
+   `core-ch`) and the app loads those in view.
+8. **Finer weather tiles where the model is finer, driven by the catalog.** Today's finest cell is 0.08° (about
+   9 km). That is our choice, not MET's: it was the POC's grid step, and each cell is one point fetched from
+   Open-Meteo, so cells cost calls against the public API's free tier (`docs/PLAN-norway.md`). MET Nordic's own grid
+   is 1 km, ICON-CH1's too. With our own Open-Meteo there are no call limits, only build time and storage. So: finer
+   levels below level 0 (about 4.5, 2 and 1 km), and each model's detail in the catalog says how fine its tiles go;
+   the app picks the level from that and the zoom.
+9. **Keys stay on the server.** A source with a key (Lantmäteriet's topo map) goes through the conditions service as
+   a tile proxy, so the key is never in the app.
+10. **No scraping.** Where a service has no open feed (Sweden's avalanche forecasts as far as found), we ask the
+    provider (Naturvårdsverket) for one and leave the port empty until then.
+12. **Open sources first.** Sources with no key and no sign-up come first. Those that need a key, an account or a
+    mailing list (Lantmäteriet's topo map, Trafikverket, SLF's IMIS live data, Sweden's avalanche feed) are noted
+    on `docs/ROADMAP.md` and come after.
+11. **Order: the registry first, with Norway only and no visible change; then Sweden; then Switzerland.** Sweden first
+    because it reuses MET Nordic and the same latitudes; Switzerland brings a new model, a new avalanche service and
+    steep terrain.
+
+## How a region is defined
+
+Today the map has no notion of a country. "Norway" appears three ways, none of them a border:
+- a box (`NORWAY` in `packages/core/src/tiles.ts` and `basemaps.ts`), for the core file and the coverage of maps;
+- Varsom's forecast region outlines (`services/conditions/src/mask.ts`), for where weather is fetched;
+- the area of the POC (`packages/core/src/areas.ts`), a box.
+
+The plan: a region's outline is a country polygon from **Natural Earth Admin 0** (1:10 m, public domain, the usual
+open source for country borders), simplified to about 1 km and stored as GeoJSON in `packages/core`, a few tens of
+KB for three countries. `regionAt(lat, lon)` is a point-in-polygon test (`pointInRing` exists). Avalanche services
+keep their own region polygons; the country outline only decides which profile applies. Natural Earth follows
+de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) this is fine at 1 km.
+
+## Steps
+
+1. **Registry, Norway only.** Catalog and profiles in `packages/core` (`sources.ts`, `regions.ts`) with tests for
+   `pick()`; services and ingest create adapters from it; the app's model picker gets Auto. Nothing changes on screen
+   in Norway.
+2. **Region-aware service.** Land mask from region outlines; per-region build lists; per-country core files; the tile
+   proxy for keyed maps.
+3. **Sweden, open sources.** MET Nordic over Swedish mountains; SMHI stations (open, no key); check whether Regobs
+   carries Swedish observations; an open topo map (OpenTopoMap) until Lantmäteriet's key.
+4. **Switzerland, open sources.** MeteoSwiss ICON-CH1/CH2 through Open-Meteo (`meteoswiss` models); SLF bulletin
+   adapter (CAAML v6, `aws.slf.ch/api/bulletin/caaml`); swisstopo topo (no key); MeteoSwiss stations (open data);
+   the finer tile levels; a pack with swissALTI3D.
+5. **Later, keyed or by sign-up** (on the roadmap): Lantmäteriet topo via the proxy, Trafikverket road weather,
+   SLF IMIS live data, Sweden's avalanche forecasts if Naturvårdsverket offers a feed.
+6. Each step: checked in the browser at a place in each region, README, release notes, this plan's status.
+
+## Open questions
+
+- Sweden's avalanche forecasts: is there a feed (CAAML or JSON) behind lavinprognoser.se? To ask Naturvårdsverket.
+- Licences for a published app: SLF's terms of use, MeteoSwiss ("Source: MeteoSwiss"), Lantmäteriet (CC0, but a key
+  per user account), SMHI (CC BY 4.0).
+- Open-Meteo's exact model ids for ICON-CH1/CH2, and whether they reach the Swiss border regions of France and Italy.
+- Should "a region" later include the rest of the Alps (Austria, France, Italy publish CAAML through EAWS)? The same
+  registry would hold them.
+
+## Status
+
+- 2026-12-10: plan written, from a read of how sources are wired today and a first look at what Sweden and
+  Switzerland publish (not yet tried against the live APIs). Waiting for the decisions to be confirmed.
+- 2026-12-10: decisions confirmed: Auto with manual override always; borders kept simple, to revisit; finer tiles
+  driven by each model's detail; open sources first, keyed ones on the roadmap. Next: step 1.
+- 2026-12-10: step 1 built. `packages/core/src/sources.ts` (catalog, Norway's profile and the world's, `pick`,
+  `ranked`, `sourcesFor`, tests in `test/sources.test.ts`); `packages/adapters/src/registry.ts` makes the adapters;
+  the conditions service (models, daily products, stations, core file) and the ingest create their sources from it,
+  with the same result as before. The app's model picker has Auto (default for new views), checked in the browser:
+  MET Nordic in Norway, ECMWF over the Alps, back again; a hand-picked model stays. Regions are boxes for now; the
+  Natural Earth outlines come with step 2. Base maps stay in their own list.

@@ -2,7 +2,7 @@
 // and the small JSON state in the store (the manifest, kept places).
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { FrostAdapter, HydApiAdapter, OpenMeteoAdapter, VarsomAdapter, VegvesenAdapter } from '@snowy/adapters';
+import { OpenMeteoAdapter, VarsomAdapter, stationSources as makeStations } from '@snowy/adapters';
 import type { StationSource } from '@snowy/core';
 import type { BBox, ConditionsManifest } from '@snowy/core';
 import { config, publicApi } from './config';
@@ -30,13 +30,10 @@ export function createContext() {
     hours: config.hours, hourlyFor: config.hourlyFor, fitOnDemand: !publicApi,
   });
 
-  // Weather stations: each network whose key or user is set, Frost first (it carries many of the others' stations).
+  // Weather stations: each network the regions use (the source registry) whose key or user is set, in their order
+  // (Frost first: it carries many of the others' stations).
   const st = config.stations;
-  const stationSources: StationSource[] = [
-    ...(st.frostClientId ? [new FrostAdapter(st.frostClientId)] : []),
-    ...(st.nveApiKey ? [new HydApiAdapter(st.nveApiKey)] : []),
-    ...(st.vegvesenUser && st.vegvesenPassword ? [new VegvesenAdapter(st.vegvesenUser, st.vegvesenPassword)] : []),
-  ];
+  const stationSources: StationSource[] = makeStations(st);
   const stations = new StationStore(store);
 
   return {

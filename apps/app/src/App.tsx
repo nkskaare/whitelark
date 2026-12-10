@@ -26,6 +26,7 @@ import {
   type Route,
   type TileGroup,
   type WeatherVariable,
+  pick as pickSource,
 } from '@snowy/core';
 import { TbCloudComputing, TbCube3dSphere, TbPointFilled, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { frameAt, useRadarFrames } from './data/radar';
@@ -33,7 +34,7 @@ import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/Ma
 import { LayerPanel } from './ui/LayerPanel';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
-import { loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
+import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
 import { aloftInView, dailyInView, dailyProductsFor, getCells, getCore, getManifest, loadAloft, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
@@ -116,7 +117,7 @@ export function App() {
   // How the map looks (base map, layers, field, theme): one object, so it can be saved as a view and restored.
   const [look, setLook] = useState<ViewState>(loadCurrent);
   const set = (s: Partial<ViewState>) => setLook((l) => ({ ...l, ...s }));
-  const { modelId, field, windowH, theme } = look;
+  const { field, windowH, theme } = look;
   // Avalanche insight off: its layers are off too, while the view keeps its own toggles for when it comes back.
   const insight = look.avalanche;
   const layers = useMemo(() => (insight ? look.layers : { ...look.layers, danger: false, observations: false, regions: false }), [insight, look.layers]);
@@ -221,6 +222,10 @@ export function App() {
   const bundle = useMemo(() => (loaded && core
     ? { ...loaded.bundle, regions: core.regions, forecasts: core.forecasts, observations: core.observations }
     : loaded?.bundle), [loaded, core]);
+  // Auto: the model the registry prefers where the map is (its centre), among the models we have.
+  const mapAt = liveCamera ? { lat: liveCamera.center[1], lon: liveCamera.center[0] } : undefined;
+  const autoModel = pickSource('weather', mapAt, (id) => !!bundle?.weather.some((g) => g.model.id === id))?.id;
+  const modelId = look.modelId === AUTO_MODEL ? (autoModel ?? bundle?.weather[0]?.model.id ?? '') : look.modelId;
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
 
   // Wind aloft in 3D: over 3D terrain, with the wind direction on.
@@ -681,7 +686,9 @@ export function App() {
             onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
           <div className="row">
             <TbCloudComputing size={18} title="Forecast model" />
-            <select value={grid.model.id} onChange={(e) => setModelId(e.target.value)} title="Forecast model">
+            <select value={look.modelId === AUTO_MODEL ? AUTO_MODEL : grid.model.id} onChange={(e) => setModelId(e.target.value)}
+              title="Forecast model. Auto: the best model for where the map is">
+              <option value={AUTO_MODEL}>Auto · {bundle.weather.find((g) => g.model.id === autoModel)?.model.name ?? grid.model.name} here</option>
               {bundle.weather.map((g) => <option key={g.model.id} value={g.model.id}>{g.model.name} · {g.model.resolutionKm} km</option>)}
             </select>
           </div>

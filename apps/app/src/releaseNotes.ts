@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.26', date: '2026-12-10', title: 'Auto forecast model',
+    items: [
+      'The forecast model can be set to Auto: the best model for where the map is. In Norway that is MET Nordic, elsewhere ECMWF. You can still pick a model yourself.',
+      'Under the hood: a list of the data sources and which ones each region prefers, the first step towards Sweden and Switzerland.',
+    ],
+  },
+  {
     id: '0.25', date: '2026-12-10', title: 'A lighter height slider',
     items: [
       'The height slider for wind aloft has no box any more: a thin line on the map, with the two chosen heights written in its circles and a dot at each other height.',

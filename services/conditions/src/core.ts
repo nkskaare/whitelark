@@ -3,14 +3,15 @@
 // gets its own path (core/<time>/core.json.gz), so caches may keep it; the manifest points to the latest.
 import { gzipSync } from 'node:zlib';
 import { NORWAY, type CorePart } from '@snowy/core';
-import { RegobsAdapter, VarsomAdapter } from '@snowy/adapters';
+import { avalancheSources, observationSources } from '@snowy/adapters';
 import type { ObjectStore } from './store';
 import { IMMUTABLE } from './tiles';
 
 export type CoreInfo = { path: string; generatedAt: string; errors: { source: string; message: string }[]; bytes: number };
 
-const avalanche = new VarsomAdapter();
-const observations = new RegobsAdapter(2000);
+// From the source registry: Norway's today (Varsom, Regobs). More regions bring a core file each (docs/PLAN-regions.md).
+const [avalanche] = avalancheSources();
+const [observations] = observationSources({ regobsMax: 2000 });
 const stamp = (iso: string) => iso.slice(0, 16).replace(/[-:]/g, '');
 
 export async function buildCore(store: ObjectStore): Promise<CoreInfo | undefined> {

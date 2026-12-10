@@ -5,6 +5,9 @@ import type { WindStyle } from './map/wind';
 import type { ThemeId } from './themes';
 import type { WeatherGroupId, WeatherLayerId } from './ui/symbols';
 
+/** The model choice that follows the map: the region's preferred model. Saved views with a model keep theirs. */
+export const AUTO_MODEL = 'auto';
+
 /** Everything a view sets. Time is not part of it: a view is "how to look", not "when". */
 export type ViewState = {
   basemap: string;
@@ -15,6 +18,7 @@ export type ViewState = {
   coming: boolean;
   /** The option each weather button picked last. */
   options: Partial<Record<WeatherGroupId, WeatherLayerId>>;
+  /** A model's id, or 'auto': the best model where the map is (the source registry, packages/core/src/sources.ts). */
   modelId: string;
   layers: LayerToggles;
   opacity: LayerOpacity;
@@ -40,7 +44,7 @@ export const DEFAULT_STATE: ViewState = {
   windowH: 72,
   coming: false,
   options: {},
-  modelId: 'met-nordic',
+  modelId: AUTO_MODEL,
   layers: { slope: false, aspect: false, danger: true, arrows: true, observations: true, stations: true, regions: true, terrain3d: true },
   opacity: DEFAULT_OPACITY,
   windStyle: 'arrows',

@@ -1,0 +1,57 @@
+// Makes the adapter for a source in the catalog (packages/core/src/sources.ts). The services ask the registry which
+// sources to use, then create them here, so adding a source is one catalog entry and one line below. Keys come from
+// the caller (the server's environment); a source whose key is missing is skipped.
+import {
+  sourcesFor,
+  type AvalancheForecastSource, type DailyConditionsSource, type ObservationSource, type Port, type StationSource, type TileableDailySource,
+} from '@snowy/core';
+import { FrostAdapter } from './frost';
+import { HydApiAdapter } from './hydapi';
+import { OpenMeteoDailyAdapter } from './openmeteo';
+import { RegobsAdapter } from './regobs';
+import { SeNorgeAdapter } from './senorge';
+import { VarsomAdapter } from './varsom';
+import { VegvesenAdapter } from './vegvesen';
+
+/** The server's settings the adapters may need. Never in the app. */
+export type SourceKeys = {
+  openMeteoUrl?: string;
+  frostClientId?: string;
+  nveApiKey?: string;
+  vegvesenUser?: string;
+  vegvesenPassword?: string;
+  /** Most observations to ask Regobs for at once. */
+  regobsMax?: number;
+};
+
+const AVALANCHE: Record<string, (k: SourceKeys) => AvalancheForecastSource | undefined> = {
+  varsom: () => new VarsomAdapter(),
+};
+const OBSERVATIONS: Record<string, (k: SourceKeys) => ObservationSource | undefined> = {
+  regobs: (k) => new RegobsAdapter(k.regobsMax),
+};
+const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
+  frost: (k) => (k.frostClientId ? new FrostAdapter(k.frostClientId) : undefined),
+  nve: (k) => (k.nveApiKey ? new HydApiAdapter(k.nveApiKey) : undefined),
+  vegvesen: (k) => (k.vegvesenUser && k.vegvesenPassword ? new VegvesenAdapter(k.vegvesenUser, k.vegvesenPassword) : undefined),
+};
+const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
+  'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),
+  senorge: () => new SeNorgeAdapter(),
+};
+
+/** Every source the regions use for a port, made, in order of preference; those without their key left out. */
+function make<T>(port: Port, makers: Record<string, (k: SourceKeys) => T | undefined>, keys: SourceKeys): T[] {
+  return sourcesFor(port).flatMap((s) => {
+    const m = makers[s.id];
+    if (!m) throw new Error(`No adapter for source ${s.id} (${port})`);
+    const a = m(keys);
+    return a ? [a] : [];
+  });
+}
+
+export const avalancheSources = (keys: SourceKeys = {}) => make('avalanche', AVALANCHE, keys);
+export const observationSources = (keys: SourceKeys = {}) => make('observations', OBSERVATIONS, keys);
+export const stationSources = (keys: SourceKeys = {}) => make('stations', STATIONS, keys);
+/** Daily history and snow models together, keyed by their product id. */
+export const dailySources = (keys: SourceKeys = {}) => [...make('dailyWeather', DAILY, keys), ...make('snowpack', DAILY, keys)];

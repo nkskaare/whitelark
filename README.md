@@ -488,10 +488,21 @@ map from the pack). Notes:
 
 ## Adding a data source
 
-1. Implement the port in `packages/adapters/src/<name>.ts`, returning core types.
-2. Register it in `services/ingest/src/main.ts`.
+The **source registry** (`packages/core/src/sources.ts`, plan in `docs/PLAN-regions.md`) says what each source is
+(the catalog: which port it fills, where it has data, its detail, licence, and whether it needs a key) and which
+sources each region prefers, per port, in order (the profiles). `pick(port, place)` gives the best available source
+at a place; `sourcesFor(port)` every source the regions use, which is what the services build. Today there is one
+region, Norway; elsewhere the global models (ECMWF, ICON, GFS).
 
-The app needs no change: a new weather model shows up in the model picker and the comparison table.
+1. Implement the port in `packages/adapters/src/<name>.ts`, returning core types.
+2. Add it to the catalog and to the profiles of the regions that should use it (`sources.ts`).
+3. Add one line to `packages/adapters/src/registry.ts` that makes the adapter (with its key from the server's
+   environment, if it needs one). The conditions service and the ingest create their sources from there.
+
+The app needs no change: a new weather model shows up in the model picker and the comparison table. The picker's
+**Auto** (the default for new views) uses the region's preferred model at the map's centre; picking a model by hand
+always works, and saved views keep the model they were saved with. Base maps keep their own list with coverage
+(`packages/core/src/basemaps.ts`).
 
 ## Known POC shortcuts
 
