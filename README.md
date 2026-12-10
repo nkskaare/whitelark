@@ -247,6 +247,14 @@ the sides). That is a Poisson equation, solved by red-black SOR from coarse grid
 vertical motion down (×0.15), so the wind goes around and along valleys rather than over. No momentum, so no lee eddies
 or separation: it shows speed-up over crests, channelling and convergence, not turbulence. `WIND_CELLS` sets the grid.
 
+### Disclaimer
+
+Before anything else runs, a card asks everyone to accept that Snowy shows data and estimates, not advice, and that
+they are responsible for their own decisions (`apps/app/src/ui/Disclaimer.tsx`, gated in `main.tsx`; the map does not
+load until then). Continue is enabled only after ticking "I have read this and understand…". Accepted once per device
+and per version of the text (`snowy.disclaimer` in localStorage); raising `DISCLAIMER_VERSION` asks everyone again.
+Settings → Disclaimer shows the text and when it was accepted. Plan: `docs/PLAN-disclaimer.md`.
+
 ### Settings
 
 A dialog over the map (gear at the foot of the rail, or `,`), so the panels stay about the map. Tabs

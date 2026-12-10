@@ -1,5 +1,13 @@
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { DisclaimerGate, disclaimerAccepted } from './ui/Disclaimer';
 import './styles.css';
 
-createRoot(document.getElementById('root')!).render(<App />);
+/** The disclaimer first: nothing of the app runs (no map, no fetching) until it is accepted on this device. */
+function Root() {
+  const [ok, setOk] = useState(() => disclaimerAccepted() !== undefined);
+  return ok ? <App /> : <DisclaimerGate onAccept={() => setOk(true)} />;
+}
+
+createRoot(document.getElementById('root')!).render(<Root />);

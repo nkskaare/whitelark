@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.22', date: '2026-12-10', title: 'A disclaimer before you start',
+    items: [
+      'On first start, Snowy asks you to read and accept that it shows data and estimates, not advice, and that you are responsible for your own decisions in the mountains. Read it again any time in Settings → Disclaimer.',
+    ],
+  },
+  {
     id: '0.21', date: '2026-12-10', title: 'A steadier footer',
     items: [
       'Every colour bar in the legend is now the same length, with its numbers, unit and icon in the same places.',

@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
-  TbBook2, TbChevronDown, TbCpu, TbChevronRight, TbKeyboard, TbNews, TbPalette, TbPinned, TbRestore, TbX,
+  TbBook2, TbChevronDown, TbCpu, TbChevronRight, TbKeyboard, TbNews, TbAlertTriangle, TbPalette, TbPinned, TbRestore, TbX,
 } from 'react-icons/tb';
 import type { Scale, ScaleId } from '@snowy/core';
 import { rendererFor } from '../map/fieldRenderers';
@@ -19,9 +19,10 @@ import { FEATURE_INFO, SCALE_USERS, WEATHER_INFO } from './layerInfo';
 import { WIND_STYLES } from './LayerPanel';
 import { AspectKey, RadarKey, ScaleKey, SunKey, ThresholdKey } from './Legend';
 import { ScaleEditor } from './ScaleEditor';
+import { DisclaimerSettings } from './Disclaimer';
 import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
 
-export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'notes';
+export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'notes' | 'disclaimer';
 
 const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
   { id: 'appearance', icon: TbPalette, label: 'Appearance' },
@@ -30,6 +31,7 @@ const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
   { id: 'advanced', icon: TbCpu, label: 'Advanced' },
   { id: 'hotkeys', icon: TbKeyboard, label: 'Hotkeys' },
   { id: 'notes', icon: TbNews, label: 'Release notes' },
+  { id: 'disclaimer', icon: TbAlertTriangle, label: 'Disclaimer' },
 ];
 
 export function Settings(p: {
@@ -70,6 +72,7 @@ export function Settings(p: {
           {p.tab === 'advanced' && <Advanced />}
           {p.tab === 'hotkeys' && <Hotkeys />}
           {p.tab === 'notes' && <Notes />}
+          {p.tab === 'disclaimer' && <DisclaimerSettings />}
         </div>
       </div>
     </div>
