@@ -240,7 +240,9 @@ under it.
 - **Particles:** move by the time between frames, start evenly over the screen, fade in, and fade out as their tail
   runs out when they near the ground or leave the view; tails face the camera, ~1.6 px wide at any distance.
 - The terrain under the wind is loaded for the view (`useGround`, zoom 9 or coarser for a wide view).
-- An altitude band slider (right edge) limits the heights shown. WebGL custom layer
+- An altitude band slider (right edge, `ui/AltitudeBand.tsx`) limits the heights shown. No panel: a solid line between
+  the two ends, a dashed line outside them, a dot at every other height, and the ends as circles with their height in
+  km. It fades in and out (`ui/useFade.ts`) as 3D wind aloft is turned on and off. WebGL custom layer
   `apps/app/src/map/windAloftLayer.ts`, data `apps/app/src/windAloft.ts`, core `aloft.ts`.
 
 ### Local wind model (a small CFD)

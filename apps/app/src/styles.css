@@ -450,17 +450,25 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .wind-profile .above { opacity: .35; }
 
 /* Altitude band of the 3D wind: a vertical range on the map's right edge, under the map controls. */
-.alt-band, .alt-band.panel { position: relative; grid-row: 1; grid-column: 2; justify-self: end; align-self: start; margin-top: 280px; z-index: 3;
-  height: min(272px, calc(100% - 280px)); min-height: 110px; box-sizing: border-box;
-  padding: 12px 8px 6px 34px; display: flex; flex-direction: column; align-items: center; gap: 6px; touch-action: none; }
-.alt-track { position: relative; width: 6px; flex: 1; min-height: 60px; max-height: 220px; background: var(--soft); border-radius: 3px; cursor: pointer; }
-.alt-range { position: absolute; left: -3px; right: -3px; background: var(--fg); border-radius: 6px; cursor: grab; }
-.alt-handle { position: absolute; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
-  background: var(--bg); border: 3px solid var(--fg); cursor: ns-resize; box-sizing: border-box; }
-.alt-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.alt-tick { position: absolute; right: 14px; transform: translateY(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
-.alt-tick.in { color: var(--fg); font-weight: 700; }
-.alt-unit { font-size: 11px; color: var(--muted); margin-left: -26px; }
+.fade { opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
+.fade.shown { opacity: 1; pointer-events: auto; }
+.alt-band { position: relative; grid-row: 1; grid-column: 2; justify-self: end; align-self: start; margin-top: 280px; z-index: 3;
+  height: min(272px, calc(100% - 280px)); min-height: 110px; box-sizing: border-box; width: 44px;
+  padding: 16px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; touch-action: none; }
+/* The line: dashed over the whole height (with a halo of the background, so it reads on any map); the band between
+   the ends is solid on top of it. */
+.alt-track { position: relative; width: 2px; flex: 1; min-height: 60px; max-height: 220px; cursor: pointer;
+  background: repeating-linear-gradient(to bottom, var(--fg) 0 4px, transparent 4px 8px); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg) 80%, transparent); }
+.alt-track::before { content: ''; position: absolute; inset: 0 -14px; } /* a wider target for taps */
+.alt-range { position: absolute; left: -1px; right: -1px; background: var(--fg); border-radius: 2px; cursor: grab; box-shadow: 0 0 0 1.5px var(--bg); }
+.alt-dot { position: absolute; left: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; box-sizing: border-box;
+  background: var(--bg); border: 1.5px solid var(--fg); pointer-events: none; }
+.alt-handle { position: absolute; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; box-sizing: border-box;
+  background: var(--bg); color: var(--fg); border: 1.5px solid var(--fg); display: grid; place-items: center;
+  font: 700 11px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: ns-resize; user-select: none; }
+.alt-handle::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; } /* a bigger touch area */
+.alt-handle:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.alt-unit { font: 700 11px/1 system-ui, sans-serif; color: var(--fg); text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg); }
 
 /* Observations: the nearby list on the point and route cards, and the observation card. */
 .kind-dots { display: inline-flex; gap: 2px; flex: none; }
@@ -652,7 +660,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 @media (max-width: 720px) {
   .maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out { display: none !important; }
   .maplibregl-ctrl-group:not(.turned):has(> .maplibregl-ctrl-compass) { display: none; }
-  .alt-band, .alt-band.panel { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
+  .alt-band { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
 }
 /* The sidebar (ui/SidePanel.tsx, docs/PLAN-sidebar.md). Closed: the rail floats like the map controls, no frame of its
    own, each button on its own frame, the groups apart by a gap. Open: rail and panel are one frame, the rail its left

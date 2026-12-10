@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.25', date: '2026-12-10', title: 'A lighter height slider',
+    items: [
+      'The height slider for wind aloft has no box any more: a thin line on the map, with the two chosen heights written in its circles and a dot at each other height.',
+      'It fades in and out as you turn 3D wind aloft on and off.',
+    ],
+  },
+  {
     id: '0.24', date: '2026-12-10', title: 'One sidebar',
     items: [
       'The side bar floats over the map when closed, like the map controls on the right: just its buttons.',

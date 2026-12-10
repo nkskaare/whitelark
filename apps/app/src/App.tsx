@@ -46,6 +46,7 @@ import { useStationLayer, useStations } from './stations';
 import { sunSeries, useSky } from './sunHours';
 import { useAloft } from './windAloft';
 import { AltitudeBand } from './ui/AltitudeBand';
+import { useFade } from './ui/useFade';
 import { ObservationCard } from './ui/ObservationCard';
 import { fetchWindModel, type WindModelResult } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
@@ -408,6 +409,8 @@ export function App() {
   const aloftGrid = aloftTiles ?? (camIn && grid?.aloft ? grid : undefined);
   // The 3D columns stand on the ground arrows' cells, so each ground arrow lifts into its own column.
   const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn, wind);
+  // The altitude slider fades in when wind aloft comes on, and out when it goes.
+  const aloftFade = useFade(aloftOn && !!aloftGrid?.aloft);
 
   // The picked point and the route read every model and the daily values at their own cells from the service, so
   // the cards, their graphs and a route's timing work anywhere; the area's bundle answers in pack mode or offline.
@@ -785,7 +788,7 @@ export function App() {
         </SidePanel>
 
         {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
-        {aloft && <AltitudeBand lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
+        {aloftFade.mounted && <AltitudeBand shown={aloftFade.shown} lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
         <Footer mode={footer} onMode={setFooter} drawer={drawer}
           slider={(compact) => (
