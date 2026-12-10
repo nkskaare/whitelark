@@ -54,7 +54,9 @@ call ledger for Open-Meteo's public API is per process; against our own Open-Met
 
 The conditions service reads everything from the environment (`services/conditions/src/config.ts`): `ROLE`
 (`api`, `builder`, `all`), `OPEN_METEO_URL`, `STORE` (`s3`, `disk`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
-`S3_SECRET_ACCESS_KEY`, `PUBLIC_BASE` (a CDN's URL, put in the manifest for devices), `BUILD_MODELS`, `BUILD_BBOX`,
+`S3_SECRET_ACCESS_KEY`, `PUBLIC_BASE` (a CDN's URL, put in the manifest for devices), `BUILD_REGIONS` (the regions
+built ahead, default all in the source registry `packages/core/src/sources.ts`: today `no`), `BUILD_MODELS` (limits
+the regions' models), `BUILD_BBOX` (replaces the regions' boxes, to try one place),
 `BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY`, `BUILD_DAILY` (met-nordic-daily,senorge), `DAILY_PAST_DAYS`, `DAILY_FORECAST_DAYS`, `KEEP_DAYS`.
 
 Weather stations, each network on when its key is set:

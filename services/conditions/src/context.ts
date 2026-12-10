@@ -2,10 +2,10 @@
 // and the small JSON state in the store (the manifest, kept places).
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { OpenMeteoAdapter, VarsomAdapter, stationSources as makeStations } from '@snowy/adapters';
+import { OpenMeteoAdapter, regionOutlines, stationSources as makeStations } from '@snowy/adapters';
 import type { StationSource } from '@snowy/core';
 import type { BBox, ConditionsManifest } from '@snowy/core';
-import { config, publicApi } from './config';
+import { buildPlan, config, publicApi } from './config';
 import { Budget } from './budget';
 import { LandMask } from './mask';
 import { TileStore } from './tiles';
@@ -14,7 +14,10 @@ import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from
 
 export const MANIFEST = 'manifest.json';
 const PLACES = 'state/places.json';
-const OUTLINES = 'state/outlines.json';
+/** A region's outlines; Norway's keeps the name it had before regions. */
+const outlinesPath = (regionId: string) => (regionId === 'no' ? 'state/outlines.json' : `state/outlines-${regionId}.json`);
+type Outlines = { at: number; rings: [number, number][][] };
+const boxRing = (b: BBox): [number, number][] => [[b.west, b.south], [b.east, b.south], [b.east, b.north], [b.west, b.north], [b.west, b.south]];
 
 export type Place = { id: string; name?: string; bbox: BBox; models: string[]; keptAt: string };
 
@@ -39,20 +42,30 @@ export function createContext() {
   return {
     store, source, budget, tiles, stationSources, stations,
     mask: () => mask,
-    /** Varsom's region outlines (A and B: mainland Norway and Svalbard), kept in the store, fetched again weekly. */
+    /**
+     * Where weather is fetched: every built region's land. A region whose source has outlines (Norway: Varsom's A and
+     * B regions, mainland and Svalbard) uses them, kept in the store and fetched again weekly; any other its box.
+     */
     async loadMask(refresh = false) {
-      let o = await getJsonObject<{ at: number; rings: [number, number][][] }>(store, OUTLINES);
-      if (refresh && (!o || Date.now() - o.at > 7 * 86400e3)) {
-        try {
-          o = { at: Date.now(), rings: await new VarsomAdapter().outlines() };
-          await putJsonObject(store, OUTLINES, o);
-        } catch (e) {
-          console.warn(`  ✗ region outlines: ${(e as Error).message}`);
+      const all: Outlines[] = [];
+      for (const { region, bbox } of buildPlan) {
+        if (!region.outlineFrom) { all.push({ at: 0, rings: [boxRing(bbox)] }); continue; }
+        const path = outlinesPath(region.id);
+        let o = await getJsonObject<Outlines>(store, path);
+        if (refresh && (!o || Date.now() - o.at > 7 * 86400e3)) {
+          try {
+            const rings = await regionOutlines(region.outlineFrom);
+            if (rings?.length) { o = { at: Date.now(), rings }; await putJsonObject(store, path, o); }
+          } catch (e) {
+            console.warn(`  ✗ outlines of ${region.id}: ${(e as Error).message}`);
+          }
         }
+        if (o) all.push(o);
       }
-      if (o && o.at !== maskAt) {
-        mask = new LandMask(o.rings); // new outlines only: the mask remembers the cells it has tested
-        maskAt = o.at;
+      const at = all.reduce((s, o) => s + o.at, 0) + all.length;
+      if (all.length && at !== maskAt) {
+        mask = new LandMask(all.flatMap((o) => o.rings)); // new outlines only: the mask remembers the cells it has tested
+        maskAt = at;
       }
       return !!mask;
     },

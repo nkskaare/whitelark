@@ -46,6 +46,11 @@ export type Region = {
   bbox: BBox;
   /** Per port, the sources in order of preference: the first one that covers the place and is available wins. */
   prefer: Partial<Record<Port, string[]>>;
+  /**
+   * A source whose region outlines mark the region's land, for where weather is fetched (Varsom's forecast regions
+   * for Norway). Without one, the box (country outlines from Natural Earth to come).
+   */
+  outlineFrom?: string;
 };
 
 // Boxes. Norway's is the same as the tiles' and the base maps'.
@@ -95,7 +100,7 @@ export const WORLD_REGION: Region = {
 
 export const REGIONS: Region[] = [
   {
-    id: 'no', name: 'Norway', bbox: NORWAY,
+    id: 'no', name: 'Norway', bbox: NORWAY, outlineFrom: 'varsom',
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
       aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
@@ -138,6 +143,8 @@ export function ranked(port: Port, at?: LatLon, available: (id: string) => boole
 /** The source to use for a port at a place: the best one there that is available. */
 export const pick = (port: Port, at?: LatLon, available?: (id: string) => boolean): SourceInfo | undefined =>
   ranked(port, at, available)[0];
+
+export const regionById = (id: string): Region | undefined => REGIONS.find((r) => r.id === id);
 
 /** Every source some region uses for a port, in order of preference: what the services fetch or build. */
 export function sourcesFor(port: Port): SourceInfo[] {

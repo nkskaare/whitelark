@@ -1,7 +1,7 @@
 // Settings, all from the environment, so the same service runs on localhost now and hosted later.
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sourcesFor } from '@snowy/core';
+import { REGIONS, sourcesFor, type BBox, type Region } from '@snowy/core';
 
 const num = (name: string, fallback: number) => {
   const v = Number(process.env[name]);
@@ -43,14 +43,18 @@ export const config = {
   },
   /** Where the app should fetch tiles and files from, if not from this service (a CDN in front of the bucket). */
   publicBase: process.env.PUBLIC_BASE || undefined,
-  /** The builder: which models it builds ahead, over which box (lat1,lon1,lat2,lon2), how often it checks for runs. */
+  /**
+   * The builder: which regions it builds ahead (BUILD_REGIONS, default all in the source registry), each with the
+   * models it prefers over its box. BUILD_MODELS limits the models; BUILD_BBOX (lat1,lon1,lat2,lon2) replaces the
+   * regions' boxes (for trying one place). How often it checks for runs.
+   */
   build: {
-    /** Default: every model a region prefers (the source registry, packages/core/src/sources.ts). */
+    regions: (process.env.BUILD_REGIONS ?? REGIONS.map((r) => r.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     models: (process.env.BUILD_MODELS ?? sourcesFor('weather').map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
-    bbox: (() => {
-      const [south, west, north, east] = (process.env.BUILD_BBOX ?? '57.9,4.5,71.3,31.3').split(',').map(Number);
-      return { south, west, north, east };
-    })(),
+    bbox: process.env.BUILD_BBOX ? (() => {
+      const [south, west, north, east] = process.env.BUILD_BBOX!.split(',').map(Number);
+      return { south, west, north, east } as BBox;
+    })() : undefined,
     everyMin: num('BUILD_EVERY_MIN', 5),
     /**
      * Minutes to wait after the source has a new run before building it: our own Open-Meteo's sync checks for new
@@ -84,3 +88,19 @@ export const config = {
   hours: 168,
   hourlyFor: 72,
 };
+
+/** What the builder builds ahead, per region: its box and the models it prefers there (within BUILD_MODELS). */
+export type RegionBuild = { region: Region; bbox: BBox; models: string[] };
+export const buildPlan: RegionBuild[] = REGIONS.filter((r) => config.build.regions.includes(r.id)).map((region) => ({
+  region,
+  bbox: config.build.bbox ?? region.bbox,
+  models: (region.prefer.weather ?? []).filter((m) => config.build.models.includes(m)),
+}));
+/** The boxes of the regions that use a source for a port. */
+export const boxesUsing = (port: keyof Region['prefer'], id: string) =>
+  buildPlan.filter((p) => p.region.prefer[port]?.includes(id)).map((p) => p.bbox);
+/** The smallest box around some boxes. */
+export const around = (boxes: BBox[]): BBox | undefined => boxes.length ? {
+  south: Math.min(...boxes.map((b) => b.south)), west: Math.min(...boxes.map((b) => b.west)),
+  north: Math.max(...boxes.map((b) => b.north)), east: Math.max(...boxes.map((b) => b.east)),
+} : undefined;

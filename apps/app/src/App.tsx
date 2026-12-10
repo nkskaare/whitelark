@@ -36,7 +36,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { aloftInView, dailyInView, dailyProductsFor, getCells, getCore, getManifest, loadAloft, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
+import { aloftInView, dailyInView, dailyProductsFor, corePaths, getCells, getCore, getManifest, loadAloft, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -216,9 +216,10 @@ export function App() {
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', load); };
   }, [!!pack]);
   const [core, setCore] = useState<CorePart & { generatedAt: string }>();
-  useEffect(() => { if (manifest) getCore(manifest).then((c) => c && setCore(c), () => undefined); }, [manifest?.core?.path]);
+  const coreKey = manifest ? corePaths(manifest).map((c) => c.path).join(',') : '';
+  useEffect(() => { if (manifest) getCore(manifest).then((c) => c && setCore(c), () => undefined); }, [coreKey]);
 
-  // Avalanche regions, forecasts and observations for all of Norway when the core file is in; else the area's.
+  // Avalanche regions, forecasts and observations of every region when the core files are in; else the area's.
   const bundle = useMemo(() => (loaded && core
     ? { ...loaded.bundle, regions: core.regions, forecasts: core.forecasts, observations: core.observations }
     : loaded?.bundle), [loaded, core]);

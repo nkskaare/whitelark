@@ -454,7 +454,9 @@ export type ManifestDaily = {
   /** Days from here on are forecasts. */
   forecastFrom?: string;
   name: string;
+  /** Where it was built: the first region's box (older apps read this), and every region's. */
   built?: BBox;
+  builtAll?: BBox[];
   builtAt: string;
   /** Tiles that failed in the latest build: it is tried again within the day. */
   failed?: number;
@@ -467,16 +469,22 @@ export type ManifestModel = {
   /** When the source had the latest run, and how often a new one comes. */
   availableAt: string;
   everySec: number;
-  /** Where all levels were built ahead; elsewhere tiles are built when first asked for. */
+  /**
+   * Where all levels were built ahead; elsewhere tiles are built when first asked for. `built` is the first region's
+   * box (older apps read only this), `builtAll` every region's.
+   */
   built?: BBox;
+  builtAll?: BBox[];
   builtAt?: string;
 };
 
 export type ConditionsManifest = {
   generatedAt: string;
   models: Record<string, ManifestModel>;
-  /** The national core file (avalanche regions, forecasts, observations): its path and when it was made. */
+  /** The core file (avalanche regions, forecasts, observations) of the first region: older apps read only this. */
   core?: { path: string; generatedAt: string };
+  /** Every region's core file, by region id (packages/core/src/sources.ts). */
+  cores?: Record<string, { path: string; generatedAt: string }>;
   /** Daily history and the snow model, by product (met-nordic-daily, senorge). */
   daily?: Record<string, ManifestDaily>;
   /** Where to fetch tiles and files from (a CDN), when not from the conditions service itself. */

@@ -54,10 +54,24 @@ async function readJson<T>(res: Response): Promise<T> {
 }
 
 /** The national core file the manifest points to. */
+/** The core files' paths, one per region (older services: the one national file). */
+export const corePaths = (m: ConditionsManifest) => Object.values(m.cores ?? (m.core ? { no: m.core } : {}));
+
+/**
+ * Every region's core file, merged into one: all of them are small (Norway's about 150 KB), so all are loaded. When
+ * there are many regions, load only those in view. Undefined when none could be read.
+ */
 export async function getCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
-  if (!m.core) return undefined;
-  const res = await cachedFetch(`${baseOf(m)}/${m.core.path}`, true);
-  return res ? { ...(await readJson<CorePart>(res)), generatedAt: m.core.generatedAt } : undefined;
+  const parts = (await Promise.all(corePaths(m).map(async (c) => {
+    const res = await cachedFetch(`${baseOf(m)}/${c.path}`, true).catch(() => undefined);
+    return res ? { ...(await readJson<CorePart>(res)), generatedAt: c.generatedAt } : undefined;
+  }))).filter((c): c is CorePart & { generatedAt: string } => !!c);
+  if (!parts.length) return undefined;
+  return {
+    regions: parts.flatMap((c) => c.regions), forecasts: parts.flatMap((c) => c.forecasts),
+    observations: parts.flatMap((c) => c.observations).sort((a, b) => b.time.localeCompare(a.time)),
+    generatedAt: parts.map((c) => c.generatedAt).sort()[0],
+  };
 }
 
 // ---------- Tiles: fetched, decoded in a worker, kept in memory ----------
@@ -141,21 +155,32 @@ export type TileView<G extends TileGrid = WeatherGrid> = {
 };
 
 /** A set of tile files: per tile, the files that together hold its variables (weather groups, or a daily product). */
-type Source = { urls: (id: TileId) => string[]; built: BBox; key: string };
+type Source = { urls: (id: TileId) => string[]; boxes: BBox[]; key: string };
+
+/** Where a source was built ahead, for this view: the region's box that overlaps the view the most. */
+function builtIn(src: Source, view: BBox): BBox | undefined {
+  let best: BBox | undefined, most = 0;
+  for (const b of src.boxes) {
+    const i = intersect(view, b);
+    const area = i ? (i.north - i.south) * (i.east - i.west) : 0;
+    if (i && area >= most) { best = b; most = area; }
+  }
+  return best;
+}
 
 function weatherSource(m: ConditionsManifest, model: string, groups: TileGroup[]): Source | undefined {
   const mm = m.models[model];
   if (!mm || !groups.length) return undefined;
   return {
     urls: (id) => groups.map((g) => `${baseOf(m)}/${tilePath(model, mm.run, g, id)}`),
-    built: mm.built ?? NORWAY, key: `${model}/${mm.run}/${groups.join('+')}`,
+    boxes: mm.builtAll ?? [mm.built ?? NORWAY], key: `${model}/${mm.run}/${groups.join('+')}`,
   };
 }
 
 function dailySource(m: ConditionsManifest, product: string): Source | undefined {
   const d = m.daily?.[product];
   if (!d) return undefined;
-  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], built: d.built ?? NORWAY, key: `${product}/${d.day}` };
+  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}` };
 }
 
 /** A tile with all its files' variables, if every file is in memory. */
@@ -194,10 +219,10 @@ function filled(src: Source, id: TileId): { grid: TileGrid; from: number } | und
 
 /** The tiles in view from what is in memory, at once, at the zoom's level; missing ones filled from coarser ones. */
 function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | undefined {
-  const a = src && intersect(view, src.built);
-  if (!src || !a) return undefined;
+  const built = src && builtIn(src, view), a = built && intersect(view, built);
+  if (!src || !built || !a) return undefined;
   const level = levelFor(a, SCREEN_TILES);
-  const ids = tilesFor(intersect(ring(a, level), src.built)!, level);
+  const ids = tilesFor(intersect(ring(a, level), built)!, level);
   const marks: string[] = [];
   const tiles = ids.flatMap((id) => {
     const g = own(src, id);
@@ -211,10 +236,10 @@ function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | unde
 
 /** Fetch what the view needs: the country at the coarsest level, and the view at the zoom's level. */
 async function load(src: Source | undefined, view: BBox): Promise<void> {
-  const a = src && intersect(view, src.built);
-  if (!src || !a) return;
+  const built = src && builtIn(src, view), a = built && intersect(view, built);
+  if (!src || !built || !a) return;
   const level = levelFor(a, SCREEN_TILES);
-  const ids = [...tilesFor(src.built, MAX_LEVEL), ...(level < MAX_LEVEL ? tilesFor(a, level) : [])];
+  const ids = [...tilesFor(built, MAX_LEVEL), ...(level < MAX_LEVEL ? tilesFor(a, level) : [])];
   await Promise.all(ids.flatMap(src.urls).map(fetchTile));
 }
 
@@ -224,7 +249,7 @@ async function load(src: Source | undefined, view: BBox): Promise<void> {
  * service makes them when asked. Undefined when zoomed out further.
  */
 function aloftTiles(m: ConditionsManifest, model: string, view: BBox) {
-  const src = weatherSource(m, model, ['aloft']), a = src && intersect(view, src.built);
+  const src = weatherSource(m, model, ['aloft']), built = src && builtIn(src, view), a = built && intersect(view, built);
   if (!src || !a) return undefined;
   const level = levelFor(a, SCREEN_TILES);
   return level > 1 ? { src, level, ids: [] } : { src, level, ids: tilesFor(a, level) };

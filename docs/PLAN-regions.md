@@ -132,3 +132,12 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
   with the same result as before. The app's model picker has Auto (default for new views), checked in the browser:
   MET Nordic in Norway, ECMWF over the Alps, back again; a hand-picked model stays. Regions are boxes for now; the
   Natural Earth outlines come with step 2. Base maps stay in their own list.
+- 2026-12-10: step 2 built, except the country outlines and the tile proxy. The conditions service builds per
+  region (`buildPlan` in `services/conditions/src/config.ts`, `BUILD_REGIONS`): each region's models over its box,
+  daily products over the regions that use them, stations over the regions with networks. The land mask comes from
+  each region's outlines (`outlineFrom`: Varsom's for Norway; the box for a region without). A core file per region
+  (`core/<region>/<time>/`, `manifest.cores`; `manifest.core` stays Norway's for older apps). The manifest gives
+  every region's box (`builtAll`); the app loads every core file and uses the box of the region in view. Checked on
+  the local stack: Norway's core file at the new path (23 regions, 69 forecasts, 283 observations), the map shows
+  them and the wind as before. Still to do in step 2: the country outlines (Natural Earth, a download to agree on)
+  and the tile proxy for keyed maps (wanted only with Lantmäteriet, so it moves to step 5).

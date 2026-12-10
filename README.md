@@ -35,13 +35,17 @@ part of the file: the app downloads it with an HTTP range request (the manifest'
 gains nothing (0.1%): WebP is already compressed. In pack mode, the map, 3D terrain, slope and danger layers come from
 local storage (OPFS) and make no network requests. Elevation comes from Kartverket's DTM 10 m (z12–14), with the global set at z8–11.
 
-### Weather tiles and the national core file
+### Weather tiles and the core files
 
 When the conditions service runs (`infra/README.md`), the map reads the weather for all of Norway from it, in tiles
 (`apps/app/src/data/conditions.ts`):
 
-- `manifest.json` names each model's latest run and the latest core file; read on start, every 5 minutes while the
-  app is in front, and when it comes back to the front.
+- `manifest.json` names each model's latest run and where it was built ahead (a box per region), and each region's
+  latest core file; read on start, every 5 minutes while the app is in front, and when it comes back to the front.
+- The service works **per region** (the source registry, `packages/core/src/sources.ts`): each region's preferred
+  models are built over its box, weather is fetched only over its land (Norway: Varsom's region outlines; a region
+  without outlines: its box), and it has its own core file (`core/<region>/<time>/core.json.gz`). Today the one region
+  is Norway. The app loads every region's core file and uses the box of the region in view for tiles.
 - The **core file** has Varsom's regions and forecasts and the week's observations for all of Norway. The avalanche
   forecast list shows the regions in view, the one at the map centre (or the picked point) first; the header names
   the region at the centre.

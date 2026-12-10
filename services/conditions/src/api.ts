@@ -6,7 +6,7 @@
 //   GET    /tiles/<model>/<run>/<group>/<level>/<x>/<y>.bin one weather tile (gzip; see core/tiles.ts)
 //   GET    /tile/<model>/<group>/<level>/<x>/<y>          the same, latest run
 //   GET    /daily/<product>/<day>/<level>/<x>/<y>.bin        daily history / snow model tile (built once a day)
-//   GET    /core/<time>/core.json.gz, GET /core           avalanche regions, forecasts, observations (gzip)
+//   GET    /core/<region>/<time>/core.json.gz, GET /core  a region's avalanche regions, forecasts, observations (gzip)
 //   GET    /cells?bbox=s,w,n,e                            all models and daily products at the finest cells around a box
 //   GET    /stations                                      weather stations (list, refreshed daily)
 //   GET    /stations/latest                               each station's latest values (at most 6 h old)
@@ -143,7 +143,7 @@ export function startApi(ctx: Context) {
         return send(res, 200, {
           store: ctx.store.kind, source: config.openMeteoUrl, budget: ctx.budget.status(),
           tiles: { ...ctx.tiles.stats, inMemory: ctx.tiles.memorySize() },
-          manifest: m && { generatedAt: m.generatedAt, core: m.core, models: Object.fromEntries(Object.entries(m.models).map(([k, v]) => [k, { run: v.run, builtAt: v.builtAt }])) },
+          manifest: m && { generatedAt: m.generatedAt, core: m.core, cores: m.cores, models: Object.fromEntries(Object.entries(m.models).map(([k, v]) => [k, { run: v.run, builtAt: v.builtAt }])) },
         });
       }
       if (parts[0] === 'places') {

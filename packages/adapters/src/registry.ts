@@ -40,18 +40,27 @@ const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & Tileable
   senorge: () => new SeNorgeAdapter(),
 };
 
-/** Every source the regions use for a port, made, in order of preference; those without their key left out. */
-function make<T>(port: Port, makers: Record<string, (k: SourceKeys) => T | undefined>, keys: SourceKeys): T[] {
-  return sourcesFor(port).flatMap((s) => {
-    const m = makers[s.id];
-    if (!m) throw new Error(`No adapter for source ${s.id} (${port})`);
+/**
+ * The sources for a port, made, in order of preference; those without their key left out. Default: every source the
+ * regions use (sourcesFor); or the ids given, such as one region's list.
+ */
+function make<T>(port: Port, makers: Record<string, (k: SourceKeys) => T | undefined>, keys: SourceKeys, ids?: string[]): T[] {
+  return (ids ?? sourcesFor(port).map((s) => s.id)).flatMap((id) => {
+    const m = makers[id];
+    if (!m) throw new Error(`No adapter for source ${id} (${port})`);
     const a = m(keys);
     return a ? [a] : [];
   });
 }
 
-export const avalancheSources = (keys: SourceKeys = {}) => make('avalanche', AVALANCHE, keys);
-export const observationSources = (keys: SourceKeys = {}) => make('observations', OBSERVATIONS, keys);
-export const stationSources = (keys: SourceKeys = {}) => make('stations', STATIONS, keys);
+export const avalancheSources = (keys: SourceKeys = {}, ids?: string[]) => make('avalanche', AVALANCHE, keys, ids);
+export const observationSources = (keys: SourceKeys = {}, ids?: string[]) => make('observations', OBSERVATIONS, keys, ids);
+export const stationSources = (keys: SourceKeys = {}, ids?: string[]) => make('stations', STATIONS, keys, ids);
+
+/** The outlines of a source's regions (rings of [lon, lat]), where the source has them: they mark a region's land. */
+const OUTLINES: Record<string, () => Promise<[number, number][][]>> = {
+  varsom: () => new VarsomAdapter().outlines(),
+};
+export const regionOutlines = (sourceId: string) => OUTLINES[sourceId]?.();
 /** Daily history and snow models together, keyed by their product id. */
 export const dailySources = (keys: SourceKeys = {}) => [...make('dailyWeather', DAILY, keys), ...make('snowpack', DAILY, keys)];

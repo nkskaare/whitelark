@@ -3,7 +3,7 @@
 // the kept places, fits the coarser levels from them, and then points the manifest at the new run and deletes runs
 // older than the few it keeps. Each hour it also makes a new core file.
 import { MAX_LEVEL, PREBUILT_GROUPS, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
-import { config } from './config';
+import { around, boxesUsing, buildPlan, config } from './config';
 import { BudgetExceeded } from './budget';
 import { buildCore, pruneCore } from './core';
 import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './daily';
@@ -67,24 +67,28 @@ export async function buildOnce(ctx: Context) {
       await ctx.saveManifest(manifest);
     };
 
-    if (!manifest.core || Date.now() - Date.parse(manifest.core.generatedAt) > 55 * 60e3) {
-      const core = await buildCore(ctx.store).catch((e) => console.warn(`  ✗ core: ${e.message}`));
-      if (core) {
-        manifest.core = { path: core.path, generatedAt: core.generatedAt };
-        await save();
-        await pruneCore(ctx.store);
-      }
+    // A core file per region (its avalanche forecasts and observations), every hour.
+    for (const { region } of buildPlan) {
+      const old = manifest.cores?.[region.id];
+      if (old && Date.now() - Date.parse(old.generatedAt) <= 55 * 60e3) continue;
+      const core = await buildCore(ctx.store, region).catch((e) => console.warn(`  ✗ core ${region.id}: ${e.message}`));
+      if (!core) continue;
+      manifest.cores = { ...manifest.cores, [region.id]: { path: core.path, generatedAt: core.generatedAt } };
+      if (region.id === buildPlan[0].region.id) manifest.core = manifest.cores[region.id];
+      await save();
+      await pruneCore(ctx.store, region.id);
     }
 
     const places = await ctx.places();
-    const models = [...new Set([...config.build.models, ...places.flatMap((p) => p.models)])];
+    const models = [...new Set([...buildPlan.flatMap((p) => p.models), ...places.flatMap((p) => p.models)])];
     for (const model of models) {
       const latest = await ctx.source.lastRun(model).catch((e) => console.warn(`  ✗ run of ${model}: ${e.message}`));
       if (!latest) continue;
       const m = manifest.models[model];
       if (m?.run === latest.run) continue;
       if (Date.now() < Date.parse(latest.availableAt) + config.build.lagMin * 60e3) continue; // let our copy catch up
-      const boxes = [...(config.build.models.includes(model) ? [config.build.bbox] : []), ...places.filter((p) => p.models.includes(model)).map((p) => p.bbox)];
+      const ahead = buildPlan.filter((p) => p.models.includes(model)).map((p) => p.bbox);
+      const boxes = [...ahead, ...places.filter((p) => p.models.includes(model)).map((p) => p.bbox)];
       try {
         await buildRun(ctx, model, latest.run, boxes);
       } catch (e) {
@@ -94,20 +98,21 @@ export async function buildOnce(ctx: Context) {
       const runs = [latest.run, ...(m?.runs ?? []).filter((r) => r !== latest.run)].slice(0, config.build.keepRuns);
       manifest.models[model] = {
         run: latest.run, runs, availableAt: latest.availableAt, everySec: latest.everySec,
-        built: config.build.models.includes(model) ? config.build.bbox : undefined, builtAt: new Date().toISOString(),
+        built: ahead[0], builtAll: ahead.length ? ahead : undefined, builtAt: new Date().toISOString(),
       };
       await save();
       await pruneRuns(ctx, model, runs);
     }
 
-    // Daily history and the snow model: once a day each, over the build box and the kept places.
+    // Daily history and the snow model: once a day each, over the regions that use it and the kept places.
     for (const p of dailyProducts()) {
       const id = p.source.product.id, old = manifest.daily?.[id];
-      if (!dailyDue(p, old)) continue;
+      const ahead = [...boxesUsing('dailyWeather', id), ...boxesUsing('snowpack', id)];
+      if (!ahead.length || !dailyDue(p, old)) continue;
       try {
-        const built = await buildDaily(ctx, p, [config.build.bbox, ...places.map((x) => x.bbox)]);
+        const built = await buildDaily(ctx, p, [...ahead, ...places.map((x) => x.bbox)]);
         const days = [built.day, ...(old?.days ?? []).filter((d) => d !== built.day)].slice(0, config.build.keepDays);
-        manifest.daily = { ...manifest.daily, [id]: { ...built, days, built: config.build.bbox } };
+        manifest.daily = { ...manifest.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead } };
         await save();
         await pruneDaily(ctx, id, days);
       } catch (e) {
@@ -120,11 +125,14 @@ export async function buildOnce(ctx: Context) {
 }
 
 export function startBuilder(ctx: Context) {
-  console.log(`Builder: ${config.build.models.join(', ')} over ${JSON.stringify(config.build.bbox)}, every ${config.build.everyMin} min, store ${ctx.store.kind}`);
+  for (const p of buildPlan) console.log(`Builder: ${p.region.name}: ${p.models.join(', ')} over ${JSON.stringify(p.bbox)}`);
+  console.log(`  every ${config.build.everyMin} min, store ${ctx.store.kind}`);
+  // Stations over the regions that have station networks.
+  const stationBox = around(buildPlan.filter((p) => p.region.prefer.stations?.length).map((p) => p.bbox));
   console.log(ctx.stationSources.length ? `  Stations: ${ctx.stationSources.map((s) => s.id).join(', ')}` : '  Stations: off (no FROST_CLIENT_ID, NVE_API_KEY or VEGVESEN_USER)');
   const tick = () => {
     // Stations on their own: a slow model run must not hold them up.
-    if (ctx.stationSources.length) stationsRound(ctx.store, ctx.stations, ctx.stationSources, config.build.bbox).catch((e) => console.error('stations:', e));
+    if (ctx.stationSources.length && stationBox) stationsRound(ctx.store, ctx.stations, ctx.stationSources, stationBox).catch((e) => console.error('stations:', e));
     buildOnce(ctx).catch((e) => console.error('builder:', e));
   };
   tick();
