@@ -59,6 +59,9 @@ export type Region = {
 const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
+const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
+/** ICON-CH's domain, a little inside it (the grid is rotated): the Alps from the Massif Central to Slovenia. */
+const ALPS: BBox = { south: 43.2, west: 1.5, north: 49.5, east: 15.5 };
 /** MET Nordic's domain, roughly: the Nordic countries and the Baltic (outside it, Open-Meteo's blend is ECMWF). */
 const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 
@@ -67,6 +70,9 @@ export const SOURCES: SourceInfo[] = [
   { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', ports: ['weather', 'aloft'], coverage: [NORDIC],
     resolutionKm: 2.5, horizonH: 66, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway',
     note: 'Open-Meteo blends it with ECMWF after the first days.' },
+  { id: 'icon-ch', name: 'ICON-CH (MeteoSwiss)', provider: 'MeteoSwiss via Open-Meteo', ports: ['weather'], coverage: [ALPS],
+    resolutionKm: 1, horizonH: 120, access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss',
+    note: 'ICON-CH1 (1 km) to +33 h, then ICON-CH2 (2 km) to +5 days. No pressure levels: wind aloft from ICON.' },
   { id: 'ecmwf', name: 'ECMWF IFS', provider: 'ECMWF via Open-Meteo', ports: ['weather', 'aloft'], coverage: 'world',
     resolutionKm: 25, horizonH: 240, access: 'open', licence: 'CC BY 4.0', attribution: 'ECMWF' },
   { id: 'icon', name: 'DWD ICON', provider: 'DWD via Open-Meteo', ports: ['weather', 'aloft'], coverage: 'world',
@@ -83,6 +89,9 @@ export const SOURCES: SourceInfo[] = [
     access: 'open', licence: 'NLOD', attribution: 'NVE / Varsom' },
   { id: 'regobs', name: 'Regobs', provider: 'NVE', ports: ['observations'], coverage: [NORWAY, SVALBARD, SWEDEN],
     access: 'open', licence: 'NLOD', attribution: 'Regobs / NVE' },
+  { id: 'slf', name: 'SLF avalanche bulletin', provider: 'WSL Institute for Snow and Avalanche Research SLF', ports: ['avalanche'],
+    coverage: [SWITZERLAND], access: 'open', licence: 'free, with attribution', attribution: 'SLF',
+    note: 'CAAML v6; region shapes from EAWS (CC0).' },
   // Station networks: all of a region's networks are used together, not only the first.
   { id: 'frost', name: 'Frost', provider: 'MET Norway', ports: ['stations'], coverage: [NORWAY, SVALBARD],
     access: 'key', licence: 'CC BY 4.0', attribution: 'MET Norway', note: 'Free client id, registered with an e-mail.' },
@@ -92,6 +101,8 @@ export const SOURCES: SourceInfo[] = [
     access: 'signup', licence: 'NLOD', attribution: 'Statens vegvesen', note: 'Free DATEX user, by request.' },
   { id: 'smhi', name: 'SMHI', provider: 'SMHI', ports: ['stations'], coverage: [SWEDEN],
     access: 'open', licence: 'CC BY 4.0', attribution: 'SMHI', note: 'Latest hour of all stations per call; snow depth daily.' },
+  { id: 'meteoswiss', name: 'SwissMetNet', provider: 'MeteoSwiss', ports: ['stations'], coverage: [SWITZERLAND],
+    access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss', note: 'One file per station: the last day, hourly.' },
   // Radar.
   { id: 'rainviewer', name: 'RainViewer', provider: 'RainViewer', ports: ['radar'], coverage: 'world',
     access: 'open', licence: 'free, with attribution', attribution: 'RainViewer' },
@@ -103,7 +114,7 @@ export const SOURCES: SourceInfo[] = [
  */
 export const WORLD_REGION: Region = {
   id: 'world', name: 'Elsewhere', bbox: { south: -90, west: -180, north: 90, east: 180 },
-  prefer: { weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'], aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'], radar: ['rainviewer'] },
+  prefer: { weather: ['met-nordic', 'icon-ch', 'ecmwf', 'icon', 'gfs'], aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'], radar: ['rainviewer'] },
 };
 
 export const REGIONS: Region[] = [
@@ -129,6 +140,17 @@ export const REGIONS: Region[] = [
       dailyWeather: ['met-nordic-daily'],
       observations: ['regobs'], // few: about two a month in Sweden (2026-12)
       stations: ['smhi'],
+      radar: ['rainviewer'],
+    },
+  },
+  {
+    // Open sources (docs/PLAN-regions.md, step 4). No daily history or snow model yet.
+    id: 'ch', name: 'Switzerland', bbox: SWITZERLAND, outline: OUTLINES.ch,
+    prefer: {
+      weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
+      aloft: ['icon', 'ecmwf', 'gfs'],
+      avalanche: ['slf'],
+      stations: ['meteoswiss'],
       radar: ['rainviewer'],
     },
   },

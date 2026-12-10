@@ -113,14 +113,16 @@ let busy = false, lastRound = 0;
 let fetchedTo = 0;
 
 /** Which network a station id belongs to (the adapters prefix theirs; Frost's are bare, "SN…"). */
-const networkOf = (id: string) => (id.startsWith('NVE:') ? 'nve' : id.startsWith('SVV:') ? 'vegvesen' : id.startsWith('SMHI:') ? 'smhi' : 'frost');
+/** The network of a station id, by its prefix (Frost's have none). */
+const PREFIX: Record<string, string> = { 'NVE:': 'nve', 'SVV:': 'vegvesen', 'SMHI:': 'smhi', 'MCH:': 'meteoswiss' };
+const networkOf = (id: string) => Object.entries(PREFIX).find(([p]) => id.startsWith(p))?.[1] ?? 'frost';
 
 /**
  * One round, when due: the station list once a day (all networks, merged), the last 3 hours of values (late values and
  * corrections come in), and one missing past day (so the 14 days fill up over a few hours without a burst of
  * requests). A network that fails is skipped for the round; the others go on.
  */
-export async function stationsRound(store: ObjectStore, st: StationStore, sources: StationSource[], bbox: BBox) {
+export async function stationsRound(store: ObjectStore, st: StationStore, sources: StationSource[], boxOf: (id: string) => BBox | undefined) {
   if (busy || Date.now() - lastRound < config.stations.everyMin * 60e3 - 30e3) return;
   busy = true;
   lastRound = Date.now();
@@ -129,7 +131,7 @@ export async function stationsRound(store: ObjectStore, st: StationStore, source
     let list = await getJsonObject<StationList>(store, STATION_LIST);
     const ids = new Set(sources.map((s) => s.id));
     if (!list || Date.now() - Date.parse(list.builtAt) > DAY || !sameNetworks(list, ids)) {
-      const lists = await Promise.all(sources.map((s) => s.stations(bbox).catch((e) => {
+      const lists = await Promise.all(sources.map((s) => (boxOf(s.id) ? s.stations(boxOf(s.id)!) : Promise.resolve([])).catch((e) => {
         console.warn(`  ✗ stations from ${s.id}: ${(e as Error).message}`);
         return list?.stations.filter((x) => networkOf(x.id) === s.id) ?? []; // keep yesterday's
       })));

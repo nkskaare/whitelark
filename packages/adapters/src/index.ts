@@ -8,4 +8,6 @@ export { FrostAdapter } from './norway/frost';
 export { HydApiAdapter } from './norway/hydapi';
 export { VegvesenAdapter } from './norway/vegvesen';
 export { SmhiAdapter } from './sweden/smhi';
+export { SlfAdapter } from './switzerland/slf';
+export { MeteoSwissAdapter } from './switzerland/meteoswiss';
 export { avalancheSources, observationSources, stationSources, dailySources, type SourceKeys } from './registry';

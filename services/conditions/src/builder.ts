@@ -126,12 +126,12 @@ export async function buildOnce(ctx: Context) {
 export function startBuilder(ctx: Context) {
   for (const p of buildPlan) console.log(`Builder: ${p.region.name}: ${p.models.join(', ')} over ${JSON.stringify(p.bbox)}`);
   console.log(`  every ${config.build.everyMin} min, store ${ctx.store.kind}`);
-  // Stations over the regions that have station networks.
-  const stationBox = around(buildPlan.filter((p) => p.region.prefer.stations?.length).map((p) => p.bbox));
+  // Each station network over the regions that use it (Frost over Norway, SMHI over Sweden, …).
+  const stationBox = (id: string) => around(boxesUsing('stations', id));
   console.log(ctx.stationSources.length ? `  Stations: ${ctx.stationSources.map((s) => s.id).join(', ')}` : '  Stations: off (no FROST_CLIENT_ID, NVE_API_KEY or VEGVESEN_USER)');
   const tick = () => {
     // Stations on their own: a slow model run must not hold them up.
-    if (ctx.stationSources.length && stationBox) stationsRound(ctx.store, ctx.stations, ctx.stationSources, stationBox).catch((e) => console.error('stations:', e));
+    if (ctx.stationSources.length) stationsRound(ctx.store, ctx.stations, ctx.stationSources, stationBox).catch((e) => console.error('stations:', e));
     buildOnce(ctx).catch((e) => console.error('builder:', e));
   };
   tick();

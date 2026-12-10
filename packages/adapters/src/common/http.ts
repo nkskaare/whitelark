@@ -27,8 +27,11 @@ export async function getJson<T>(url: string, init: RequestInit = {}, retries429
   return JSON.parse(await getText(url, { ...init, headers: { Accept: 'application/json', ...(init.headers ?? {}) } }, retries429)) as T;
 }
 
-/** GET text (XML feeds), with the same waiting on 429 as getJson. */
-export async function getText(url: string, init: RequestInit = {}, retries429 = 2): Promise<string> {
+/**
+ * GET text (XML feeds, CSV files), with the same waiting on 429 as getJson. `encoding` for files that are not UTF-8
+ * (MeteoSwiss's metadata is Latin-1).
+ */
+export async function getText(url: string, init: RequestInit = {}, retries429 = 2, encoding = 'utf-8'): Promise<string> {
   const res = await fetch(url, {
     // Never hang: a source that stops answering fails the request after two minutes (cold reads can take ~45 s).
     signal: AbortSignal.timeout(120_000),
@@ -43,11 +46,11 @@ export async function getText(url: string, init: RequestInit = {}, retries429 = 
     }
     console.warn(`  rate limited by ${new URL(url).host}, retrying in ${wait} s`);
     await sleep(wait * 1000);
-    return getText(url, init, retries429 - 1);
+    return getText(url, init, retries429 - 1, encoding);
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new HttpError(`${res.status} ${res.statusText} for ${url.slice(0, 120)}: ${body.slice(0, 200)}`, res.status, body);
   }
-  return res.text();
+  return encoding === 'utf-8' ? res.text() : new TextDecoder(encoding).decode(await res.arrayBuffer());
 }

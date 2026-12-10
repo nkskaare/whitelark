@@ -27,6 +27,7 @@ import {
   type TileGroup,
   type WeatherVariable,
   pick as pickSource,
+  sourceInfo,
 } from '@snowy/core';
 import { TbCloudComputing, TbCube3dSphere, TbPointFilled, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { frameAt, useRadarFrames } from './data/radar';
@@ -225,8 +226,18 @@ export function App() {
     : loaded?.bundle), [loaded, core]);
   // Auto: the model the registry prefers where the map is (its centre), among the models we have.
   const mapAt = liveCamera ? { lat: liveCamera.center[1], lon: liveCamera.center[0] } : undefined;
-  const autoModel = pickSource('weather', mapAt, (id) => !!bundle?.weather.some((g) => g.model.id === id))?.id;
-  const modelId = look.modelId === AUTO_MODEL ? (autoModel ?? bundle?.weather[0]?.model.id ?? '') : look.modelId;
+  // The models to pick from: the service's (what it builds, any region), then any only the area's bundle has.
+  const models = useMemo(() => {
+    const out = new Map<string, { id: string; name: string; resolutionKm?: number }>();
+    for (const id of Object.keys(manifest?.models ?? {})) {
+      const s = sourceInfo(id);
+      if (s) out.set(id, { id, name: s.name, resolutionKm: s.resolutionKm });
+    }
+    for (const g of bundle?.weather ?? []) if (!out.has(g.model.id)) out.set(g.model.id, g.model);
+    return [...out.values()];
+  }, [manifest, bundle]);
+  const autoModel = pickSource('weather', mapAt, (id) => models.some((m) => m.id === id))?.id;
+  const modelId = look.modelId === AUTO_MODEL ? (autoModel ?? models[0]?.id ?? '') : look.modelId;
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
 
   // Wind aloft in 3D: over 3D terrain, with the wind direction on.
@@ -243,7 +254,8 @@ export function App() {
   }, [field, layers.arrows]);
   const view = liveCamera?.bounds;
   const [tiles, setTiles] = useState<TileView>();
-  const tileModel = grid?.model.id ?? modelId;
+  // Tiles follow the model picked whenever the service has it, also one the area's bundle doesn't (ICON-CH).
+  const tileModel = manifest?.models[modelId] ? modelId : grid?.model.id ?? modelId;
   useEffect(() => {
     if (!manifest || !view || !tileModel || pack) return setTiles(undefined);
     // Draw what is in memory now, then again once the missing tiles are in.
@@ -687,10 +699,10 @@ export function App() {
             onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
           <div className="row">
             <TbCloudComputing size={18} title="Forecast model" />
-            <select value={look.modelId === AUTO_MODEL ? AUTO_MODEL : grid.model.id} onChange={(e) => setModelId(e.target.value)}
+            <select value={look.modelId === AUTO_MODEL ? AUTO_MODEL : modelId} onChange={(e) => setModelId(e.target.value)}
               title="Forecast model. Auto: the best model for where the map is">
-              <option value={AUTO_MODEL}>Auto · {bundle.weather.find((g) => g.model.id === autoModel)?.model.name ?? grid.model.name} here</option>
-              {bundle.weather.map((g) => <option key={g.model.id} value={g.model.id}>{g.model.name} · {g.model.resolutionKm} km</option>)}
+              <option value={AUTO_MODEL}>Auto · {models.find((m) => m.id === autoModel)?.name ?? grid.model.name} here</option>
+              {models.map((m) => <option key={m.id} value={m.id}>{m.name}{m.resolutionKm ? ` · ${m.resolutionKm} km` : ''}</option>)}
             </select>
           </div>
         </div>

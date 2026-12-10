@@ -11,6 +11,8 @@ import { OpenMeteoDailyAdapter } from './global/openmeteo';
 import { RegobsAdapter } from './norway/regobs';
 import { SeNorgeAdapter } from './norway/senorge';
 import { SmhiAdapter } from './sweden/smhi';
+import { SlfAdapter } from './switzerland/slf';
+import { MeteoSwissAdapter } from './switzerland/meteoswiss';
 import { VarsomAdapter } from './norway/varsom';
 import { VegvesenAdapter } from './norway/vegvesen';
 
@@ -27,6 +29,7 @@ export type SourceKeys = {
 
 const AVALANCHE: Record<string, (k: SourceKeys) => AvalancheForecastSource | undefined> = {
   varsom: () => new VarsomAdapter(),
+  slf: () => new SlfAdapter(),
 };
 const OBSERVATIONS: Record<string, (k: SourceKeys) => ObservationSource | undefined> = {
   regobs: (k) => new RegobsAdapter(k.regobsMax),
@@ -36,6 +39,7 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
   nve: (k) => (k.nveApiKey ? new HydApiAdapter(k.nveApiKey) : undefined),
   vegvesen: (k) => (k.vegvesenUser && k.vegvesenPassword ? new VegvesenAdapter(k.vegvesenUser, k.vegvesenPassword) : undefined),
   smhi: () => new SmhiAdapter(),
+  meteoswiss: () => new MeteoSwissAdapter(),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),

@@ -1,0 +1,270 @@
+{
+ "bulletins": [
+  {
+   "bulletinID": "f95ad910-64e3-4647-9bfa-a188ae1f0cd0",
+   "lang": "en",
+   "validTime": {
+    "startTime": "2026-12-10T16:00:00Z",
+    "endTime": "2026-12-11T16:00:00Z"
+   },
+   "nextUpdate": "2026-12-11T07:00:00Z",
+   "unscheduled": false,
+   "regions": [
+    {
+     "regionID": "CH-5123",
+     "name": "Davos"
+    }
+   ],
+   "dangerRatings": [
+    {
+     "mainValue": "high",
+     "validTimePeriod": "all_day",
+     "customData": {
+      "CH": {
+       "subdivision": "minus"
+      }
+     }
+    }
+   ],
+   "avalancheProblems": [
+    {
+     "comment": "The danger exists in particular in alpine snow sports terrain. <br/> The new snow and wind slabs will be deposited on the unfavourable surface of an old snowpack. Avalanches can also be triggered in near-ground layers. This applies in particular on very steep shady slopes above approximately 2600 m. <br/> Even single backcountry tourers or freeriders can release avalanches easily. Remotely triggered and natural avalanches are to be expected. In isolated cases the avalanches are large. <br/> The conditions are very critical for backcountry touring and other off-piste activities. Whumpfing sounds and the formation of shooting cracks when stepping on the snowpack serve as an alarm indicating the danger.",
+     "dangerRatingValue": "high",
+     "validTimePeriod": "all_day",
+     "problemType": "new_snow",
+     "elevation": {
+      "lowerBound": "1800"
+     },
+     "aspects": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+     ],
+     "customData": {
+      "CH": {
+       "subdivision": "minus",
+       "coreZoneText": "Danger level \"high\" (4-) in all aspects above 1800m.",
+       "problemID": "375"
+      }
+     }
+    },
+    {
+     "comment": "The danger exists in particular in alpine snow sports terrain. <br/> The new snow and wind slabs will be deposited on the unfavourable surface of an old snowpack. Avalanches can also be triggered in near-ground layers. This applies in particular on very steep shady slopes above approximately 2600 m. <br/> Even single backcountry tourers or freeriders can release avalanches easily. Remotely triggered and natural avalanches are to be expected. In isolated cases the avalanches are large. <br/> The conditions are very critical for backcountry touring and other off-piste activities. Whumpfing sounds and the formation of shooting cracks when stepping on the snowpack serve as an alarm indicating the danger.",
+     "dangerRatingValue": "high",
+     "validTimePeriod": "all_day",
+     "problemType": "persistent_weak_layers",
+     "elevation": {
+      "lowerBound": "1800"
+     },
+     "aspects": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+     ],
+     "customData": {
+      "CH": {
+       "subdivision": "minus",
+       "coreZoneText": "Danger level \"high\" (4-) in all aspects above 1800m.",
+       "problemID": "376"
+      }
+     }
+    }
+   ],
+   "publicationTime": "2026-12-10T16:00:00Z",
+   "snowpackStructure": {
+    "comment": "New and wind-drifted snow is being deposited on a weak old snow surface which, especially on shady slopes, is faceted and loose. This also applies below the tree line. In addition, surface hoar has been buried in places.\nOn shady slopes above approximately 2600 m, there is a layer of coarse-grained, weak old snow at the snow base. There, fractures in the deep old snow are also possible."
+   }
+  },
+  {
+   "bulletinID": "7ad6e9b8-29db-475b-9b10-74480456ddd8",
+   "lang": "en",
+   "validTime": {
+    "startTime": "2026-12-10T16:00:00Z",
+    "endTime": "2026-12-11T16:00:00Z"
+   },
+   "nextUpdate": "2026-12-11T07:00:00Z",
+   "unscheduled": false,
+   "regions": [
+    {
+     "regionID": "CH-6121",
+     "name": "Lower Valle Maggia"
+    }
+   ],
+   "dangerRatings": [
+    {
+     "mainValue": "low",
+     "validTimePeriod": "all_day"
+    }
+   ],
+   "avalancheProblems": [
+    {
+     "comment": "As a consequence of a storm force northerly wind, mostly small wind slabs will form in particular in areas not adjacent to ridgelines. These are to be avoided in extreme terrain. <br/> Additionally in isolated cases avalanches can be released in the old snowpack and reach medium size. Caution is to be exercised on very steep shady slopes above approximately 2600 m. Apart from the danger of being buried, restraint should be exercised as well in view of the danger of avalanches sweeping people along and giving rise to falls. <br/> The Avalanche Warning Service currently has only a small amount of information that has been collected in the field, so that the avalanche danger should be investigated especially thoroughly in the relevant locality.",
+     "dangerRatingValue": "low",
+     "validTimePeriod": "all_day",
+     "problemType": "wind_slab",
+     "elevation": {
+      "lowerBound": "2200"
+     },
+     "aspects": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "W",
+      "NW"
+     ],
+     "customData": {
+      "CH": {
+       "coreZoneText": "Danger level \"low\" (1) in west to northeast to southeast facing aspects above 2200m.",
+       "problemID": "174"
+      }
+     }
+    },
+    {
+     "comment": "As a consequence of a storm force northerly wind, mostly small wind slabs will form in particular in areas not adjacent to ridgelines. These are to be avoided in extreme terrain. <br/> Additionally in isolated cases avalanches can be released in the old snowpack and reach medium size. Caution is to be exercised on very steep shady slopes above approximately 2600 m. Apart from the danger of being buried, restraint should be exercised as well in view of the danger of avalanches sweeping people along and giving rise to falls. <br/> The Avalanche Warning Service currently has only a small amount of information that has been collected in the field, so that the avalanche danger should be investigated especially thoroughly in the relevant locality.",
+     "dangerRatingValue": "low",
+     "validTimePeriod": "all_day",
+     "problemType": "persistent_weak_layers",
+     "elevation": {
+      "lowerBound": "2200"
+     },
+     "aspects": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "W",
+      "NW"
+     ],
+     "customData": {
+      "CH": {
+       "coreZoneText": "Danger level \"low\" (1) in west to northeast to southeast facing aspects above 2200m.",
+       "problemID": "175"
+      }
+     }
+    }
+   ],
+   "publicationTime": "2026-12-10T16:00:00Z",
+   "snowpackStructure": {
+    "comment": "Especially on shady slopes, the snow surface, and in some places also the entire old snowpack, is faceted and loose. This also applies below the tree line. In addition, surface hoar is present in some places. The wind drifted snow is thus being deposited on a weak snowpack. \nEspecially on shady slopes with smooth ground, above approximately 2600 m there is a cohesive layer of coarse-grained, weak old snow at the snow base. There, fractures in the old snow near the ground are also possible."
+   }
+  },
+  {
+   "bulletinID": "b40dd497-207f-415e-9ccb-4b0ca6649779",
+   "lang": "en",
+   "validTime": {
+    "startTime": "2026-12-10T16:00:00Z",
+    "endTime": "2026-12-11T16:00:00Z"
+   },
+   "nextUpdate": "2026-12-11T07:00:00Z",
+   "unscheduled": false,
+   "regions": [
+    {
+     "regionID": "CH-3222",
+     "name": "Alpstein - Alvier"
+    }
+   ],
+   "dangerRatings": [
+    {
+     "mainValue": "high",
+     "validTimePeriod": "all_day",
+     "customData": {
+      "CH": {
+       "subdivision": "minus"
+      }
+     }
+    }
+   ],
+   "avalancheProblems": [
+    {
+     "comment": "The new snow and wind slabs of the last three days will be deposited on the unfavourable surface of an old snowpack. In isolated cases avalanches can also be triggered in near-ground layers. This applies in particular on very steep shady slopes above approximately 2600 m. A large number of natural avalanches are to be expected, even large ones. Transportation routes situated at higher altitudes in particular can be endangered occasionally. <br/> Even single backcountry tourers or freeriders can release avalanches easily. Remotely triggered avalanches are to be expected. The conditions are very critical for backcountry touring and other off-piste activities. Whumpfing sounds and the formation of shooting cracks when stepping on the snowpack can indicate the danger.",
+     "dangerRatingValue": "high",
+     "validTimePeriod": "all_day",
+     "problemType": "new_snow",
+     "elevation": {
+      "lowerBound": "1800"
+     },
+     "aspects": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+     ],
+     "customData": {
+      "CH": {
+       "subdivision": "minus",
+       "coreZoneText": "Danger level \"high\" (4-) in all aspects above 1800m.",
+       "problemID": "395"
+      }
+     }
+    },
+    {
+     "comment": "The new snow and wind slabs of the last three days will be deposited on the unfavourable surface of an old snowpack. In isolated cases avalanches can also be triggered in near-ground layers. This applies in particular on very steep shady slopes above approximately 2600 m. A large number of natural avalanches are to be expected, even large ones. Transportation routes situated at higher altitudes in particular can be endangered occasionally. <br/> Even single backcountry tourers or freeriders can release avalanches easily. Remotely triggered avalanches are to be expected. The conditions are very critical for backcountry touring and other off-piste activities. Whumpfing sounds and the formation of shooting cracks when stepping on the snowpack can indicate the danger.",
+     "dangerRatingValue": "high",
+     "validTimePeriod": "all_day",
+     "problemType": "persistent_weak_layers",
+     "elevation": {
+      "lowerBound": "1800"
+     },
+     "aspects": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+     ],
+     "customData": {
+      "CH": {
+       "subdivision": "minus",
+       "coreZoneText": "Danger level \"high\" (4-) in all aspects above 1800m.",
+       "problemID": "396"
+      }
+     }
+    },
+    {
+     "comment": "New snow and wind slabs are lying on a wet old snowpack. Wet avalanches are still possible. These can reach medium size.",
+     "dangerRatingValue": "moderate",
+     "validTimePeriod": "all_day",
+     "problemType": "wet_snow",
+     "elevation": {
+      "upperBound": "1800"
+     },
+     "aspects": [
+      "N",
+      "NE",
+      "E",
+      "W",
+      "NW"
+     ],
+     "customData": {
+      "CH": {
+       "coreZoneText": "Danger level \"moderate\" (2) in west to north to east facing aspects below 1800m.",
+       "problemID": "397"
+      }
+     }
+    }
+   ],
+   "publicationTime": "2026-12-10T16:00:00Z",
+   "snowpackStructure": {
+    "comment": "New and wind-drifted snow is being deposited on a weak old snow surface that is faceted and loose, especially on shady slopes. This also applies below the tree line. In addition, surface hoar was buried in some places. Rain made the snow moist as high as around 1800 m.\nOn shady slopes above around 2600 m, there is a layer of coarse-grained, weak old snow at the snow base. Fractures in the deep old snow are also possible there."
+   }
+  }
+ ]
+}

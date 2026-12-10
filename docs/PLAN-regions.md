@@ -112,6 +112,35 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
    SLF IMIS live data, Sweden's avalanche forecasts if Naturvårdsverket offers a feed.
 6. Each step: checked in the browser at a place in each region, README, release notes, this plan's status.
 
+## Step 4 in detail: Switzerland (2026-12-10)
+
+Sources, all checked live:
+- **ICON-CH** through Open-Meteo (`meteoswiss_icon_seamless`: ICON-CH1, 1 km, to +33 h; then ICON-CH2, 2 km, to
+  +5 days). All our ground variables; no pressure levels, so 3D wind aloft there comes from ICON and ECMWF. Our own
+  Open-Meteo serves it already (it reads models it doesn't sync from Open-Meteo's bucket); a sync over the Alps is
+  only for speed. Runs every 3 h (CH1) and 6 h (CH2), in the bucket's metadata as for the other models.
+- **SLF avalanche bulletin**: `aws.slf.ch/api/bulletin/caaml/en/json`, CAAML v6, 133 micro-regions each with its
+  own bulletin (danger level, problems with aspects and heights, texts). Updated at 17:00 and 08:00.
+- **Region shapes**: EAWS micro-regions (`regions.avalanches.org`, CC0), 149 for Switzerland, every bulletin region
+  has one.
+- **SwissMetNet**: MeteoSwiss's 158 automatic stations (open data, CC BY, `data.geo.admin.ch`): a station list and
+  per station an hourly file for the last day (temperature, wind, gusts, precipitation, humidity, snow depth).
+  SLF's IMIS snow stations: later.
+- **swisstopo** topo map: in the base map list already.
+
+### Finer tiles: proposal (to confirm)
+
+1. **Three levels below today's finest**: −1, −2, −3, about 4.5, 2.2 and 1.1 km (in Switzerland 4.4 × 5.8,
+   2.2 × 2.9, 1.1 × 1.4 km: the lattice's cells are 0.08° × 0.15° and halve each level). Same lattice, same 16 × 16
+   tiles, same paths with a negative level.
+2. **Each model's finest level from the catalog** (`resolutionKm`): the finest level whose cells are no smaller
+   than the model's grid. ICON-CH and MET Nordic: −3; ICON (7 km): 0; ECMWF and GFS: 0.
+3. **Built ahead at level 0 as today; finer levels made when asked for**, then kept like any tile (a run's tile never
+   changes). Building MET Nordic at 1 km over all of Norway ahead would be about 300 000 cells per hourly run, too
+   much for the builder. Kept places (a planned trip) get their fine levels built ahead.
+4. **The app** picks the level from the zoom, down to the model's finest; the point card and routes (`/cells`) read
+   the finest level there is.
+
 ## Open questions
 
 - **Small outer islands.** Natural Earth's countries (1:10 m) leave out Røst, Værøy, Træna and Utsira (16–44 km from
@@ -188,3 +217,18 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
   Varsom's outlines, which are gone from the service and the adapter; daily products get the mask of the regions
   that use them (seNorge: Norway). Norway at level 0: 10 782 cells (Varsom's about 10 400, much of it sea around
   Svalbard); worked out once per process in about 13 s. Gap accepted: Røst, Værøy, Træna, Utsira.
+- 2026-12-10: step 4 started, Switzerland with open sources. Region `ch` (outline, ICON-CH first, then ICON, ECMWF,
+  GFS; aloft from ICON; SLF; SwissMetNet). ICON-CH in the Open-Meteo adapter (`meteoswiss_icon_seamless`, runs from
+  ICON-CH1's metadata); the world profile picks it around the Alps (Chamonix). SLF adapter
+  (`packages/adapters/src/switzerland/slf.ts`; run over today's 133 bulletins: levels 1–4, four problem types, six
+  height bands, every problem with aspects). SwissMetNet adapter (`switzerland/meteoswiss.ts`; live: 155 stations,
+  a round in about 2 s, values in range). Each station network now gets the box of the regions that use it. On the
+  local stack: Switzerland's core file (133 regions and forecasts, 31 KB), 2 184 stations; in the browser the SLF
+  regions with their levels, the danger shading on the slopes, and SLF's forecast on the point card.
+  The model picker now lists the service's models (names from the catalog) and the tiles follow the model picked
+  even when the area's bundle doesn't have it: Auto gives ICON-CH over Switzerland and Chamonix, MET Nordic in
+  Jotunheimen and at Kebnekaise. ICON-CH's first run over Switzerland: 40 tiles fetched, 30 fitted, 130 s.
+  Known: the 3D wind aloft check still reads the bundle's model, so with ICON-CH picked it may offer wind aloft
+  that ICON-CH doesn't have (to fix with the finer tiles' app work).
+  Not done in step 4: the finer tile levels (proposal above, to confirm), swisstopo as the map in Switzerland (the
+  base map list still follows the POC area), an Open-Meteo sync over the Alps, SLF's IMIS stations, a pack.

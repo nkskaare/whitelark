@@ -45,7 +45,7 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
 - The service works **per region** (the source registry, `packages/core/src/sources.ts`): each region's preferred
   models are built over its box, weather is fetched only over its land (the same border as everywhere: the country's
   Natural Earth outline and 10 km around it, `regionAt`; daily products only over the regions that use them), and it
-  has its own core file (`core/<region>/<time>/core.json.gz`). Regions today: Norway and Sweden. The app loads every region's core file and uses the box of the region in view for tiles.
+  has its own core file (`core/<region>/<time>/core.json.gz`). Regions today: Norway, Sweden and Switzerland. The app loads every region's core file and uses the box of the region in view for tiles.
 - The **core file** has Varsom's regions and forecasts and the week's observations for all of Norway. The avalanche
   forecast list shows the regions in view, the one at the map centre (or the picked point) first; the header names
   the region at the centre.
@@ -376,6 +376,11 @@ It turns on everything avalanche: the forecast section in the side panel (the re
 observations and regions map features, the danger for the picked slope, and observations on the cards. Off, those
 are hidden and their hotkeys do nothing; the view keeps its own toggles for when it comes back.
 
+Forecasts come from each region's service, shown side by side: Varsom in Norway, SLF in Switzerland
+(`switzerland/slf.ts`: the CAAML v6 bulletin, one per micro-region, updated at 17:00 and 08:00; the highest of a
+region's danger ratings; problems with aspects and heights; region shapes from EAWS, CC0). Texts stay in the
+service's words (SLF's English). No open feed for Sweden yet.
+
 - **Observations nearby**: the point card (under the weather) lists up to 5 observations within 10 km in the last 7
   days, the route card those within 5 km of the route (with how far along it). Ranked by distance and age together
   (`nearbyObservations` in core). Each row: kind dots, elevation (and how much higher or lower than the point), how
@@ -419,6 +424,9 @@ What was measured, next to the models. A map feature (map-layers menu, on by def
   gusts, precipitation and humidity every hour, and about 400 with snow depth once a day (06 UTC). Only the latest
   hour of all stations comes in one call, so the history starts when the service does (no past days are filled in);
   snow depth is one call per station, once a day.
+- **Switzerland:** MeteoSwiss's SwissMetNet (`switzerland/meteoswiss.ts`, open data, CC BY 4.0): 155 stations, one
+  CSV per station with its last day, hourly (temperature, wind, gusts, precipitation, humidity; snow depth at about
+  75). Ids `MCH:<abbr>`. SLF's IMIS snow stations: later.
 - **Service:** the conditions builder fetches the last hours of every station every 20 minutes (the last day after a
   start) and fills in one missing past day per round, up to 14 days, as one gzipped file per UTC day in the store; the
   list of stations once a day. The keys stay on the server (`FROST_CLIENT_ID`, `NVE_API_KEY`, `VEGVESEN_USER` and
@@ -502,8 +510,9 @@ map from the pack). Notes:
 The **source registry** (`packages/core/src/sources.ts`, plan in `docs/PLAN-regions.md`) says what each source is
 (the catalog: which port it fills, where it has data, its detail, licence, and whether it needs a key) and which
 sources each region prefers, per port, in order (the profiles). `pick(port, place)` gives the best available source
-at a place; `sourcesFor(port)` every source the regions use, which is what the services build. Today there is one
-region, Norway; elsewhere the finest model that covers the place (MET Nordic in the rest of the Nordic countries),
+at a place; `sourcesFor(port)` every source the regions use, which is what the services build. Regions: Norway,
+Sweden and Switzerland (ICON-CH, SLF, SwissMetNet); elsewhere the finest model that covers the place (MET Nordic in
+the rest of the Nordic countries, ICON-CH around the Alps),
 then the global ones (ECMWF, ICON, GFS). Which region a place is in comes from country outlines
 (`packages/core/src/outlines.ts`: Natural Earth, 1:10 m, public domain, simplified to about 1.5 km; Norway, Sweden
 and Switzerland): inside one, or within 10 km of one, since the coast at that scale misses towns and skerries.

@@ -10,6 +10,7 @@ import { addDays, gridPoints, isoDay } from '../common/grid';
 /** apiId: the model asked for. runId: the model whose runs mark a new forecast (the first part of a seamless blend). */
 const MODELS: (WeatherModel & { apiId: string; runId: string })[] = [
   { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', resolutionKm: 2.5, apiId: 'metno_seamless', runId: 'metno_nordic_pp' },
+  { id: 'icon-ch', name: 'ICON-CH (MeteoSwiss)', provider: 'MeteoSwiss via Open-Meteo', resolutionKm: 1, apiId: 'meteoswiss_icon_seamless', runId: 'meteoswiss_icon_ch1' },
   { id: 'ecmwf', name: 'ECMWF IFS', provider: 'ECMWF via Open-Meteo', resolutionKm: 25, apiId: 'ecmwf_ifs025', runId: 'ecmwf_ifs025' },
   { id: 'icon', name: 'DWD ICON', provider: 'DWD via Open-Meteo', resolutionKm: 7, apiId: 'icon_seamless', runId: 'dwd_icon_global_native' },
   { id: 'gfs', name: 'NOAA GFS', provider: 'NOAA via Open-Meteo', resolutionKm: 25, apiId: 'gfs_seamless', runId: 'ncep_gfs025' },

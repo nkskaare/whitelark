@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.28', date: '2026-12-10', title: 'Switzerland',
+    items: [
+      'The map now covers Switzerland: MeteoSwiss\'s ICON-CH model (1 km for the first day and a half, then 2 km to five days), picked by Auto there and around the Alps.',
+      'SLF\'s avalanche bulletin for every Swiss region, with the danger on matching slopes, as in Norway.',
+      'MeteoSwiss\'s 155 weather stations.',
+      'Wind aloft in the Alps comes from ICON: ICON-CH has no upper levels.',
+    ],
+  },
+  {
     id: '0.27', date: '2026-12-10', title: 'Sweden',
     items: [
       'The map now covers Sweden: MET Nordic weather (as in Norway), and SMHI\'s weather stations with their hourly values and daily snow depth.',
