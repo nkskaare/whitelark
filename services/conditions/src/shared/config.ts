@@ -16,7 +16,7 @@ const NONE = 1e12;
 export const config = {
   port: num('PORT', 5201),
   /** Tiles, the core file, kept places and the budget's ledger. */
-  cacheDir: process.env.CACHE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../.cache'),
+  cacheDir: process.env.CACHE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../.cache'),
   /** Open-Meteo's forecast endpoint; point it at a self-hosted Open-Meteo to drop the limits below. */
   openMeteoUrl,
   /** The source's limits, in its calls. Defaults: the free tier's, a little under, for the public API; none for our own. */
@@ -32,7 +32,7 @@ export const config = {
    * bucket every copy of the service shares (MinIO locally, S3/R2 in the cloud), which a CDN can serve directly.
    */
   store: (process.env.STORE ?? 'disk') as 'disk' | 's3',
-  storeDir: process.env.STORE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../.cache/store'),
+  storeDir: process.env.STORE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../.cache/store'),
   s3: {
     endpoint: process.env.S3_ENDPOINT || undefined,
     region: process.env.S3_REGION ?? 'us-east-1',

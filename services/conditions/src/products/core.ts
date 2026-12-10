@@ -5,7 +5,7 @@
 import { gzipSync } from 'node:zlib';
 import { regionAt, type CorePart, type Region } from '@snowy/core';
 import { avalancheSources, observationSources } from '@snowy/adapters';
-import type { ObjectStore } from './store';
+import type { ObjectStore } from '../shared/store';
 import { IMMUTABLE } from './tiles';
 
 export type CoreInfo = { path: string; generatedAt: string; errors: { source: string; message: string }[]; bytes: number };

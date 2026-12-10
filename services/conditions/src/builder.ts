@@ -3,12 +3,12 @@
 // the kept places, fits the coarser levels from them, and then points the manifest at the new run and deletes runs
 // older than the few it keeps. Each hour it also makes a new core file.
 import { MAX_LEVEL, PREBUILT_GROUPS, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
-import { around, boxesUsing, buildPlan, config } from './config';
-import { BudgetExceeded } from './budget';
-import { buildCore, pruneCore } from './core';
-import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './daily';
-import type { Context } from './context';
-import { stationsRound } from './stations';
+import { around, boxesUsing, buildPlan, config } from './shared/config';
+import { BudgetExceeded } from './shared/budget';
+import { buildCore, pruneCore } from './products/core';
+import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './products/daily';
+import type { Context } from './shared/context';
+import { stationsRound } from './products/stations';
 
 const GROUPS = PREBUILT_GROUPS; // the aloft group is made when asked for
 

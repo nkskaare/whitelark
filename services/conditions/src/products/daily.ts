@@ -7,11 +7,11 @@ import {
   MAX_LEVEL, aggregateTile, dailyPath, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
   type BBox, type DailyVariable, type ManifestDaily, type TileGrid, type TileId, type TileableDailySource,
 } from '@snowy/core';
-import { OpenMeteoDailyAdapter, dailySources } from '@snowy/adapters';
-import { config, publicApi } from './config';
-import { getJsonObject, putJsonObject } from './store';
+import { OpenMeteoDailyAdapter, SeNorgeAdapter, dailySources } from '@snowy/adapters';
+import { config, publicApi } from '../shared/config';
+import { getJsonObject, putJsonObject } from '../shared/store';
 import { IMMUTABLE } from './tiles';
-import type { Context } from './context';
+import type { Context } from '../shared/context';
 
 type Product = {
   source: TileableDailySource;

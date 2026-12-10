@@ -52,7 +52,7 @@ call ledger for Open-Meteo's public API is per process; against our own Open-Met
 
 ## Settings
 
-The conditions service reads everything from the environment (`services/conditions/src/config.ts`): `ROLE`
+The conditions service reads everything from the environment (`services/conditions/src/shared/config.ts`): `ROLE`
 (`api`, `builder`, `all`), `OPEN_METEO_URL`, `STORE` (`s3`, `disk`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
 `S3_SECRET_ACCESS_KEY`, `PUBLIC_BASE` (a CDN's URL, put in the manifest for devices), `BUILD_REGIONS` (the regions
 built ahead, default all in the source registry `packages/core/src/sources.ts`: today `no`), `BUILD_MODELS` (limits

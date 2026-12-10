@@ -1,6 +1,6 @@
 // Entry point. ROLE=api: the API only (several copies behind a load balancer). ROLE=builder: the builder only (one).
 // ROLE=all (default): both in one process, for one machine and for development.
-import { createContext } from './context';
+import { createContext } from './shared/context';
 import { startApi } from './api';
 import { startBuilder } from './builder';
 

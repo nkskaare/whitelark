@@ -7,9 +7,9 @@ import type { StationSource } from '@snowy/core';
 import type { BBox, ConditionsManifest } from '@snowy/core';
 import { buildPlan, config, publicApi } from './config';
 import { Budget } from './budget';
-import { LandMask } from './mask';
-import { TileStore } from './tiles';
-import { StationStore } from './stations';
+import { LandMask } from '../products/mask';
+import { TileStore } from '../products/tiles';
+import { StationStore } from '../products/stations';
 import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from './store';
 
 export const MANIFEST = 'manifest.json';

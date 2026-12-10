@@ -6,7 +6,7 @@ import {
   TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile,
   type BBox, type ConditionsManifest, type DailyGrid, type TileGrid, type TileGroup, type TileId, type TileVariable, type WeatherGrid,
 } from '@snowy/core';
-import type { Context } from './context';
+import type { Context } from '../shared/context';
 
 const GROUPS = PREBUILT_GROUPS; // the aloft group is made when asked for
 /** At most this many cells a side (~390 km × 360 km): a long route, not a region. */

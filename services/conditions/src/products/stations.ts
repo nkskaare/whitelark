@@ -9,8 +9,8 @@ import {
   STATION_ELEMENTS, latestValues, mergeStations,
   type BBox, type Station, type StationHours, type StationSeries, type StationSource, type StationValues,
 } from '@snowy/core';
-import { config } from './config';
-import { getJsonObject, putJsonObject, type ObjectStore } from './store';
+import { config } from '../shared/config';
+import { getJsonObject, putJsonObject, type ObjectStore } from '../shared/store';
 
 export const STATION_LIST = 'stations/list.json';
 const DAYS = 'stations/day/';

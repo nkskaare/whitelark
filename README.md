@@ -422,7 +422,7 @@ What was measured, next to the models. A map feature (map-layers menu, on by def
 - **Service:** the conditions builder fetches the last hours of every station every 20 minutes (the last day after a
   start) and fills in one missing past day per round, up to 14 days, as one gzipped file per UTC day in the store; the
   list of stations once a day. The keys stay on the server (`FROST_CLIENT_ID`, `NVE_API_KEY`, `VEGVESEN_USER` and
-  `VEGVESEN_PASSWORD`); a network without its key is off, and one that fails is skipped for the round. API: `/stations`, `/stations/latest`, `/stations/at/<hour>`, `/stations/<id>?hours=` (`services/conditions/src/stations.ts`).
+  `VEGVESEN_PASSWORD`); a network without its key is off, and one that fails is skipped for the round. API: `/stations`, `/stations/latest`, `/stations/at/<hour>`, `/stations/<id>?hours=` (`services/conditions/src/products/stations.ts`).
 - **On the map** (`apps/app/src/stations.ts`): each station shows what the weather layer shows, in the same colours:
   wind (with an arrow where it blows), gusts, temperature (also under the freezing level), precipitation in the last
   hour (all precipitation layers), snow depth (the snow layers). Other layers: a plain dot. In the past the value in
@@ -492,7 +492,7 @@ map from the pack). Notes:
 | `services/ingest` | Wires adapters together and writes an `AreaBundle` |
 | `packages/windmodel` | The local wind model's solver (mass-consistent, SOR), pure TypeScript |
 | `services/wind` | HTTP service that runs the wind model for a box: terrain, forecast wind by height, solve |
-| `services/conditions` | Weather tiles at three levels of detail and the national avalanche file, fetched once and cached for every device (in progress: `docs/PLAN-norway.md`) |
+| `services/conditions` | Weather tiles at three levels of detail, daily products, stations and each region's core file, fetched once and cached for every device (`docs/PLAN-norway.md`, `docs/PLAN-regions.md`). `src/`: entry points (`main`, `api`, `builder`); `products/` what it makes (`tiles` with the land `mask`, `daily`, `core`, `stations`, `cells`); `shared/` what they share (`config`, `context`, `store`, the call `budget`) |
 | `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the API (`infra/README.md`) |
 | `pipeline/packs` | Python (uv): builds offline area packs |
 | `apps/app` | React UI. All MapLibre code is in `src/map/`. Local storage ports: `src/data/bundleStore.ts`, `src/data/packStore.ts` |

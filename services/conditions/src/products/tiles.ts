@@ -8,9 +8,9 @@ import {
   ALOFT_LEVELS, type TileGroup, type TileId, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
 } from '@snowy/core';
 import { RateLimited } from '@snowy/adapters';
-import { BudgetExceeded, type Budget } from './budget';
+import { BudgetExceeded, type Budget } from '../shared/budget';
 import type { LandMask } from './mask';
-import type { ObjectStore } from './store';
+import type { ObjectStore } from '../shared/store';
 
 export type Tile = { grid: WeatherGrid; file: Buffer; empty: boolean };
 type Priority = 'request' | 'refresh';

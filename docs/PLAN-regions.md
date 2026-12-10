@@ -3,10 +3,10 @@
 Snowy is a POC for Norway. The ports and adapters keep the upstream formats out of the core, but **which** source
 fills each port is decided in the code, once, for Norway:
 
-- `services/ingest/src/main.ts` and `services/conditions/src/context.ts` and `core.ts` create the adapters by hand
+- `services/ingest/src/main.ts` and `services/conditions/src/shared/context.ts` and `core.ts` create the adapters by hand
   (Varsom, Regobs, Frost, NVE, Vegvesen, Open-Meteo).
 - The default model is `'met-nordic'` in `apps/app/src/views.ts`; the builder's models are `BUILD_MODELS`.
-- Where weather is fetched is Varsom's region outlines (`services/conditions/src/mask.ts`); the core file is "all of
+- Where weather is fetched is Varsom's region outlines (`services/conditions/src/products/mask.ts`); the core file is "all of
   Norway" (`NORWAY` in `packages/core/src/tiles.ts`); the tile lattice starts at 57.6° N, 4.2° E.
 - Base maps already have coverage boxes (`packages/core/src/basemaps.ts`, with swisstopo and Lantmäteriet listed as
   examples), and the 3D terrain online is global (Mapzen/AWS terrarium). These two scale already.
@@ -86,7 +86,7 @@ best model here**.
 
 Today the map has no notion of a country. "Norway" appears three ways, none of them a border:
 - a box (`NORWAY` in `packages/core/src/tiles.ts` and `basemaps.ts`), for the core file and the coverage of maps;
-- Varsom's forecast region outlines (`services/conditions/src/mask.ts`), for where weather is fetched;
+- Varsom's forecast region outlines (`services/conditions/src/products/mask.ts`), for where weather is fetched;
 - the area of the POC (`packages/core/src/areas.ts`), a box.
 
 The plan: a region's outline is a country polygon from **Natural Earth Admin 0** (1:10 m, public domain, the usual
@@ -148,7 +148,7 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
   MET Nordic in Norway, ECMWF over the Alps, back again; a hand-picked model stays. Regions are boxes for now; the
   Natural Earth outlines come with step 2. Base maps stay in their own list.
 - 2026-12-10: step 2 built, except the country outlines and the tile proxy. The conditions service builds per
-  region (`buildPlan` in `services/conditions/src/config.ts`, `BUILD_REGIONS`): each region's models over its box,
+  region (`buildPlan` in `services/conditions/src/shared/config.ts`, `BUILD_REGIONS`): each region's models over its box,
   daily products over the regions that use them, stations over the regions with networks. The land mask comes from
   each region's outlines (`outlineFrom`: Varsom's for Norway; the box for a region without). A core file per region
   (`core/<region>/<time>/`, `manifest.cores`; `manifest.core` stays Norway's for older apps). The manifest gives

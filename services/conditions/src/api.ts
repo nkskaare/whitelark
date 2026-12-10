@@ -16,12 +16,12 @@
 //   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { MAX_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup } from '@snowy/core';
-import { config } from './config';
-import { BudgetExceeded } from './budget';
-import { IMMUTABLE } from './tiles';
+import { config } from './shared/config';
+import { BudgetExceeded } from './shared/budget';
+import { IMMUTABLE } from './products/tiles';
 import { gzipSync } from 'node:zlib';
-import { TooLarge, cellsFor } from './cells';
-import type { Context } from './context';
+import { TooLarge, cellsFor } from './products/cells';
+import type { Context } from './shared/context';
 
 const GROUPS = Object.keys(TILE_GROUPS) as TileGroup[];
 /** A kept place may span at most this much (about one finest tile): its pack and its builds stay small. */
