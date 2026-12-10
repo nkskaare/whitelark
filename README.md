@@ -92,6 +92,23 @@ Picking a point or a route shows it in the side panel and its graphs in the draw
 compass, **3D**, the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer
 and the base map's brightness and colour), location, attribution.
 
+**On a phone** (below 720 px wide, `docs/PLAN-mobile.md`; the sizes are CSS variables in the phone block of
+`styles.css`):
+
+- Everything sits inside the safe area, clear of the status bar, the notch and the home bar; buttons are 40 px with
+  20 px icons, with less room between things.
+- The footer is a **bottom sheet**: drag its handle (or tap it) and it follows the finger, then snaps to the slim,
+  normal or graphs height (the graphs stop at about 60 % of the screen). The hour-step buttons, the fold arrow and the
+  graphs button are hidden (the handle does their job), so the time track gets the full width.
+- The **side panel is a drawer** from the left, next to the rail, with a 48 px strip of map on the right: tap the
+  strip or swipe the drawer left to close it.
+- **The rail swipes away** to the left; a slim tab at the left edge brings it back (`snowy.rail.hidden`).
+- No zoom buttons (pinch zooms); the compass shows only while the map is turned or tilted.
+
+**Time track:** while dragging, the thumb and the time follow the finger on their own (`ui/TimeSlider.tsx`); the map,
+the cards and the graphs follow in a React transition, which can skip steps while the finger keeps moving, so a slow
+map never holds the thumb back.
+
 ### Layers: weather layers and map features
 
 Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
@@ -429,13 +446,23 @@ The app shell is bundled into the iOS app, so it starts without network. Data an
 `VITE_DATA_BASE` (`apps/app/.env.native`, default `http://localhost:5199`, which the simulator reaches directly; use
 the Mac's LAN IP for a real phone). `pnpm --filter @snowy/app exec cap open ios` opens the project in Xcode.
 
+**On a real iPhone** (free Apple ID, the install lasts 7 days):
+1. Put the Mac's Wi-Fi address in `apps/app/.env.native.local` (git ignores it): `VITE_DATA_BASE=http://<ip>:5199`
+   and `VITE_WIND_URL=http://<ip>:5199/api/wind` (`ipconfig getifaddr en0`). Keep `pnpm dev` running; the phone
+   and the Mac on the same Wi-Fi. Allow node incoming connections if macOS asks.
+2. `pnpm --filter @snowy/app build:native`, then `cap open ios`.
+3. Connect the phone by cable, trust the Mac, turn on Developer Mode (Settings → Privacy & Security), and restart it.
+4. In Xcode: App target → Signing & Capabilities → Team: your Personal Team (add your Apple ID under Xcode →
+   Settings → Accounts). If the bundle id is taken, change it (e.g. `no.snowy.poc.<you>`).
+5. Pick the phone as the run destination and press Run. The first time, trust the developer on the phone
+   (Settings → General → VPN & Device Management). Allow Snowy to find devices on the local network when asked.
+
 Checked on the iOS 27.2 simulator: map, 3D terrain, weather, danger overlay; pack download and pack mode (OPFS works in
 WKWebView, so no native file plugin is needed); cold start with the dev server stopped (bundle from the saved copy,
 map from the pack). Notes:
 - MapLibre 6 only finds its web worker on http(s) pages. The app embeds the worker source and starts it from a
   `blob:` URL (`src/map/MapView.tsx`); without that, terrain, GeoJSON layers and pack mode silently do nothing on iOS.
 - `index.html` has a small error reporter that shows uncaught errors on screen, since a phone has no console.
-- The layout is still the desktop one: the side panel covers the lower half of a phone screen.
 
 ## Layout
 

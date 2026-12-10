@@ -4,6 +4,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.23', date: '2026-12-10', title: 'Made for the phone',
+    items: [
+      'On a phone, nothing hides under the status bar or the notch any more, buttons are bigger and there is less space between things, so more of the screen is map.',
+      'The time track follows your finger without lag; the map catches up as fast as it can.',
+      'The footer is a sheet: drag its handle up or down and it follows, then settles at the nearest height. Its size and graphs buttons are gone, so the time track is wider.',
+      'The side panel slides in from the left and leaves a strip of map: tap the strip or swipe left to close it.',
+      'Swipe the side bar away to the left for a clean map; the tab at the edge brings it back.',
+      'No zoom buttons on a phone (pinch instead); the compass shows when the map is turned.',
+    ],
+  },
+  {
     id: '0.22', date: '2026-12-10', title: 'A disclaimer before you start',
     items: [
       'On first start, Snowy asks you to read and accept that it shows data and estimates, not advice, and that you are responsible for your own decisions in the mountains. Read it again any time in Settings → Disclaimer.',

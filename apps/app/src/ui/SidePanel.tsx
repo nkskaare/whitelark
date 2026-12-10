@@ -1,7 +1,11 @@
 // The side panel: a rail of icons that always stays, and a body that folds away to the side. A tab opens the panel
 // on it; the open tab again folds it away. The rail has the
 // panel's tabs (layers, the picked point or route), the layer buttons the user pinned there, and settings at the foot.
-import type { ReactNode } from 'react';
+//
+// On a phone (docs/PLAN-mobile.md) the body is a drawer: it slides in from the left next to the rail and covers the
+// screen but a gutter on the right, where the map shows; tap the gutter or swipe the drawer left to close it. The rail
+// can be swiped away to the left too; a slim tab at the screen's edge brings it back (tap, or swipe right).
+import { useRef, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbMenu2, TbRoute, TbSettings, TbWindmill } from 'react-icons/tb';
 
@@ -15,6 +19,44 @@ const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'obs', icon: TbEye, label: 'Observation' },
   { id: 'station', icon: TbBuildingBroadcastTower, label: 'Weather station' },
 ];
+
+/** A horizontal swipe (touch only): follows the finger to the left, and says on release whether it went far enough. */
+function useSwipeLeft(onDone: () => void, far = 60) {
+  const start = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  // A swipe that started on a button must not also press it (touch keeps the press on the button it began on).
+  const swiped = useRef(false);
+  const [dx, setDx] = useState(0);
+  return {
+    dx,
+    handlers: {
+      onPointerDown: (e: React.PointerEvent) => { swiped.current = false; if (e.pointerType === 'touch') start.current = { x: e.clientX, y: e.clientY, on: false }; },
+      onClickCapture: (e: React.MouseEvent) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } },
+      onPointerMove: (e: React.PointerEvent) => {
+        const s = start.current;
+        if (!s) return;
+        const x = e.clientX - s.x, y = e.clientY - s.y;
+        // Decide once: a mostly sideways move to the left is a swipe; anything else (scrolling) is left alone.
+        if (!s.on) {
+          if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
+          if (x > -8 || Math.abs(y) > Math.abs(x)) { start.current = null; return; }
+          s.on = true;
+          swiped.current = true;
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        }
+        setDx(Math.min(0, x));
+      },
+      onPointerUp: (e: React.PointerEvent) => {
+        const s = start.current;
+        start.current = null;
+        if (s?.on && e.clientX - s.x < -far) onDone();
+        setDx(0);
+      },
+      onPointerCancel: () => { start.current = null; setDx(0); },
+    },
+  };
+}
+
+const RAIL_KEY = 'snowy.rail.hidden';
 
 export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSettings, news, children }: {
   open: boolean;
@@ -30,9 +72,16 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
   news: boolean;
   children: ReactNode;
 }) {
+  const [railHidden, setRailHidden] = useState(() => localStorage.getItem(RAIL_KEY) === '1');
+  const hideRail = (h: boolean) => { setRailHidden(h); localStorage.setItem(RAIL_KEY, h ? '1' : '0'); };
+  const body = useSwipeLeft(() => onOpen(false));
+  const rail = useSwipeLeft(() => { hideRail(true); onOpen(false); }, 30);
+  const edge = useRef<number | null>(null);
+
   return (
-    <aside className={`side ${open ? 'open' : 'folded'}`}>
-      <nav className="panel rail" aria-label="Side panel">
+    <aside className={`side ${open ? 'open' : 'folded'} ${railHidden ? 'rail-hidden' : ''}`}>
+      <nav className="panel rail" aria-label="Side panel" {...rail.handlers}
+        style={rail.dx ? { transform: `translateX(${rail.dx}px)`, transition: 'none' } : undefined}>
         {TABS.filter((t) => available.has(t.id)).map(({ id, icon: Icon, label }) => (
           <button key={id} className={`ib small ${open && tab === id ? 'on' : ''}`} aria-pressed={open && tab === id}
             title={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
@@ -43,7 +92,21 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
         <hr />
         <button className={`ib small settings-btn ${news ? 'news' : ''}`} title={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings}><TbSettings /></button>
       </nav>
-      {open && <div className="panel side-body">{children}</div>}
+      {/* Phone: the hidden rail's way back, at the screen's left edge. */}
+      {railHidden && (
+        <button className="rail-tab" title="Show the side bar" aria-label="Show the side bar"
+          onPointerDown={(e) => { edge.current = e.clientX; }}
+          onPointerUp={(e) => { if (edge.current !== null && e.clientX - edge.current >= 0) hideRail(false); edge.current = null; }}
+          onClick={() => hideRail(false)} />
+      )}
+      {open && (
+        <>
+          <div className="panel side-body" {...body.handlers}
+            style={body.dx ? { transform: `translateX(${body.dx}px)`, transition: 'none' } : undefined}>{children}</div>
+          {/* Phone: the strip of map beside the drawer; a tap closes the drawer. */}
+          <div className="side-gutter" aria-hidden="true" onClick={() => onOpen(false)} />
+        </>
+      )}
     </aside>
   );
 }

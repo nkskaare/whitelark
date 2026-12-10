@@ -1,6 +1,6 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
 // Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
-import { useEffect, useRef } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeRange } from '@snowy/core';
 import { useWidth } from './useWidth';
@@ -44,6 +44,20 @@ export function TimeSlider(p: {
   const step = p.step ?? HOUR;
   const clamp = (t: number) => Math.min(end, Math.max(start, Math.round(t / step) * step));
   const set = (t: number) => p.onTime(clamp(t));
+  // Dragging: the thumb, the arrow and the time label follow the finger at once (this component's own state); the
+  // rest of the app (map, cards, graphs) follows in a transition, which React can drop or delay while the finger
+  // keeps moving, so a slow map never holds the thumb back.
+  const [drag, setDrag] = useState<number>();
+  const dragging = useRef(false);
+  const dragTo = (t: number) => {
+    const c = clamp(t);
+    setDrag(c);
+    startTransition(() => p.onTime(c));
+  };
+  // When the finger lifts, the thumb's own state clears in a transition too: it commits together with the app's last
+  // time, so the thumb never jumps back.
+  const endDrag = () => { dragging.current = false; startTransition(() => setDrag(undefined)); };
+  const shownTime = drag ?? p.time;
 
   const fromX = (clientX: number) => {
     const r = track.current!.getBoundingClientRect();
@@ -72,7 +86,7 @@ export function TimeSlider(p: {
   const dayPx = (trackW || 600) / ((end - start) / (24 * HOUR));
   const labelEvery = Math.max(1, Math.ceil(34 / dayPx));
 
-  const past = p.time < forecastStart;
+  const past = shownTime < forecastStart;
   const play = (
     <button className="ib small" title={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
       {p.playing ? <TbPlayerPauseFilled /> : <TbPlayerPlayFilled />}
@@ -93,15 +107,18 @@ export function TimeSlider(p: {
       role="slider"
       aria-valuemin={start}
       aria-valuemax={end}
-      aria-valuenow={p.time}
-      aria-valuetext={fmtWhen(p.time)}
+      aria-valuenow={shownTime}
+      aria-valuetext={fmtWhen(shownTime)}
       onPointerDown={(e) => {
         track.current!.setPointerCapture(e.pointerId);
-        set(fromX(e.clientX));
+        dragging.current = true;
+        dragTo(fromX(e.clientX));
       }}
       onPointerMove={(e) => {
-        if (track.current!.hasPointerCapture(e.pointerId)) set(fromX(e.clientX));
+        if (track.current!.hasPointerCapture(e.pointerId)) dragTo(fromX(e.clientX));
       }}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
       onKeyDown={(e) => {
         const step = (e.shiftKey ? 24 : 1) * HOUR;
         if (e.key === 'ArrowLeft') set(p.time - step);
@@ -127,24 +144,24 @@ export function TimeSlider(p: {
       ))}
       {p.windowH && (() => {
         // Positive: the hours before the time; negative: the hours after it.
-        const a = Math.max(start, Math.min(p.time, p.time - p.windowH * HOUR)), b = Math.min(end, Math.max(p.time, p.time - p.windowH * HOUR));
+        const a = Math.max(start, Math.min(shownTime, shownTime - p.windowH * HOUR)), b = Math.min(end, Math.max(shownTime, shownTime - p.windowH * HOUR));
         return <div className="win" style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }} />;
       })()}
       <div className="now" style={{ left: pct(now) }} title="Now" />
-      <div className="thumb" style={{ left: pct(p.time) }} />
+      <div className="thumb" style={{ left: pct(shownTime) }} />
     </div>
   );
 
   return (
     <div className={p.compact ? 'timebar compact' : 'timebar'}>
       {p.compact
-        ? <>{play}<span className="when" title={fmtWhen(p.time)}>{fmtShort(p.time)}</span>{trackEl}{src}</>
+        ? <>{play}<span className="when" title={fmtWhen(shownTime)}>{fmtShort(shownTime)}</span>{trackEl}{src}</>
         : (<>{trackEl}
           <div className="top">
             {play}
-            <button className="ib small" title="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronLeft /></button>
-            <button className="ib small" title="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronRight /></button>
-            <span className="when">{fmtWhen(p.time)}</span>
+            <button className="ib small step" title="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronLeft /></button>
+            <button className="ib small step" title="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronRight /></button>
+            <span className="when">{fmtWhen(shownTime)}</span>
             <button className="chip" title="Jump to now" onClick={() => set(now)}>{relative(p.time, now)}</button>
             {src}
           </div>

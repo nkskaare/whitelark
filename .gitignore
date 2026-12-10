@@ -7,3 +7,6 @@ apps/app/public/packs/
 
 # Local secrets (the Frost client id)
 .env
+
+# Per-machine settings (e.g. apps/app/.env.native.local: the Mac's Wi-Fi address for a real phone)
+*.local

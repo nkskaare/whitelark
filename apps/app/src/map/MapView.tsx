@@ -266,7 +266,13 @@ export function MapView(p: Props) {
       },
     });
     m.keyboard.disable(); // the app's hotkeys own the keyboard (arrows move time); + and − zoom, below
-    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    const nav = new maplibregl.NavigationControl({ visualizePitch: true });
+    m.addControl(nav, 'top-right');
+    // On a phone (styles.css) the compass shows only when the map is turned or tilted: a tap on it sets north up.
+    const level = () => nav._container.classList.toggle('turned', Math.abs(m.getBearing()) > 0.5 || m.getPitch() > 0.5);
+    m.on('rotate', level);
+    m.on('pitch', level);
+    level();
     toggle3d.current = new ToggleControl('3D', '3D terrain', () => props.current.onToggle3d());
     m.addControl(toggle3d.current, 'top-right');
     const layersButton = new ToggleControl('', 'Map layers', () => props.current.layersMenu.onToggle());
