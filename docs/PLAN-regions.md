@@ -117,6 +117,15 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
 - Licences for a published app: SLF's terms of use, MeteoSwiss ("Source: MeteoSwiss"), Lantmäteriet (CC0, but a key
   per user account), SMHI (CC BY 4.0).
 - Open-Meteo's exact model ids for ICON-CH1/CH2, and whether they reach the Swiss border regions of France and Italy.
+- **Consistency across borders (the next topic to discuss).** Where two regions prefer different models (MET
+  Nordic in Norway, ICON-CH in Switzerland, something else next door), the map should still read as one view, not
+  change abruptly at a line. Ideas to weigh: blending the models over a band along the border, one model per view
+  with the others as comparison, tiles that carry their model so a view can mix them with a seam the user can see,
+  and the same colour scales everywhere (already so). Data from one side showing a little over the border is fine;
+  avalanche forecasts are the exception and stay inside their regions.
+- **The app asks the server where a place is.** The app needs borders only to draw them; which region (and model,
+  and forecast) a position belongs to can come from the service (as `/cells` already does for points), so the fine
+  borders stay on the server.
 - **Finer borders where they matter.** Today's outlines are simplified to about 1.5 km and ship in the app (33 KB
   gzipped for three countries). In the Alps (Switzerland–France, –Italy) a border runs along ridges between valleys
   that may belong to different services and models, so it needs to be much finer, perhaps 50–100 m. To decide: a
@@ -155,3 +164,14 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
   Nordic where it covers (so Kebnekaise keeps MET Nordic on Auto), then ECMWF. The land mask uses a region's outline
   when its sources have none. Checked in the browser: Auto gives MET Nordic in Jotunheimen, Tromsø and at
   Kebnekaise, ECMWF in the Alps. Step 2 is done but for the tile proxy (moved to step 5).
+- 2026-12-10: step 3, Sweden with open sources. Region `se` (outline, MET Nordic, MET Nordic daily, Regobs, SMHI
+  stations; no avalanche forecasts). SMHI adapter (`packages/adapters/src/smhi.ts`, tested on saved responses and
+  run over the live data: 614 stations, 180 hourly, 397 with daily snow depth; values in range; a round in about
+  3 s): the latest hour of all stations each round, snow depth once a day per station, no past days. Regobs has
+  few Swedish observations (2 in 30 days, about 24 in a year); each region's core file keeps its own (and those in no
+  region); the app drops duplicates. OpenTopoMap under Kartverket where Kartverket's tiles are empty (outside
+  Norway), at half colour, and as a map of its own (not packed). The danger overlay now finds the forecast region per
+  8 × 8 pixels where a tile crosses a region's edge (it took the tile's centre before, so a Norwegian forecast was
+  painted on Swedish slopes near the border). Checked on the local stack: the builder plans Sweden, Sweden's core
+  file, 2 030 stations (Frost 1 416, SMHI 614); in the browser the base map and the danger shading at the border.
+  Weather tiles over Sweden come with each model's next run.

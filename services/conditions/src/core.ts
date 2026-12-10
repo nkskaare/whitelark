@@ -3,7 +3,7 @@
 // December), so every device gets all of it. Each version gets its own path (core/<region>/<time>/core.json.gz), so
 // caches may keep it; the manifest points to the latest of each region.
 import { gzipSync } from 'node:zlib';
-import type { CorePart, Region } from '@snowy/core';
+import { regionAt, type CorePart, type Region } from '@snowy/core';
 import { avalancheSources, observationSources } from '@snowy/adapters';
 import type { ObjectStore } from './store';
 import { IMMUTABLE } from './tiles';
@@ -37,13 +37,15 @@ export async function buildCore(store: ObjectStore, region: Region): Promise<Cor
     avalanche ? attempt(`${avalanche.id}:forecasts`, () => avalanche.forecasts(regions.map((r) => r.id), today, dayAfter), []) : [],
     observations ? attempt(observations.id, () => observations.search(box, weekAgo), []) : [],
   ]);
-  const core: CorePart = { regions, forecasts, observations: obs.sort((a, b) => b.time.localeCompare(a.time)) };
+  // Only the region's own observations (and those in no region): a box also takes in its neighbours'.
+  const own = obs.filter((o) => { const r = regionAt(o.position).id; return r === region.id || r === 'world'; });
+  const core: CorePart = { regions, forecasts, observations: own.sort((a, b) => b.time.localeCompare(a.time)) };
   const json = JSON.stringify(core, (_k, v) => (typeof v === 'number' && Number.isNaN(v) ? null : v));
   const file = gzipSync(json, { level: 9 });
   const generatedAt = new Date().toISOString();
   const path = `core/${region.id}/${stamp(generatedAt)}/core.json.gz`;
   await store.put(path, file, { contentType: 'application/json', gzip: true, cacheControl: IMMUTABLE });
-  console.log(`  ✓ core ${region.id}: ${regions.length} regions, ${forecasts.length} forecasts, ${obs.length} observations, ${(file.length / 1024).toFixed(0)} KB`);
+  console.log(`  ✓ core ${region.id}: ${regions.length} regions, ${forecasts.length} forecasts, ${own.length} observations, ${(file.length / 1024).toFixed(0)} KB`);
   return { path, generatedAt, errors, bytes: file.length };
 }
 

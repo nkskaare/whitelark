@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.27', date: '2026-12-10', title: 'Sweden',
+    items: [
+      'The map now covers Sweden: MET Nordic weather (as in Norway), and SMHI\'s weather stations with their hourly values and daily snow depth.',
+      'Outside Norway the base map is OpenTopoMap, shown under Kartverket\'s map with calmer colours.',
+      'Avalanche danger on slopes now follows each forecast region\'s border, instead of spilling over it near the edges.',
+      'No avalanche forecasts in Sweden yet: Naturvårdsverket has no open feed we could find.',
+    ],
+  },
+  {
     id: '0.26', date: '2026-12-10', title: 'Auto forecast model',
     items: [
       'The forecast model can be set to Auto: the best model for where the map is. In Norway that is MET Nordic, elsewhere ECMWF. You can still pick a model yourself.',

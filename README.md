@@ -307,8 +307,11 @@ Stored in localStorage (`snowy.scales`, `snowy.rail`, `snowy.notes.seen`). On a 
 
 Base maps are a provider list in `packages/core/src/basemaps.ts` (`BasemapProvider`: tiles, coverage, attribution,
 whether to draw our relief shading, packable). The picker shows the ones covering the area: Kartverket topo, Kartverket
-grey (weather colours stand out), Esri satellite (sharp; development use only), Sentinel-2 cloudless (10 m, open).
-swisstopo and Lantmäteriet (needs a key) are in the list as examples of other countries and stay hidden in Norway.
+grey (weather colours stand out), Esri satellite (sharp; development use only), Sentinel-2 cloudless (10 m, open),
+OpenTopoMap (open, everywhere; not packed: its tile policy asks for no bulk downloads). Kartverket's tiles are empty
+outside Norway, so OpenTopoMap is drawn under them (`underlay`), calmed to half its colour (grey under the grey map):
+Norway in Kartverket, Sweden and elsewhere in OpenTopoMap. swisstopo and Lantmäteriet (needs a key) are in the list as
+examples of other countries and stay hidden in Norway.
 
 The map-layers menu sets the base map, the map features and each layer's opacity. A **view** is base map + layers +
 opacities + wind style + 3D wind + avalanche insight + weather field + window + model + theme, optionally with the
@@ -411,7 +414,11 @@ What was measured, next to the models. A map feature (map-layers menu, on by def
   Statens vegvesen's road weather (`vegvesen.ts`, DATEX II 3.1 XML read by `xml.ts`; only the latest 10 minutes, so
   their history starts when the service does; no heights in the feed, so the card shows the terrain's). Frost comes
   first; a station of a later network within 300 m of one already listed is the same one twice and is left out
-  (`mergeStations` in core). Ids: `SN…` (Frost), `NVE:…`, `SVV:…`.
+  (`mergeStations` in core). Ids: `SN…` (Frost), `NVE:…`, `SVV:…`, `SMHI:…`.
+- **Sweden:** SMHI's open observations (`smhi.ts`, no key, CC BY 4.0): about 180 stations with temperature, wind,
+  gusts, precipitation and humidity every hour, and about 400 with snow depth once a day (06 UTC). Only the latest
+  hour of all stations comes in one call, so the history starts when the service does (no past days are filled in);
+  snow depth is one call per station, once a day.
 - **Service:** the conditions builder fetches the last hours of every station every 20 minutes (the last day after a
   start) and fills in one missing past day per round, up to 14 days, as one gzipped file per UTC day in the store; the
   list of stations once a day. The keys stay on the server (`FROST_CLIENT_ID`, `NVE_API_KEY`, `VEGVESEN_USER` and

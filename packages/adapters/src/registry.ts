@@ -10,6 +10,7 @@ import { HydApiAdapter } from './hydapi';
 import { OpenMeteoDailyAdapter } from './openmeteo';
 import { RegobsAdapter } from './regobs';
 import { SeNorgeAdapter } from './senorge';
+import { SmhiAdapter } from './smhi';
 import { VarsomAdapter } from './varsom';
 import { VegvesenAdapter } from './vegvesen';
 
@@ -34,6 +35,7 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
   frost: (k) => (k.frostClientId ? new FrostAdapter(k.frostClientId) : undefined),
   nve: (k) => (k.nveApiKey ? new HydApiAdapter(k.nveApiKey) : undefined),
   vegvesen: (k) => (k.vegvesenUser && k.vegvesenPassword ? new VegvesenAdapter(k.vegvesenUser, k.vegvesenPassword) : undefined),
+  smhi: () => new SmhiAdapter(),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),

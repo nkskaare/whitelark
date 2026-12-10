@@ -1,0 +1,94 @@
+{
+ "updated": 1796922000000,
+ "parameter": {
+  "key": "1",
+  "name": "Lufttemperatur",
+  "summary": "momentanvärde, 1 gång/tim",
+  "unit": "celsius"
+ },
+ "period": {
+  "key": "latest-hour",
+  "from": 1796918401000,
+  "to": 1796922000000,
+  "summary": "Data från senaste timmen",
+  "sampling": "Ej angivet"
+ },
+ "station": [
+  {
+   "key": "188790",
+   "name": "Abisko Aut",
+   "owner": "Polarforskningssekretariatet",
+   "ownerCategory": "CLIMATE",
+   "measuringStations": "CORE",
+   "from": 1538352000000,
+   "to": 1796923213000,
+   "height": 392.235,
+   "latitude": 68.3538,
+   "longitude": 18.8164,
+   "value": [
+    {
+     "date": 1796922000000,
+     "value": "-6.7",
+     "quality": "G"
+    }
+   ]
+  },
+  {
+   "key": "97280",
+   "name": "Adelsö A",
+   "owner": "SMHI",
+   "ownerCategory": "CLIMATE",
+   "measuringStations": "CORE",
+   "from": 817776000000,
+   "to": 1796923213000,
+   "height": 5.612,
+   "latitude": 59.3579,
+   "longitude": 17.5213,
+   "value": [
+    {
+     "date": 1796922000000,
+     "value": "-1.2",
+     "quality": "G"
+    }
+   ]
+  },
+  {
+   "key": "167710",
+   "name": "Arjeplog A",
+   "owner": "SMHI",
+   "ownerCategory": "CLIMATE",
+   "measuringStations": "CORE",
+   "from": 959817600000,
+   "to": 1796923213000,
+   "height": 430.839,
+   "latitude": 66.0513,
+   "longitude": 17.8396,
+   "value": [
+    {
+     "date": 1796922000000,
+     "value": "-4.3",
+     "quality": "G"
+    }
+   ]
+  },
+  {
+   "key": "159880",
+   "name": "Arvidsjaur A",
+   "owner": "SMHI",
+   "ownerCategory": "CLIMATE",
+   "measuringStations": "CORE",
+   "from": 823132800000,
+   "to": 1796923213000,
+   "height": 382.45,
+   "latitude": 65.5941,
+   "longitude": 19.2642,
+   "value": [
+    {
+     "date": 1796922000000,
+     "value": "-2.6",
+     "quality": "G"
+    }
+   ]
+  }
+ ]
+}

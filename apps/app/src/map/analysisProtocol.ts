@@ -538,19 +538,58 @@ export function registerAnalysisProtocols() {
     return { data: await toPng(out) };
   });
 
+  /** Each forecast region's box, worked out once. */
+  const boxes = new WeakMap<ForecastRegion, { south: number; west: number; north: number; east: number }>();
+  const boxOf = (r: ForecastRegion) => {
+    let b = boxes.get(r);
+    if (!b) {
+      const xs = r.polygon.map((q) => q[0]), ys = r.polygon.map((q) => q[1]);
+      boxes.set(r, (b = { south: Math.min(...ys), north: Math.max(...ys), west: Math.min(...xs), east: Math.max(...xs) }));
+    }
+    return b;
+  };
+
   maplibregl.addProtocol('snowy-danger', async (params, abort) => {
     const out = new Uint8ClampedArray(SIZE * SIZE * 4);
     const a = await analyse(params.url, abort.signal);
     if (!a) return { data: await toPng(out) };
-    const { elev, slope, aspect, lat, lon } = a;
-    // One region per tile (by tile centre) is good enough for a POC.
-    const region = dangerContext.regions.find((r) => pointInRing(lon, lat, r.polygon));
-    const fc = region && dangerContext.forecasts.find((f) => f.regionId === region.id);
-    if (fc && fc.problems.length) {
-      const [r, g, b] = scaleColor(analysisStyle.danger, fc.dangerLevel);
-      for (let k = 0; k < slope.length; k++) {
-        const hits = matchingProblems({ slopeDeg: slope[k], aspectDeg: aspect[k], elevation: elev[k] }, fc.problems);
-        if (hits.length) out.set([r, g, b, Math.min(230, 140 + 40 * hits.length)], 4 * k);
+    const { elev, slope, aspect } = a;
+    const { z, x, y } = parse(params.url);
+    // Each pixel gets its own forecast region: never a forecast painted over the border, into a neighbouring region or
+    // country. Where the tile's corners and centre all lie in one region, that region for all of it; else a lookup per
+    // block of BLOCK × BLOCK pixels (about 2 km at zoom 8, 150 m at zoom 12).
+    const BLOCK = 8, west = tileLon(x, z), east = tileLon(x + 1, z), north = tileLat(y, z), south = tileLat(y + 1, z);
+    const lonAt = (px: number) => west + ((px + 0.5) / SIZE) * (east - west);
+    const latAt = (py: number) => {
+      const n = Math.PI - (2 * Math.PI * (y + (py + 0.5) / SIZE)) / 2 ** z;
+      return (180 / Math.PI) * Math.atan(Math.sinh(n));
+    };
+    const near = dangerContext.regions.filter((r) => {
+      const b = boxOf(r);
+      return b.north >= south && b.south <= north && b.east >= west && b.west <= east;
+    });
+    if (!near.length) return { data: await toPng(out) };
+    const regionAtPx = (px: number, py: number) => near.find((r) => pointInRing(lonAt(px), latAt(py), r.polygon));
+    const probes = [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1], [SIZE / 2, SIZE / 2]].map(([px, py]) => regionAtPx(px, py));
+    const whole = probes.every((r) => r === probes[0]) ? probes[0] : undefined;
+    const forecastOf = new Map<string, AvalancheForecast | undefined>();
+    const fcFor = (r?: ForecastRegion) => {
+      if (!r) return undefined;
+      if (!forecastOf.has(r.id)) forecastOf.set(r.id, dangerContext.forecasts.find((f) => f.regionId === r.id));
+      return forecastOf.get(r.id);
+    };
+    for (let by = 0; by < SIZE; by += BLOCK) {
+      for (let bx = 0; bx < SIZE; bx += BLOCK) {
+        const fc = fcFor(whole ?? regionAtPx(bx + BLOCK / 2, by + BLOCK / 2));
+        if (!fc || !fc.problems.length) continue;
+        const [r, g, b] = scaleColor(analysisStyle.danger, fc.dangerLevel);
+        for (let py = by; py < by + BLOCK; py++) {
+          for (let px = bx; px < bx + BLOCK; px++) {
+            const k = py * SIZE + px;
+            const hits = matchingProblems({ slopeDeg: slope[k], aspectDeg: aspect[k], elevation: elev[k] }, fc.problems);
+            if (hits.length) out.set([r, g, b, Math.min(230, 140 + 40 * hits.length)], 4 * k);
+          }
+        }
       }
     }
     return { data: await toPng(out) };

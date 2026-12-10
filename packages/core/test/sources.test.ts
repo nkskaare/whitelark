@@ -25,11 +25,11 @@ test('regionAt finds Norway by its outline, and the world elsewhere', () => {
     assert.equal(regionAt({ lat, lon }).id, 'no', name);
   }
   assert.equal(regionAt({ lat: 65, lon: 2 }).id, 'world', 'the Norwegian Sea, far from the coast');
-  assert.equal(regionAt({ lat: 67.9, lon: 18.5 }).id, 'world', 'Kebnekaise: Sweden, inside Norway\'s box');
-  assert.equal(regionAt({ lat: 61.16, lon: 13.27 }).id, 'world', 'Sälen: Sweden, inside Norway\'s box');
-  // Within NEAR_KM of the border, a place in a country that is not a region yet counts as Norway; once Sweden is a
-  // region, being inside its outline wins.
-  assert.equal(regionAt({ lat: 61.0, lon: 12.45 }).id, 'no', 'Sweden, a few km from the border');
+  assert.equal(regionAt({ lat: 67.9, lon: 18.5 }).id, 'se', 'Kebnekaise');
+  assert.equal(regionAt({ lat: 61.16, lon: 13.27 }).id, 'se', 'Sälen');
+  // Near the border, being inside an outline wins over being near another.
+  assert.equal(regionAt({ lat: 61.0, lon: 12.45 }).id, 'se', 'Sweden, a few km from the border');
+  assert.equal(regionAt({ lat: 63.4, lon: 12.0 }).id, 'no', 'Norway, a few km from the border (Meråker)');
   assert.equal(regionAt(alps).id, 'world');
 });
 
@@ -41,7 +41,8 @@ test('the outlines are there for the countries to come', async () => {
 test('Norway prefers MET Nordic; elsewhere the global models', () => {
   assert.equal(pick('weather', jotunheimen)?.id, 'met-nordic');
   assert.equal(pick('weather', alps)?.id, 'ecmwf');
-  assert.equal(pick('weather', { lat: 67.9, lon: 18.5 })?.id, 'met-nordic', 'Kebnekaise: not a region yet, but MET Nordic covers it');
+  assert.equal(pick('weather', { lat: 67.9, lon: 18.5 })?.id, 'met-nordic', 'Kebnekaise');
+  assert.equal(pick('avalanche', { lat: 67.9, lon: 18.5 }), undefined, 'no open avalanche feed in Sweden yet');
   assert.deepEqual(ranked('weather', alps).map((s) => s.id), ['ecmwf', 'icon', 'gfs']);
 });
 
@@ -58,6 +59,7 @@ test('a source is only picked where it covers the place', () => {
 
 test('all station networks of a region, in order', () => {
   assert.deepEqual(ranked('stations', jotunheimen).map((s) => s.id), ['frost', 'nve', 'vegvesen']);
+  assert.deepEqual(ranked('stations', { lat: 67.9, lon: 18.5 }).map((s) => s.id), ['smhi']);
 });
 
 test('sourcesFor lists what the services build, today the same as before the registry', () => {

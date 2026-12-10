@@ -60,6 +60,7 @@ export type Region = {
 // Boxes. Norway's is the same as the tiles' and the base maps'.
 const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
+const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 /** MET Nordic's domain, roughly: the Nordic countries and the Baltic (outside it, Open-Meteo's blend is ECMWF). */
 const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 
@@ -82,7 +83,7 @@ export const SOURCES: SourceInfo[] = [
   // Avalanche forecasts and observations.
   { id: 'varsom', name: 'Varsom', provider: 'NVE', ports: ['avalanche'], coverage: [NORWAY, SVALBARD],
     access: 'open', licence: 'NLOD', attribution: 'NVE / Varsom' },
-  { id: 'regobs', name: 'Regobs', provider: 'NVE', ports: ['observations'], coverage: [NORWAY, SVALBARD],
+  { id: 'regobs', name: 'Regobs', provider: 'NVE', ports: ['observations'], coverage: [NORWAY, SVALBARD, SWEDEN],
     access: 'open', licence: 'NLOD', attribution: 'Regobs / NVE' },
   // Station networks: all of a region's networks are used together, not only the first.
   { id: 'frost', name: 'Frost', provider: 'MET Norway', ports: ['stations'], coverage: [NORWAY, SVALBARD],
@@ -91,6 +92,8 @@ export const SOURCES: SourceInfo[] = [
     access: 'key', licence: 'NLOD', attribution: 'NVE', note: 'Free key, by e-mail.' },
   { id: 'vegvesen', name: 'Road weather (DATEX)', provider: 'Statens vegvesen', ports: ['stations'], coverage: [NORWAY],
     access: 'signup', licence: 'NLOD', attribution: 'Statens vegvesen', note: 'Free DATEX user, by request.' },
+  { id: 'smhi', name: 'SMHI', provider: 'SMHI', ports: ['stations'], coverage: [SWEDEN],
+    access: 'open', licence: 'CC BY 4.0', attribution: 'SMHI', note: 'Latest hour of all stations per call; snow depth daily.' },
   // Radar.
   { id: 'rainviewer', name: 'RainViewer', provider: 'RainViewer', ports: ['radar'], coverage: 'world',
     access: 'open', licence: 'free, with attribution', attribution: 'RainViewer' },
@@ -116,6 +119,18 @@ export const REGIONS: Region[] = [
       avalanche: ['varsom'],
       observations: ['regobs'],
       stations: ['frost', 'nve', 'vegvesen'],
+      radar: ['rainviewer'],
+    },
+  },
+  {
+    // Open sources first (docs/PLAN-regions.md): no avalanche forecasts yet (no open feed from Naturvårdsverket).
+    id: 'se', name: 'Sweden', bbox: SWEDEN, outline: OUTLINES.se,
+    prefer: {
+      weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
+      aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
+      dailyWeather: ['met-nordic-daily'],
+      observations: ['regobs'], // few: about two a month in Sweden (2026-12)
+      stations: ['smhi'],
       radar: ['rainviewer'],
     },
   },

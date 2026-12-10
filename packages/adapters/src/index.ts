@@ -7,4 +7,5 @@ export { HttpError, RateLimited, USER_AGENT } from './http';
 export { FrostAdapter } from './frost';
 export { HydApiAdapter } from './hydapi';
 export { VegvesenAdapter } from './vegvesen';
+export { SmhiAdapter } from './smhi';
 export { avalancheSources, observationSources, stationSources, dailySources, regionOutlines, type SourceKeys } from './registry';

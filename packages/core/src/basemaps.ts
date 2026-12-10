@@ -16,6 +16,11 @@ export type BasemapProvider = {
   hillshade: boolean;
   /** Possible to put in an offline pack (technically; licences aside in the POC). */
   packable: boolean;
+  /**
+   * A map drawn underneath, showing where this one is transparent: Kartverket's tiles are empty outside Norway, so an
+   * open map fills the rest. `saturation` (−1 grey … 0 as drawn) calms its colours to match the map above.
+   */
+  underlay?: { id: string; saturation?: number };
   /** Needs an API key we don't have yet: listed as an example of scaling out, not selectable. */
   needsKey?: boolean;
   note?: string;
@@ -33,13 +38,21 @@ export const BASEMAPS: BasemapProvider[] = [
   {
     id: 'kartverket-topo', name: 'Topo', kind: 'topo', coverage: [NORWAY, SVALBARD],
     tiles: { url: kartverket('topo'), tileSize: 256, maxzoom: 18 },
-    attribution: '© Kartverket', hillshade: true, packable: true,
+    attribution: '© Kartverket', hillshade: true, packable: true, underlay: { id: 'opentopomap', saturation: -0.5 },
   },
   {
     id: 'kartverket-grey', name: 'Topo grey', kind: 'grey', coverage: [NORWAY, SVALBARD],
     tiles: { url: kartverket('topograatone'), tileSize: 256, maxzoom: 18 },
-    attribution: '© Kartverket', hillshade: true, packable: true,
+    attribution: '© Kartverket', hillshade: true, packable: true, underlay: { id: 'opentopomap', saturation: -1 },
     note: 'Greyscale: weather colours stand out',
+  },
+  {
+    // Open, everywhere: under Kartverket outside Norway, and a map of its own. Its tile policy asks for light use
+    // and no bulk downloads, so it is not packed.
+    id: 'opentopomap', name: 'OpenTopoMap', kind: 'topo', coverage: [WORLD],
+    tiles: { url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 17 },
+    attribution: 'Map: © OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC BY-SA)', hillshade: false, packable: false,
+    note: 'Open topo map for everywhere; Kartverket is finer in Norway',
   },
   {
     id: 'esri-imagery', name: 'Satellite', kind: 'satellite', coverage: [WORLD],

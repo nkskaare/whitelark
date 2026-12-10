@@ -113,7 +113,7 @@ let busy = false, lastRound = 0;
 let fetchedTo = 0;
 
 /** Which network a station id belongs to (the adapters prefix theirs; Frost's are bare, "SN…"). */
-const networkOf = (id: string) => (id.startsWith('NVE:') ? 'nve' : id.startsWith('SVV:') ? 'vegvesen' : 'frost');
+const networkOf = (id: string) => (id.startsWith('NVE:') ? 'nve' : id.startsWith('SVV:') ? 'vegvesen' : id.startsWith('SMHI:') ? 'smhi' : 'frost');
 
 /**
  * One round, when due: the station list once a day (all networks, merged), the last 3 hours of values (late values and

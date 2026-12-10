@@ -560,7 +560,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
   if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
-    for (const id of ['base', 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
+    for (const id of ['base', 'base-under', 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
     for (const id of ['hillshade', 'hillshade-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
     m.setPaintProperty('field-terrain', 'raster-opacity', o.weather);
@@ -569,9 +569,11 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setPaintProperty('sun', 'raster-opacity', o.weather);
     if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
-    for (const id of ['base', 'topo-pack']) if (m.getLayer(id)) {
+    for (const id of ['base', 'base-under', 'topo-pack']) if (m.getLayer(id)) {
       m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
-      m.setPaintProperty(id, 'raster-saturation', o.saturation);
+      // The underlay: its own calming, and the user's saturation on top of it.
+      const own = id === 'base-under' ? provider.underlay?.saturation ?? 0 : 0;
+      m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + o.saturation)));
     }
   }
   // Edited colour scales: redraw the terrain overlays (they read the scales when a tile is made).
@@ -704,14 +706,24 @@ function applyRadar(m: MlMap, f?: RadarFrame) {
   m.addLayer({ id: 'radar', type: 'raster', source: 'radar', paint: { 'raster-fade-duration': 0 } }, 'field-terrain');
 }
 
-/** The online base map: one raster source + layer, swapped when the provider changes. None in pack mode. */
+/**
+ * The online base map: a raster source + layer, swapped when the provider changes, with the provider's underlay
+ * beneath it where it has one (an open map where Kartverket's tiles are empty, outside Norway). None in pack mode.
+ */
 function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
-  if (m.getLayer('base')) m.removeLayer('base');
-  if (m.getSource('base')) m.removeSource('base');
+  for (const id of ['base', 'base-under']) {
+    if (m.getLayer(id)) m.removeLayer(id);
+    if (m.getSource(id)) m.removeSource(id);
+  }
   if (!provider) return;
-  const { url, tileSize, minzoom, maxzoom } = provider.tiles;
-  m.addSource('base', { type: 'raster', tiles: [url], tileSize, minzoom, maxzoom, attribution: provider.attribution });
-  m.addLayer({ id: 'base', type: 'raster', source: 'base' }, m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade');
+  const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
+  const add = (id: string, p: ReturnType<typeof basemap>) => {
+    const { url, tileSize, minzoom, maxzoom } = p.tiles;
+    m.addSource(id, { type: 'raster', tiles: [url], tileSize, minzoom, maxzoom, attribution: p.attribution });
+    m.addLayer({ id, type: 'raster', source: id }, before);
+  };
+  if (provider.underlay) add('base-under', basemap(provider.underlay.id));
+  add('base', provider);
 }
 
 /**

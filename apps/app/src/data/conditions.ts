@@ -69,7 +69,8 @@ export async function getCore(m: ConditionsManifest): Promise<(CorePart & { gene
   if (!parts.length) return undefined;
   return {
     regions: parts.flatMap((c) => c.regions), forecasts: parts.flatMap((c) => c.forecasts),
-    observations: parts.flatMap((c) => c.observations).sort((a, b) => b.time.localeCompare(a.time)),
+    // The same observation can be in two regions' files (near a border, or in no region): once.
+    observations: [...new Map(parts.flatMap((c) => c.observations).map((o) => [o.id, o])).values()].sort((a, b) => b.time.localeCompare(a.time)),
     generatedAt: parts.map((c) => c.generatedAt).sort()[0],
   };
 }
