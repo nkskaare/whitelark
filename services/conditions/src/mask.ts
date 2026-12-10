@@ -1,5 +1,5 @@
 // Where to fetch weather: cells that touch a built region's land (its outlines: for Norway Varsom's regions, with and
-// without forecasts, which cover the mainland and Svalbard; else the region's box). Sea and land outside the regions
+// without forecasts, which cover the mainland and Svalbard; else the country's outline or the box). Sea and land outside the regions
 // cost calls and show nothing the app uses, so they stay empty.
 import { cellSize, pointInRing, type BBox } from '@snowy/core';
 

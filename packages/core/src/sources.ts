@@ -4,6 +4,8 @@
 //
 // Base maps keep their own list with coverage (basemaps.ts); this registry is for the data on top of them.
 import type { BBox, LatLon } from './domain';
+import { pointInRing } from './grid';
+import { OUTLINES } from './outlines';
 
 /** What a source fills: one of the ports (ports.ts), split where one port has several roles. */
 export type Port =
@@ -42,13 +44,15 @@ export type SourceInfo = {
 export type Region = {
   id: string;
   name: string;
-  /** Where the region is. A box for now; a country outline (Natural Earth) comes with the region-aware service. */
+  /** The box the services build ahead (for Norway the mainland). */
   bbox: BBox;
+  /** The country's outline (Natural Earth, outlines.ts): what decides which region a place is in. */
+  outline?: [number, number][][];
   /** Per port, the sources in order of preference: the first one that covers the place and is available wins. */
   prefer: Partial<Record<Port, string[]>>;
   /**
    * A source whose region outlines mark the region's land, for where weather is fetched (Varsom's forecast regions
-   * for Norway). Without one, the box (country outlines from Natural Earth to come).
+   * for Norway). Without one, the country outline, else the box.
    */
   outlineFrom?: string;
 };
@@ -92,15 +96,18 @@ export const SOURCES: SourceInfo[] = [
     access: 'open', licence: 'free, with attribution', attribution: 'RainViewer' },
 ];
 
-/** Everywhere without a region of its own: the global models. Always last when looking for a source. */
+/**
+ * Everywhere without a region of its own: the finest model that covers the place, then the global ones (MET Nordic
+ * over the rest of the Nordic countries, ECMWF beyond). Always last when looking for a source.
+ */
 export const WORLD_REGION: Region = {
   id: 'world', name: 'Elsewhere', bbox: { south: -90, west: -180, north: 90, east: 180 },
-  prefer: { weather: ['ecmwf', 'icon', 'gfs'], aloft: ['ecmwf', 'icon', 'gfs'], radar: ['rainviewer'] },
+  prefer: { weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'], aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'], radar: ['rainviewer'] },
 };
 
 export const REGIONS: Region[] = [
   {
-    id: 'no', name: 'Norway', bbox: NORWAY, outlineFrom: 'varsom',
+    id: 'no', name: 'Norway', bbox: NORWAY, outline: OUTLINES.no, outlineFrom: 'varsom',
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
       aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
@@ -122,8 +129,57 @@ const inBox = (p: LatLon, b: BBox) => p.lat >= b.south && p.lat <= b.north && p.
 /** Does the source have data at this place? */
 export const covers = (s: SourceInfo, p: LatLon) => s.coverage === 'world' || s.coverage.some((b) => inBox(p, b));
 
-/** The region a place is in; the world region outside all of them. */
-export const regionAt = (p: LatLon): Region => REGIONS.find((r) => inBox(p, r.bbox)) ?? WORLD_REGION;
+/** Each ring with its box, so most rings are passed over without the full test. */
+const ringsOf = new Map<Region, { box: BBox; ring: [number, number][] }[]>();
+const ringBox = (ring: [number, number][]): BBox => ({
+  south: Math.min(...ring.map((q) => q[1])), north: Math.max(...ring.map((q) => q[1])),
+  west: Math.min(...ring.map((q) => q[0])), east: Math.max(...ring.map((q) => q[0])),
+});
+/** Is the place in the region: inside its outline, or its box where it has none. */
+export function inRegion(r: Region, p: LatLon): boolean {
+  if (!r.outline) return inBox(p, r.bbox);
+  let rings = ringsOf.get(r);
+  if (!rings) ringsOf.set(r, (rings = r.outline.map((ring) => ({ box: ringBox(ring), ring }))));
+  return rings.some(({ box, ring }) => inBox(p, box) && pointInRing(p.lon, p.lat, ring));
+}
+
+/** How far outside an outline a place still belongs to the region: the coast at 1:10 m misses towns and skerries. */
+export const NEAR_KM = 10;
+
+/** Distance in km from a place to a region's outline (an equirectangular approximation: fine at these distances). */
+function kmToOutline(r: Region, p: LatLon, within: number): number {
+  const kx = 111.32 * Math.cos((p.lat * Math.PI) / 180), ky = 110.57;
+  const dLat = within / ky, dLon = within / Math.max(kx, 1);
+  let best = Infinity;
+  inRegion(r, p); // builds the rings' boxes
+  for (const { box, ring } of ringsOf.get(r) ?? []) {
+    if (p.lat < box.south - dLat || p.lat > box.north + dLat || p.lon < box.west - dLon || p.lon > box.east + dLon) continue;
+    for (let i = 0; i + 1 < ring.length; i++) {
+      const ax = (ring[i][0] - p.lon) * kx, ay = (ring[i][1] - p.lat) * ky;
+      const bx = (ring[i + 1][0] - p.lon) * kx, by = (ring[i + 1][1] - p.lat) * ky;
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+  }
+  return best;
+}
+
+/**
+ * The region a place is in: the one whose outline it is inside, else the one whose outline is nearest within NEAR_KM
+ * (a coastal town, a skerry, the fjord); the world region outside all of them.
+ */
+export function regionAt(p: LatLon): Region {
+  const inside = REGIONS.find((r) => inRegion(r, p));
+  if (inside) return inside;
+  let best: Region | undefined, bestKm = NEAR_KM;
+  for (const r of REGIONS) {
+    if (!r.outline) continue;
+    const km = kmToOutline(r, p, NEAR_KM);
+    if (km <= bestKm) { best = r; bestKm = km; }
+  }
+  return best ?? WORLD_REGION;
+}
 
 /**
  * The sources for a port at a place, best first: the region's list, then the world's, keeping those that cover the

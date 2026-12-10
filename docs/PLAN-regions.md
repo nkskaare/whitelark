@@ -107,7 +107,7 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
 4. **Switzerland, open sources.** MeteoSwiss ICON-CH1/CH2 through Open-Meteo (`meteoswiss` models); SLF bulletin
    adapter (CAAML v6, `aws.slf.ch/api/bulletin/caaml`); swisstopo topo (no key); MeteoSwiss stations (open data);
    the finer tile levels; a pack with swissALTI3D.
-5. **Later, keyed or by sign-up** (on the roadmap): Lantmäteriet topo via the proxy, Trafikverket road weather,
+5. **Later, keyed or by sign-up** (on the roadmap): the tile proxy for keyed maps, Lantmäteriet topo through it, Trafikverket road weather,
    SLF IMIS live data, Sweden's avalanche forecasts if Naturvårdsverket offers a feed.
 6. Each step: checked in the browser at a place in each region, README, release notes, this plan's status.
 
@@ -117,6 +117,12 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
 - Licences for a published app: SLF's terms of use, MeteoSwiss ("Source: MeteoSwiss"), Lantmäteriet (CC0, but a key
   per user account), SMHI (CC BY 4.0).
 - Open-Meteo's exact model ids for ICON-CH1/CH2, and whether they reach the Swiss border regions of France and Italy.
+- **Finer borders where they matter.** Today's outlines are simplified to about 1.5 km and ship in the app (33 KB
+  gzipped for three countries). In the Alps (Switzerland–France, –Italy) a border runs along ridges between valleys
+  that may belong to different services and models, so it needs to be much finer, perhaps 50–100 m. To decide: a
+  finer source than Natural Earth there (swisstopo's boundaries, OSM), fine outlines only on the server with a
+  coarse copy in the app (or fetched by the app for the area in view), and how a slope right on the border is
+  treated.
 - Should "a region" later include the rest of the Alps (Austria, France, Italy publish CAAML through EAWS)? The same
   registry would hold them.
 
@@ -141,3 +147,11 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
   the local stack: Norway's core file at the new path (23 regions, 69 forecasts, 283 observations), the map shows
   them and the wind as before. Still to do in step 2: the country outlines (Natural Earth, a download to agree on)
   and the tile proxy for keyed maps (wanted only with Lantmäteriet, so it moves to step 5).
+- 2026-12-10: country outlines. Natural Earth's Admin 0 countries (1:10 m, public domain) read by a script, kept for
+  Norway (with Svalbard and Jan Mayen), Sweden and Switzerland, simplified to about 1.5 km with every island:
+  `packages/core/src/outlines.ts`, 95 KB (33 KB gzipped). `regionAt` uses them: inside an outline, or within
+  `NEAR_KM` (10 km) of one, because the coast at 1:10 m misses Tromsø, Ålesund and Bodø; about 0.04 ms a call. Until
+  Sweden is a region, Swedish places within 10 km of the border count as Norway. The world's list starts with MET
+  Nordic where it covers (so Kebnekaise keeps MET Nordic on Auto), then ECMWF. The land mask uses a region's outline
+  when its sources have none. Checked in the browser: Auto gives MET Nordic in Jotunheimen, Tromsø and at
+  Kebnekaise, ECMWF in the Alps. Step 2 is done but for the tile proxy (moved to step 5).

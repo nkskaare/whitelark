@@ -49,7 +49,7 @@ export function createContext() {
     async loadMask(refresh = false) {
       const all: Outlines[] = [];
       for (const { region, bbox } of buildPlan) {
-        if (!region.outlineFrom) { all.push({ at: 0, rings: [boxRing(bbox)] }); continue; }
+        if (!region.outlineFrom) { all.push({ at: 0, rings: region.outline ?? [boxRing(bbox)] }); continue; }
         const path = outlinesPath(region.id);
         let o = await getJsonObject<Outlines>(store, path);
         if (refresh && (!o || Date.now() - o.at > 7 * 86400e3)) {

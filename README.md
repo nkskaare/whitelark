@@ -496,7 +496,10 @@ The **source registry** (`packages/core/src/sources.ts`, plan in `docs/PLAN-regi
 (the catalog: which port it fills, where it has data, its detail, licence, and whether it needs a key) and which
 sources each region prefers, per port, in order (the profiles). `pick(port, place)` gives the best available source
 at a place; `sourcesFor(port)` every source the regions use, which is what the services build. Today there is one
-region, Norway; elsewhere the global models (ECMWF, ICON, GFS).
+region, Norway; elsewhere the finest model that covers the place (MET Nordic in the rest of the Nordic countries),
+then the global ones (ECMWF, ICON, GFS). Which region a place is in comes from country outlines
+(`packages/core/src/outlines.ts`: Natural Earth, 1:10 m, public domain, simplified to about 1.5 km; Norway, Sweden
+and Switzerland): inside one, or within 10 km of one, since the coast at that scale misses towns and skerries.
 
 1. Implement the port in `packages/adapters/src/<name>.ts`, returning core types.
 2. Add it to the catalog and to the profiles of the regions that should use it (`sources.ts`).
