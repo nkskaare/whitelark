@@ -4,8 +4,8 @@
 import type {
   DailyConditionsSource, DailyGrid, DailyPointSeries, DailyPointsRequest, DailyRequest, DailyVariable, TileableDailySource,
 } from '@snowy/core';
-import { HttpError, USER_AGENT, getJson } from './http';
-import { addDays, gridPoints, isoDay, mapLimit, toUtm33 } from './grid';
+import { HttpError, USER_AGENT, getJson } from '../common/http';
+import { addDays, gridPoints, isoDay, mapLimit, toUtm33 } from '../common/grid';
 
 const THEMES: Partial<Record<DailyVariable, string>> = {
   snowDepth: 'sd',

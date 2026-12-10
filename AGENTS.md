@@ -13,7 +13,7 @@ pnpm monorepo, TypeScript everywhere, React 19, MapLibre GL JS 6, Vite.
 | Path | Rule |
 |---|---|
 | `packages/core` | Domain types, ports and pure logic. No DOM, no fetch, no upstream field names. |
-| `packages/adapters` | One file per upstream API, translating it into core types. The only place that knows Varsom, Regobs, Open-Meteo, seNorge or RainViewer formats. |
+| `packages/adapters` | One file per upstream API, translating it into core types, in a folder per provider's country (`global/`, `norway/`, `sweden/`; helpers in `common/`). The only place that knows Varsom, Regobs, Open-Meteo, seNorge, SMHI or RainViewer formats. |
 | `packages/windmodel` | The local wind solver, pure TypeScript, no dependencies. |
 | `services/ingest` | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`. |
 | `services/wind` | HTTP service for the wind model (port 5200). |

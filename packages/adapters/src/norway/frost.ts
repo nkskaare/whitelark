@@ -6,7 +6,7 @@
 //   /observations/availableTimeSeries/v0.jsonld which station measures what (and how well it is placed)
 //   /observations/v0.jsonld                    the values
 import type { BBox, Station, StationElement, StationExposure, StationHours, StationSource, StationValues } from '@snowy/core';
-import { HttpError, getJson } from './http';
+import { HttpError, getJson } from '../common/http';
 
 const BASE = 'https://frost.met.no';
 

@@ -165,7 +165,7 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
   when its sources have none. Checked in the browser: Auto gives MET Nordic in Jotunheimen, Tromsø and at
   Kebnekaise, ECMWF in the Alps. Step 2 is done but for the tile proxy (moved to step 5).
 - 2026-12-10: step 3, Sweden with open sources. Region `se` (outline, MET Nordic, MET Nordic daily, Regobs, SMHI
-  stations; no avalanche forecasts). SMHI adapter (`packages/adapters/src/smhi.ts`, tested on saved responses and
+  stations; no avalanche forecasts). SMHI adapter (`packages/adapters/src/sweden/smhi.ts`, tested on saved responses and
   run over the live data: 614 stations, 180 hourly, 397 with daily snow depth; values in range; a round in about
   3 s): the latest hour of all stations each round, snow depth once a day per station, no past days. Regobs has
   few Swedish observations (2 in 30 days, about 24 in a year); each region's core file keeps its own (and those in no

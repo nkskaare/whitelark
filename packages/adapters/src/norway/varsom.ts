@@ -8,7 +8,7 @@ import {
   type ElevationBand,
   type ForecastRegion,
 } from '@snowy/core';
-import { getJson } from './http';
+import { getJson } from '../common/http';
 import { nveAspects, nveBand } from './nve';
 
 const BASE = 'https://api01.nve.no/hydrology/forecast/avalanche/v6.3.0/api';

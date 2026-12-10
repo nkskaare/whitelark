@@ -176,7 +176,7 @@ stray leading space.
   - anything else becomes `{ kind: 'unknown', raw }`.
 - **Units:** helpers for metres to cm, since Regobs gives depths in metres.
 
-The Regobs adapter (`packages/adapters/src/regobs.ts`) maps the structured fields to the model through these parsers.
+The Regobs adapter (`packages/adapters/src/norway/regobs.ts`) maps the structured fields to the model through these parsers.
 It uses `PropagationName`, `TapsFracture`, `FractureDepth` and `ComprTestFractureName`, cross-checks against the
 summary notation, and falls back to `parseTest(summary)` when the structured fields are "Not given". It maps every
 other registration part as well. Observer nicknames are kept as today; no other personal data.

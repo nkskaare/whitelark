@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hoursFromMeasurements, stationsFromSiteTable } from '../src/vegvesen';
-import { hoursFromNve, parameterIds, stationsFromNve } from '../src/hydapi';
+import { hoursFromMeasurements, stationsFromSiteTable } from '../../src/norway/vegvesen';
+import { hoursFromNve, parameterIds, stationsFromNve } from '../../src/norway/hydapi';
 
-const fixture = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
+const fixture = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8');
 const NORWAY = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 
 test('Vegvesen site table: id, name, position, sensors', () => {

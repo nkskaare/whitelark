@@ -2,7 +2,7 @@
 // with trimmed real responses once a client id is set (docs/PLAN-stations.md, step 1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frostValue, hoursFromObservations, stationsFrom, tidyName } from '../src/frost';
+import { frostValue, hoursFromObservations, stationsFrom, tidyName } from '../../src/norway/frost';
 
 test('special values: light and variable wind, no snow, no precipitation, unmeasurable snow', () => {
   assert.equal(frostValue('windDirection', -3), undefined);

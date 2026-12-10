@@ -6,7 +6,7 @@
 //   /api/v1/Stations      stations with their series (parameter, resolutions)
 //   /api/v1/Observations  values: StationId and Parameter as comma lists, ResolutionTime=60, ReferenceTime=from/to
 import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@snowy/core';
-import { HttpError, getJson } from './http';
+import { HttpError, getJson } from '../common/http';
 
 const BASE = 'https://hydapi.nve.no/api/v1';
 

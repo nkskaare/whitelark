@@ -2,7 +2,7 @@
 // column is frozen (never a height that follows the grid point's own ground).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freezingLevelFromProfile } from '../src/openmeteo';
+import { freezingLevelFromProfile } from '../../src/global/openmeteo';
 
 const point = (elevation: number, t2: number, levels: [number, number, number][]) => ({
   elevation,

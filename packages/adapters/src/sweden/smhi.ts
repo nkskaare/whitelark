@@ -9,7 +9,7 @@
 // the hours coming; older days are not filled in (that would be one call per station and element). Snow depth is
 // measured once a day (06 UTC) and has no all-stations call: it is fetched once a day, one call per station.
 import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@snowy/core';
-import { HttpError, getJson } from './http';
+import { HttpError, getJson } from '../common/http';
 
 const BASE = 'https://opendata-download-metobs.smhi.se/api/version/1.0';
 

@@ -5,14 +5,14 @@ import {
   sourcesFor,
   type AvalancheForecastSource, type DailyConditionsSource, type ObservationSource, type Port, type StationSource, type TileableDailySource,
 } from '@snowy/core';
-import { FrostAdapter } from './frost';
-import { HydApiAdapter } from './hydapi';
-import { OpenMeteoDailyAdapter } from './openmeteo';
-import { RegobsAdapter } from './regobs';
-import { SeNorgeAdapter } from './senorge';
-import { SmhiAdapter } from './smhi';
-import { VarsomAdapter } from './varsom';
-import { VegvesenAdapter } from './vegvesen';
+import { FrostAdapter } from './norway/frost';
+import { HydApiAdapter } from './norway/hydapi';
+import { OpenMeteoDailyAdapter } from './global/openmeteo';
+import { RegobsAdapter } from './norway/regobs';
+import { SeNorgeAdapter } from './norway/senorge';
+import { SmhiAdapter } from './sweden/smhi';
+import { VarsomAdapter } from './norway/varsom';
+import { VegvesenAdapter } from './norway/vegvesen';
 
 /** The server's settings the adapters may need. Never in the app. */
 export type SourceKeys = {

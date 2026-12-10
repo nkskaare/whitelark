@@ -156,7 +156,7 @@ below, in or above the cloud.
 
 **Radar** is RainViewer's composite: the last 2 hours in 10-minute frames, shown for the frame nearest the slider's
 time (within 35 minutes). Online only, its own colours (their tiles can't be recoloured), tiles to zoom 7. Port
-`RadarSource` in core, adapter `packages/adapters/src/rainviewer.ts`.
+`RadarSource` in core, adapter `packages/adapters/src/global/rainviewer.ts`.
 
 **Sun exposure** is sun or shade on the terrain at the slider's hour, computed on the device from the elevation tiles:
 the sun's position (`sunPosition` in core), whether each slope faces it, and cast shadows (walking towards the sun
@@ -397,7 +397,7 @@ are hidden and their hotkeys do nothing; the view keeps its own toggles for when
 Data model: `packages/core/src/snowpack.ts` (layers, hardness, grain, wetness, tests) and `ObservationDetail` in
 `domain.ts`, source-neutral. `snowNotation.ts` parses the international notation (IACS 2009 grain classes, hand
 hardness, wetness, fracture character, ECT/CT/PST/RB/LBT/ST tests), so another country's adapter only maps its fields.
-The Regobs adapter (`packages/adapters/src/regobs.ts`) maps every part of a registration; tested against saved real
+The Regobs adapter (`packages/adapters/src/norway/regobs.ts`) maps every part of a registration; tested against saved real
 registrations (`packages/adapters/test/fixtures/regobs.json`). Regobs units: depths and snow depth in metres, grain size
 in units of 10 mm (×100 → mm), aspects as an 8-bit string from N clockwise.
 
@@ -406,10 +406,10 @@ in units of 10 mm (×100 → mm), aspects as an 8-bit string from N clockwise.
 What was measured, next to the models. A map feature (map-layers menu, on by default, also with avalanche insight off).
 
 - **Source:** MET Norway's Frost API, which also carries the stations of NVE, Statens vegvesen, Bane NOR and others in
-  Norway. Adapter: `packages/adapters/src/frost.ts` (element names, quality codes, special values such as "light and
+  Norway. Adapter: `packages/adapters/src/norway/frost.ts` (element names, quality codes, special values such as "light and
   variable" or "no snow"); values MET flags as very uncertain or wrong (quality 5–7) are left out. Domain types and
   helpers: `packages/core/src/stations.ts`.
-- **More networks:** NVE's HydAPI (`packages/adapters/src/hydapi.ts`; the stations that measure snow: snow depth, the
+- **More networks:** NVE's HydAPI (`packages/adapters/src/norway/hydapi.ts`; the stations that measure snow: snow depth, the
   water in the snowpack, with temperature and precipitation where they have them; parameter ids found by name) and
   Statens vegvesen's road weather (`vegvesen.ts`, DATEX II 3.1 XML read by `xml.ts`; only the latest 10 minutes, so
   their history starts when the service does; no heights in the feed, so the card shows the terrain's). Frost comes
@@ -488,7 +488,7 @@ map from the pack). Notes:
 | Path | What |
 |---|---|
 | `packages/core` | Domain types, **ports** (`AvalancheForecastSource`, `ObservationSource`, `WeatherModelSource`, `DailyConditionsSource`), pure terrain/danger/grid/sun/route logic, snow profiles (`snowpack`, `snowNotation`, `snowInsight`), `nearby`. Tests in `test/` |
-| `packages/adapters` | One adapter per upstream API: `varsom`, `regobs`, `openmeteo` (MET Nordic, ECMWF, ICON, GFS; daily history), `senorge`, `rainviewer`; shared NVE codes in `nve`. Tests and fixtures in `test/` |
+| `packages/adapters` | One adapter per upstream API, in a folder per provider's country: `global/` (`openmeteo`: MET Nordic, ECMWF, ICON, GFS, daily history; `rainviewer`), `norway/` (`varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`), `sweden/` (`smhi`); helpers in `common/` (`http`, `xml`, `grid`); `registry.ts` makes them. Tests in `test/<folder>/`, fixtures in `test/fixtures/` |
 | `services/ingest` | Wires adapters together and writes an `AreaBundle` |
 | `packages/windmodel` | The local wind model's solver (mass-consistent, SOR), pure TypeScript |
 | `services/wind` | HTTP service that runs the wind model for a box: terrain, forecast wind by height, solve |
@@ -508,7 +508,8 @@ then the global ones (ECMWF, ICON, GFS). Which region a place is in comes from c
 (`packages/core/src/outlines.ts`: Natural Earth, 1:10 m, public domain, simplified to about 1.5 km; Norway, Sweden
 and Switzerland): inside one, or within 10 km of one, since the coast at that scale misses towns and skerries.
 
-1. Implement the port in `packages/adapters/src/<name>.ts`, returning core types.
+1. Implement the port in `packages/adapters/src/<country>/<name>.ts` (the provider's country; `global/` for sources
+   that cover the world), returning core types.
 2. Add it to the catalog and to the profiles of the regions that should use it (`sources.ts`).
 3. Add one line to `packages/adapters/src/registry.ts` that makes the adapter (with its key from the server's
    environment, if it needs one). The conditions service and the ingest create their sources from there.

@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fromStationData, hoursFromSmhi, stationsFromSmhi, type SmhiData, type SmhiStationList } from '../src/smhi';
+import { fromStationData, hoursFromSmhi, stationsFromSmhi, type SmhiData, type SmhiStationList } from '../../src/sweden/smhi';
 
-const json = <T>(f: string): T => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8'));
+const json = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8'));
 const SWEDEN = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 
 test('stations: active ones in the box, the elements of every list they are in', () => {

@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { regobsObservation, type RegobsRegistration } from '../src/regobs';
+import { regobsObservation, type RegobsRegistration } from '../../src/norway/regobs';
 
-const regs: RegobsRegistration[] = JSON.parse(readFileSync(new URL('./fixtures/regobs.json', import.meta.url), 'utf8'));
+const regs: RegobsRegistration[] = JSON.parse(readFileSync(new URL('../fixtures/regobs.json', import.meta.url), 'utf8'));
 const obs = (id: number) => regobsObservation(regs.find((r) => r.RegId === id)!, 'regobs', 'test');
 
 test('snow profile: layers, temperatures, the test inside it', () => {

@@ -4,8 +4,8 @@ import type {
   TileableDailySource, TileableWeatherSource, WeatherGrid, WeatherModel, WeatherVariable, WindProfile,
 } from '@snowy/core';
 import { aloftVar } from '@snowy/core';
-import { getJson } from './http';
-import { addDays, gridPoints, isoDay } from './grid';
+import { getJson } from '../common/http';
+import { addDays, gridPoints, isoDay } from '../common/grid';
 
 /** apiId: the model asked for. runId: the model whose runs mark a new forecast (the first part of a seamless blend). */
 const MODELS: (WeatherModel & { apiId: string; runId: string })[] = [

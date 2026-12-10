@@ -7,7 +7,7 @@ import {
   type AvalancheProblem, type BBox, type Observation, type ObservationDetail, type ObservationSource, type SnowLayer,
   type SnowProfile, type StabilityTest, type Wetness,
 } from '@snowy/core';
-import { getJson } from './http';
+import { getJson } from '../common/http';
 import { nveAspects, nveBand } from './nve';
 
 type Name = string | null | undefined;

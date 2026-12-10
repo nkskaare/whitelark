@@ -9,8 +9,8 @@
 // 12:00 (the latest wins, so the hour holds its last 10 minutes); precipitation intensity (mm/h) stands for the hour's
 // amount.
 import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@snowy/core';
-import { getText } from './http';
-import { child, findAll, numberOf, parseXml, textOf, type XmlNode } from './xml';
+import { getText } from '../common/http';
+import { child, findAll, numberOf, parseXml, textOf, type XmlNode } from '../common/xml';
 
 const BASE = 'https://datex-server-get-v3-1.atlas.vegvesen.no/datexapi';
 const HOUR = 3600e3;
