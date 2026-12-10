@@ -63,8 +63,8 @@ levels on top of it, each with cells twice as large:
   at fixed steps (0.1 °C, 0.1 m/s, 1 m …), gzipped. The app only fetches the group of the layer it shows, for the
   selected model. Measured: a level-0 temperature tile 33 KB, a level-2 tile 17 KB (before the steps were set to 0.1;
   not measured since, see Status).
-- **Only land is fetched.** Cells that don't touch one of Varsom's regions (A and B together cover the mainland) stay
-  empty: no calls for sea or Sweden. All of Norway at level 2, temperature: 516 calls.
+- **Only land is fetched.** Cells that don't touch a built region stay empty: no calls for open sea. (Varsom's
+  regions at first; since 2026-12-10 the country outlines of the regions plan, `docs/PLAN-regions.md`.) All of Norway at level 2, temperature: 516 calls.
 - **Coarse levels are fitted, not fetched.** For each coarse cell the server fits a smooth surface (a quadratic, least
   squares) through the 4 × 4 finer cells around it and takes its value at the centre. Gusts keep the strongest; wind
   is fitted as a vector. No calls: built from cached finer tiles. Measured on MET Nordic temperature: the fit stays

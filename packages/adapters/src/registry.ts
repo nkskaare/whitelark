@@ -59,10 +59,5 @@ export const avalancheSources = (keys: SourceKeys = {}, ids?: string[]) => make(
 export const observationSources = (keys: SourceKeys = {}, ids?: string[]) => make('observations', OBSERVATIONS, keys, ids);
 export const stationSources = (keys: SourceKeys = {}, ids?: string[]) => make('stations', STATIONS, keys, ids);
 
-/** The outlines of a source's regions (rings of [lon, lat]), where the source has them: they mark a region's land. */
-const OUTLINES: Record<string, () => Promise<[number, number][][]>> = {
-  varsom: () => new VarsomAdapter().outlines(),
-};
-export const regionOutlines = (sourceId: string) => OUTLINES[sourceId]?.();
 /** Daily history and snow models together, keyed by their product id. */
 export const dailySources = (keys: SourceKeys = {}) => [...make('dailyWeather', DAILY, keys), ...make('snowpack', DAILY, keys)];

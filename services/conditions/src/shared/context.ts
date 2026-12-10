@@ -2,7 +2,7 @@
 // and the small JSON state in the store (the manifest, kept places).
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { OpenMeteoAdapter, regionOutlines, stationSources as makeStations } from '@snowy/adapters';
+import { OpenMeteoAdapter, stationSources as makeStations } from '@snowy/adapters';
 import type { StationSource } from '@snowy/core';
 import type { BBox, ConditionsManifest } from '@snowy/core';
 import { buildPlan, config, publicApi } from './config';
@@ -14,10 +14,6 @@ import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from
 
 export const MANIFEST = 'manifest.json';
 const PLACES = 'state/places.json';
-/** A region's outlines; Norway's keeps the name it had before regions. */
-const outlinesPath = (regionId: string) => (regionId === 'no' ? 'state/outlines.json' : `state/outlines-${regionId}.json`);
-type Outlines = { at: number; rings: [number, number][][] };
-const boxRing = (b: BBox): [number, number][] => [[b.west, b.south], [b.east, b.south], [b.east, b.north], [b.west, b.north], [b.west, b.south]];
 
 export type Place = { id: string; name?: string; bbox: BBox; models: string[]; keptAt: string };
 
@@ -28,7 +24,8 @@ export function createContext() {
   // The call ledger is per process: fine for one builder and a few API copies against our own Open-Meteo (no
   // limits). Several copies against the public API would need a shared counter (Redis or the like).
   const budget = new Budget(config.limits, config.refreshShare, resolve(config.cacheDir, config.budgetFile));
-  let mask: LandMask | undefined, maskAt = 0;
+  // Where weather is fetched: the built regions, by their Natural Earth borders (products/mask.ts).
+  const mask = new LandMask(new Set(buildPlan.map((p) => p.region.id)));
   const tiles = new TileStore(store, source, budget, () => mask, {
     hours: config.hours, hourlyFor: config.hourlyFor, fitOnDemand: !publicApi,
   });
@@ -42,32 +39,10 @@ export function createContext() {
   return {
     store, source, budget, tiles, stationSources, stations,
     mask: () => mask,
-    /**
-     * Where weather is fetched: every built region's land. A region whose source has outlines (Norway: Varsom's A and
-     * B regions, mainland and Svalbard) uses them, kept in the store and fetched again weekly; any other its box.
-     */
-    async loadMask(refresh = false) {
-      const all: Outlines[] = [];
-      for (const { region, bbox } of buildPlan) {
-        if (!region.outlineFrom) { all.push({ at: 0, rings: region.outline ?? [boxRing(bbox)] }); continue; }
-        const path = outlinesPath(region.id);
-        let o = await getJsonObject<Outlines>(store, path);
-        if (refresh && (!o || Date.now() - o.at > 7 * 86400e3)) {
-          try {
-            const rings = await regionOutlines(region.outlineFrom);
-            if (rings?.length) { o = { at: Date.now(), rings }; await putJsonObject(store, path, o); }
-          } catch (e) {
-            console.warn(`  ✗ outlines of ${region.id}: ${(e as Error).message}`);
-          }
-        }
-        if (o) all.push(o);
-      }
-      const at = all.reduce((s, o) => s + o.at, 0) + all.length;
-      if (all.length && at !== maskAt) {
-        mask = new LandMask(all.flatMap((o) => o.rings)); // new outlines only: the mask remembers the cells it has tested
-        maskAt = at;
-      }
-      return !!mask;
+    /** The mask of the built regions that use a source (a daily product: seNorge only in Norway). */
+    maskFor(sourceId: string) {
+      const ids = buildPlan.filter((p) => Object.values(p.region.prefer).some((l) => l?.includes(sourceId))).map((p) => p.region.id);
+      return ids.length ? new LandMask(new Set(ids)) : mask;
     },
     manifest: () => getJsonObject<ConditionsManifest>(store, MANIFEST),
     saveManifest: (m: ConditionsManifest) => putJsonObject(store, MANIFEST, m, 'public, max-age=60'),

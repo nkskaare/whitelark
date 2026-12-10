@@ -76,6 +76,14 @@ depth, new snow).
 - **Charts:** small custom SVG components (d3-scale / d3-shape for maths), so they follow the theme exactly and stay
   light. No chart framework.
 
+## Documentation
+
+- **Visual explainers in the README** (asked 2026-12-10): diagrams for how the pieces fit, starting with the
+  conditions service: the tile lattice and its levels, the land mask along a coast and a border, and how `/cells`
+  cuts a point's cells out of the level-0 tiles. Simple SVGs in `docs/img/`, drawn from real data where possible.
+- **Tile storage in detail** (asked 2026-12-10): paths in the store, the binary tile format and its encoding, gzip
+  and cache headers, how runs are kept and pruned, sizes per level and region, what a CDN in front would serve.
+
 ## Order
 
 1. ✅ **Foundations:** theme tokens and the high-contrast restyle (light + dark), global time model + time slider,

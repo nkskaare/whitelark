@@ -52,8 +52,7 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
 
 /** Build all levels of one product over the boxes. Returns what the manifest needs. */
 export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promise<ManifestDaily> {
-  const t0 = Date.now(), day = osloDay(), product = p.source.product, mask = ctx.mask();
-  if (!mask) throw new Error('no land mask');
+  const t0 = Date.now(), day = osloDay(), product = p.source.product, mask = ctx.maskFor(product.id);
   const made = new Map<string, TileGrid>();
   let fetched = 0, failed = 0, points = 0, days: string[] = [], forecastFrom: string | undefined;
   const save = async (id: TileId, g: TileGrid) => {

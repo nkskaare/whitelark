@@ -28,7 +28,7 @@ export class TileStore {
     private store: ObjectStore,
     private source: TileableWeatherSource,
     private budget: Budget,
-    private mask: () => LandMask | undefined,
+    private mask: () => LandMask,
     private opts: { hours: number; hourlyFor: number; fitOnDemand: boolean; memoryTiles?: number },
   ) {}
 

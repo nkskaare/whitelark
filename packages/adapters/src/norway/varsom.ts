@@ -94,15 +94,6 @@ export class VarsomAdapter implements AvalancheForecastSource {
       .filter((r) => r.polygon.length > 2 && intersects(ringBBox(r.polygon), bbox));
   }
 
-  /**
-   * Outlines of all of Varsom's regions, with and without forecasts (A and B): together they cover mainland Norway
-   * and Svalbard. Used as the land mask: weather is only fetched where a region is.
-   */
-  async outlines(): Promise<[number, number][][]> {
-    const all = await getJson<VarsomRegion[]>(`${BASE}/Region/`);
-    return all.flatMap((r) => r.Polygon.map(parseRing)).filter((ring) => ring.length > 2);
-  }
-
   async forecasts(regionIds: string[], from: Date, to: Date): Promise<AvalancheForecast[]> {
     const fetchedAt = new Date().toISOString();
     const perRegion = await Promise.all(

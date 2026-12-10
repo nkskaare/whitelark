@@ -55,8 +55,6 @@ export function startApi(ctx: Context) {
     }
     return manifest;
   };
-  ctx.loadMask().catch(() => undefined);
-  setInterval(() => ctx.loadMask().catch(() => undefined), 3600e3);
 
   const tile = async (res: ServerResponse, model: string, run: string, group: string, l: string, x: string, y: string, cache: string) => {
     const id = { level: Number(l), x: Number(x), y: Number(y) };

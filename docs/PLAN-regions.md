@@ -86,7 +86,8 @@ best model here**.
 
 Today the map has no notion of a country. "Norway" appears three ways, none of them a border:
 - a box (`NORWAY` in `packages/core/src/tiles.ts` and `basemaps.ts`), for the core file and the coverage of maps;
-- Varsom's forecast region outlines (`services/conditions/src/products/mask.ts`), for where weather is fetched;
+- Varsom's forecast region outlines (`services/conditions/src/products/mask.ts`), for where weather is fetched
+  (since 2026-12-10 the country outlines, see below);
 - the area of the POC (`packages/core/src/areas.ts`), a box.
 
 The plan: a region's outline is a country polygon from **Natural Earth Admin 0** (1:10 m, public domain, the usual
@@ -112,6 +113,14 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
 6. Each step: checked in the browser at a place in each region, README, release notes, this plan's status.
 
 ## Open questions
+
+- **Small outer islands.** Natural Earth's countries (1:10 m) leave out Røst, Værøy, Træna and Utsira (16–44 km from
+  its coast, past the 10 km margin), so they get no weather tiles; Varsom's regions had them. Accepted for now
+  (2026-12-10). Fix later with Natural Earth's minor islands (public domain, 315 KB) or the finer borders below.
+- **Mixing border sources.** All borders come from one place: each region's `outline` in `sources.ts` and
+  `regionAt`, which the app, the mask and the core files all ask. A finer source for one country (or one stretch,
+  Switzerland–France) means a different outline for that region, or `regionAt` checking a finer outline near a
+  border first. It is data behind one function, not yet a port; it becomes one if outlines ever come from a service.
 
 - Sweden's avalanche forecasts: is there a feed (CAAML or JSON) behind lavinprognoser.se? To ask Naturvårdsverket.
 - Licences for a published app: SLF's terms of use, MeteoSwiss ("Source: MeteoSwiss"), Lantmäteriet (CC0, but a key
@@ -174,4 +183,8 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
   8 × 8 pixels where a tile crosses a region's edge (it took the tile's centre before, so a Norwegian forecast was
   painted on Swedish slopes near the border). Checked on the local stack: the builder plans Sweden, Sweden's core
   file, 2 030 stations (Frost 1 416, SMHI 614); in the browser the base map and the danger shading at the border.
-  Weather tiles over Sweden come with each model's next run.
+  Weather tiles over Sweden come with each model's next run (checked at 18 UTC: MET Nordic over both regions).
+- 2026-12-10: one border source. The land mask asks `regionAt` (Natural Earth and 10 km around it) instead of
+  Varsom's outlines, which are gone from the service and the adapter; daily products get the mask of the regions
+  that use them (seNorge: Norway). Norway at level 0: 10 782 cells (Varsom's about 10 400, much of it sea around
+  Svalbard); worked out once per process in about 13 s. Gap accepted: Røst, Værøy, Træna, Utsira.

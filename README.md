@@ -43,9 +43,9 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
 - `manifest.json` names each model's latest run and where it was built ahead (a box per region), and each region's
   latest core file; read on start, every 5 minutes while the app is in front, and when it comes back to the front.
 - The service works **per region** (the source registry, `packages/core/src/sources.ts`): each region's preferred
-  models are built over its box, weather is fetched only over its land (Norway: Varsom's region outlines; a region
-  without outlines: its box), and it has its own core file (`core/<region>/<time>/core.json.gz`). Today the one region
-  is Norway. The app loads every region's core file and uses the box of the region in view for tiles.
+  models are built over its box, weather is fetched only over its land (the same border as everywhere: the country's
+  Natural Earth outline and 10 km around it, `regionAt`; daily products only over the regions that use them), and it
+  has its own core file (`core/<region>/<time>/core.json.gz`). Regions today: Norway and Sweden. The app loads every region's core file and uses the box of the region in view for tiles.
 - The **core file** has Varsom's regions and forecasts and the week's observations for all of Norway. The avalanche
   forecast list shows the regions in view, the one at the map centre (or the picked point) first; the header names
   the region at the centre.

@@ -46,15 +46,13 @@ export type Region = {
   name: string;
   /** The box the services build ahead (for Norway the mainland). */
   bbox: BBox;
-  /** The country's outline (Natural Earth, outlines.ts): what decides which region a place is in. */
+  /**
+   * The country's outline (Natural Earth, outlines.ts): the one border for everything. It decides which region a place
+   * is in (with NEAR_KM around it) and where the conditions service fetches weather.
+   */
   outline?: [number, number][][];
   /** Per port, the sources in order of preference: the first one that covers the place and is available wins. */
   prefer: Partial<Record<Port, string[]>>;
-  /**
-   * A source whose region outlines mark the region's land, for where weather is fetched (Varsom's forecast regions
-   * for Norway). Without one, the country outline, else the box.
-   */
-  outlineFrom?: string;
 };
 
 // Boxes. Norway's is the same as the tiles' and the base maps'.
@@ -110,7 +108,7 @@ export const WORLD_REGION: Region = {
 
 export const REGIONS: Region[] = [
   {
-    id: 'no', name: 'Norway', bbox: NORWAY, outline: OUTLINES.no, outlineFrom: 'varsom',
+    id: 'no', name: 'Norway', bbox: NORWAY, outline: OUTLINES.no,
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
       aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'],

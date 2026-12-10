@@ -59,7 +59,6 @@ export async function buildOnce(ctx: Context) {
   if (busy) return;
   busy = true;
   try {
-    await ctx.loadMask(true);
     const manifest: ConditionsManifest = (await ctx.manifest()) ?? { generatedAt: new Date().toISOString(), models: {} };
     if (config.publicBase) manifest.base = config.publicBase;
     const save = async () => {

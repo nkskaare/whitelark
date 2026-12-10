@@ -1,33 +1,20 @@
-// Where to fetch weather: cells that touch a built region's land (its outlines: for Norway Varsom's regions, with and
-// without forecasts, which cover the mainland and Svalbard; else the country's outline or the box). Sea and land outside the regions
-// cost calls and show nothing the app uses, so they stay empty.
-import { cellSize, pointInRing, type BBox } from '@snowy/core';
-
-type Ring = { ring: [number, number][]; bbox: BBox };
+// Where to fetch weather: cells that touch a built region, by the same border as everything else (regionAt: the
+// country's Natural Earth outline and NEAR_KM around it, so skerries and coastal towns are in and open sea is not).
+// Sea and land outside the built regions cost calls and show nothing the app uses, so they stay empty.
+import { cellSize, regionAt } from '@snowy/core';
 
 export class LandMask {
-  private rings: Ring[];
+  constructor(private regions: Set<string>) {}
 
-  constructor(rings: [number, number][][]) {
-    this.rings = rings.map((ring) => ({
-      ring,
-      bbox: {
-        south: Math.min(...ring.map((p) => p[1])), north: Math.max(...ring.map((p) => p[1])),
-        west: Math.min(...ring.map((p) => p[0])), east: Math.max(...ring.map((p) => p[0])),
-      },
-    }));
-  }
-
-  /** Is this point inside one of the regions (on land, roughly: the outlines include some fjords and skerries)? */
+  /** Is this point in one of the built regions? */
   inside(lat: number, lon: number) {
-    return this.rings.some(({ ring, bbox: b }) =>
-      lat >= b.south && lat <= b.north && lon >= b.west && lon <= b.east && pointInRing(lon, lat, ring));
+    return this.regions.has(regionAt({ lat, lon }).id);
   }
 
   /** Cells already tested: the same cells come up for every group and model. */
   private known = new Map<string, boolean>();
 
-  /** Does the cell around this centre touch land? Its centre, corners and edge midpoints are tested. */
+  /** Does the cell around this centre touch a built region? Its centre, corners and edge midpoints are tested. */
   covers(lat: number, lon: number, level: number) {
     const key = `${level}/${lat.toFixed(3)}/${lon.toFixed(3)}`;
     const hit = this.known.get(key);
