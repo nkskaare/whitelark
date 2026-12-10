@@ -79,9 +79,15 @@ the snow model, future shows the selected forecast model. Amount layers (new sno
 
 The map fills the screen; two things float over it, leaving the middle free:
 
-- **Side panel**, top left. A rail of icons always stays: the panel's tabs (weather and data, the picked
-  point, the route; a tab opens the panel on it, the open one folds it away), the layer buttons you pinned there, and
-  the settings gear at the foot. The body folds away to the side.
+- **Sidebar**, top left (`ui/SidePanel.tsx`, `docs/PLAN-sidebar.md`). A rail of icons always stays: the panel's tabs
+  (weather and data, the picked point, the route; a tab opens the panel on it, the open one folds it away), the layer
+  buttons you pinned there, and the settings gear. Closed, the rail floats over the map like the map controls: no frame
+  of its own, each button on its own frame. Open, rail and panel are one frame, full height: the rail is its left
+  column, the open tab reaches across into the panel, and settings sits at the foot.
+- **Choices that exclude each other** (one weather layer at a time, one of its options) are segmented controls
+  (`ui/Segmented.tsx`): the buttons joined in one frame, a filled highlight that slides to the one picked. Tap one, or
+  press and slide along the group and let go on the one you want; tap the picked weather layer again to turn it off.
+  On the rail, the pinned weather layers next to each other form one such column; map features stay single buttons.
 - **Footer**, edge to edge along the bottom. The time track runs along its top edge (the thumb pokes up over the
   map); under it the time and play controls, the legend on the right, and below them a drawer with the graphs for the
   picked point or route (graph | its key, the graph under the time track). Three heights: one thin line (~30 px),
@@ -100,8 +106,8 @@ and the base map's brightness and colour), location, attribution.
 - The footer is a **bottom sheet**: drag its handle (or tap it) and it follows the finger, then snaps to the slim,
   normal or graphs height (the graphs stop at about 60 % of the screen). The hour-step buttons, the fold arrow and the
   graphs button are hidden (the handle does their job), so the time track gets the full width.
-- The **side panel is a drawer** from the left, next to the rail, with a 48 px strip of map on the right: tap the
-  strip or swipe the drawer left to close it.
+- The **sidebar is a drawer** from the left, from the top of the screen to the bottom, with the rail as its left
+  column and a 48 px strip of map on the right: tap the strip or swipe the drawer left to close it.
 - **The rail swipes away** to the left; a slim tab at the left edge brings it back (`snowy.rail.hidden`).
 - No zoom buttons (pinch zooms); the compass shows only while the map is turned or tilted.
 

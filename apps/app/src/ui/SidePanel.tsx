@@ -1,6 +1,7 @@
-// The side panel: a rail of icons that always stays, and a body that folds away to the side. A tab opens the panel
-// on it; the open tab again folds it away. The rail has the
-// panel's tabs (layers, the picked point or route), the layer buttons the user pinned there, and settings at the foot.
+// The sidebar (docs/PLAN-sidebar.md): a rail of icons that always stays, and a panel that opens from it. A tab opens
+// the panel on it; the open tab again folds it away. The rail has the panel's tabs (layers, the picked point or route),
+// the layer buttons the user pinned there, and settings at the foot. Closed, the rail floats over the map (each button
+// on its own frame); open, rail and panel are one frame, the open tab joined to the panel.
 //
 // On a phone (docs/PLAN-mobile.md) the body is a drawer: it slides in from the left next to the rail and covers the
 // screen but a gutter on the right, where the map shows; tap the gutter or swipe the drawer left to close it. The rail
@@ -83,7 +84,7 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
       <nav className="panel rail" aria-label="Side panel" {...rail.handlers}
         style={rail.dx ? { transform: `translateX(${rail.dx}px)`, transition: 'none' } : undefined}>
         {TABS.filter((t) => available.has(t.id)).map(({ id, icon: Icon, label }) => (
-          <button key={id} className={`ib small ${open && tab === id ? 'on' : ''}`} aria-pressed={open && tab === id}
+          <button key={id} className={`ib small tab ${open && tab === id ? 'on' : ''}`} aria-pressed={open && tab === id}
             title={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
             onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))}><Icon /></button>
         ))}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   levelFor,
   aloftFromValues,
@@ -54,6 +54,7 @@ import { RouteDrawer } from './route/RouteDrawer';
 import { useRouteTiming } from './route/timing';
 import { Footer, type FooterMode } from './ui/Footer';
 import { useHotkeys } from './ui/hotkeys';
+import { Segmented } from './ui/Segmented';
 import { SidePanel, type SideTab } from './ui/SidePanel';
 import { Settings, type SettingsTab } from './ui/Settings';
 import { hasUnseenNotes } from './releaseNotes';
@@ -549,21 +550,32 @@ export function App() {
   const available = new Set<SideTab>(['layers', 'wind', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
-  const pins = rail.map((item) => {
+  // Pinned weather layers exclude each other: each run of them on the rail is one vertical segmented group. Map
+  // features switch on and off on their own.
+  const pins: ReactNode[] = [];
+  let run: WeatherLayerId[] = [];
+  const flush = () => {
+    if (!run.length) return;
+    const ids = run;
+    pins.push(<Segmented key={`fields:${ids.join(',')}`} vertical allowNone label="Weather layer" value={ids.includes(field as WeatherLayerId) ? field : null}
+      items={ids.map((id) => { const sym = FIELD_SYMBOLS[id]; return { id, content: <sym.icon />, title: sym.label }; })}
+      onPick={(id) => setField(id)} />);
+    run = [];
+  };
+  for (const item of rail) {
     const [kind, id] = item.split(':') as ['field' | 'overlay', string];
     if (kind === 'field') {
-      const sym = FIELD_SYMBOLS[id as WeatherLayerId];
-      if (!sym) return null;
-      const on = field === id;
-      return <button key={item} className={`ib small ${on ? 'on' : ''}`} title={sym.label} aria-pressed={on}
-        onClick={() => setField(on ? null : (id as WeatherLayerId))}><sym.icon /></button>;
+      if (FIELD_SYMBOLS[id as WeatherLayerId]) run.push(id as WeatherLayerId);
+      continue;
     }
+    flush();
     const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
-    if (!sym || (!insight && isAvalancheFeature(id))) return null;
+    if (!sym || (!insight && isAvalancheFeature(id))) continue;
     const on = layers[id as keyof typeof layers];
-    return <button key={item} className={`ib small ${on ? 'on' : ''}`} title={sym.label} aria-pressed={on}
-      onClick={() => set({ layers: { ...look.layers, [id]: !on } })}><sym.icon /></button>;
-  });
+    pins.push(<button key={item} className={`ib small ${on ? 'on' : ''}`} title={sym.label} aria-pressed={on}
+      onClick={() => set({ layers: { ...look.layers, [id]: !on } })}><sym.icon /></button>);
+  }
+  flush();
 
   const layersBody = (
     <>
@@ -578,31 +590,28 @@ export function App() {
       </header>
 
       <Section id="weather" title="Weather layers">
+        {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
         <div className="ibar">
-          {WEATHER_GROUPS.map((g, i) => {
-            const on = groupNow?.id === g.id;
-            return (
-              <button key={g.id} className={`ib ${on ? 'on' : ''}`} title={`${g.label} (${i + 1})`} aria-pressed={on} onClick={() => pickGroup(g)}>
-                <g.icon />
-              </button>
-            );
-          })}
+          <Segmented className="icons" label="Weather layer" allowNone value={groupNow?.id ?? null}
+            items={WEATHER_GROUPS.map((g, i) => ({ id: g.id, content: <g.icon />, title: `${g.label} (${i + 1})` }))}
+            onPick={(id) => { const g = WEATHER_GROUPS.find((w) => w.id === (id ?? groupNow?.id)); if (g) pickGroup(g); }} />
         </div>
         {groupNow && (groupNow.options.length > 1 || groupNow.id === 'wind') && (
           <div className="seg-row">
-            <div className="seg" role="group" aria-label={`${groupNow.label}: options`}>
-              {groupNow.options.map((o) => {
+            <Segmented label={`${groupNow.label}: options`} value={field}
+              items={groupNow.options.map((o) => {
                 const { icon: Icon, label } = FIELD_SYMBOLS[o.id];
                 const na = missing(o.id);
-                return (
-                  <button key={o.id} className={`${field === o.id ? 'on' : ''} ${na ? 'na' : ''}`} aria-pressed={field === o.id}
-                    title={na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label}
-                    onClick={() => { if (na && !na.fix) return; if (na?.fix) setModelId(na.fix); setField(o.id); }}>
-                    <Icon size={15} /><span>{o.short}</span>
-                  </button>
-                );
+                return { id: o.id, na: !!na, content: <><Icon size={15} /><span>{o.short}</span></>,
+                  title: na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label };
               })}
-            </div>
+              onPick={(id) => {
+                if (!id) return;
+                const na = missing(id);
+                if (na && !na.fix) return;
+                if (na?.fix) setModelId(na.fix);
+                setField(id);
+              }} />
             {groupNow.id === 'wind' && (() => {
               // Not one of the options: 3D wind aloft shows on top of whichever wind layer is picked.
               const na = aloftMissing, on = look.wind3d.on;

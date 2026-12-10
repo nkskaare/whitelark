@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.24', date: '2026-12-10', title: 'One sidebar',
+    items: [
+      'The side bar floats over the map when closed, like the map controls on the right: just its buttons.',
+      'Opened, the side bar and the panel are one: the open tab reaches into the panel, and settings sits at the bottom.',
+      'Weather layers, which show one at a time, are now one joined group with a highlight that slides to your pick, in the panel and on the side bar. Slide your finger along it to switch.',
+    ],
+  },
+  {
     id: '0.23', date: '2026-12-10', title: 'Made for the phone',
     items: [
       'On a phone, nothing hides under the status bar or the notch any more, buttons are bigger and there is less space between things, so more of the screen is map.',

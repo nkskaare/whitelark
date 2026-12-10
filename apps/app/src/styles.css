@@ -532,6 +532,20 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .seg > button.na { opacity: .45; }
 .seg > button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 .seg.strip > button { font-size: 12px; padding: 6px 2px; }
+/* Segmented (ui/Segmented.tsx): one choice of several. The filled highlight slides under the buttons to the one picked
+   (or under the finger while sliding); the buttons stay transparent and only change their ink. */
+.segmented { position: relative; touch-action: none; user-select: none; }
+.segmented > .seg-thumb { position: absolute; left: 0; top: 0; background: var(--fg); pointer-events: none;
+  transition: transform .18s ease-out, width .18s ease-out, height .18s ease-out; }
+.segmented > button { position: relative; transition: color .12s; }
+.segmented > button.on { background: none; color: var(--bg); }
+.segmented > .seg-thumb + button { border-left: 0; }
+/* The weather layers: icons only, button sized. */
+.segmented.icons > button { padding: 0; height: 34px; font-size: 18px; }
+/* Vertical, on the rail: one frame, the buttons stacked. */
+.segmented.vertical { flex-direction: column; flex: 0 0 auto; border-radius: 3px; }
+.segmented.vertical > button { flex: 0 0 auto; width: 26px; height: 28px; padding: 0; border-left: 0; border-top: 1px solid var(--line); font-size: 16px; }
+.segmented.vertical > button:first-of-type { border-top: 0; }
 .seg.strip > .mid { flex: 0 0 18px; color: var(--muted); background: var(--soft); cursor: default; }
 .seg.strip > .mid + button { border-left: 0; }
 .seg-label { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
@@ -585,6 +599,9 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
   .rail { gap: 2px; padding: 2px; }
   .rail hr { margin: 1px 0; }
   .ib, .ib.small { width: var(--tap); height: var(--tap); font-size: var(--tap-icon); }
+  /* The group's frame is outside its buttons: 2 px narrower, so the column lines up with the other rail buttons. */
+  .segmented.vertical > button { width: calc(var(--tap) - 2px); height: var(--tap); font-size: var(--tap-icon); }
+  .segmented.icons > button { height: var(--tap); font-size: var(--tap-icon); }
   .maplibregl-ctrl-top-right { top: max(0px, calc(var(--safe-t) - 6px)); right: max(0px, calc(var(--safe-r) - 6px)); }
   .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 6px 6px 0 0; }
   .maplibregl-ctrl-group button { width: var(--tap); height: var(--tap); }
@@ -636,4 +653,25 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
   .maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out { display: none !important; }
   .maplibregl-ctrl-group:not(.turned):has(> .maplibregl-ctrl-compass) { display: none; }
   .alt-band, .alt-band.panel { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
+}
+/* The sidebar (ui/SidePanel.tsx, docs/PLAN-sidebar.md). Closed: the rail floats like the map controls, no frame of its
+   own, each button on its own frame, the groups apart by a gap. Open: rail and panel are one frame, the rail its left
+   column, the open tab reaching across to the panel like a tab, settings at the foot. */
+.side.folded .rail.panel { background: transparent; border: none; box-shadow: none; padding: 0; gap: 6px; border-radius: 0; }
+.side.folded .rail hr { border: none; margin: 2px 0; }
+.rail .ib:not(.on) { background: var(--bg); }
+.rail .ib, .rail .segmented { flex-shrink: 0; }
+.side.open { gap: 0; }
+.side.open .rail.panel { align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding: 5px 0 5px 5px; }
+.side.open .rail .ib, .side.open .rail .segmented { margin-right: 5px; }
+.side.open .rail .ib.tab.on { margin-right: 0; width: calc(28px + 5px); border-right: none; border-radius: 3px 0 0 3px; }
+.side.open .rail .settings-btn { margin-top: auto; }
+.side.open .rail hr:last-of-type { display: none; }
+.side.open .side-body { border-radius: 0 3px 3px 0; }
+@media (max-width: 720px) {
+  .side.open .rail .ib.tab.on { width: calc(var(--tap) + 5px); }
+  /* Open on a phone: the rail is the drawer's left column, from the top of the screen to the bottom. */
+  .side.open .rail.panel { position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; border-width: 0; border-radius: 0;
+    padding: max(6px, var(--safe-t)) 0 max(6px, var(--safe-b)) var(--ui-l); }
+  .side.open:not(.rail-hidden) .panel.side-body { left: calc(var(--ui-l) + var(--tap) + 5px); }
 }
