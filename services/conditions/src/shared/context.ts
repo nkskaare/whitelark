@@ -4,30 +4,37 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { OpenMeteoAdapter, stationSources as makeStations } from '@snowy/adapters';
 import type { StationSource } from '@snowy/core';
-import type { BBox, ConditionsManifest } from '@snowy/core';
+import { PointsPool } from './pointsPool';
+import { finestLevel, sourceInfo, type BBox, type ConditionsManifest } from '@snowy/core';
 import { buildPlan, config, publicApi } from './config';
 import { Budget } from './budget';
 import { LandMask } from '../products/mask';
 import { TileStore } from '../products/tiles';
+import { FitPool } from './fitPool';
 import { StationStore } from '../products/stations';
 import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from './store';
 
 export const MANIFEST = 'manifest.json';
 const PLACES = 'state/places.json';
 
+/** A model's finest level, from the catalog's grid size (1 km: level −3); 0 with the public API's call limits. */
+export const finestOf = (model: string) => (publicApi ? 0 : finestLevel(sourceInfo(model)?.resolutionKm));
+
 export type Place = { id: string; name?: string; bbox: BBox; models: string[]; keptAt: string };
 
 export function createContext() {
   mkdirSync(config.cacheDir, { recursive: true });
   const store: ObjectStore = config.store === 's3' ? new S3Store(config.s3) : new FsStore(config.storeDir);
-  const source = new OpenMeteoAdapter(config.openMeteoUrl);
+  const adapter = new OpenMeteoAdapter(config.openMeteoUrl);
+  // Reading Open-Meteo's answers on a few threads (pointsPool.ts); none against the public API's limits.
+  const source = config.sourceWorkers > 0 ? new PointsPool(adapter, config.openMeteoUrl, config.sourceWorkers) : adapter;
   // The call ledger is per process: fine for one builder and a few API copies against our own Open-Meteo (no
   // limits). Several copies against the public API would need a shared counter (Redis or the like).
   const budget = new Budget(config.limits, config.refreshShare, resolve(config.cacheDir, config.budgetFile));
   // Where weather is fetched: the built regions, by their Natural Earth borders (products/mask.ts).
   const mask = new LandMask(new Set(buildPlan.map((p) => p.region.id)));
-  const tiles = new TileStore(store, source, budget, () => mask, {
-    hours: config.hours, hourlyFor: config.hourlyFor, fitOnDemand: !publicApi,
+  const tiles = new TileStore(store, source, budget, () => mask, new FitPool(config.fitWorkers), {
+    memoryMB: config.memoryMB, hours: config.hours, hourlyFor: config.hourlyFor, fitOnDemand: !publicApi, finest: finestOf, requests: config.build.requests,
   });
 
   // Weather stations: each network the regions use (the source registry) whose key or user is set, in their order

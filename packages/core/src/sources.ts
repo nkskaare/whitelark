@@ -68,7 +68,7 @@ const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 export const SOURCES: SourceInfo[] = [
   // Weather models, all through Open-Meteo.
   { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', ports: ['weather', 'aloft'], coverage: [NORDIC],
-    resolutionKm: 2.5, horizonH: 66, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway',
+    resolutionKm: 1, horizonH: 66, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway',
     note: 'Open-Meteo blends it with ECMWF after the first days.' },
   { id: 'icon-ch', name: 'ICON-CH (MeteoSwiss)', provider: 'MeteoSwiss via Open-Meteo', ports: ['weather'], coverage: [ALPS],
     resolutionKm: 1, horizonH: 120, access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss',
@@ -81,7 +81,7 @@ export const SOURCES: SourceInfo[] = [
     resolutionKm: 25, horizonH: 384, access: 'open', licence: 'public domain', attribution: 'NOAA' },
   // Daily history and the snow model.
   { id: 'met-nordic-daily', name: 'MET Nordic, daily', provider: 'MET Norway via Open-Meteo', ports: ['dailyWeather'], coverage: [NORDIC],
-    resolutionKm: 2.5, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway' },
+    resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway' },
   { id: 'senorge', name: 'seNorge snow model', provider: 'NVE / MET Norway', ports: ['snowpack'], coverage: [NORWAY],
     resolutionKm: 1, access: 'open', licence: 'NLOD', attribution: 'NVE, MET Norway' },
   // Avalanche forecasts and observations.

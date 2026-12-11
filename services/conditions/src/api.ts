@@ -15,7 +15,7 @@
 //   GET    /status
 //   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { MAX_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup } from '@snowy/core';
+import { MAX_LEVEL, MIN_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup } from '@snowy/core';
 import { config } from './shared/config';
 import { BudgetExceeded } from './shared/budget';
 import { IMMUTABLE } from './products/tiles';
@@ -59,7 +59,7 @@ export function startApi(ctx: Context) {
   const tile = async (res: ServerResponse, model: string, run: string, group: string, l: string, x: string, y: string, cache: string) => {
     const id = { level: Number(l), x: Number(x), y: Number(y) };
     if (!GROUPS.includes(group as TileGroup)) return send(res, 404, { error: `unknown group ${group}` });
-    if (![id.level, id.x, id.y].every(Number.isInteger) || id.level < 0 || id.level > MAX_LEVEL) return send(res, 400, { error: 'bad tile' });
+    if (![id.level, id.x, id.y].every(Number.isInteger) || id.level < MIN_LEVEL || id.level > MAX_LEVEL) return send(res, 400, { error: 'bad tile' });
     const t = await ctx.tiles.make(model, run, group as TileGroup, id, 'request');
     sendFile(res, t.file, 'application/octet-stream', cache);
   };

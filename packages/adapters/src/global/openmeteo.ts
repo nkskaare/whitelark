@@ -3,14 +3,21 @@ import type {
   DailyConditionsSource, DailyGrid, DailyPointSeries, DailyPointsRequest, DailyRequest, DailyVariable, GridRequest, ModelRun, PointSeries, PointsRequest,
   TileableDailySource, TileableWeatherSource, WeatherGrid, WeatherModel, WeatherVariable, WindProfile,
 } from '@snowy/core';
-import { aloftVar } from '@snowy/core';
+import { aloftVar, bilinear, cloudLayer, freezingLevel, type Level } from '@snowy/core';
 import { getJson } from '../common/http';
 import { addDays, gridPoints, isoDay } from '../common/grid';
 
-/** apiId: the model asked for. runId: the model whose runs mark a new forecast (the first part of a seamless blend). */
-const MODELS: (WeatherModel & { apiId: string; runId: string })[] = [
-  { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', resolutionKm: 2.5, apiId: 'metno_seamless', runId: 'metno_nordic_pp' },
-  { id: 'icon-ch', name: 'ICON-CH (MeteoSwiss)', provider: 'MeteoSwiss via Open-Meteo', resolutionKm: 1, apiId: 'meteoswiss_icon_seamless', runId: 'meteoswiss_icon_ch1' },
+/**
+ * apiId: the model asked for. runId: the model whose runs mark a new forecast (the first part of a seamless blend).
+ * levels: where the pressure levels (freezing level, cloud) come from, when not from the model's own points.
+ * MET Nordic has none: Open-Meteo fills them from ECMWF's 0.25° grid (checked: the same numbers), so they are fetched
+ * once per ECMWF grid point and spread to the 1 km points, not asked again at every point. ICON-CH has none at all
+ * (its freezing level is its own).
+ */
+type Levels = { apiId: string; stepDeg: number } | 'none';
+const MODELS: (WeatherModel & { apiId: string; runId: string; levels?: Levels })[] = [
+  { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', resolutionKm: 1, apiId: 'metno_seamless', runId: 'metno_nordic_pp', levels: { apiId: 'ecmwf_ifs025', stepDeg: 0.25 } },
+  { id: 'icon-ch', name: 'ICON-CH (MeteoSwiss)', provider: 'MeteoSwiss via Open-Meteo', resolutionKm: 1, apiId: 'meteoswiss_icon_seamless', runId: 'meteoswiss_icon_ch1', levels: 'none' },
   { id: 'ecmwf', name: 'ECMWF IFS', provider: 'ECMWF via Open-Meteo', resolutionKm: 25, apiId: 'ecmwf_ifs025', runId: 'ecmwf_ifs025' },
   { id: 'icon', name: 'DWD ICON', provider: 'DWD via Open-Meteo', resolutionKm: 7, apiId: 'icon_seamless', runId: 'dwd_icon_global_native' },
   { id: 'gfs', name: 'NOAA GFS', provider: 'NOAA via Open-Meteo', resolutionKm: 25, apiId: 'gfs_seamless', runId: 'ncep_gfs025' },
@@ -39,63 +46,28 @@ const round = (x: number | null | undefined) => (x == null ? NaN : Math.round(x 
 type OmPoint = { elevation?: number; hourly: Record<string, (number | null)[]> & { time: string[] } };
 
 /**
- * Freezing level: Open-Meteo gives `freezing_level_height` for ICON and GFS only. For the other models we derive it
- * from the temperature profile: 2 m at the model's ground height, then pressure levels at their geopotential heights.
- * The freezing level is the highest height where it goes from above 0 °C (below) to 0 °C or colder (above). When the
- * whole column over the point is below 0 °C, it lies somewhere under the ground, and we say 0 m (sea level, as GFS
- * does): all terrain is "above". Not extrapolated down from the point's ground: that made the level follow the grid
- * point's own height (a point on a peak got a high level, one in a cold valley a low one), so between points it rose
- * and fell with the sampled terrain, and the rain-or-snow split came out inverted (rain on slopes, snow in valleys).
- * Core only ever sees a height in metres.
+ * Freezing level and cloud: Open-Meteo gives `freezing_level_height` for ICON, GFS and ICON-CH only; for the other
+ * models we work it out from the pressure levels, and cloud base and top for all (the rules: core `atmosphere.ts`).
+ * The levels and their heights, per place and hour:
  */
 const PROFILE_LEVELS = [1000, 925, 850, 700, 600, 500];
 const PROFILE_VARS = ['temperature_2m', ...PROFILE_LEVELS.flatMap((l) => [`temperature_${l}hPa`, `geopotential_height_${l}hPa`])];
 const CLOUD_VARS = [...PROFILE_LEVELS.flatMap((l) => [`cloud_cover_${l}hPa`, `geopotential_height_${l}hPa`])];
-const LAPSE = 0.0065; // K per m
 
-export function freezingLevelFromProfile(r: OmPoint, i: number): number | null {
-  const ground = r.elevation ?? 0;
-  const t2 = r.hourly.temperature_2m?.[i];
-  if (t2 == null) return null;
-  const col: [number, number][] = [[ground + 2, t2]];
-  for (const l of PROFILE_LEVELS) {
-    const t = r.hourly[`temperature_${l}hPa`]?.[i], z = r.hourly[`geopotential_height_${l}hPa`]?.[i];
-    if (t != null && z != null && z > ground + 2) col.push([z, t]);
-  }
-  col.sort((a, b) => a[0] - b[0]);
-  for (let k = col.length - 1; k > 0; k--) {
-    const [z0, t0] = col[k - 1], [z1, t1] = col[k];
-    if (t0 > 0 && t1 <= 0) return Math.round(z0 + ((z1 - z0) * t0) / (t0 - t1));
-  }
-  if (t2 <= 0) return 0; // whole column frozen: somewhere under the ground
-  const [zt, tt] = col[col.length - 1];
-  return Math.round(zt + tt / LAPSE); // whole column above 0 °C (not in Norway in winter)
+/** One place's levels at hour i: [height, value] pairs of a variable per level (temperature or cloud cover). */
+function levelsOf(r: OmPoint, i: number, variable: 'temperature' | 'cloud_cover'): Level[] {
+  return PROFILE_LEVELS.map((l) => [r.hourly[`geopotential_height_${l}hPa`]?.[i] ?? NaN, r.hourly[`${variable}_${l}hPa`]?.[i] ?? NaN]);
 }
 
-/**
- * The lowest cloud layer, from cloud cover on pressure levels at their heights: base and top where the cover crosses
- * 50 % (linear between levels). Levels under the model's ground are kept: they stand for the air over lower ground
- * nearby (the valleys), where a sea of fog sits. Coarse: levels are 500–1500 m apart, so base and top are estimates.
- */
-const CLOUDY = 50;
+/** The freezing level (core `freezingLevel`) at one place and hour; null without a 2 m temperature. */
+export function freezingLevelFromProfile(r: OmPoint, i: number): number | null {
+  const t2 = r.hourly.temperature_2m?.[i];
+  return t2 == null ? null : freezingLevel(r.elevation ?? 0, t2, levelsOf(r, i, 'temperature'));
+}
+
+/** The lowest cloud layer (core `cloudLayer`) at one place and hour: base and top, or nulls. */
 export function cloudLayerFromProfile(r: OmPoint, i: number): [number | null, number | null] {
-  const col: [number, number][] = [];
-  for (const l of PROFILE_LEVELS) {
-    const c = r.hourly[`cloud_cover_${l}hPa`]?.[i], z = r.hourly[`geopotential_height_${l}hPa`]?.[i];
-    if (c != null && z != null) col.push([z, c]);
-  }
-  col.sort((a, b) => a[0] - b[0]);
-  const cross = (k: number) => { // height where cover crosses 50 % between level k-1 and k
-    const [z0, c0] = col[k - 1], [z1, c1] = col[k];
-    return Math.round(z0 + ((z1 - z0) * (CLOUDY - c0)) / (c1 - c0));
-  };
-  const first = col.findIndex(([, c]) => c >= CLOUDY);
-  if (first < 0) return [null, null];
-  const base = first === 0 ? Math.max(0, col[0][0]) : cross(first);
-  let k = first + 1;
-  while (k < col.length && col[k][1] >= CLOUDY) k++;
-  const top = k === col.length ? col[col.length - 1][0] : cross(k);
-  return [Math.max(0, base), Math.max(base, top)];
+  return cloudLayer(levelsOf(r, i, 'cloud_cover')) ?? [null, null];
 }
 
 /** Fill gaps in variables a model doesn't provide, from ones it does. */
@@ -115,14 +87,14 @@ function deriveMissing(results: OmPoint[], wants: { fl: boolean; cloud: boolean 
 
 const CHUNK = 100; // locations per request
 
-/** The API variables a request needs, derived ones replaced by what they're derived from. */
-function apiVariables(variables: WeatherVariable[], aloft: number[] = []) {
+/** The API variables a request needs, derived ones replaced by what they're derived from (`levels`: with the levels). */
+function apiVariables(variables: WeatherVariable[], aloft: number[] = [], levels = true) {
   const wantsFl = variables.includes('freezingLevel');
   const wantsCloud = variables.includes('cloudBase') || variables.includes('cloudTop');
   const aloftVars = aloft.flatMap((l) => [`wind_speed_${l}hPa`, `wind_direction_${l}hPa`, `geopotential_height_${l}hPa`]);
   const hourly = [...new Set([
     ...variables.filter((v) => !DERIVED.has(v)).map((v) => VARS[v]),
-    ...(wantsFl ? PROFILE_VARS : []), ...(wantsCloud ? CLOUD_VARS : []), ...aloftVars,
+    ...(wantsFl ? (levels ? PROFILE_VARS : ['temperature_2m']) : []), ...(wantsCloud && levels ? CLOUD_VARS : []), ...aloftVars,
     // Open-Meteo's `rain` is large-scale rain only; convective rain is `showers`. Ours is both.
     ...(variables.includes('rain') ? ['showers'] : []),
   ])];
@@ -210,11 +182,60 @@ export class OpenMeteoAdapter implements TileableWeatherSource {
     return { keep, times, values };
   }
 
+  /** Columns of the levels at grid points, each fetched once (and shared by calls in flight), the last few thousand kept. */
+  private columns = new Map<string, Promise<OmPoint>>();
+
+  /**
+   * The levels at each point, spread from the four grid points around it (bilinear in latitude and longitude), written
+   * into the point's answer as if the model gave them, so the freezing level and cloud are worked out per point with
+   * its own ground height and 2 m temperature.
+   */
+  private async levelsFromGrid(results: OmPoint[], points: { lat: number; lon: number }[], src: { apiId: string; stepDeg: number }, hours: number) {
+    const step = src.stepDeg, start = results[0]?.hourly.time[0];
+    if (!start) return;
+    const key = (i: number, j: number) => `${src.apiId}|${start}|${hours}|${i}|${j}`;
+    const cells = points.map((p) => {
+      const i = Math.floor(p.lat / step), j = Math.floor(p.lon / step);
+      return { i, j, y: p.lat / step - i, x: p.lon / step - j };
+    });
+    const missing = new Map<string, [number, number]>();
+    for (const c of cells) for (const [di, dj] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+      const k = key(c.i + di, c.j + dj);
+      if (!this.columns.has(k)) missing.set(k, [c.i + di, c.j + dj]);
+    }
+    // Fetch the missing grid points, 100 to a call; each one's promise is shared at once.
+    const todo = [...missing.entries()];
+    const vars = [...new Set([...PROFILE_VARS, ...CLOUD_VARS])].filter((v) => v !== 'temperature_2m');
+    for (let k = 0; k < todo.length; k += CHUNK) {
+      const chunk = todo.slice(k, k + CHUNK);
+      const call = this.fetchPoints(src.apiId, chunk.map(([, [i, j]]) => ({ lat: i * step, lon: j * step })), vars, hours);
+      chunk.forEach(([name], n) => this.columns.set(name, call.then((rs) => rs[n])));
+      call.catch(() => chunk.forEach(([name]) => this.columns.delete(name))); // a failed call is tried again next time
+    }
+    while (this.columns.size > 3000) this.columns.delete(this.columns.keys().next().value!);
+    const at = await Promise.all(cells.map((c) => Promise.all([[0, 0], [0, 1], [1, 0], [1, 1]].map(([di, dj]) => this.columns.get(key(c.i + di, c.j + dj))!))));
+    results.forEach((r, p) => {
+      const [c00, c01, c10, c11] = at[p], { x, y } = cells[p];
+      // The grid points' hours, matched by time (both answers start at the same hour; matched anyway).
+      const index = new Map(c00.hourly.time.map((t, h) => [t, h]));
+      for (const v of vars) {
+        const get = (c: OmPoint, h: number | undefined) => (h === undefined ? NaN : c.hourly[v]?.[h] ?? NaN);
+        r.hourly[v] = r.hourly.time.map((t) => {
+          const h = index.get(t);
+          const z = bilinear(get(c00, h), get(c01, h), get(c10, h), get(c11, h), x, y);
+          return Number.isFinite(z) ? z : null;
+        });
+      }
+    });
+  }
+
   async points(modelId: string, points: { lat: number; lon: number }[], req: PointsRequest): Promise<PointSeries> {
     const model = this.model(modelId);
     const aloft = req.aloft ?? [];
-    const { hourly, wantsFl, wantsCloud } = apiVariables(req.variables, aloft);
+    const own = model.levels === undefined;
+    const { hourly, wantsFl, wantsCloud } = apiVariables(req.variables, aloft, own);
     const results = await this.fetchPoints(model.apiId, points, hourly, req.hours);
+    if (typeof model.levels === 'object' && (wantsFl || wantsCloud)) await this.levelsFromGrid(results, points, model.levels, req.hours);
     if (wantsFl || wantsCloud) deriveMissing(results, { fl: wantsFl, cloud: wantsCloud });
     const { keep, times, values } = this.assemble(results, req);
     // Wind aloft per level: east and north parts (m/s) and the level's height (m), at each point (instant values).
@@ -308,7 +329,7 @@ type OmDaily = { daily: Record<string, (number | null)[]> & { time: string[] } }
 /** Recent days (past model runs stitched together) plus the next days, from one model. */
 export class OpenMeteoDailyAdapter implements DailyConditionsSource, TileableDailySource {
   readonly id = 'open-meteo-daily';
-  readonly product = { id: 'met-nordic-daily', name: 'MET Nordic, daily', provider: 'MET Norway via Open-Meteo', resolutionKm: 2.5 };
+  readonly product = { id: 'met-nordic-daily', name: 'MET Nordic, daily', provider: 'MET Norway via Open-Meteo', resolutionKm: 1 };
   constructor(private base = 'https://api.open-meteo.com/v1/forecast', private model = 'metno_seamless') {}
 
   /** Days in Oslo time: past days, today, and the days ahead. */

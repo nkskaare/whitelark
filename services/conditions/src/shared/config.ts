@@ -48,6 +48,12 @@ export const config = {
    * models it prefers over its box. BUILD_MODELS limits the models; BUILD_BBOX (lat1,lon1,lat2,lon2) replaces the
    * regions' boxes (for trying one place). How often it checks for runs.
    */
+  /** Threads that read Open-Meteo's answers (0: on the main thread). A few: Docker keeps cores to spare. */
+  sourceWorkers: num('SOURCE_WORKERS', publicApi ? 0 : 4),
+  /** Threads fitting coarse tiles from finer ones (shared/fitPool.ts); 0: in the process. */
+  fitWorkers: num('FIT_WORKERS', 4),
+  /** Tile files kept in memory (packed), in MB: the fitting reads the finer tiles from here, not the store. */
+  memoryMB: num('TILE_MEMORY_MB', 1024),
   build: {
     regions: (process.env.BUILD_REGIONS ?? REGIONS.map((r) => r.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     models: (process.env.BUILD_MODELS ?? sourcesFor('weather').map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
@@ -63,7 +69,14 @@ export const config = {
     lagMin: num('BUILD_LAG_MIN', publicApi ? 0 : 15),
     /** Runs kept per model (older tiles are deleted). */
     keepRuns: num('KEEP_RUNS', 3),
-    concurrency: num('BUILD_CONCURRENCY', 4),
+    /** Tiles made at once. Most of a tile's time is waiting for the source, so many at once. */
+    concurrency: num('BUILD_CONCURRENCY', publicApi ? 4 : 16),
+    /**
+     * Requests to the weather source at once, shared by everything in the process (all models, all tiles). Our own
+     * Open-Meteo answers about 36 MET Nordic requests a second at 16 at once, 48–52 at 32 (about 10 of 12 cores busy),
+     * and fewer at 64 (2026-12-11, a MacBook). A second Open-Meteo on the same machine gave nothing: it shares the cores.
+     */
+    requests: num('SOURCE_REQUESTS', publicApi ? 4 : 32),
     /** Daily history and the snow model: products built once a day, days back and ahead, days of builds kept. */
     daily: (process.env.BUILD_DAILY ?? [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     pastDays: num('DAILY_PAST_DAYS', 14),

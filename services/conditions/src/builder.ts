@@ -1,9 +1,12 @@
 // The builder: one job (never one per API copy) that makes everything ahead, so serving is mostly static files.
-// Every few minutes it checks each model for a new run; for a new one it makes the finest tiles over the build box and
-// the kept places, fits the coarser levels from them, and then points the manifest at the new run and deletes runs
-// older than the few it keeps. Each hour it also makes a new core file.
+// Every few minutes it checks each model for a new run; for a new one it makes the model's finest tiles (1 km for MET
+// Nordic and ICON-CH, 9 km for the others) over the regions that use it and the kept places, fits the coarser levels
+// from them, and then points the manifest at the new run and deletes runs
+// older than the few it keeps. Each model builds on its own (a long MET Nordic run doesn't hold up ECMWF); requests to
+// the source share one limit (SOURCE_REQUESTS). Each hour it also makes a new core file.
 import { MAX_LEVEL, PREBUILT_GROUPS, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
 import { around, boxesUsing, buildPlan, config } from './shared/config';
+import { finestOf } from './shared/context';
 import { BudgetExceeded } from './shared/budget';
 import { buildCore, pruneCore } from './products/core';
 import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './products/daily';
@@ -32,18 +35,21 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
 const unique = (ids: TileId[]) => [...new Map(ids.map((t) => [tileKey(t), t])).values()];
 
 async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[]) {
-  const t0 = Date.now(), before = { ...ctx.tiles.stats };
-  let level: TileId[] = unique(boxes.flatMap((b) => tilesFor(b, 0)));
-  for (let l = 0; l <= MAX_LEVEL; l++) {
-    const jobs = level.flatMap((id) => GROUPS.map((group) => ({ id, group })));
-    await pool(jobs, config.build.concurrency, async ({ id, group }) => {
-      await ctx.tiles.make(model, run, group, id, 'refresh');
-    });
+  const t0 = Date.now(), before = { ...ctx.tiles.byModel.get(model) ?? { fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 } }, finest = finestOf(model);
+  // The finest level: every group of a tile in one fetch; tiles without land are left out.
+  let level: TileId[] = unique(boxes.flatMap((b) => tilesFor(b, finest)));
+  await pool(level, config.build.concurrency, (id) => ctx.tiles.makeFinest(model, run, GROUPS, id));
+  const tFinest = Date.now();
+  // Every coarser level, fitted from the one below.
+  for (let l = finest + 1; l <= MAX_LEVEL; l++) {
     level = unique(level.map(parentOf));
+    const jobs = level.flatMap((id) => GROUPS.map((group) => ({ id, group })));
+    await pool(jobs, config.build.concurrency, ({ id, group }) => ctx.tiles.makeFitted(model, run, group, id));
   }
-  const s = ctx.tiles.stats;
-  console.log(`  ✓ ${model} ${runKey(run)}: ${s.fetched - before.fetched} fetched, ${s.fitted - before.fitted} fitted, ` +
-    `${s.empty - before.empty} empty, ${s.calls - before.calls} calls, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  const s = ctx.tiles.byModel.get(model) ?? before;
+  console.log(`  ✓ ${model} ${runKey(run)} (finest level ${finest}): ${s.fetched - before.fetched} fetched, ` +
+    `${s.fitted - before.fitted} fitted, ${s.empty - before.empty} empty, ${s.calls - before.calls} calls, ` +
+    `${((tFinest - t0) / 1000).toFixed(0)} s + ${((Date.now() - tFinest) / 1000).toFixed(0)} s`);
 }
 
 async function pruneRuns(ctx: Context, model: string, keep: string[]) {
@@ -54,17 +60,49 @@ async function pruneRuns(ctx: Context, model: string, keep: string[]) {
 }
 
 let busy = false;
+/** Models being built now, each on its own. */
+const building = new Set<string>();
+/** Manifest changes one at a time, each on the latest copy, so builds finishing together don't undo each other. */
+let manifestQueue: Promise<unknown> = Promise.resolve();
+function updateManifest(ctx: Context, change: (m: ConditionsManifest) => void): Promise<void> {
+  const next = manifestQueue.then(async () => {
+    const m: ConditionsManifest = (await ctx.manifest()) ?? { generatedAt: new Date().toISOString(), models: {} };
+    if (config.publicBase) m.base = config.publicBase;
+    change(m);
+    m.generatedAt = new Date().toISOString();
+    await ctx.saveManifest(m);
+  });
+  manifestQueue = next.catch(() => undefined);
+  return next;
+}
+
+/** A new run of one model: built, then put in the manifest, then older runs deleted. */
+async function buildModel(ctx: Context, model: string, run: string, latest: { availableAt: string; everySec: number }, ahead: BBox[], boxes: BBox[]) {
+  building.add(model);
+  try {
+    await buildRun(ctx, model, run, boxes);
+    let runs: string[] = [];
+    await updateManifest(ctx, (manifest) => {
+      const m = manifest.models[model];
+      runs = [run, ...(m?.runs ?? []).filter((r) => r !== run)].slice(0, config.build.keepRuns);
+      manifest.models[model] = {
+        run, runs, availableAt: latest.availableAt, everySec: latest.everySec,
+        built: ahead[0], builtAll: ahead.length ? ahead : undefined, builtAt: new Date().toISOString(), finest: finestOf(model),
+      };
+    });
+    await pruneRuns(ctx, model, runs);
+  } catch (e) {
+    console.warn(`  … ${model} ${runKey(run)} stopped: ${(e as Error).message}; tried again next time`);
+  } finally {
+    building.delete(model);
+  }
+}
 
 export async function buildOnce(ctx: Context) {
   if (busy) return;
   busy = true;
   try {
     const manifest: ConditionsManifest = (await ctx.manifest()) ?? { generatedAt: new Date().toISOString(), models: {} };
-    if (config.publicBase) manifest.base = config.publicBase;
-    const save = async () => {
-      manifest.generatedAt = new Date().toISOString();
-      await ctx.saveManifest(manifest);
-    };
 
     // A core file per region (its avalanche forecasts and observations), every hour.
     for (const { region } of buildPlan) {
@@ -72,15 +110,17 @@ export async function buildOnce(ctx: Context) {
       if (old && Date.now() - Date.parse(old.generatedAt) <= 55 * 60e3) continue;
       const core = await buildCore(ctx.store, region).catch((e) => console.warn(`  ✗ core ${region.id}: ${e.message}`));
       if (!core) continue;
-      manifest.cores = { ...manifest.cores, [region.id]: { path: core.path, generatedAt: core.generatedAt } };
-      if (region.id === buildPlan[0].region.id) manifest.core = manifest.cores[region.id];
-      await save();
+      await updateManifest(ctx, (m) => {
+        m.cores = { ...m.cores, [region.id]: { path: core.path, generatedAt: core.generatedAt } };
+        if (region.id === buildPlan[0].region.id) m.core = m.cores[region.id];
+      });
       await pruneCore(ctx.store, region.id);
     }
 
     const places = await ctx.places();
     const models = [...new Set([...buildPlan.flatMap((p) => p.models), ...places.flatMap((p) => p.models)])];
     for (const model of models) {
+      if (building.has(model)) continue;
       const latest = await ctx.source.lastRun(model).catch((e) => console.warn(`  ✗ run of ${model}: ${e.message}`));
       if (!latest) continue;
       const m = manifest.models[model];
@@ -88,19 +128,7 @@ export async function buildOnce(ctx: Context) {
       if (Date.now() < Date.parse(latest.availableAt) + config.build.lagMin * 60e3) continue; // let our copy catch up
       const ahead = buildPlan.filter((p) => p.models.includes(model)).map((p) => p.bbox);
       const boxes = [...ahead, ...places.filter((p) => p.models.includes(model)).map((p) => p.bbox)];
-      try {
-        await buildRun(ctx, model, latest.run, boxes);
-      } catch (e) {
-        console.warn(`  … ${model} ${runKey(latest.run)} stopped: ${(e as Error).message}; tried again next time`);
-        continue;
-      }
-      const runs = [latest.run, ...(m?.runs ?? []).filter((r) => r !== latest.run)].slice(0, config.build.keepRuns);
-      manifest.models[model] = {
-        run: latest.run, runs, availableAt: latest.availableAt, everySec: latest.everySec,
-        built: ahead[0], builtAll: ahead.length ? ahead : undefined, builtAt: new Date().toISOString(),
-      };
-      await save();
-      await pruneRuns(ctx, model, runs);
+      void buildModel(ctx, model, latest.run, latest, ahead, boxes); // on its own: not waited for
     }
 
     // Daily history and the snow model: once a day each, over the regions that use it and the kept places.
@@ -111,8 +139,7 @@ export async function buildOnce(ctx: Context) {
       try {
         const built = await buildDaily(ctx, p, [...ahead, ...places.map((x) => x.bbox)]);
         const days = [built.day, ...(old?.days ?? []).filter((d) => d !== built.day)].slice(0, config.build.keepDays);
-        manifest.daily = { ...manifest.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead } };
-        await save();
+        await updateManifest(ctx, (m) => { m.daily = { ...m.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead } }; });
         await pruneDaily(ctx, id, days);
       } catch (e) {
         console.warn(`  … ${id} stopped: ${(e as Error).message}; tried again next time`);

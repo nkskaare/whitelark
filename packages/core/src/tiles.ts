@@ -1,5 +1,6 @@
-// Weather tiles for all of Norway, at three levels of detail. One fixed lattice anchored at a national origin:
-// level 0 cells are 0.08° × 0.15° (about 9 × 8 km), each level above doubles the cell (18 km, 36 km), and every tile is
+// Weather tiles at up to six levels of detail. One fixed lattice, anchored a little outside Norway but reaching
+// everywhere: level 0 cells are 0.08° × 0.15° (about 9 × 8 km), each level above doubles the cell (18 km, 36 km), each
+// level below halves it (4.4, 2.2, 1.1 km: levels −1 to −3, for the models that are that fine), and every tile is
 // 16 × 16 cells at any level. So a screen needs about the same number of tiles whether it shows a valley or the whole
 // country: zoomed out, the app asks for a coarser level, and the amount of data stays about the same. All of Norway at
 // level 2 is 3 × 3 tiles, about 40 × 45 cells over land.
@@ -24,6 +25,19 @@ export const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 export const TILE_CELLS = 16;
 /** The coarsest level: 36 km cells. */
 export const MAX_LEVEL = 2;
+/** The finest level: about 1.1 km cells (0.01° × 0.01875°). */
+export const MIN_LEVEL = -3;
+/** A cell's north–south size at a level, in km. */
+export const cellKm = (level: number) => LATTICE.dLat * 2 ** level * 111.2;
+/**
+ * The finest level worth having for a model of this grid size: the finest whose cells are no smaller than the model's
+ * own (a 1 km model: level −3; 7 km: level 0). Never coarser than level 0, which every model has.
+ */
+export function finestLevel(resolutionKm?: number): number {
+  if (!resolutionKm) return 0;
+  for (let l = MIN_LEVEL; l < 0; l++) if (cellKm(l) >= resolutionKm * 0.9) return l;
+  return 0;
+}
 
 export type TileId = { level: number; x: number; y: number };
 
@@ -85,9 +99,12 @@ export function tilesFor(b: BBox, level: number): TileId[] {
   return out;
 }
 
-/** The finest level at which a box needs at most `maxTiles` tiles (the device preset's budget); else the coarsest. */
-export function levelFor(b: BBox, maxTiles = 16): number {
-  for (let level = 0; level < MAX_LEVEL; level++) if (tilesFor(b, level).length <= maxTiles) return level;
+/**
+ * The finest level, from `finest` up, at which a box needs at most `maxTiles` tiles (the device preset's budget);
+ * else the coarsest.
+ */
+export function levelFor(b: BBox, maxTiles = 16, finest = 0): number {
+  for (let level = finest; level < MAX_LEVEL; level++) if (tilesFor(b, level).length <= maxTiles) return level;
   return MAX_LEVEL;
 }
 
@@ -206,6 +223,26 @@ export const childrenOf = (t: TileId): TileId[] =>
 
 export const parentOf = (t: TileId): TileId => ({ level: t.level + 1, x: Math.floor(t.x / 2), y: Math.floor(t.y / 2) });
 
+/** Offsets of the 4 × 4 finer cells around a coarse cell, in finer cells from its first (south-west) finer cell. */
+const WINDOW: [number, number][] = [];
+for (let dj = -1; dj <= 2; dj++) for (let di = -1; di <= 2; di++) WINDOW.push([di, dj]);
+/** The four finer cells under the coarse cell, as indexes into WINDOW. */
+const INNER = WINDOW.flatMap(([di, dj], k) => (di >= 0 && di <= 1 && dj >= 0 && dj <= 1 ? [k] : []));
+/**
+ * With all 16 finer cells there, the fitted surface's centre value is a fixed weighted sum of them (least squares is
+ * linear in the values): the weights, worked out once from fitCentre itself.
+ */
+const FULL_WEIGHTS = WINDOW.map((_, k) => fitCentre(WINDOW.map(([di, dj], m) => ({ x: di - 0.5, y: dj - 0.5, z: m === k ? 1 : 0 }))));
+/** The centre value from the 16 finer values: the weighted sum when all are there, else the full fit. */
+function fitWindow(zs: number[]): number {
+  let sum = 0;
+  for (let m = 0; m < zs.length; m++) {
+    if (!Number.isFinite(zs[m])) return fitCentre(WINDOW.map(([di, dj], n) => ({ x: di - 0.5, y: dj - 0.5, z: zs[n] })));
+    sum += FULL_WEIGHTS[m] * zs[m];
+  }
+  return sum;
+}
+
 /**
  * A tile one level up, from the finer tiles under and around it (`get` returns a finer tile, or undefined where there
  * is none). Finer tiles with other times than the first one found are left out.
@@ -223,46 +260,47 @@ export function aggregateTile<G extends TileGrid>(parent: TileId, get: (t: TileI
     }
     return tiles.get(k);
   };
-  /** A finer cell's value, NaN where there is no tile. */
-  const at = (v: TileVariable, t: number, fi: number, fj: number) => {
-    const id = { level, x: Math.floor(fi / N), y: Math.floor(fj / N) };
-    return tile(id)?.values[v]?.[t]?.[(fj - id.y * N) * N + (fi - id.x * N)] ?? NaN;
-  };
   const vars = Object.keys(any.values) as TileVariable[];
   const values: TileGrid['values'] = {};
   for (const v of vars) values[v] = any.times.map(() => new Array<number>(N * N).fill(NaN));
-  // Offsets of the 4 × 4 finer cells around a coarse cell, in finer cells from its centre.
-  const window: [number, number][] = [];
-  for (let dj = -1; dj <= 2; dj++) for (let di = -1; di <= 2; di++) window.push([di, dj]);
   const pairs = VECTORS.filter(([s, d]) => values[s] && values[d]);
+  // Where each coarse cell's 16 finer cells are (their tile and index), found once for all hours and variables.
+  const refs = Array.from({ length: N * N }, (_, k) => {
+    const fi0 = 2 * (parent.x * N + (k % N)), fj0 = 2 * (parent.y * N + Math.floor(k / N));
+    return WINDOW.map(([di, dj]) => {
+      const fi = fi0 + di, fj = fj0 + dj, id = { level, x: Math.floor(fi / N), y: Math.floor(fj / N) };
+      return { g: tile(id), i: (fj - id.y * N) * N + (fi - id.x * N) };
+    });
+  });
+  const zs = new Array<number>(WINDOW.length), us = new Array<number>(WINDOW.length), ws = new Array<number>(WINDOW.length);
   for (let t = 0; t < any.times.length; t++) {
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        const fi0 = 2 * (parent.x * N + c), fj0 = 2 * (parent.y * N + r), k = r * N + c;
-        const samples = (z: (fi: number, fj: number) => number) =>
-          window.map(([di, dj]) => ({ x: di - 0.5, y: dj - 0.5, z: z(fi0 + di, fj0 + dj) }));
-        for (const v of vars) {
-          const rule = AGGREGATION[v];
-          if (rule === 'vector') continue;
-          let x: number;
-          if (rule === 'max') {
-            const xs = [at(v, t, fi0, fj0), at(v, t, fi0 + 1, fj0), at(v, t, fi0, fj0 + 1), at(v, t, fi0 + 1, fj0 + 1)].filter(Number.isFinite);
-            x = xs.length ? Math.max(...xs) : NaN;
-          } else {
-            x = fitCentre(samples((fi, fj) => at(v, t, fi, fj)));
-            const lim = BOUNDS[v];
-            if (lim && Number.isFinite(x)) x = Math.min(lim[1], Math.max(lim[0], x));
-          }
-          values[v]![t][k] = x;
+    for (let k = 0; k < N * N; k++) {
+      const ref = refs[k];
+      for (const v of vars) {
+        const rule = AGGREGATION[v];
+        if (rule === 'vector') continue;
+        for (let m = 0; m < ref.length; m++) zs[m] = ref[m].g?.values[v]?.[t]?.[ref[m].i] ?? NaN;
+        let x: number;
+        if (rule === 'max') {
+          const xs = INNER.map((m) => zs[m]).filter(Number.isFinite);
+          x = xs.length ? Math.max(...xs) : NaN;
+        } else {
+          x = fitWindow(zs);
+          const lim = BOUNDS[v];
+          if (lim && Number.isFinite(x)) x = Math.min(lim[1], Math.max(lim[0], x));
         }
-        for (const [sv, dv] of pairs) {
-          // Wind blows towards -(sin, cos) of where it comes from; fit east and north parts, then back.
-          const part = (f: typeof Math.sin) => (fi: number, fj: number) =>
-            -at(sv, t, fi, fj) * f((at(dv, t, fi, fj) * Math.PI) / 180);
-          const u = fitCentre(samples(part(Math.sin))), w = fitCentre(samples(part(Math.cos)));
-          values[sv]![t][k] = Math.hypot(u, w);
-          values[dv]![t][k] = ((Math.atan2(-u, -w) * 180) / Math.PI + 360) % 360;
+        values[v]![t][k] = x;
+      }
+      for (const [sv, dv] of pairs) {
+        // Wind blows towards -(sin, cos) of where it comes from; fit east and north parts, then back.
+        for (let m = 0; m < ref.length; m++) {
+          const g = ref[m].g, sp = g?.values[sv]?.[t]?.[ref[m].i] ?? NaN, dir = ((g?.values[dv]?.[t]?.[ref[m].i] ?? NaN) * Math.PI) / 180;
+          us[m] = -sp * Math.sin(dir);
+          ws[m] = -sp * Math.cos(dir);
         }
+        const u = fitWindow(us), w = fitWindow(ws);
+        values[sv]![t][k] = Math.hypot(u, w);
+        values[dv]![t][k] = ((Math.atan2(-u, -w) * 180) / Math.PI + 360) % 360;
       }
     }
   }
@@ -476,6 +514,11 @@ export type ManifestModel = {
   built?: BBox;
   builtAll?: BBox[];
   builtAt?: string;
+  /**
+   * The model's finest level (finestLevel of its grid: −3 for 1 km models): built ahead over `builtAll`, and the
+   * finest the app asks for. Absent in older manifests: 0.
+   */
+  finest?: number;
 };
 
 export type ConditionsManifest = {

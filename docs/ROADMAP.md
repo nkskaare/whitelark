@@ -55,6 +55,50 @@ type BasemapProvider = {
   `weatherAlong` (space + time interpolation of `WeatherGrid`), GPX parse/write. The DEM sampler reuses the tile decode
   from `analysisProtocol.ts`, so it also works from offline packs.
 
+### Terrain filter (later)
+
+An editable version of the danger overlay: highlight the slopes that match a steepness range, aspects (a compass
+rose to tap) and a height band. It opens with the forecast's problems filled in (their aspects and heights, slopes
+from 30°), and the user changes it from there. Uses: turning the forecast into terrain, planning by one's own rules
+("nothing over 30° facing north"), finding snow (shaded north slopes of 25–35° for powder; east and south-east in
+spring mornings for corn). Saved in views (new view fields, with a default in `complete()`), so a "Powder hunting"
+view carries its own filter. The overlay already computes slope, aspect and height per pixel
+(`analysisProtocol.ts`), so this is mostly the control and the view fields: a day or two.
+
+Behind the "i" helper: the terrain model is coarser than real slopes (a short steep roll or a narrow gully reads
+gentler than it is), so the shading means "terrain to look at", never "safe outside it"; and it is not an
+assessment of a slope (as `INSIGHT_NOTE`).
+
+### Route library (later)
+
+Ready-made ski touring routes to pick from, shown on the map and opened as a route (with its profile, timing and
+weather). Sources, each behind an adapter, licence and credit kept with each route:
+
+- **Switzerland:** swisstopo's ski touring routes (`ch.swisstopo-karto.skitouren`, drawn with the Swiss Alpine Club;
+  open government data).
+- **Alps and some Norway:** Camptocamp.org (CC BY-SA; check its API terms first).
+- **OpenStreetMap:** ski touring routes (`piste:type=skitour`), patchy in Norway (ODbL).
+- **Norway:** DNT's routes on UT.no (licence differs per route: ask DNT); Kartverket's trail database (marked
+  trails and ski tracks, CC BY). **Sweden:** Lantmäteriet's marked mountain trails.
+- **Strava:** after the user signs in with Strava (needs accounts, below): their own activities and routes, the
+  routes they saved from others, and a shared route link opened as a route (`/routes/{id}/export_gpx`). Shown only
+  to that user: Strava's API agreement doesn't allow showing one user's data to others, so no public library from
+  Strava (check the current agreement first; tightened in 2024). Without sign-in, a shared route's GPX comes in
+  through the GPX import.
+
+### Accounts and device sync (later)
+
+A small account in Snowy: the user's routes, points, saved views and kept places follow them between devices
+(phone and web). The same account holds linked services, such as the Strava sign-in above (its tokens stay on our
+server, never in the app). Offline first as now: everything works without signing in, and changes sync when online.
+
+### Place search (later, online only)
+
+A search box: type a mountain or place name, the map flies there and drops a point. Needs the network (no offline
+index). One adapter per country: Kartverket's place names (`ws.geonorge.no/stedsnavn`, free, no key) in Norway,
+geo.admin.ch's search (swissNAMES3D) in Switzerland, Lantmäteriet's place names or OpenStreetMap (Photon, within its
+limits) elsewhere. About a day or two.
+
 ### Saved views
 
 A view = provider + layers (with opacity) + colour scales + theme + camera. Stored locally, exportable as JSON.
@@ -75,6 +119,21 @@ depth, new snow).
   style, WebGL custom layer). User picks.
 - **Charts:** small custom SVG components (d3-scale / d3-shape for maths), so they follow the theme exactly and stay
   light. No chart framework.
+
+## Hosting (later)
+
+The conditions stack runs on one machine today (`infra/`). When it moves to the cloud:
+
+- **Open-Meteo scales out behind a load balancer** (asked 2026-12-11), so the builds and the app's requests share
+  it without caring whether a build is running. Scale on CPU: one instance uses up to about 10 cores (100 MET Nordic
+  points a request, measured 2026-12-11), and a request is light enough that CPU tracks demand.
+- **More instances only help on more machines.** A second instance on the same machine shares its cores and gave
+  nothing (tested 2026-12-11).
+- **Each instance has its own cache file.** Two instances sharing `cache.bin` crashed (tested 2026-12-11).
+- **Each instance reads the data sets from local disk:** its own sync, or a shared read-only copy that one sync
+  fills. A new instance starts cold: it reads the 90 m terrain model from AWS until its cache is warm, so it should
+  pass a warm-up request before taking traffic.
+- **The builder** can then send more requests at once (`SOURCE_REQUESTS`), up to what the instances answer.
 
 ## Documentation
 

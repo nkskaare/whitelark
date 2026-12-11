@@ -51,7 +51,10 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   the region at the centre.
 - **Weather tiles** of 16 × 16 cells load for what the map shows when it stops moving: only the shown layer's group
   (and wind for arrows, cloud for the sun), for the selected model, at the finest level where a screen needs at most
-  16 tiles (9 km cells for a valley, 18 km for a region, 36 km for the country). They are decoded in a worker,
+  16 tiles, down to the model's own grid: 1.1, 2.2 and 4.4 km (levels −3 to −1) for MET Nordic and ICON-CH, then
+  9 km cells (level 0) for every model, 18 km for a region, 36 km for the country. The builder makes each model's
+  finest level ahead over the regions that use it (all groups of a tile in one call) and fits the coarser ones from
+  it; the manifest gives each model's `finest`; `/cells` reads it for the point card and routes. They are decoded in a worker,
   stitched into one grid, and drawn bicubic between the nodes. A tile's address includes its model run, so the Cache
   API keeps it for good and it works offline; about 60 decoded tiles stay in memory.
 - **Daily tiles** (built once a day): MET Nordic's daily values and the seNorge snow model, 14 days back and 2 ahead,
@@ -350,9 +353,15 @@ elevation under every pixel (from the same elevation tiles as slope and danger, 
 it (below 0 °C) is shaded, and a black line with a white halo marks where the terrain crosses it. Core only knows a
 height per grid cell. How it is drawn is the map adapter's choice (`apps/app/src/map/fieldRenderers.ts`: `colour` for
 most fields, `terrain-threshold` for heights); the pixel work is the `snowy-field://` protocol in `analysisProtocol.ts`.
-Open-Meteo gives the freezing level for ICON and GFS only. For MET Nordic and ECMWF the Open-Meteo adapter derives it
-from the temperature profile (2 m plus 1000–500 hPa levels at their heights). When the whole column is below 0 °C it
-extrapolates below ground with the standard lapse rate, but never below sea level.
+Open-Meteo gives the freezing level for ICON, GFS and ICON-CH. For MET Nordic and ECMWF it is worked out from a column
+(`packages/core/src/atmosphere.ts`): the place's own 2 m temperature at its ground height, then the pressure levels
+(1000–500 hPa) above that ground at their heights; the freezing level is the highest height where it goes from above
+0 °C to 0 °C or colder. When the ground is frozen too, the level comes from the column's levels under the ground (so a
+plateau gets the same level as the valley under the same air), and 0 m when there is none. Cloud base and top: where
+cloud cover on the levels crosses 50 %. MET Nordic has no levels of its own: Open-Meteo fills them from ECMWF's 0.25°
+grid, so the adapter fetches each ECMWF grid point's column once and spreads it to the 1 km points (bilinear), each
+point then using its own ground height and 2 m temperature. Open-Meteo puts that 2 m temperature at the exact point's
+height (a 90 m terrain model), from the model's cell height at about 0.65 °C per 100 m.
 
 ### Point card
 

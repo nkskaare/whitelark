@@ -128,16 +128,18 @@ Sources, all checked live:
   SLF's IMIS snow stations: later.
 - **swisstopo** topo map: in the base map list already.
 
-### Finer tiles: proposal (to confirm)
+### Finer tiles (confirmed 2026-12-10: build as much and as fine as possible on the server)
 
 1. **Three levels below today's finest**: −1, −2, −3, about 4.5, 2.2 and 1.1 km (in Switzerland 4.4 × 5.8,
    2.2 × 2.9, 1.1 × 1.4 km: the lattice's cells are 0.08° × 0.15° and halve each level). Same lattice, same 16 × 16
    tiles, same paths with a negative level.
 2. **Each model's finest level from the catalog** (`resolutionKm`): the finest level whose cells are no smaller
    than the model's grid. ICON-CH and MET Nordic: −3; ICON (7 km): 0; ECMWF and GFS: 0.
-3. **Built ahead at level 0 as today; finer levels made when asked for**, then kept like any tile (a run's tile never
-   changes). Building MET Nordic at 1 km over all of Norway ahead would be about 300 000 cells per hourly run, too
-   much for the builder. Kept places (a planned trip) get their fine levels built ahead.
+3. **Built ahead at each model's finest level** over the regions that use it, every coarser level fitted from it.
+   Measured over a 3° × 5° block of southern Norway (MET Nordic, 1 km): 340 tiles fetched in 84 s (all five groups
+   in one call per tile), 51 MB per run; the fitting took 155 s, now about 11 times faster (with all 16 finer cells
+   there the fit is a fixed weighted sum, worked out once; same values to 10⁻¹³). Cloud costs (storage, writes)
+   to watch later. Outside the regions, tiles are still made when asked for.
 4. **The app** picks the level from the zoom, down to the model's finest; the point card and routes (`/cells`) read
    the finest level there is.
 
@@ -232,3 +234,25 @@ Sources, all checked live:
   that ICON-CH doesn't have (to fix with the finer tiles' app work).
   Not done in step 4: the finer tile levels (proposal above, to confirm), swisstopo as the map in Switzerland (the
   base map list still follows the POC area), an Open-Meteo sync over the Alps, SLF's IMIS stations, a pack.
+- 2026-12-11: finer tiles, built ahead (decided 2026-12-10: build as much and as fine as possible on the server).
+  Three levels below 0 (−1, −2, −3: about 4.4, 2.2 and 1.1 km); each model's finest from its grid
+  (`finestLevel`): MET Nordic and ICON-CH at −3, the others at 0. The builder fetches a model's finest level over
+  the regions that use it (all five groups of a tile in one call, tiles without land left out) and fits every
+  coarser level from it; the app zooms down to the model's finest, `/cells` reads it. Making it fast enough:
+  every model builds on its own; 16 requests to Open-Meteo at once, shared; a tile's requests in parallel; answers
+  read on 4 threads; gzip off the main thread; the fitting as a fixed weighted sum (11× faster, same values).
+  MET Nordic's pressure levels (freezing level, cloud) come from ECMWF's 0.25° grid: fetched once per grid point and
+  spread to the 1 km points, not asked at each (the rules now in `core/atmosphere.ts`, with a fix: a frozen
+  ground takes the level under it from the column, not 0 m). The Open-Meteo sync is split by data set into four
+  containers, each with one box over every region (two syncs on one data set skipped each other's box: ECMWF and
+  GFS were empty in Switzerland). Full build from an empty bucket, all models at once: ECMWF, GFS 1 min 47 s;
+  ICON 2 min 40 s; ICON-CH 2 min 42 s; MET Nordic over Norway and Sweden at 1 km 14 min 44 s (8 min fetching,
+  7 min fitting; was 22–24 min); 634 MB in the bucket. Now limited by our Open-Meteo (about 6 cores busy) and the
+  fitting on the main thread.
+- 2026-12-11: fitting on worker threads (`shared/fitPool.ts`, `FIT_WORKERS` 4): the finer tiles go to a thread packed
+  and come back packed; the same result as fitting in the process. The tile memory keeps packed files (1 GB, about
+  20 000) instead of 2 000 unpacked grids, so the fitting no longer re-reads children from the store. 32 requests to
+  Open-Meteo at once (load test: 48–52 a second against 36 at 16). A second Open-Meteo on the same machine gave
+  nothing (one already uses about 10 of 12 cores) and crashed when both shared a cache file. Full build: ECMWF 53 s,
+  GFS 51 s (both were 1 min 47 s), ICON 2 min 11 s (was 2 min 40 s), ICON-CH 1 min 24 s (was 2 min 42 s). MET
+  Nordic not measured cleanly: the Mac went to sleep during its fitting, on battery at 1 %; to time again on power.

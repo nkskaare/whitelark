@@ -8,13 +8,24 @@
 # it read in a local cache. Nothing to download first, every model and variable works (also the blended "seamless"
 # ones), and only the parts of the world we ask about are ever read.
 #
-# Optional, `--profile sync`: also keep a full copy of Norway's data on disk, refreshed every 10 minutes, so the API
-# no longer depends on S3 for it. See README.md for the size.
+# Optional, `--profile sync`: also keep a full copy of the regions' data on disk (the Nordic box and the Alps),
+# refreshed every 10 minutes, so the API no longer depends on S3 for it. See README.md for the size.
 name: snowy
 
 x-image: &image
   # The same image as ghcr.io/open-meteo/open-meteo, from Open-Meteo's mirror on AWS.
   image: public.ecr.aws/w5w8t1y7/openmeteo:latest
+
+x-sync: &sync
+  image: public.ecr.aws/w5w8t1y7/openmeteo:latest
+  profiles: ["sync"]
+  environment:
+    DATA_DIRECTORY: /app/data/
+  volumes:
+    - data:/app/data
+  restart: unless-stopped
+
+x-sync-variables: &variables "${OPEN_METEO_SYNC_VARIABLES:-temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_u_component_10m,wind_v_component_10m,wind_gusts_10m,precipitation,rain,showers,snowfall,snowfall_water_equivalent,snowfall_convective_water_equivalent,cloud_cover,freezing_level_height,temperature_1000hPa,geopotential_height_1000hPa,relative_humidity_1000hPa,cloud_cover_1000hPa,wind_u_component_1000hPa,wind_v_component_1000hPa,wind_speed_1000hPa,wind_direction_1000hPa,temperature_925hPa,geopotential_height_925hPa,relative_humidity_925hPa,cloud_cover_925hPa,wind_u_component_925hPa,wind_v_component_925hPa,wind_speed_925hPa,wind_direction_925hPa,temperature_850hPa,geopotential_height_850hPa,relative_humidity_850hPa,cloud_cover_850hPa,wind_u_component_850hPa,wind_v_component_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_700hPa,geopotential_height_700hPa,relative_humidity_700hPa,cloud_cover_700hPa,wind_u_component_700hPa,wind_v_component_700hPa,wind_speed_700hPa,wind_direction_700hPa,temperature_600hPa,geopotential_height_600hPa,relative_humidity_600hPa,cloud_cover_600hPa,wind_u_component_600hPa,wind_v_component_600hPa,wind_speed_600hPa,wind_direction_600hPa,temperature_500hPa,geopotential_height_500hPa,relative_humidity_500hPa,cloud_cover_500hPa,wind_u_component_500hPa,wind_v_component_500hPa,wind_speed_500hPa,wind_direction_500hPa}"
 
 services:
   open-meteo:
@@ -44,28 +55,31 @@ services:
       timeout: 4m
       start_period: 1m
 
-  open-meteo-sync:
-    <<: *image
-    profiles: ["sync"]
-    # Norway's box (lat1,lon1,lat2,lon2) and the data sets behind the models we ask for (MET Nordic, ECMWF, the ICON
-    # and GFS blends; ICON-D2 doesn't reach Norway). The variables are what the API derives ours from: each data set
-    # stores different ones (ECMWF keeps wind as east and north parts, snow as water equivalent), names a data set
-    # doesn't have are skipped. Pressure levels 1000–500 hPa: freezing level, cloud base and wind aloft.
-    command:
-      - sync
-      - ${OPEN_METEO_SYNC_MODELS:-metno_nordic_pp,ecmwf_ifs025,dwd_icon_global_native,dwd_icon_eu_native,ncep_gfs013,ncep_gfs025}
-      - ${OPEN_METEO_SYNC_VARIABLES:-temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_u_component_10m,wind_v_component_10m,wind_gusts_10m,precipitation,rain,showers,snowfall,snowfall_water_equivalent,snowfall_convective_water_equivalent,cloud_cover,freezing_level_height,temperature_1000hPa,geopotential_height_1000hPa,relative_humidity_1000hPa,cloud_cover_1000hPa,wind_u_component_1000hPa,wind_v_component_1000hPa,wind_speed_1000hPa,wind_direction_1000hPa,temperature_925hPa,geopotential_height_925hPa,relative_humidity_925hPa,cloud_cover_925hPa,wind_u_component_925hPa,wind_v_component_925hPa,wind_speed_925hPa,wind_direction_925hPa,temperature_850hPa,geopotential_height_850hPa,relative_humidity_850hPa,cloud_cover_850hPa,wind_u_component_850hPa,wind_v_component_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_700hPa,geopotential_height_700hPa,relative_humidity_700hPa,cloud_cover_700hPa,wind_u_component_700hPa,wind_v_component_700hPa,wind_speed_700hPa,wind_direction_700hPa,temperature_600hPa,geopotential_height_600hPa,relative_humidity_600hPa,cloud_cover_600hPa,wind_u_component_600hPa,wind_v_component_600hPa,wind_speed_600hPa,wind_direction_600hPa,temperature_500hPa,geopotential_height_500hPa,relative_humidity_500hPa,cloud_cover_500hPa,wind_u_component_500hPa,wind_v_component_500hPa,wind_speed_500hPa,wind_direction_500hPa}
-      - --bounding-box
-      - "57.6,4.2,71.5,31.5"
-      - --past-days
-      - "1"
-      - --repeat-interval
-      - "10"
-    environment:
-      DATA_DIRECTORY: /app/data/
-    volumes:
-      - data:/app/data
-    restart: unless-stopped
+  # Syncs: each keeps some data sets on the disk, checked every 10 minutes, and they download in parallel. A data set
+  # is in exactly one of them, with one box around every region that uses it: two syncs writing the same files over
+  # different boxes would each see the other's files as up to date and skip their own box (the server then reads
+  # empty values from disk instead of AWS). (The history sync below shares MET Nordic's files with the same box.)
+  # The variables are what the API derives ours from: each data set stores different ones (ECMWF keeps wind as east
+  # and north parts, snow as water equivalent); names a data set doesn't have are skipped (ICON-CH has no pressure
+  # levels). Pressure levels 1000–500 hPa: freezing level, cloud base and wind aloft.
+  # Boxes (lat1,lon1,lat2,lon2): Nordic (Norway and Sweden) 55.3,4.2,71.5,31.5; Alps 43.2,1.5,49.5,15.5; both
+  # 43.2,1.5,71.5,31.5.
+  open-meteo-sync-metno:
+    <<: *sync
+    command: [sync, "metno_nordic_pp", *variables, --bounding-box, "55.3,4.2,71.5,31.5", --past-days, "1", --repeat-interval, "10"]
+
+  open-meteo-sync-icon-ch:
+    <<: *sync
+    command: [sync, "meteoswiss_icon_ch1,meteoswiss_icon_ch2", *variables, --bounding-box, "43.2,1.5,49.5,15.5", --past-days, "1", --repeat-interval, "10"]
+
+  # ICON's blend: ICON-D2 (2 km, south of 58 °N), ICON-EU (7 km), global (13 km).
+  open-meteo-sync-icon:
+    <<: *sync
+    command: [sync, "dwd_icon_d2_native,dwd_icon_eu_native,dwd_icon_global_native", *variables, --bounding-box, "43.2,1.5,71.5,31.5", --past-days, "1", --repeat-interval, "10"]
+
+  open-meteo-sync-global:
+    <<: *sync
+    command: [sync, "ecmwf_ifs025,ncep_gfs013,ncep_gfs025", *variables, --bounding-box, "43.2,1.5,71.5,31.5", --past-days, "1", --repeat-interval, "10"]
 
   # The last 15 days of MET Nordic's surface variables: the daily history (new snow, rain, wind, temperature) for all
   # of Norway reads these. Read cold from AWS, 14 days at 100 points takes minutes; from disk, milliseconds.
@@ -77,7 +91,7 @@ services:
       - metno_nordic_pp
       - temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,rain,snowfall,snowfall_water_equivalent
       - --bounding-box
-      - "57.6,4.2,71.5,31.5"
+      - "55.3,4.2,71.5,31.5"
       - --past-days
       - "15"
       - --repeat-interval

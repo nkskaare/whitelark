@@ -156,7 +156,8 @@ export type TileView<G extends TileGrid = WeatherGrid> = {
 };
 
 /** A set of tile files: per tile, the files that together hold its variables (weather groups, or a daily product). */
-type Source = { urls: (id: TileId) => string[]; boxes: BBox[]; key: string };
+/** Tiles of one model run (or daily product): where they are, where built ahead, and the finest level there is. */
+type Source = { urls: (id: TileId) => string[]; boxes: BBox[]; key: string; finest: number };
 
 /** Where a source was built ahead, for this view: the region's box that overlaps the view the most. */
 function builtIn(src: Source, view: BBox): BBox | undefined {
@@ -174,14 +175,14 @@ function weatherSource(m: ConditionsManifest, model: string, groups: TileGroup[]
   if (!mm || !groups.length) return undefined;
   return {
     urls: (id) => groups.map((g) => `${baseOf(m)}/${tilePath(model, mm.run, g, id)}`),
-    boxes: mm.builtAll ?? [mm.built ?? NORWAY], key: `${model}/${mm.run}/${groups.join('+')}`,
+    boxes: mm.builtAll ?? [mm.built ?? NORWAY], key: `${model}/${mm.run}/${groups.join('+')}`, finest: mm.finest ?? 0,
   };
 }
 
 function dailySource(m: ConditionsManifest, product: string): Source | undefined {
   const d = m.daily?.[product];
   if (!d) return undefined;
-  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}` };
+  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}`, finest: 0 };
 }
 
 /** A tile with all its files' variables, if every file is in memory. */
@@ -222,7 +223,7 @@ function filled(src: Source, id: TileId): { grid: TileGrid; from: number } | und
 function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | undefined {
   const built = src && builtIn(src, view), a = built && intersect(view, built);
   if (!src || !built || !a) return undefined;
-  const level = levelFor(a, SCREEN_TILES);
+  const level = levelFor(a, SCREEN_TILES, src.finest);
   const ids = tilesFor(intersect(ring(a, level), built)!, level);
   const marks: string[] = [];
   const tiles = ids.flatMap((id) => {
@@ -239,7 +240,7 @@ function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | unde
 async function load(src: Source | undefined, view: BBox): Promise<void> {
   const built = src && builtIn(src, view), a = built && intersect(view, built);
   if (!src || !built || !a) return;
-  const level = levelFor(a, SCREEN_TILES);
+  const level = levelFor(a, SCREEN_TILES, src.finest);
   const ids = [...tilesFor(built, MAX_LEVEL), ...(level < MAX_LEVEL ? tilesFor(a, level) : [])];
   await Promise.all(ids.flatMap(src.urls).map(fetchTile));
 }

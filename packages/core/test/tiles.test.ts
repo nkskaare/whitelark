@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TILE_CELLS, aggregateTile, fitCentre, cellCentre, decodeTile, encodeTile, levelFor, mergeGrids, tileBBox, tileGeometry, tileKey,
-  tileOf, tilePoints, tilesFor, type TileId,
+  tileOf, tilePoints, tilesFor, type TileId, cellKm, finestLevel, parentOf, childrenOf,
 } from '../src/tiles';
 import { AREAS } from '../src/areas';
 import { sampleField } from '../src/grid';
@@ -158,4 +158,22 @@ test('an empty tile first (sea) does not empty the stitched grid', () => {
   assert.equal(g.times.length, land.times.length);
   assert.equal(g.values.temperature![0][2 * TILE_CELLS - 1], 3);
   assert.ok(Number.isNaN(g.values.temperature![0][0]));
+});
+
+test('finer levels: cells halve below level 0, and each model goes as fine as its own grid', () => {
+  assert.ok(Math.abs(cellKm(0) - 8.9) < 0.1);
+  assert.ok(Math.abs(cellKm(-3) - 1.11) < 0.01);
+  assert.equal(finestLevel(1), -3, 'MET Nordic, ICON-CH');
+  assert.equal(finestLevel(2), -2, 'ICON-CH2 alone');
+  assert.equal(finestLevel(7), 0, 'ICON');
+  assert.equal(finestLevel(25), 0, 'ECMWF, GFS');
+  assert.equal(finestLevel(undefined), 0);
+  // A level −3 tile lies inside one level 0 tile, and its parents lead back up.
+  const t = tileOf(46.8, 9.84, -3), up = parentOf(parentOf(parentOf(t)));
+  assert.deepEqual(up, tileOf(46.8, 9.84, 0));
+  assert.equal(childrenOf(up)[0].level, -1);
+  // levelFor starts at the model's finest.
+  const valley = { south: 46.75, west: 9.75, north: 46.85, east: 9.95 };
+  assert.equal(levelFor(valley, 16, -3), -3);
+  assert.equal(levelFor(valley, 16), 0, 'coarse models stop at 0');
 });

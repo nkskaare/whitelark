@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.29', date: '2026-12-11', title: '1 km weather',
+    items: [
+      'Weather in 1 km detail where the model has it: MET Nordic in Norway and Sweden, ICON-CH in Switzerland. Zoom in to see it; the point card and routes use it too.',
+      'Freezing level and cloud for MET Nordic are smoother: they come from ECMWF\'s upper air, now blended between its grid points instead of in 25 km steps.',
+      'Where the ground is frozen, the freezing level is now the one under it from the same air, as in the valley next to it (it used to say 0 m).',
+      'ECMWF and GFS show values in Switzerland and southern Sweden again.',
+    ],
+  },
+  {
     id: '0.28', date: '2026-12-10', title: 'Switzerland',
     items: [
       'The map now covers Switzerland: MeteoSwiss\'s ICON-CH model (1 km for the first day and a half, then 2 km to five days), picked by Auto there and around the Alps.',
