@@ -154,6 +154,8 @@ export type LegendProps = {
     phase?: PhaseEstimator;
   };
   overlays: Record<OverlayId, boolean>;
+  /** The terrain filter's rules that are on, as drawn: name and colour. */
+  filterRules?: { name: string; color: string }[];
   scales: { slope: Scale; danger: Scale };
   arrowsKind?: 'forecast' | 'history';
   windStyle: WindStyle;
@@ -187,6 +189,7 @@ function describe(p: LegendProps) {
 }
 
 const Radar = FIELD_SYMBOLS.radar.icon, Sun = FIELD_SYMBOLS.sun.icon, Rain = FIELD_SYMBOLS.rain.icon, Snow = FIELD_SYMBOLS.snow.icon;
+const Filter = OVERLAY_SYMBOLS.filter.icon;
 const Slope = OVERLAY_SYMBOLS.slope.icon, Danger = OVERLAY_SYMBOLS.danger.icon, Obs = OVERLAY_SYMBOLS.observations.icon, Aspect = OVERLAY_SYMBOLS.aspect.icon, Station = OVERLAY_SYMBOLS.stations.icon;
 
 /** The weather layer on one line: icon, colours, unit. */
@@ -234,6 +237,9 @@ export function Legend(p: LegendProps & {
     if (p.overlays.aspect) lines.push(<AspectKey key="aspect" scale={p.aspect} icon={Aspect} title="Aspect, slopes ≥ 10°" />);
     if (p.overlays.slope) lines.push(<ScaleKey key="slope" scale={p.scales.slope} compact icon={Slope} unit="°" title="Slope angle" />);
     if (p.overlays.danger) lines.push(<ScaleKey key="danger" scale={p.scales.danger} compact icon={Danger} title="Avalanche danger on matching slopes" />);
+    if (p.overlays.filter && p.filterRules?.length) lines.push(
+      <ScaleBar key="filter" icon={Filter} title="Your terrain filter: slopes matching a rule, in its colour"
+        parts={p.filterRules.map((r) => ({ color: r.color, title: r.name }))} />);
   }
   return (
     <div className={`legend-box lean ${p.minimal ? 'minimal' : 'scalebars'}`} role="button" tabIndex={0} title="Legend: click for details (?)"
@@ -307,6 +313,12 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
           <div className="item">
             <div className="head"><Slope size={16} />Slope<span className="u">°</span></div>
             <ScaleKey scale={p.scales.slope} />
+          </div>
+        )}
+        {p.overlays.filter && (
+          <div className="item">
+            <div className="head"><Filter size={16} />Terrain filter: slopes matching any of your rules</div>
+            {p.filterRules?.length ? <ScaleBar parts={p.filterRules.map((r) => ({ color: r.color, title: r.name }))} ticks={p.filterRules.map((r) => r.name)} /> : null}
           </div>
         )}
         {p.overlays.danger && (

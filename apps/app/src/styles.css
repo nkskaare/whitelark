@@ -672,14 +672,43 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .side.open { gap: 0; }
 .side.open .rail.panel { align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding: 5px 0 5px 5px; }
 .side.open .rail .ib, .side.open .rail .segmented { margin-right: 5px; }
-.side.open .rail .ib.tab.on { margin-right: 0; width: calc(28px + 5px); border-right: none; border-radius: 3px 0 0 3px; }
+/* The open tab stays a square like every pressed button (stretched to join the panel, it lost its shape). */
 .side.open .rail .settings-btn { margin-top: auto; }
 .side.open .rail hr:last-of-type { display: none; }
 .side.open .side-body { border-radius: 0 3px 3px 0; }
 @media (max-width: 720px) {
-  .side.open .rail .ib.tab.on { width: calc(var(--tap) + 5px); }
   /* Open on a phone: the rail is the drawer's left column, from the top of the screen to the bottom. */
   .side.open .rail.panel { position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; border-width: 0; border-radius: 0;
     padding: max(6px, var(--safe-t)) 0 max(6px, var(--safe-b)) var(--ui-l); }
   .side.open:not(.rail-hidden) .panel.side-body { left: calc(var(--ui-l) + var(--tap) + 5px); }
 }
+
+/* Terrain filter editor (ui/TerrainFilter.tsx). */
+.tfilter .hint { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+.tfilter .swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--line); flex: none; }
+.tfilter-rule { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-top: 1px solid var(--soft); }
+.tfilter-head { display: flex; gap: 4px; align-items: center; }
+.tfilter-head input[type=color] { width: 22px; height: 20px; padding: 0; border: 1px solid var(--line); background: none; flex: none; cursor: pointer; }
+.tfilter-name { flex: 1; min-width: 0; font: inherit; font-weight: 600; padding: 1px 3px; border: 1px solid transparent; background: transparent; color: var(--fg); }
+.tfilter-name:hover, .tfilter-name:focus { border-color: var(--line); }
+.tfilter-body { display: flex; flex-direction: column; gap: 6px; }
+.tfilter-aspect { display: grid; grid-template-columns: 3.4em auto 1fr; align-items: center; gap: 6px; font-size: 12px; }
+.tfilter-rule.off .tfilter-body, .tfilter-rule.off .tfilter-name, .tfilter-rule.off input[type=color] { opacity: .4; }
+.tfilter-fields { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; font-size: 12px; }
+.tfilter-mix { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; padding: 4px 0; border-top: 1px solid var(--soft); }
+.tfilter-mix .muted { margin-right: auto; }
+/* A range: number, two-handled slider, number, unit (RangeField). */
+.rfield { display: grid; grid-template-columns: 3.4em 3.4em 1fr 3.4em 1.2em; align-items: center; gap: 6px; }
+.rfield input[type=number] { -moz-appearance: textfield; appearance: textfield; text-align: right; width: 100%; box-sizing: border-box; font: inherit; padding: 1px 3px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.rf-slider { position: relative; height: 18px; }
+.rf-slider::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--soft); }
+.rf-slider::after { content: ''; position: absolute; left: var(--a); right: calc(100% - var(--b)); top: 7px; height: 4px; background: var(--fg); }
+.rf-slider input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; z-index: 1; }
+.rf-slider input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: pointer; }
+.rf-slider input[type=range]::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: pointer; }
+.rf-slider input[type=range]::-webkit-slider-runnable-track { background: none; }
+.rf-slider input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--fg); outline-offset: 1px; }
+.tfilter svg path[role=button]:focus-visible { outline: 2px solid var(--fg); }
+.filter-here { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 13px; }
+.filter-here .swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--line); }
+.rfield input[type=number]::-webkit-inner-spin-button, .rfield input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

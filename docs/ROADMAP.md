@@ -55,7 +55,7 @@ type BasemapProvider = {
   `weatherAlong` (space + time interpolation of `WeatherGrid`), GPX parse/write. The DEM sampler reuses the tile decode
   from `analysisProtocol.ts`, so it also works from offline packs.
 
-### Terrain filter (later)
+### Terrain filter (done 2026-12-11, `docs/PLAN-terrain-filter.md`)
 
 An editable version of the danger overlay: highlight the slopes that match a steepness range, aspects (a compass
 rose to tap) and a height band. It opens with the forecast's problems filled in (their aspects and heights, slopes
@@ -216,8 +216,21 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     - Lantmäteriet topowebb (Sweden's topo map): free key from an account at Lantmäteriet's API portal; served
       through our service so the key stays on the server.
     - Trafikverket road weather stations (Sweden): free API key.
-    - SLF IMIS snow and weather stations (Switzerland), live API: join SLF's mailing list; older data is a download.
+    - SLF IMIS snow and weather stations (Switzerland): turned out open (`measurement-api.slf.ch`), done.
     - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): no open feed found; ask them for one.
+
+12. **Austria** (asked 2026-12-11), as a region like Switzerland: an entry in the source registry, adapters per
+    source, a box for the builder. Candidates, none tried yet (check each one's terms and format first):
+    - **Map:** basemap.at, Austria's open web map (topo, grey, imagery, relief; CC BY 4.0, web Mercator tiles), in
+      the Topo, Grey and Satellite stacks like Kartverket and swisstopo. The Alpine Club maps (AV-Karten) are not open.
+    - **Terrain for packs:** Austria's 10 m terrain model (data.gv.at, CC BY 4.0); several states publish 1 m.
+    - **Avalanche forecasts:** the Euregio bulletin (avalanche.report: Tyrol, South Tyrol, Trentino) in CAAMLv6,
+      the format SLF uses, and the other states' warning services, several through the same platform
+      (lawinen-warnung.eu).
+    - **Weather:** GeoSphere Austria (ex ZAMG) publishes AROME (2.5 km) and INCA as open data; through our
+      Open-Meteo if it serves them, else ICON-D2 (2 km) and ICON-EU as now.
+    - **Stations:** GeoSphere Austria's TAWES stations (open data API) and the states' avalanche warning stations.
+    - **Observations and snow profiles:** LAWIS (lawis.at), Austria's observation platform: check its API and terms.
 
 Phone layout comes after this: the small-screen basics are in (rail, minimised footer, compact legend), still to do
 are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.

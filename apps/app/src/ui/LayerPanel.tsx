@@ -7,7 +7,8 @@ import {
   TbArrowNarrowUp, TbBrightnessHalf, TbChevronDown, TbChevronRight, TbColorFilter, TbMap, TbMountain, TbPalette, TbPhoto,
   TbSatellite, TbSnowflake, TbSparkles, TbWind,
 } from 'react-icons/tb';
-import { BASEMAP_KINDS, basemap, basemapsFor, type BBox, type BasemapKind } from '@snowy/core';
+import { BASEMAP_KINDS, basemap, basemapsFor, type AvalancheProblem, type BBox, type BasemapKind } from '@snowy/core';
+import { TerrainFilterEditor } from './TerrainFilter';
 import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
@@ -30,12 +31,15 @@ const SLIDERS: Slider[] = [
   { key: 'slope', ...OVERLAY_SYMBOLS.slope, min: 0, max: 1, enabled: (s) => s.layers.slope },
   { key: 'aspect', ...OVERLAY_SYMBOLS.aspect, min: 0, max: 1, enabled: (s) => s.layers.aspect },
   { key: 'danger', ...OVERLAY_SYMBOLS.danger, label: 'Avalanche danger', min: 0, max: 1, enabled: (s) => s.layers.danger },
+  { key: 'filter', ...OVERLAY_SYMBOLS.filter, label: 'Terrain filter', min: 0, max: 1, enabled: (s) => s.layers.filter },
 ];
 
 const ADV_KEY = 'snowy.menu.advanced';
 
-export function LayerPanel({ area, state, onChange, packMode }: {
+export function LayerPanel({ area, state, onChange, packMode, forecast }: {
   area: BBox;
+  /** The forecast at the map centre (avalanche insight on): the terrain filter's "From the forecast". */
+  forecast?: { region: string; problems: AvalancheProblem[] };
   state: ViewState;
   onChange: (s: Partial<ViewState>) => void;
   /** In pack mode the base map is the pack's own. */
@@ -98,6 +102,14 @@ export function LayerPanel({ area, state, onChange, packMode }: {
           );
         })}
       </div>
+
+      {layers.filter && (
+        <>
+          <h3 className="menu-h">Terrain filter</h3>
+          <TerrainFilterEditor rules={state.terrainFilter} onChange={(terrainFilter) => onChange({ terrainFilter })} forecast={forecast}
+            mix={state.filterMix} onMix={(filterMix) => onChange({ filterMix })} />
+        </>
+      )}
 
       <button className="fold-head" aria-expanded={adv} onClick={toggleAdv}><Fold size={14} /> Opacity and colour</button>
       {adv && (

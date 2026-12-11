@@ -26,10 +26,11 @@ import {
   type RadarFrame,
   type Scale,
   type PhaseEstimator,
+  type TerrainRule,
   type WeatherVariable,
 } from '@snowy/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { DEM_URL, dangerContext, fieldContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
+import { DEM_URL, dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
 import { WindParticles, type WindStyle } from './wind';
 import { arrowId, barbId, setWindIcons } from './windGlyph';
@@ -44,6 +45,8 @@ export type LayerToggles = {
   slope: boolean;
   aspect: boolean;
   danger: boolean;
+  /** The user's terrain filter (docs/PLAN-terrain-filter.md). */
+  filter: boolean;
   arrows: boolean;
   observations: boolean;
   /** Weather stations: what was measured. */
@@ -54,11 +57,11 @@ export type LayerToggles = {
 
 /** Opacity per layer, 0–1. Base fades the base map, to let overlays stand out. */
 export type LayerOpacity = {
-  base: number; hillshade: number; weather: number; slope: number; aspect: number; danger: number;
+  base: number; hillshade: number; weather: number; slope: number; aspect: number; danger: number; filter: number;
   /** Base map look: brightness 0.3–1 (dims the map under the overlays), saturation −1 (grey) to 0.5. */
   brightness: number; saturation: number;
 };
-export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather: 1, slope: 0.75, aspect: 0.7, danger: 0.7, brightness: 1, saturation: 0 };
+export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather: 1, slope: 0.75, aspect: 0.7, danger: 0.7, filter: 0.7, brightness: 1, saturation: 0 };
 
 /** A route on the map. With a profile, the line is coloured by the terrain's slope under it. */
 export type RouteLayer = {
@@ -93,6 +96,9 @@ export type ArrowLayer = { key: string; grid: GridGeometry; dir: ArrayLike<numbe
 type Props = {
   bundle: AreaBundle;
   forecasts: AvalancheForecast[]; // for the selected day
+  /** The terrain filter's rules (drawn when layers.filter is on). */
+  terrainFilter: TerrainRule[];
+  filterMix: boolean;
   /** Weather or history field: the map doesn't care which. */
   field?: FieldLayer;
   /** Weather layers the map draws itself: radar tiles, sun on the terrain. */
@@ -556,6 +562,13 @@ function sync(m: MlMap, p: Props, first: boolean) {
     (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&g=${sunContext.gpu ? 1 : 0}&v=${sunContext.version}`]);
   }
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
+  m.setLayoutProperty('filter', 'visibility', vis(p.layers.filter && p.terrainFilter.some((r) => !r.off)));
+  if (changed('filter', JSON.stringify([p.terrainFilter, p.filterMix])) || first) {
+    filterContext.rules = p.terrainFilter;
+    filterContext.mix = p.filterMix;
+    filterContext.version++;
+    (m.getSource('filter') as maplibregl.RasterTileSource).setTiles([`snowy-filter://{z}/{x}/{y}?v=${filterContext.version}`]);
+  }
   m.setLayoutProperty('field-terrain', 'visibility', vis(onTerrain(renderer)));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
@@ -569,6 +582,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setPaintProperty('sun', 'raster-opacity', o.weather);
     if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
+    m.setPaintProperty('filter', 'raster-opacity', o.filter);
     for (const id of [...BASE_LAYERS, 'topo-pack']) if (m.getLayer(id)) {
       m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
       // A map underneath: its own calming, and the user's saturation on top of it.
@@ -736,9 +750,9 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
  * In pack mode nothing here touches the network.
  */
 function applyBase(m: MlMap, pack?: OpenPack) {
-  for (const id of ['field-terrain', 'sun', 'danger', 'aspect', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
+  for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
   m.setTerrain(null);
-  for (const id of ['field-terrain', 'sun', 'danger', 'aspect', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
+  for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
 
   let analysis: { maxzoom: number; bounds?: [number, number, number, number] } = { maxzoom: onlineDem.maxZoom };
   if (pack) {
@@ -764,6 +778,7 @@ function applyBase(m: MlMap, pack?: OpenPack) {
 
   m.addSource('slope', { type: 'raster', tiles: [`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: 256, ...analysis });
   m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: 256, ...analysis });
+  m.addSource('filter', { type: 'raster', tiles: [`snowy-filter://{z}/{x}/{y}?v=${filterContext.version}`], tileSize: 256, ...analysis });
   m.addSource('field-terrain', { type: 'raster', tiles: [`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: 256, ...analysis });
   m.addSource('aspect', { type: 'raster', tiles: [`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: 256, ...analysis });
   m.addSource('sun', { type: 'raster', tiles: [`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&g=${sunContext.gpu ? 1 : 0}&v=${sunContext.version}`], tileSize: 256, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
@@ -772,4 +787,5 @@ function applyBase(m: MlMap, pack?: OpenPack) {
   m.addLayer({ id: 'aspect', type: 'raster', source: 'aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
+  m.addLayer({ id: 'filter', type: 'raster', source: 'filter', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
 }

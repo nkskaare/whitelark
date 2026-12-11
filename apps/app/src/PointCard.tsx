@@ -3,8 +3,8 @@
 import { NearbyObservations } from './ui/NearbyObservations';
 import { useEffect, useState } from 'react';
 import {
-  FIELDS, aspectSector, fieldAt, matchingProblems, pointInRing, rgbaCss, sampleField, scaleColor, windAt,
-  type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type WeatherGrid,
+  FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, rgbaCss, sampleField, scaleColor, windAt,
+  type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type TerrainRule, type WeatherGrid,
 } from '@snowy/core';
 import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbX } from 'react-icons/tb';
 import { useSky } from './sunHours';
@@ -13,6 +13,7 @@ import { ValueCell } from './ui/ValueCell';
 import { terrainAt } from './map/analysisProtocol';
 import { TerrainRow } from './ui/TerrainRow';
 import { FIELD_SYMBOLS } from './ui/symbols';
+import { ruleText } from './ui/TerrainFilter';
 import { useScales } from './scales';
 
 const fmtM = (m: number) => `${Math.round(m).toLocaleString('nb-NO')} m`;
@@ -35,6 +36,8 @@ type Props = {
   onObservation?: (o: Observation) => void;
   /** Weather stations nearby (a list made by the caller). */
   stations?: React.ReactNode;
+  /** The terrain filter's rules, when it is on: the card says which rule the point matches. */
+  terrainFilter?: TerrainRule[];
 };
 
 /** Terrain under a point (elevation, slope, aspect): undefined while loading, null where there is none. */
@@ -50,7 +53,7 @@ export function useTerrain(point: { lat: number; lon: number } | undefined, demK
   return terrain;
 }
 
-export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation, stations }: Props) {
+export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation, stations, terrainFilter }: Props) {
   const S = useScales();
   const terrain = useTerrain(point, demKey);
   const sky = useSky(point);
@@ -113,6 +116,15 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
         {past ? 'Past: daily values, model grid' : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`}
       </div>
 
+      {terrain && terrainFilter && terrainFilter.length > 0 && (() => {
+        const i = matchingRule(terrain, terrainFilter);
+        return (
+          <div className={i >= 0 ? 'filter-here' : 'filter-here muted'}>
+            <i className="swatch" style={{ background: i >= 0 ? ruleColor(terrainFilter[i], i) : 'transparent' }} />
+            {i >= 0 ? `Matches your terrain filter: ${ruleName(terrainFilter[i], i)} (${ruleText(terrainFilter[i])})` : 'Outside your terrain filter'}
+          </div>
+        );
+      })()}
       {fc && (
         <div className="danger-here">
           <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>

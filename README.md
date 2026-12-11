@@ -155,8 +155,24 @@ Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
   - An option the chosen model can't show is greyed with the reason; a click switches to a model that can.
   - Rain or snow is the model's own split at its ground height (MET Nordic: at 0 °C, done by Open-Meteo). Our rain is
     Open-Meteo's `rain` plus `showers`. See `docs/PLAN-layers.md`.
-- **Map features** are the terrain and the season's state: **slope**, **aspect**, avalanche danger, observations,
-  forecast regions. Any number at once. In the map-layers menu, with the base map.
+- **Map features** are the terrain and the season's state: **slope**, **aspect**, avalanche danger, the **terrain
+  filter**, observations, forecast regions. Any number at once. In the map-layers menu, with the base map.
+
+**Terrain filter** (`docs/PLAN-terrain-filter.md`, E): your own rules of steepness, aspect and height, and the slopes
+that match them, each rule in its own colour. A rule is a slope range, aspects tapped on a rose (none: any; only on
+slopes of 5° and more) and a height band with either end open, plus a name, a colour (by default magenta, violet,
+teal, black: colours no scale uses) and an eye to hide a rule without removing it; up to 4 rules (`TerrainRule`,
+`matchingRule`, `ruleName`, `ruleColor` in `packages/core/src/terrain.ts`). Slope and height each have a number field
+at both ends for exact values and a two-handled slider between them for quick ones (`RangeField`; an empty height
+field or a handle at the slider's end means any height). Where rules overlap, the view's `filterMix` choice decides:
+the higher rule's colour, or the colours of all matching rules mixed. The editor shows in the map-layers menu while the filter is on;
+turned on with no rules it starts with 30–60°, any aspect. **From the forecast** (avalanche insight on) puts the
+forecast's problems at the map centre in as rules named after the problems, one per height band, slopes 30–60°: the danger layer is that
+filter ready-made, and a test checks the two match the same cells. After that the two are independent. Drawn by
+`snowy-filter://` from the same terrain tiles as slope and danger, so it works from offline packs; saved in views
+(`terrainFilter`, `filterMix`); the legend shows the rules that are on as a bar of colour boxes, like the other
+scales (names on hover and in the legend's details), and the point card says which rule the point matches. The "i" says the terrain model is coarser than
+real slopes and that the colour is never an assessment of a slope.
 
 **Cloud base** is drawn against the terrain, like the freezing level: terrain inside the lowest cloud layer is shaded
 grey (whiteout), with lines where the terrain enters and leaves it; above the top is clear again (a sea of fog in the
@@ -359,7 +375,7 @@ sun strip's day length and cloud cover) sit in fixed-width slots, so nothing bes
 ### Hotkeys (desktop)
 
 Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…6 a weather button, [ ] previous/next · W wind direction ·
-S A D O R slope, aspect, danger, observations, regions (D O R with avalanche insight on) · B next base map · T 3D · + − zoom · L map layers ·
+S A D O R slope, aspect, danger, observations, regions (D O R with avalanche insight on) · E terrain filter · B next base map · T 3D · + − zoom · L map layers ·
 P side panel · F footer size · G graphs · ? legend details · , settings · Esc close, then let go of the picked point. One list in
 `apps/app/src/ui/hotkeys.ts` drives both the keys and the help. Keys never fire while typing in a field or with
 Ctrl/Cmd/Alt held; MapLibre's own keyboard handling is off (the arrows move time).

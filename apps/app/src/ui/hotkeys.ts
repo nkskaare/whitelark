@@ -9,6 +9,7 @@ export const HOTKEYS: [string, string][] = [
   ['1 … 9 0', 'Weather layer, in panel order (again: off)'],
   ['[ ]', 'Previous / next weather layer'],
   ['W', 'Wind direction on / off'],
+  ['E', 'Terrain filter on / off'],
   ['S A D O R', 'Slope, aspect, danger, observations, regions'],
   ['B', 'Next base map'],
   ['T', '3D terrain on / off'],

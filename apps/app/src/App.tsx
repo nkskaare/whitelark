@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   levelFor,
+  ruleColor,
+  ruleName,
   aloftFromValues,
   FIELDS,
   waterOf,
@@ -116,7 +118,12 @@ export function App() {
   const [error, setError] = useState<string>();
   const [skip, setSkip] = useState(loadSkipped);
   // How the map looks (base map, layers, field, theme): one object, so it can be saved as a view and restored.
-  const [look, setLook] = useState<ViewState>(loadCurrent);
+  const [look, setLookRaw] = useState<ViewState>(loadCurrent);
+  // The terrain filter turned on with no rules starts with one (30–60°, any aspect), so it shows something at once.
+  const setLook: typeof setLookRaw = (u) => setLookRaw((l) => {
+    const n = typeof u === 'function' ? u(l) : u;
+    return n.layers.filter && !l.layers.filter && !n.terrainFilter.length ? { ...n, terrainFilter: [{ slope: [30, 60], aspects: [] }] } : n;
+  });
   const set = (s: Partial<ViewState>) => setLook((l) => ({ ...l, ...s }));
   const { field, windowH, theme } = look;
   // Avalanche insight off: its layers are off too, while the view keeps its own toggles for when it comes back.
@@ -513,6 +520,7 @@ export function App() {
       const i = groupNow ? WEATHER_GROUPS.indexOf(groupNow) : -1, n = WEATHER_GROUPS.length;
       pickGroup(WEATHER_GROUPS[(i + (k === ']' ? 1 : i < 0 ? 0 : -1) + n) % n]);
     } else if (k === 'w' || k === 'W') toggleLayer('arrows');
+    else if (k === 'e' || k === 'E') toggleLayer('filter');
     else if (/^[sadorSADOR]$/.test(k) && (insight || /^[saSA]$/.test(k))) toggleLayer(({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's']);
     else if ((k === 'b' || k === 'B') && bundle && !pack) {
       const all = basemapsFor(view ?? bundle.area.bbox), i = all.findIndex((b) => b.id === look.basemap);
@@ -763,7 +771,8 @@ export function App() {
     : pointTab
       ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
           windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
-          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(pick, terrain?.elevation)} />
+          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(pick, terrain?.elevation)}
+          terrainFilter={look.layers.filter ? look.terrainFilter : undefined} />
       : layersBody;
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
@@ -784,6 +793,7 @@ export function App() {
     aspect: scales.aspect,
     windModel: windSetup?.show.speed && windResult ? { scale: scales.wind, agl: Math.round(windResult.surface.agl) } : undefined,
     overlays: layers,
+    filterRules: look.terrainFilter.flatMap((r, i) => (r.off ? [] : [{ name: ruleName(r, i), color: ruleColor(r, i) }])),
     scales: { slope: scales.slope, danger: scales.danger },
     arrowsKind: wind?.kind,
     windStyle: look.windStyle,
@@ -793,14 +803,18 @@ export function App() {
 
   return (
     <>
-      <MapView bundle={bundle} forecasts={forecasts} field={mapField} arrows={mapArrows} radar={radarFrame} sun={mapSun}
+      <MapView bundle={bundle} forecasts={forecasts} terrainFilter={look.terrainFilter} filterMix={look.filterMix} field={mapField} arrows={mapArrows} radar={radarFrame} sun={mapSun}
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
         onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
         windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
         layersMenu={{
           open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,
-          content: <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />,
+          content: <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack}
+            forecast={insight && centreRegion ? (() => {
+              const f = forecasts.find((x) => x.regionId === centreRegion.id);
+              return f && { region: centreRegion.name, problems: f.problems };
+            })() : undefined} />,
         }}
         route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}

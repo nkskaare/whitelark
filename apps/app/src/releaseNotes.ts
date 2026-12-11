@@ -4,6 +4,18 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.32', date: '2026-12-11', title: 'Terrain filter',
+    items: [
+      'Terrain filter (E, under Map layers): highlight the slopes that match your own rules of steepness, aspect and height, in magenta. Up to four rules; tap the rose for aspects.',
+      '"From the forecast" fills in the forecast\'s problems as rules, to widen or narrow from there. It works offline from packs and is saved in views.',
+      'Name each rule, give it its own colour, and hide it with the eye without removing it. Rules from the forecast take the problem\'s name.',
+      'Slope and height: type exact values, or drag the slider between them.',
+      'Where rules overlap, choose the top rule\'s colour or a mix of them.',
+      'The point card names the rule a slope matches; the legend shows the rules\' colours as a bar.',
+      'The side panel\'s menu button keeps its square shape when open.',
+    ],
+  },
+  {
     id: '0.31', date: '2026-12-11', title: 'Winter map',
     items: [
       'swisstopo winter: Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green) from swisstopo and the Swiss Alpine Club. Pick it under Map layers when the map shows Switzerland. Online only for now.',

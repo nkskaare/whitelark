@@ -1,5 +1,5 @@
 // Saved views: a map + layer combination the user can come back to. Stored locally, exportable as JSON.
-import { DEFAULT_BASEMAP, RENAMED_BASEMAPS } from '@snowy/core';
+import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type TerrainRule } from '@snowy/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import type { ThemeId } from './themes';
@@ -28,6 +28,10 @@ export type ViewState = {
   wind3d: { on: boolean; lo: number; hi: number };
   /** Avalanche insight: forecast, danger on slopes, observations, snow profiles. Off for summer activities. */
   avalanche: boolean;
+  /** The terrain filter's rules (shown when layers.filter is on; docs/PLAN-terrain-filter.md). */
+  terrainFilter: TerrainRule[];
+  /** Where terrain filter rules overlap: false, the higher rule's colour; true, their colours mixed. */
+  filterMix: boolean;
   theme: ThemeId;
   /** Absent: the view keeps the current camera (built-in views work anywhere). */
   camera?: Camera;
@@ -45,7 +49,9 @@ export const DEFAULT_STATE: ViewState = {
   coming: false,
   options: {},
   modelId: AUTO_MODEL,
-  layers: { slope: false, aspect: false, danger: true, arrows: true, observations: true, stations: true, regions: true, terrain3d: true },
+  layers: { slope: false, aspect: false, danger: true, filter: false, arrows: true, observations: true, stations: true, regions: true, terrain3d: true },
+  terrainFilter: [],
+  filterMix: false,
   opacity: DEFAULT_OPACITY,
   windStyle: 'arrows',
   wind3d: { on: false, lo: 0, hi: 6000 },

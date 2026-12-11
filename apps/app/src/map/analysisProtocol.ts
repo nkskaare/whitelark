@@ -12,6 +12,10 @@ import {
   analyseTerrain,
   hexToRgba,
   matchingProblems,
+  matchesRule,
+  matchingRule,
+  ruleColor,
+  type TerrainRule,
   pointInRing,
   sampleField,
   sampleFieldCubic,
@@ -61,6 +65,9 @@ export function setDemProvider(p: DemProvider) {
   if (p.id !== dem.id) demCache.clear();
   dem = p;
 }
+
+/** The terrain filter's rules (docs/PLAN-terrain-filter.md). Bump `version` and change the source URL to re-render. */
+export const filterContext: { rules: TerrainRule[]; mix: boolean; version: number } = { rules: [], mix: false, version: 0 };
 
 /** Mutable context for the danger overlay. Bump `version` and change the source URL to re-render. */
 export const dangerContext: { regions: ForecastRegion[]; forecasts: AvalancheForecast[]; version: number } = {
@@ -548,6 +555,27 @@ export function registerAnalysisProtocols() {
     }
     return b;
   };
+
+  maplibregl.addProtocol('snowy-filter', async (params, abort) => {
+    const out = new Uint8ClampedArray(SIZE * SIZE * 4);
+    const rules = filterContext.rules, a = rules.some((r) => !r.off) ? await analyse(params.url, abort.signal) : undefined;
+    if (!a) return { data: await toPng(out) };
+    // Each pixel in the colour of the first rule that is on and matches, or (mix) the mean of all that match.
+    const { elev, slope, aspect } = a, colors = rules.map((r, i) => { const c = hexToRgba(ruleColor(r, i)); return [c[0], c[1], c[2], 255]; });
+    const on = rules.map((r, i) => (r.off ? -1 : i)).filter((i) => i >= 0), px = [0, 0, 0, 255];
+    for (let k = 0; k < slope.length; k++) {
+      const cell = { slopeDeg: slope[k], aspectDeg: aspect[k], elevation: elev[k] };
+      if (!filterContext.mix) {
+        const i = matchingRule(cell, rules);
+        if (i >= 0) out.set(colors[i], 4 * k);
+        continue;
+      }
+      let n = 0; px[0] = px[1] = px[2] = 0;
+      for (const i of on) if (matchesRule(cell, rules[i])) { n++; px[0] += colors[i][0]; px[1] += colors[i][1]; px[2] += colors[i][2]; }
+      if (n) { px[0] /= n; px[1] /= n; px[2] /= n; out.set(px, 4 * k); }
+    }
+    return { data: await toPng(out) };
+  });
 
   maplibregl.addProtocol('snowy-danger', async (params, abort) => {
     const out = new Uint8ClampedArray(SIZE * SIZE * 4);
