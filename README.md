@@ -19,7 +19,7 @@ pnpm typecheck
 ```bash
 cd pipeline/packs
 uv run build_pack.py hemsedal "Hemsedal" 8.30 60.80 8.75 60.98   # ≈ 3 min first time, 22 MB
-uv run build_pack.py davos "Davos" 9.70 46.70 9.95 46.88 --country ch
+uv run build_pack.py davos "Davos" 9.70 46.70 9.95 46.88 --country ch   # ≈ 13 min first time, 27 MB
 ```
 
 Sources per country: in Norway Kartverket's topo tiles and DTM 10 m (terrain to z13). In Switzerland swisstopo's
@@ -325,7 +325,13 @@ Switzerland and OpenTopoMap elsewhere, with no choice to make. A single map can 
 covers: Kartverket, Kartverket grey, swisstopo, swisstopo grey, OpenTopoMap, Esri satellite (sharp; development use
 only), Sentinel-2 cloudless (10 m, open). Views saved with Kartverket's old ids (`kartverket-topo`, `kartverket-grey`)
 load as Topo and Topo grey (`RENAMED_BASEMAPS`). Our relief shading lies over swisstopo too, which has its own; turn it
-down under Map layers. Lantmäteriet (needs a key) is listed as an example and hidden. Settings → Data sources lists
+down under Map layers. **swisstopo winter** is the winter edition of the national map with the ski routes (blue
+dashes) and snowshoe routes (green) that swisstopo publishes with the Swiss Alpine Club drawn over it (`over`: transparent
+layers on top), OpenTopoMap outside Switzerland; online only (offline it exists as 1:25 000 sheets in the Swiss grid
+and the routes as a GeoPackage, not as web tiles). The picker has two rows: the kind (Topo, Grey, Winter,
+Satellite: `BASEMAP_KINDS`), then that kind's maps by source (`label`): Auto (the stack), the national maps, then
+the ones for everywhere. Both list only what covers the map view (not the data area), so Winter and swisstopo show
+up in Switzerland and Kartverket in Norway; the map in use stays listed when the view moves off its country. Lantmäteriet (needs a key) is listed as an example and hidden. Settings → Data sources lists
 every source and map with its licence and credit, from the catalogs.
 
 The map-layers menu sets the base map, the map features and each layer's opacity. A **view** is base map + layers +

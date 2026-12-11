@@ -707,7 +707,7 @@ function applyRadar(m: MlMap, f?: RadarFrame) {
 }
 
 /** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
-const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base'];
+const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base', 'base-over-0', 'base-over-1'];
 
 /**
  * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
@@ -728,6 +728,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
   };
   provider.under?.forEach((u, i) => add(`base-under-${i}`, basemap(u.id)));
   add('base', provider);
+  provider.over?.forEach((o, i) => add(`base-over-${i}`, { ...provider, tiles: o.tiles }));
 }
 
 /**

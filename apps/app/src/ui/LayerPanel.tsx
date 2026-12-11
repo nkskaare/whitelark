@@ -5,15 +5,15 @@ import { useState } from 'react';
 import type { IconType } from 'react-icons';
 import {
   TbArrowNarrowUp, TbBrightnessHalf, TbChevronDown, TbChevronRight, TbColorFilter, TbMap, TbMountain, TbPalette, TbPhoto,
-  TbSatellite, TbSparkles, TbWind,
+  TbSatellite, TbSnowflake, TbSparkles, TbWind,
 } from 'react-icons/tb';
-import { basemap, basemapsFor, type BBox, type BasemapKind } from '@snowy/core';
+import { BASEMAP_KINDS, basemap, basemapsFor, type BBox, type BasemapKind } from '@snowy/core';
 import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
 import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
 
-const KIND_ICON: Record<BasemapKind, IconType> = { topo: TbMap, grey: TbMap, satellite: TbSatellite };
+const KIND_ICON: Record<BasemapKind, IconType> = { topo: TbMap, grey: TbMap, winter: TbSnowflake, satellite: TbSatellite };
 export const WIND_STYLES: { id: WindStyle; icon: IconType; label: string }[] = [
   { id: 'arrows', icon: TbArrowNarrowUp, label: 'Arrows: where the wind blows, longer = stronger' },
   { id: 'barbs', icon: TbWind, label: 'Barbs: where the wind comes from; feathers = knots (half 5, full 10, flag 50)' },
@@ -51,18 +51,41 @@ export function LayerPanel({ area, state, onChange, packMode }: {
   return (
     <>
       <h3 className="menu-h">Base map</h3>
-      <div className="ibar basemaps" title={packMode ? 'Offline pack in use: base map from the pack' : undefined}>
-        {basemapsFor(area).map((p) => {
-          const Icon = KIND_ICON[p.kind];
-          const on = state.basemap === p.id;
-          return (
-            <button key={p.id} className={`tile ${on ? 'on' : ''} ${p.kind}`} disabled={packMode} aria-pressed={on}
-              title={[p.name, p.note, p.attribution].filter(Boolean).join('\n')} onClick={() => onChange({ basemap: p.id })}>
-              <Icon size={18} /><span>{p.name}</span>
-            </button>
-          );
-        })}
-      </div>
+      {(() => {
+        // The kind first (Topo, Grey, Winter, Satellite: those with a map here), then that kind's maps by source. The
+        // map in use stays listed when the view moves off its country.
+        const maps = basemapsFor(area), current = basemap(state.basemap);
+        const kinds = BASEMAP_KINDS.filter((k) => k.id === current.kind || maps.some((p) => p.kind === k.id));
+        // Auto (a stack) first, then the national maps, then the ones for everywhere.
+        const rank = (p: typeof current) => (p.under && !p.tiles ? 0 : p.coverage.some((c) => c.west <= -179) ? 2 : 1);
+        const sources = maps.filter((p) => p.kind === current.kind).sort((a, b) => rank(a) - rank(b));
+        if (!sources.includes(current)) sources.unshift(current);
+        return (
+          <div title={packMode ? 'Offline pack in use: base map from the pack' : undefined}>
+            <div className="ibar basemaps">
+              {kinds.map((k) => {
+                const Icon = KIND_ICON[k.id], on = current.kind === k.id;
+                return (
+                  <button key={k.id} className={`tile ${on ? 'on' : ''} ${k.id}`} disabled={packMode} aria-pressed={on} title={k.note}
+                    onClick={() => !on && onChange({ basemap: maps.find((p) => p.kind === k.id)!.id })}>
+                    <Icon size={18} /><span>{k.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {sources.length > 1 && (
+              <div className="chips" role="group" aria-label="Map source">
+                {sources.map((p) => (
+                  <button key={p.id} className={`chip ${p.id === current.id ? 'on' : ''}`} disabled={packMode} aria-pressed={p.id === current.id}
+                    title={[p.name, p.note, p.attribution].filter(Boolean).join('\n')} onClick={() => onChange({ basemap: p.id })}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       <h3 className="menu-h">Map features</h3>
       <div className="ibar">

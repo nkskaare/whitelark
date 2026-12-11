@@ -1,14 +1,24 @@
 // Base map providers as data, like the data sources: adding a country or a map style is one entry here.
-// The picker shows the providers whose coverage meets the area; the map engine reads `tiles`. "Topo" and "Topo grey"
+// The picker shows the providers whose coverage meets the map view; the map engine reads `tiles`. "Topo" and "Topo grey"
 // are each country's own map where it has one (Kartverket in Norway, swisstopo in Switzerland), stacked over an open
 // map for everywhere else; a single map can still be picked by name.
 import type { BBox } from './domain';
 
-export type BasemapKind = 'topo' | 'satellite' | 'grey';
+export type BasemapKind = 'topo' | 'grey' | 'winter' | 'satellite';
+
+/** The picker's main choice, in its order; each kind's maps follow, by source (the first is the kind's default). */
+export const BASEMAP_KINDS: { id: BasemapKind; name: string; note: string }[] = [
+  { id: 'topo', name: 'Topo', note: 'A topographic map: the national map where there is one' },
+  { id: 'grey', name: 'Grey', note: 'A topographic map in greyscale: weather colours stand out' },
+  { id: 'winter', name: 'Winter', note: 'A winter map, with ski and snowshoe routes' },
+  { id: 'satellite', name: 'Satellite', note: 'Imagery' },
+];
 
 export type BasemapProvider = {
   id: string;
   name: string;
+  /** In the picker under its kind: the source's name ("Kartverket"), or "Auto" for a stack of national maps. */
+  label: string;
   kind: BasemapKind;
   /** Where it has data. The picker hides providers that don't cover the area. */
   coverage: BBox[];
@@ -27,6 +37,8 @@ export type BasemapProvider = {
    * drawn) calms a map's colours to match the ones above.
    */
   under?: { id: string; saturation?: number }[];
+  /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
+  over?: { name: string; tiles: { url: string; tileSize: number; maxzoom: number } }[];
   /** Needs an API key we don't have yet: listed as an example of scaling out, not selectable. */
   needsKey?: boolean;
   note?: string;
@@ -43,28 +55,28 @@ const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
  */
 const SWISSTOPO_TILES = SWITZERLAND;
 
-const swisstopo = (layer: string) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.${layer}/default/current/3857/{z}/{x}/{y}.jpeg`;
+const swisstopo = (layer: string, ext = 'jpeg') => `https://wmts.geo.admin.ch/1.0.0/ch.${layer.includes('karto') ? '' : 'swisstopo.'}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
 const kartverket = (layer: string) => `https://cache.kartverket.no/v1/wmts/1.0.0/${layer}/default/webmercator/{z}/{y}/{x}.png`;
 
 export const BASEMAPS: BasemapProvider[] = [
   {
-    id: 'topo', name: 'Topo', kind: 'topo', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
+    id: 'topo', name: 'Topo', label: 'Auto', kind: 'topo', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
     hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'swisstopo' }, { id: 'kartverket' }],
     note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland; OpenTopoMap elsewhere',
   },
   {
-    id: 'grey', name: 'Topo grey', kind: 'grey', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
+    id: 'grey', name: 'Topo grey', label: 'Auto', kind: 'grey', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
     hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'kartverket-greyscale' }],
     note: 'Greyscale: weather colours stand out. The national map where there is one',
   },
   {
-    id: 'kartverket', name: 'Kartverket', kind: 'topo', coverage: [NORWAY, SVALBARD],
+    id: 'kartverket', name: 'Kartverket', label: 'Kartverket', kind: 'topo', coverage: [NORWAY, SVALBARD],
     tiles: { url: kartverket('topo'), tileSize: 256, maxzoom: 18 },
     attribution: '© Kartverket', hillshade: true, packable: true, under: [{ id: 'opentopomap', saturation: -0.5 }],
     note: 'Norway\'s topo map only',
   },
   {
-    id: 'kartverket-greyscale', name: 'Kartverket grey', kind: 'grey', coverage: [NORWAY, SVALBARD],
+    id: 'kartverket-greyscale', name: 'Kartverket grey', label: 'Kartverket', kind: 'grey', coverage: [NORWAY, SVALBARD],
     tiles: { url: kartverket('topograatone'), tileSize: 256, maxzoom: 18 },
     attribution: '© Kartverket', hillshade: true, packable: true, under: [{ id: 'opentopomap', saturation: -1 }],
     note: 'Norway\'s topo map only, greyscale',
@@ -72,36 +84,50 @@ export const BASEMAPS: BasemapProvider[] = [
   {
     // Open, everywhere: under Kartverket outside Norway, and a map of its own. Its tile policy asks for light use
     // and no bulk downloads, so it is not packed.
-    id: 'opentopomap', name: 'OpenTopoMap', kind: 'topo', coverage: [WORLD],
+    id: 'opentopomap', name: 'OpenTopoMap', label: 'OpenTopoMap', kind: 'topo', coverage: [WORLD],
     tiles: { url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 17 },
     attribution: 'Map: © OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC BY-SA)', hillshade: false, packable: false,
     note: 'Open topo map for everywhere; Kartverket is finer in Norway',
   },
   {
-    id: 'esri-imagery', name: 'Satellite', kind: 'satellite', coverage: [WORLD],
+    id: 'esri-imagery', name: 'Satellite', label: 'Esri', kind: 'satellite', coverage: [WORLD],
     tiles: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', tileSize: 256, maxzoom: 19 },
     attribution: 'Imagery © Esri, Maxar, Earthstar Geographics', hillshade: false, packable: true,
     note: 'High resolution; free for development only',
   },
   {
-    id: 's2-cloudless', name: 'Sentinel-2', kind: 'satellite', coverage: [WORLD],
+    id: 's2-cloudless', name: 'Sentinel-2', label: 'Sentinel-2', kind: 'satellite', coverage: [WORLD],
     tiles: { url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg', tileSize: 256, maxzoom: 14 },
     attribution: 'Sentinel-2 cloudless 2024 © EOX (Copernicus data)', hillshade: false, packable: true,
     note: '10 m, summer mosaic: good overview, blurry close up',
   },
   // Other countries' national maps, by name. Hidden where they don't cover. swisstopo's maps have their own relief.
   {
-    id: 'swisstopo', name: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
+    id: 'swisstopo', name: 'swisstopo', label: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
     tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only',
   },
   {
-    id: 'swisstopo-grey', name: 'swisstopo grey', kind: 'grey', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
+    id: 'swisstopo-grey', name: 'swisstopo grey', label: 'swisstopo', kind: 'grey', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
     tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18 },
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only, greyscale',
   },
   {
-    id: 'lantmateriet-topowebb', name: 'Lantmäteriet', kind: 'topo', coverage: [SWEDEN],
+    // The winter edition of the national map (snow-covered look, cable cars and lifts) with the ski and snowshoe routes
+    // swisstopo publishes with the Swiss Alpine Club SAC, drawn over it. Online only: offline it exists as 1:25 000
+    // sheets in the Swiss grid (`landeskarte-farbe_winter_25`) and the routes as a GeoPackage, not as web tiles.
+    id: 'swisstopo-winter', name: 'swisstopo winter', label: 'swisstopo', kind: 'winter', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
+    tiles: { url: swisstopo('pixelkarte-farbe-winter'), tileSize: 256, maxzoom: 18 },
+    under: [{ id: 'opentopomap', saturation: -0.5 }],
+    over: [
+      { name: 'Snowshoe routes', tiles: { url: swisstopo('swisstopo-karto.schneeschuhrouten', 'png'), tileSize: 256, maxzoom: 17 } },
+      { name: 'Ski routes', tiles: { url: swisstopo('swisstopo-karto.skitouren', 'png'), tileSize: 256, maxzoom: 17 } },
+    ],
+    attribution: '© swisstopo, routes with SAC', hillshade: false, packable: false,
+    note: 'Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green). Online only',
+  },
+  {
+    id: 'lantmateriet-topowebb', name: 'Lantmäteriet', label: 'Lantmäteriet', kind: 'topo', coverage: [SWEDEN],
     tiles: { url: 'https://api.lantmateriet.se/open/topowebb-ccby/v1/wmts/token/{key}/1.0.0/topowebb/default/3857/{z}/{y}/{x}.png', tileSize: 256, maxzoom: 17 },
     attribution: '© Lantmäteriet', hillshade: true, packable: true, needsKey: true,
     note: 'Topowebb, the base of the Swedish Tourist Association maps. Needs a free API key.',

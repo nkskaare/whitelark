@@ -74,8 +74,16 @@ assessment of a slope (as `INSIGHT_NOTE`).
 Ready-made ski touring routes to pick from, shown on the map and opened as a route (with its profile, timing and
 weather). Sources, each behind an adapter, licence and credit kept with each route:
 
-- **Switzerland:** swisstopo's ski touring routes (`ch.swisstopo-karto.skitouren`, drawn with the Swiss Alpine Club;
-  open government data).
+One way for every source (asked 2026-12-11): each adapter turns its format (GeoPackage, GPX, OSM, an API) into one
+route type in core (line, name, activity: ski tour or snowshoe, difficulty in the source's own scale next to its
+words, source, licence, credit). The library stores, draws, filters and packs offline only that type, the same for
+all sources, with one style per activity. Route lines that come as map pictures (swisstopo's overlays) are replaced
+by the library's own lines once their source has an adapter.
+
+- **Switzerland:** swisstopo's ski routes and snowshoe routes (`ch.swisstopo-karto.skitouren`,
+  `ch.swisstopo-karto.schneeschuhrouten`, made with the Swiss Alpine Club SAC), as GeoPackages from the download
+  service. Its catalogue lists the licence as "proprietary": read the terms first. Today they are only drawn as
+  pictures over the swisstopo winter map (`over` in `basemaps.ts`).
 - **Alps and some Norway:** Camptocamp.org (CC BY-SA; check its API terms first).
 - **OpenStreetMap:** ski touring routes (`piste:type=skitour`), patchy in Norway (ODbL).
 - **Norway:** DNT's routes on UT.no (licence differs per route: ask DNT); Kartverket's trail database (marked

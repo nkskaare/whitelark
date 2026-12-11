@@ -308,3 +308,22 @@ Decisions (confirmed 2026-12-11): all four.
   so the 70 480 stored files were moved from level L to L + 3 (coarsest first) and the manifest's `finest` raised by 3,
   instead of rebuilt (33 s). Checked: Hemsedal and Davos at zoom 11 fetch level 0, weather draws. Earlier entries here
   and in the other plans keep the old numbers: add 3.
+- 2026-12-11: Davos pack built (`build_pack.py davos … --country ch`): swisstopo map z8–15, 833 tiles, 17 MB, by
+  range requests; swissALTI3D, 772 tiles of 1 km at 4 m, to terrain z14, 10 MB; 27 MB in all, about 13 min, most of
+  it reading the terrain. Installed at Detailed in the browser: no network requests in pack mode, no relief drawn over
+  swisstopo's map, the credit line from the manifest, the detail line says "terrain ~6 m". Heights against the
+  online terrain at seven points: within 12 m, 37 m on a summit (the finer model keeps the peak).
+  Open: weather offline at Davos. The saved conditions bundle (`pnpm ingest`) is made for Jotunheimen – Hemsedal
+  only, from Norway's sources, and the app has no way yet to keep a place (the service's `/places` is unused).
+- 2026-12-11: swisstopo winter map online (`pixelkarte-farbe-winter`, as the summer map), with swisstopo's ski
+  routes and snowshoe routes drawn over it (`over` in `basemaps.ts`: transparent PNG layers to z17). Checked at Davos:
+  ski routes blue dashes, snowshoe routes green. The picker filtered maps by the bundle's area (Jotunheimen), so the
+  Swiss maps never showed in the list: it now goes by the map view. Offline: the winter map is published as 1:25 000
+  sheets in the Swiss grid (COG, 1.25 m) and the routes as a GeoPackage (`ch.swisstopo-karto.skitouren`, made with
+  SAC; the download service lists its licence as "proprietary": read the terms before packing or using the routes as
+  data). Both are candidates: winter packs, and the routes in the route library.
+- 2026-12-11: the map picker in two rows, the kind (Topo, Grey, Winter, Satellite) and then its maps by source (Auto,
+  national, everywhere), both for the map view. A new kind `winter` for the winter map. Checked at Davos (Topo: Auto,
+  swisstopo, OpenTopoMap; Winter shown) and in Jotunheimen (Kartverket; no Winter). The roadmap's route library now
+  says how routes from every source come in: one route type in core, swisstopo's routes through an adapter instead of
+  map pictures.

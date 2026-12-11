@@ -515,7 +515,7 @@ export function App() {
     } else if (k === 'w' || k === 'W') toggleLayer('arrows');
     else if (/^[sadorSADOR]$/.test(k) && (insight || /^[saSA]$/.test(k))) toggleLayer(({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's']);
     else if ((k === 'b' || k === 'B') && bundle && !pack) {
-      const all = basemapsFor(bundle.area.bbox), i = all.findIndex((b) => b.id === look.basemap);
+      const all = basemapsFor(view ?? bundle.area.bbox), i = all.findIndex((b) => b.id === look.basemap);
       set({ basemap: all[(i + 1) % all.length].id });
     } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
     else if (k === 'l' || k === 'L') setMenuOpen(!menuOpen);
@@ -800,7 +800,7 @@ export function App() {
         windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
         layersMenu={{
           open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,
-          content: <LayerPanel area={bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />,
+          content: <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />,
         }}
         route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}

@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.31', date: '2026-12-11', title: 'Winter map',
+    items: [
+      'swisstopo winter: Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green) from swisstopo and the Swiss Alpine Club. Pick it under Map layers when the map shows Switzerland. Online only for now.',
+      'Base maps in two steps: the kind (Topo, Grey, Winter, Satellite), then its source (Auto, the country\'s own map, or one for everywhere). Both follow where the map is: Swiss maps in Switzerland, Kartverket\'s in Norway.',
+      'Offline area Davos: swisstopo\'s map and terrain at about 6 m (Detailed).',
+    ],
+  },
+  {
     id: '0.30', date: '2026-12-11', title: 'Switzerland, completed',
     items: [
       'Topo and Topo grey are now each country\'s own map: Kartverket in Norway, swisstopo in Switzerland, OpenTopoMap elsewhere. One map, no choice to make. Kartverket and swisstopo can still be picked on their own.',
