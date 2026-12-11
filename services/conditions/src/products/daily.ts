@@ -4,7 +4,7 @@
 // back and 2 ahead, at daily/<product>/<day>/<level>/<x>/<y>.bin, written once and never changed.
 import { gzipSync } from 'node:zlib';
 import {
-  MAX_LEVEL, aggregateTile, dailyPath, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
+  BASE_LEVEL, MAX_LEVEL, aggregateTile, dailyPath, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
   type BBox, type DailyVariable, type ManifestDaily, type TileGrid, type TileId, type TileableDailySource,
 } from '@snowy/core';
 import { OpenMeteoDailyAdapter, SeNorgeAdapter, dailySources } from '@snowy/adapters';
@@ -63,11 +63,11 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
 
   const noCellKey = `state/${product.id}-no-cell.json`;
   if (p.source instanceof SeNorgeAdapter) p.source.pointsWithoutCell = (await getJsonObject<string[]>(ctx.store, noCellKey)) ?? [];
-  const level0 = [...new Map(boxes.flatMap((b) => tilesFor(b, 0)).map((t) => [tileKey(t), t])).values()];
+  const level0 = [...new Map(boxes.flatMap((b) => tilesFor(b, BASE_LEVEL)).map((t) => [tileKey(t), t])).values()];
   await pool(level0, p.concurrency, async (id) => {
     const all = tilePoints(id);
     const want = all.map((q, k) => ({ ...q, k })).filter((q) =>
-      mask.covers(q.lat, q.lon, 0) && (!p.centreOnLand || mask.inside(q.lat, q.lon)));
+      mask.covers(q.lat, q.lon, BASE_LEVEL) && (!p.centreOnLand || mask.inside(q.lat, q.lon)));
     if (!want.length) return;
     try {
       const s = await p.source.dailyPoints({ points: want, pastDays: config.build.pastDays, forecastDays: config.build.forecastDays });
@@ -97,7 +97,7 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
   if (!fetched) throw new Error('no tiles fetched');
 
   let level = level0;
-  for (let l = 1; l <= MAX_LEVEL; l++) {
+  for (let l = BASE_LEVEL + 1; l <= MAX_LEVEL; l++) {
     level = [...new Map(level.map(parentOf).map((t) => [tileKey(t), t])).values()];
     for (const id of level) {
       try {

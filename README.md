@@ -19,7 +19,15 @@ pnpm typecheck
 ```bash
 cd pipeline/packs
 uv run build_pack.py hemsedal "Hemsedal" 8.30 60.80 8.75 60.98   # ≈ 3 min first time, 22 MB
+uv run build_pack.py davos "Davos" 9.70 46.70 9.95 46.88 --country ch
 ```
+
+Sources per country: in Norway Kartverket's topo tiles and DTM 10 m (terrain to z13). In Switzerland swisstopo's
+national map from their download service, which offers it as one PMTiles file in web Mercator (78 GB): the builder
+reads only the area's tiles, by range requests, as swisstopo's terms ask for offline use (not their map tile service).
+The terrain is swissALTI3D (2 m tiles of 1 km from swisstopo's STAC API, read at their 4 m overview) to z14, about
+6 m. swisstopo's map has its own relief, so its packs say `hillshade: false` and the app draws none over it; the
+manifest carries each file's credit (`attribution`).
 
 This writes `apps/app/public/packs/` (topo + elevation as WebP PMTiles, plus a manifest). In the app, open
 **Offline areas**, pick a detail level, then **Download → Use offline map**. For Hemsedal (25 × 20 km):
@@ -51,8 +59,8 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   the region at the centre.
 - **Weather tiles** of 16 × 16 cells load for what the map shows when it stops moving: only the shown layer's group
   (and wind for arrows, cloud for the sun), for the selected model, at the finest level where a screen needs at most
-  16 tiles, down to the model's own grid: 1.1, 2.2 and 4.4 km (levels −3 to −1) for MET Nordic and ICON-CH, then
-  9 km cells (level 0) for every model, 18 km for a region, 36 km for the country. The builder makes each model's
+  16 tiles, down to the model's own grid: 1.1, 2.2 and 4.4 km (levels 0 to 2) for MET Nordic and ICON-CH, then
+  9 km cells (level 3, `BASE_LEVEL`) for every model, 18 km (4) for a region, 36 km (5) for the country. The builder makes each model's
   finest level ahead over the regions that use it (all groups of a tile in one call) and fits the coarser ones from
   it; the manifest gives each model's `finest`; `/cells` reads it for the point card and routes. They are decoded in a worker,
   stitched into one grid, and drawn bicubic between the nodes. A tile's address includes its model run, so the Cache
@@ -226,7 +234,7 @@ forecast wind at 1000–6000 m over all of Norway, drawn in the wind direction's
 under it.
 - **Data:** the weather tiles' `aloft` group (`TILE_GROUPS` in core): per pressure level (925–500 hPa) the wind's east
   and north parts and the level's height, per cell. Made by the service when asked (not ahead), about 140 KB a tile;
-  the app fetches only the tiles in view, at levels 0–1 (`aloftInView` in `data/conditions.ts`). Zoomed out further,
+  the app fetches only the tiles in view, at levels 3–4, 9 and 18 km (`aloftInView` in `data/conditions.ts`). Zoomed out further,
   a line under the button says to zoom in; while a region's tiles load it says so. Offline and in pack mode, the area's bundle.
 - **Arrows and barbs, as wind profiles:** per column a dashed line stands from the terrain to the highest symbol, and
   at each altitude (at most three: the band's lowest, middle and highest with wind) an arrow starts from the line and
@@ -309,12 +317,16 @@ Stored in localStorage (`snowy.scales`, `snowy.rail`, `snowy.notes.seen`). On a 
 ### Base maps, layers and views
 
 Base maps are a provider list in `packages/core/src/basemaps.ts` (`BasemapProvider`: tiles, coverage, attribution,
-whether to draw our relief shading, packable). The picker shows the ones covering the area: Kartverket topo, Kartverket
-grey (weather colours stand out), Esri satellite (sharp; development use only), Sentinel-2 cloudless (10 m, open),
-OpenTopoMap (open, everywhere; not packed: its tile policy asks for no bulk downloads). Kartverket's tiles are empty
-outside Norway, so OpenTopoMap is drawn under them (`underlay`), calmed to half its colour (grey under the grey map):
-Norway in Kartverket, Sweden and elsewhere in OpenTopoMap. swisstopo and Lantmäteriet (needs a key) are in the list as
-examples of other countries and stay hidden in Norway.
+whether to draw our relief shading, packable). **Topo** and **Topo grey** (the defaults) are each country's own map
+where it has one, stacked (`under`, bottom first): OpenTopoMap everywhere, calmed to half its colour (grey under the
+grey map), swisstopo over Switzerland's box (its tiles reach into Bavaria and Tyrol, so its edge would run through
+Innsbruck), Kartverket on top (its tiles are empty outside Norway). So the map is Kartverket in Norway, swisstopo in
+Switzerland and OpenTopoMap elsewhere, with no choice to make. A single map can still be picked by name where it
+covers: Kartverket, Kartverket grey, swisstopo, swisstopo grey, OpenTopoMap, Esri satellite (sharp; development use
+only), Sentinel-2 cloudless (10 m, open). Views saved with Kartverket's old ids (`kartverket-topo`, `kartverket-grey`)
+load as Topo and Topo grey (`RENAMED_BASEMAPS`). Our relief shading lies over swisstopo too, which has its own; turn it
+down under Map layers. Lantmäteriet (needs a key) is listed as an example and hidden. Settings → Data sources lists
+every source and map with its licence and credit, from the catalogs.
 
 The map-layers menu sets the base map, the map features and each layer's opacity. A **view** is base map + layers +
 opacities + wind style + 3D wind + avalanche insight + weather field + window + model + theme, optionally with the
@@ -435,7 +447,13 @@ What was measured, next to the models. A map feature (map-layers menu, on by def
   snow depth is one call per station, once a day.
 - **Switzerland:** MeteoSwiss's SwissMetNet (`switzerland/meteoswiss.ts`, open data, CC BY 4.0): 155 stations, one
   CSV per station with its last day, hourly (temperature, wind, gusts, precipitation, humidity; snow depth at about
-  75). Ids `MCH:<abbr>`. SLF's IMIS snow stations: later.
+  75). Ids `MCH:<abbr>`. SLF's IMIS stations (`switzerland/imis.ts`, open, CC BY 4.0, `measurement-api.slf.ch`): about
+  200 stations high in the Alps (1 250–3 350 m). Snow stations on a flat study plot (snow depth, temperature, wind,
+  humidity) and wind stations on ridges, named so on the map ("Bärentälli (SLF snow station)"); 94 with precipitation
+  every 10 minutes. One call gives the last day of all stations, half-hourly: an hour is the two half-hours ending on
+  it (means, the higher gust, snow depth on the hour, precipitation when all six 10-minute values are in). Ids
+  `IMIS:<code>`. A new network's id prefix goes in `PREFIX` in the service's `products/stations.ts`, or its stations
+  are asked of Frost.
 - **Service:** the conditions builder fetches the last hours of every station every 20 minutes (the last day after a
   start) and fills in one missing past day per round, up to 14 days, as one gzipped file per UTC day in the store; the
   list of stations once a day. The keys stay on the server (`FROST_CLIENT_ID`, `NVE_API_KEY`, `VEGVESEN_USER` and

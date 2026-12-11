@@ -4,9 +4,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
-  TbBook2, TbChevronDown, TbCpu, TbChevronRight, TbKeyboard, TbNews, TbAlertTriangle, TbPalette, TbPinned, TbRestore, TbX,
+  TbBook2, TbChevronDown, TbCpu, TbChevronRight, TbDatabase, TbKeyboard, TbNews, TbAlertTriangle, TbPalette, TbPinned, TbRestore, TbX,
 } from 'react-icons/tb';
-import type { Scale, ScaleId } from '@snowy/core';
+import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@snowy/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
@@ -22,7 +22,7 @@ import { ScaleEditor } from './ScaleEditor';
 import { DisclaimerSettings } from './Disclaimer';
 import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
 
-export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'notes' | 'disclaimer';
+export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'sources' | 'notes' | 'disclaimer';
 
 const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
   { id: 'appearance', icon: TbPalette, label: 'Appearance' },
@@ -30,6 +30,7 @@ const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
   { id: 'rail', icon: TbPinned, label: 'Rail' },
   { id: 'advanced', icon: TbCpu, label: 'Advanced' },
   { id: 'hotkeys', icon: TbKeyboard, label: 'Hotkeys' },
+  { id: 'sources', icon: TbDatabase, label: 'Data sources' },
   { id: 'notes', icon: TbNews, label: 'Release notes' },
   { id: 'disclaimer', icon: TbAlertTriangle, label: 'Disclaimer' },
 ];
@@ -71,6 +72,7 @@ export function Settings(p: {
           {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}
           {p.tab === 'advanced' && <Advanced />}
           {p.tab === 'hotkeys' && <Hotkeys />}
+          {p.tab === 'sources' && <Sources />}
           {p.tab === 'notes' && <Notes />}
           {p.tab === 'disclaimer' && <DisclaimerSettings />}
         </div>
@@ -252,6 +254,32 @@ function Hotkeys() {
         {HOTKEYS.map(([k, what]) => <div key={k}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{what}</dd></div>)}
       </dl>
     </>
+  );
+}
+
+/** Every source and map, with who makes it, its licence and the credit it asks for: from the catalogs in core. */
+function Sources() {
+  const maps = BASEMAPS.filter((b) => b.tiles && !b.needsKey);
+  return (
+    <div className="notes">
+      <p className="hint">Snowy shows data from these sources. Each one's licence asks for the credit given here.</p>
+      <section>
+        <h4>Weather, avalanches, stations, observations</h4>
+        <ul>
+          <li><b>Open-Meteo</b> (open-meteo.com) serves the weather models. CC BY 4.0, credit: Weather data by Open-Meteo.com.</li>
+          {SOURCES.map((s) => (
+          <li key={s.id}><b>{s.name}</b> ({s.provider}). {s.licence === s.attribution ? s.licence : `${s.licence}, credit: ${s.attribution}`}.</li>
+        ))}
+        </ul>
+      </section>
+      <section>
+        <h4>Maps and terrain</h4>
+        <ul>
+          {maps.map((b) => <li key={b.id}><b>{b.name}</b>: {b.attribution}</li>)}
+          <li><b>Terrain</b> online: Mapzen/AWS Terrarium. In offline packs: Kartverket's DTM 10 m (Norway), swissALTI3D © swisstopo (Switzerland).</li>
+        </ul>
+      </section>
+    </div>
   );
 }
 

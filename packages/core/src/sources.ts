@@ -103,6 +103,8 @@ export const SOURCES: SourceInfo[] = [
     access: 'open', licence: 'CC BY 4.0', attribution: 'SMHI', note: 'Latest hour of all stations per call; snow depth daily.' },
   { id: 'meteoswiss', name: 'SwissMetNet', provider: 'MeteoSwiss', ports: ['stations'], coverage: [SWITZERLAND],
     access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss', note: 'One file per station: the last day, hourly.' },
+  { id: 'imis', name: 'IMIS', provider: 'SLF', ports: ['stations'], coverage: [SWITZERLAND],
+    access: 'open', licence: 'CC BY 4.0', attribution: 'SLF', note: 'About 200 stations high in the Alps: snow, ridge wind. The last day, half-hourly.' },
   // Radar.
   { id: 'rainviewer', name: 'RainViewer', provider: 'RainViewer', ports: ['radar'], coverage: 'world',
     access: 'open', licence: 'free, with attribution', attribution: 'RainViewer' },
@@ -150,7 +152,7 @@ export const REGIONS: Region[] = [
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
       avalanche: ['slf'],
-      stations: ['meteoswiss'],
+      stations: ['meteoswiss', 'imis'],
       radar: ['rainviewer'],
     },
   },

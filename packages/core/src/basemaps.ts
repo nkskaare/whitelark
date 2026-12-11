@@ -1,5 +1,7 @@
 // Base map providers as data, like the data sources: adding a country or a map style is one entry here.
-// The picker shows the providers whose coverage meets the area; the map engine reads `tiles`.
+// The picker shows the providers whose coverage meets the area; the map engine reads `tiles`. "Topo" and "Topo grey"
+// are each country's own map where it has one (Kartverket in Norway, swisstopo in Switzerland), stacked over an open
+// map for everywhere else; a single map can still be picked by name.
 import type { BBox } from './domain';
 
 export type BasemapKind = 'topo' | 'satellite' | 'grey';
@@ -10,17 +12,21 @@ export type BasemapProvider = {
   kind: BasemapKind;
   /** Where it has data. The picker hides providers that don't cover the area. */
   coverage: BBox[];
-  tiles: { url: string; tileSize: number; minzoom?: number; maxzoom: number };
+  /** Where the tiles exist: none are asked for outside it. */
+  bounds?: BBox;
+  /** None for a stack: its maps are in `under`. */
+  tiles?: { url: string; tileSize: number; minzoom?: number; maxzoom: number };
   attribution: string;
   /** Draw our hillshade on top (topo maps without their own relief). Off for imagery. */
   hillshade: boolean;
   /** Possible to put in an offline pack (technically; licences aside in the POC). */
   packable: boolean;
   /**
-   * A map drawn underneath, showing where this one is transparent: Kartverket's tiles are empty outside Norway, so an
-   * open map fills the rest. `saturation` (−1 grey … 0 as drawn) calms its colours to match the map above.
+   * Maps drawn underneath, bottom first, showing where the ones above are empty: Kartverket's tiles are empty outside
+   * Norway, swisstopo's outside a box around Switzerland, so an open map fills the rest. `saturation` (−1 grey … 0 as
+   * drawn) calms a map's colours to match the ones above.
    */
-  underlay?: { id: string; saturation?: number };
+  under?: { id: string; saturation?: number }[];
   /** Needs an API key we don't have yet: listed as an example of scaling out, not selectable. */
   needsKey?: boolean;
   note?: string;
@@ -31,20 +37,37 @@ const NORWAY: BBox = { south: 57.9, west: 4.0, north: 71.3, east: 31.2 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
+/**
+ * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
+ * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck.
+ */
+const SWISSTOPO_TILES = SWITZERLAND;
 
+const swisstopo = (layer: string) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.${layer}/default/current/3857/{z}/{x}/{y}.jpeg`;
 const kartverket = (layer: string) => `https://cache.kartverket.no/v1/wmts/1.0.0/${layer}/default/webmercator/{z}/{y}/{x}.png`;
 
 export const BASEMAPS: BasemapProvider[] = [
   {
-    id: 'kartverket-topo', name: 'Topo', kind: 'topo', coverage: [NORWAY, SVALBARD],
-    tiles: { url: kartverket('topo'), tileSize: 256, maxzoom: 18 },
-    attribution: '© Kartverket', hillshade: true, packable: true, underlay: { id: 'opentopomap', saturation: -0.5 },
+    id: 'topo', name: 'Topo', kind: 'topo', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
+    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'swisstopo' }, { id: 'kartverket' }],
+    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland; OpenTopoMap elsewhere',
   },
   {
-    id: 'kartverket-grey', name: 'Topo grey', kind: 'grey', coverage: [NORWAY, SVALBARD],
+    id: 'grey', name: 'Topo grey', kind: 'grey', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
+    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'kartverket-greyscale' }],
+    note: 'Greyscale: weather colours stand out. The national map where there is one',
+  },
+  {
+    id: 'kartverket', name: 'Kartverket', kind: 'topo', coverage: [NORWAY, SVALBARD],
+    tiles: { url: kartverket('topo'), tileSize: 256, maxzoom: 18 },
+    attribution: '© Kartverket', hillshade: true, packable: true, under: [{ id: 'opentopomap', saturation: -0.5 }],
+    note: 'Norway\'s topo map only',
+  },
+  {
+    id: 'kartverket-greyscale', name: 'Kartverket grey', kind: 'grey', coverage: [NORWAY, SVALBARD],
     tiles: { url: kartverket('topograatone'), tileSize: 256, maxzoom: 18 },
-    attribution: '© Kartverket', hillshade: true, packable: true, underlay: { id: 'opentopomap', saturation: -1 },
-    note: 'Greyscale: weather colours stand out',
+    attribution: '© Kartverket', hillshade: true, packable: true, under: [{ id: 'opentopomap', saturation: -1 }],
+    note: 'Norway\'s topo map only, greyscale',
   },
   {
     // Open, everywhere: under Kartverket outside Norway, and a map of its own. Its tile policy asks for light use
@@ -66,11 +89,16 @@ export const BASEMAPS: BasemapProvider[] = [
     attribution: 'Sentinel-2 cloudless 2024 © EOX (Copernicus data)', hillshade: false, packable: true,
     note: '10 m, summer mosaic: good overview, blurry close up',
   },
-  // Examples of scaling out: other countries' national maps. Hidden while the area is in Norway.
+  // Other countries' national maps, by name. Hidden where they don't cover. swisstopo's maps have their own relief.
   {
-    id: 'swisstopo', name: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND],
-    tiles: { url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', tileSize: 256, maxzoom: 18 },
-    attribution: '© swisstopo', hillshade: false, packable: true,
+    id: 'swisstopo', name: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
+    tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },
+    attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only',
+  },
+  {
+    id: 'swisstopo-grey', name: 'swisstopo grey', kind: 'grey', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
+    tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18 },
+    attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only, greyscale',
   },
   {
     id: 'lantmateriet-topowebb', name: 'Lantmäteriet', kind: 'topo', coverage: [SWEDEN],
@@ -80,7 +108,10 @@ export const BASEMAPS: BasemapProvider[] = [
   },
 ];
 
-export const DEFAULT_BASEMAP = 'kartverket-topo';
+export const DEFAULT_BASEMAP = 'topo';
+
+/** Ids saved by older versions: Kartverket's maps were "Topo" and "Topo grey", now the national maps everywhere. */
+export const RENAMED_BASEMAPS: Record<string, string> = { 'kartverket-topo': 'topo', 'kartverket-grey': 'grey' };
 
 const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
 

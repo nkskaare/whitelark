@@ -3,7 +3,7 @@
 // variables of all models at a few cells; fetching whole tiles for that would cost a device ~1 MB.
 import { gunzipSync } from 'node:zlib';
 import {
-  TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile,
+  BASE_LEVEL, TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile,
   type BBox, type ConditionsManifest, type DailyGrid, type TileGrid, type TileGroup, type TileId, type TileVariable, type WeatherGrid,
 } from '@snowy/core';
 import type { Context } from '../shared/context';
@@ -45,15 +45,15 @@ export async function cellsFor(ctx: Context, m: ConditionsManifest, b: BBox): Pr
     };
     return { ids, cut, fits: nx <= MAX_CELLS && ny <= MAX_CELLS };
   };
-  const level0 = at(0);
-  if (!level0.fits) throw new TooLarge(`at most ${MAX_CELLS} × ${MAX_CELLS} cells (about 390 km)`);
-  /** Each model at its finest level, coarser where the box is too large for it (a long route); never above 0. */
-  const levelOf = (finest = 0) => {
-    for (let l = finest; l < 0; l++) {
+  const base = at(BASE_LEVEL);
+  if (!base.fits) throw new TooLarge(`at most ${MAX_CELLS} × ${MAX_CELLS} cells (about 390 km)`);
+  /** Each model at its finest level, coarser where the box is too large for it (a long route); never above BASE_LEVEL. */
+  const levelOf = (finest = BASE_LEVEL) => {
+    for (let l = finest; l < BASE_LEVEL; l++) {
       const w = at(l);
       if (w.fits) return w;
     }
-    return level0;
+    return base;
   };
 
   const weather = (await Promise.all(Object.entries(m.models).map(async ([model, mm]) => {
@@ -66,7 +66,7 @@ export async function cellsFor(ctx: Context, m: ConditionsManifest, b: BBox): Pr
   }))).filter((g): g is WeatherGrid => !!g);
 
   const daily = (await Promise.all(Object.entries(m.daily ?? {}).map(async ([product, d]) => {
-    const { ids, cut } = level0;
+    const { ids, cut } = base;
     const tiles = await Promise.all(ids.map(async (id) => {
       const file = await ctx.store.get(dailyPath(product, d.day, id));
       return file && { id, grid: decodeTile<TileGrid>(new Uint8Array(gunzipSync(file))).grid };

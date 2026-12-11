@@ -120,6 +120,19 @@ depth, new snow).
 - **Charts:** small custom SVG components (d3-scale / d3-shape for maths), so they follow the theme exactly and stay
   light. No chart framework.
 
+## Wind aloft built ahead (later)
+
+Wind aloft (the 3D wind view) is made when first asked for: about 30 s for the first area, then cached. On demand
+dates from when the service ran against Open-Meteo's public API, whose call budget counts per 10 variables (wind aloft
+is 15: east, north and height at 5 levels, about three times a normal tile). Against our own Open-Meteo there is no
+budget, so build it ahead (asked 2026-12-11):
+
+- Level 3 (9 km) only, level 4 fitted from it (the app shows wind aloft at those two levels only), in the same requests as
+  the other groups. Guess: 30–60 s more per model; to measure.
+- For the models the regions use for wind aloft: ECMWF, ICON, GFS. MET Nordic's upper levels are ECMWF's (Open-Meteo
+  fills them from the 0.25° grid), so MET Nordic's wind aloft points at ECMWF's tiles instead of fetching the same data
+  again.
+
 ## Hosting (later)
 
 The conditions stack runs on one machine today (`infra/`). When it moves to the cloud:
@@ -139,7 +152,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
 
 - **Visual explainers in the README** (asked 2026-12-10): diagrams for how the pieces fit, starting with the
   conditions service: the tile lattice and its levels, the land mask along a coast and a border, and how `/cells`
-  cuts a point's cells out of the level-0 tiles. Simple SVGs in `docs/img/`, drawn from real data where possible.
+  cuts a point's cells out of the finest tiles. Simple SVGs in `docs/img/`, drawn from real data where possible.
 - **Tile storage in detail** (asked 2026-12-10): paths in the store, the binary tile format and its encoding, gzip
   and cache headers, how runs are kept and pruned, sizes per level and region, what a CDN in front would serve.
 

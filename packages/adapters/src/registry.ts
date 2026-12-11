@@ -13,6 +13,7 @@ import { SeNorgeAdapter } from './norway/senorge';
 import { SmhiAdapter } from './sweden/smhi';
 import { SlfAdapter } from './switzerland/slf';
 import { MeteoSwissAdapter } from './switzerland/meteoswiss';
+import { ImisAdapter } from './switzerland/imis';
 import { VarsomAdapter } from './norway/varsom';
 import { VegvesenAdapter } from './norway/vegvesen';
 
@@ -40,6 +41,7 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
   vegvesen: (k) => (k.vegvesenUser && k.vegvesenPassword ? new VegvesenAdapter(k.vegvesenUser, k.vegvesenPassword) : undefined),
   smhi: () => new SmhiAdapter(),
   meteoswiss: () => new MeteoSwissAdapter(),
+  imis: () => new ImisAdapter(),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),

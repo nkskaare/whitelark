@@ -1,13 +1,13 @@
 // Weather tiles, one file per model run, group and tile, in the shared store. A tile never changes once written: a
 // new run gets new paths. Making a tile: read it from the store; else fit it from the finer tiles under it (no calls to
 // the source); else fetch the tile's cells over land from the source. Each model has a finest level (its grid's size:
-// level −3 for 1 km models, 0 for the others). The builder fetches that level, all groups in one call per tile, and
+// level 0 for 1 km models, 3 for the others). The builder fetches that level, all groups in one call per tile, and
 // fits every coarser level from it. Asked for a tile it didn't build, the service fetches at the level asked (never
-// finer than the model, never coarser than 0) and fits coarser ones from level 0 up, as before.
+// finer than the model, never coarser than 3) and fits coarser ones from level 3 up.
 import { promisify } from 'node:util';
 import { gunzipSync, gzip } from 'node:zlib';
 import {
-  TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
+  BASE_LEVEL, TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
   ALOFT_LEVELS, type TileGroup, type TileId, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
 } from '@snowy/core';
 import { RateLimited } from '@snowy/adapters';
@@ -242,8 +242,8 @@ export class TileStore {
     const p = (async () => {
       const hit = await this.read(model, run, group, id);
       if (hit) return hit;
-      // Fetched at the level asked, within the model's finest and level 0; fitted above that.
-      const base = Math.max(this.opts.finest(model), Math.min(id.level, 0));
+      // Fetched at the level asked, within the model's finest and BASE_LEVEL (9 km); fitted above that.
+      const base = Math.max(this.opts.finest(model), Math.min(id.level, BASE_LEVEL));
       if (id.level > base) {
         const fitted = await this.fit(model, run, group, id, priority, this.opts.fitOnDemand);
         if (fitted) return fitted;

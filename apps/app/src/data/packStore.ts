@@ -15,6 +15,10 @@ export type PackManifest = {
   /** zoomBytes: bytes to download for every tile up to that zoom (tiles are stored zoom by zoom). */
   files: Record<PackKind, { path: string; bytes: number; zoomBytes: Record<string, number> }>;
   zooms: Record<PackKind, [number, number]>;
+  /** Credits for the map and the terrain (absent in older packs: Kartverket's). */
+  attribution?: Record<PackKind, string>;
+  /** Draw our relief shading over the pack's map (absent: yes). swisstopo's map has its own. */
+  hillshade?: boolean;
   /** Set on installed packs: the detail level that was downloaded. */
   detail?: DetailId;
 };
@@ -22,11 +26,19 @@ export type PackManifest = {
 export type DetailId = 'overview' | 'standard' | 'detailed';
 export type DetailLevel = { id: DetailId; label: string; hint: string; maxZoom: Record<PackKind, number> };
 
+/** The terrain's cell size at a pack's finest terrain zoom (Norway's packs z13: 10 m; Switzerland's z14: about 6 m). */
+const TERRAIN_AT: Record<number, string> = { 12: '~20 m', 13: '10 m', 14: '~6 m' };
+
+/** The detail level's line for this pack: its terrain as the pack has it. */
+export const detailHint = (m: PackManifest, level: DetailLevel) =>
+  level.hint.replace(/terrain .*$/, `terrain ${TERRAIN_AT[Math.min(level.maxZoom.dem, m.zooms.dem[1])] ?? ''}`);
+
 // Map zoom → scale at 61°N: z13 ≈ 1:70 000, z14 ≈ 1:35 000, z15 ≈ 1:17 000. Terrain z12 ≈ 19 m, z13 ≈ 9 m.
 export const DETAIL_LEVELS: DetailLevel[] = [
   { id: 'overview', label: 'Overview', hint: 'map to ~1:70 000, terrain ~20 m', maxZoom: { topo: 13, dem: 12 } },
   { id: 'standard', label: 'Standard', hint: 'map to ~1:35 000, terrain 10 m', maxZoom: { topo: 14, dem: 13 } },
-  { id: 'detailed', label: 'Detailed', hint: 'map to ~1:17 000, terrain 10 m', maxZoom: { topo: 15, dem: 13 } },
+  // Terrain z14 only where the pack has it (Switzerland: about 6 m); Norway's packs stop at z13.
+  { id: 'detailed', label: 'Detailed', hint: 'map to ~1:17 000, terrain 10 m', maxZoom: { topo: 15, dem: 14 } },
 ];
 
 const KINDS: PackKind[] = ['topo', 'dem'];

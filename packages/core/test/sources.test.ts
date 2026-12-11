@@ -52,7 +52,7 @@ test('Norway prefers MET Nordic, Switzerland ICON-CH; elsewhere the finest that 
   assert.equal(pick('weather', chamonix)?.id, 'icon-ch', 'outside Switzerland but in ICON-CH\'s domain');
   assert.equal(pick('aloft', alps)?.id, 'icon', 'ICON-CH has no pressure levels');
   assert.equal(pick('avalanche', alps)?.id, 'slf');
-  assert.deepEqual(ranked('stations', alps).map((s) => s.id), ['meteoswiss']);
+  assert.deepEqual(ranked('stations', alps).map((s) => s.id), ['meteoswiss', 'imis']);
   assert.equal(pick('weather', { lat: 67.9, lon: 18.5 })?.id, 'met-nordic', 'Kebnekaise');
   assert.equal(pick('avalanche', { lat: 67.9, lon: 18.5 }), undefined, 'no open avalanche feed in Sweden yet');
   assert.deepEqual(ranked('weather', sierraNevada).map((s) => s.id), ['ecmwf', 'icon', 'gfs']);

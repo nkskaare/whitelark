@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { OpenMeteoAdapter, stationSources as makeStations } from '@snowy/adapters';
 import type { StationSource } from '@snowy/core';
 import { PointsPool } from './pointsPool';
-import { finestLevel, sourceInfo, type BBox, type ConditionsManifest } from '@snowy/core';
+import { BASE_LEVEL, finestLevel, sourceInfo, type BBox, type ConditionsManifest } from '@snowy/core';
 import { buildPlan, config, publicApi } from './config';
 import { Budget } from './budget';
 import { LandMask } from '../products/mask';
@@ -17,8 +17,8 @@ import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from
 export const MANIFEST = 'manifest.json';
 const PLACES = 'state/places.json';
 
-/** A model's finest level, from the catalog's grid size (1 km: level −3); 0 with the public API's call limits. */
-export const finestOf = (model: string) => (publicApi ? 0 : finestLevel(sourceInfo(model)?.resolutionKm));
+/** A model's finest level, from the catalog's grid size (1 km: level 0); BASE_LEVEL with the public API's call limits. */
+export const finestOf = (model: string) => (publicApi ? BASE_LEVEL : finestLevel(sourceInfo(model)?.resolutionKm));
 
 export type Place = { id: string; name?: string; bbox: BBox; models: string[]; keptAt: string };
 

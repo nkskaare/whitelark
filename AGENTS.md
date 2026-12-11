@@ -17,7 +17,7 @@ pnpm monorepo, TypeScript everywhere, React 19, MapLibre GL JS 6, Vite.
 | `packages/windmodel` | The local wind solver, pure TypeScript, no dependencies. |
 | `services/ingest` | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`. |
 | `services/wind` | HTTP service for the wind model (port 5200). |
-| `services/conditions` | Weather tiles and the national core file for all of Norway, cached, within the sources' limits (port 5201, `pnpm conditions`). See `docs/PLAN-norway.md`. |
+| `services/conditions` | Weather tiles, daily products, stations and a core file per region (Norway, Sweden, Switzerland), built ahead by the builder and served by the API (port 5201, `pnpm conditions`). See `docs/PLAN-norway.md` and `docs/PLAN-regions.md`. |
 | `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the API (`infra/README.md`). |
 | `apps/app` | The UI. All MapLibre code in `src/map/`; storage in `src/data/`. |
 | `pipeline/packs` | Python (uv) offline pack builder. |
@@ -75,7 +75,17 @@ Writing style in the UI and docs: plain, short sentences, the user's words, no j
 - **Observers' free text is never translated.** Adapters may map fixed keywords.
 - **Regobs units:** depths and snow depth in metres, grain size ×100 → mm, aspects as an 8-bit string from N
   clockwise, `ExposedHeightComboTID` 1 above / 2 below / 3 outside / 4 between (same as Varsom).
-- **Weather values** are at the model's ground height; no elevation correction yet.
+- **Weather heights:** Open-Meteo moves the 2 m temperature from the model's cell height to the point's own
+  height (a 90 m terrain model, the response's `elevation`) at about 0.65 °C per 100 m; other values stay as the model
+  gives them. The app does no further height correction. `elevation=nan` would give the model's own cell height.
+- **Freezing level and cloud** come from pressure-level columns (`packages/core/src/atmosphere.ts`). MET Nordic has no
+  levels of its own: the adapter fetches ECMWF's 0.25° grid columns once each and spreads them to the 1 km points.
+- **Weather tiles** go from level 0 (about 1.1 km) to 5 (36 km); each level up doubles the cell. Each model has a
+  finest level from its grid (`finestLevel`): 0 for MET Nordic and ICON-CH, 3 (`BASE_LEVEL`, 9 km) for the others.
+  The builder fetches the finest level and fits the coarser ones from it. Plans written before 2026-12-11 number the
+  levels from −3 to 2: add 3.
+- **Open-Meteo syncs** (`infra/open-meteo/docker-compose.yml`): each data set in exactly one sync. Two syncs on the
+  same data set over different boxes skip each other's box, and the server then reads empty values.
 - **Offline:** conditions bundle in the Cache API, map packs in OPFS. Nothing in pack mode may hit the network.
 
 ## Tests

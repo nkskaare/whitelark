@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.30', date: '2026-12-11', title: 'Switzerland, completed',
+    items: [
+      'Topo and Topo grey are now each country\'s own map: Kartverket in Norway, swisstopo in Switzerland, OpenTopoMap elsewhere. One map, no choice to make. Kartverket and swisstopo can still be picked on their own.',
+      'SLF\'s IMIS stations: about 200 snow and ridge wind stations high in the Swiss Alps, with snow depth, wind and temperature, next to MeteoSwiss\'s.',
+      'Wind aloft in 3D with ICON-CH: it comes from ICON, as ICON-CH has no upper levels, and the panel says so.',
+      'Settings → Data sources: every source and map, with its licence and credit.',
+    ],
+  },
+  {
     id: '0.29', date: '2026-12-11', title: '1 km weather',
     items: [
       'Weather in 1 km detail where the model has it: MET Nordic in Norway and Sweden, ICON-CH in Switzerland. Zoom in to see it; the point card and routes use it too.',

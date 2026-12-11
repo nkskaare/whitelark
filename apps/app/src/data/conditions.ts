@@ -3,7 +3,7 @@
 // at their address, so once in the Cache API they are kept and work offline; the manifest is asked for again each
 // time and the last copy used when offline.
 import {
-  DAILY_PRODUCTS, MAX_LEVEL, NORWAY, TILE_CELLS, cellSize, dailyFromTiles, dailyPath, levelFor, mergeGrids, parentOf,
+  BASE_LEVEL, DAILY_PRODUCTS, MAX_LEVEL, NORWAY, TILE_CELLS, cellSize, dailyFromTiles, dailyPath, levelFor, mergeGrids, parentOf,
   sampleField, tileGeometry, tileKey, tilePath, tilePoints, tilesFor,
   type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
   type TileHeader, type TileId, type TileVariable, type WeatherGrid,
@@ -175,14 +175,14 @@ function weatherSource(m: ConditionsManifest, model: string, groups: TileGroup[]
   if (!mm || !groups.length) return undefined;
   return {
     urls: (id) => groups.map((g) => `${baseOf(m)}/${tilePath(model, mm.run, g, id)}`),
-    boxes: mm.builtAll ?? [mm.built ?? NORWAY], key: `${model}/${mm.run}/${groups.join('+')}`, finest: mm.finest ?? 0,
+    boxes: mm.builtAll ?? [mm.built ?? NORWAY], key: `${model}/${mm.run}/${groups.join('+')}`, finest: mm.finest ?? BASE_LEVEL,
   };
 }
 
 function dailySource(m: ConditionsManifest, product: string): Source | undefined {
   const d = m.daily?.[product];
   if (!d) return undefined;
-  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}`, finest: 0 };
+  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}`, finest: BASE_LEVEL };
 }
 
 /** A tile with all its files' variables, if every file is in memory. */
@@ -245,8 +245,11 @@ async function load(src: Source | undefined, view: BBox): Promise<void> {
   await Promise.all(ids.flatMap(src.urls).map(fetchTile));
 }
 
+/** The coarsest level wind aloft is shown at: 18 km (level 4). Zoomed out further, the panel asks to zoom in. */
+export const ALOFT_COARSEST = BASE_LEVEL + 1;
+
 /**
- * Wind aloft (the 3D wind view) in view: its own tile group, only at levels 0 and 1 (a region or closer), and only
+ * Wind aloft (the 3D wind view) in view: its own tile group, only at levels 3 and 4 (9 and 18 km: a region or closer), and only
  * the tiles in view: no country-wide coarse level and no ring, since each tile is five times a wind tile and the
  * service makes them when asked. Undefined when zoomed out further.
  */
@@ -254,7 +257,7 @@ function aloftTiles(m: ConditionsManifest, model: string, view: BBox) {
   const src = weatherSource(m, model, ['aloft']), built = src && builtIn(src, view), a = built && intersect(view, built);
   if (!src || !a) return undefined;
   const level = levelFor(a, SCREEN_TILES);
-  return level > 1 ? { src, level, ids: [] } : { src, level, ids: tilesFor(a, level) };
+  return level > ALOFT_COARSEST ? { src, level, ids: [] } : { src, level, ids: tilesFor(a, level) };
 }
 export function aloftInView(m: ConditionsManifest, model: string, view: BBox): (TileView & { level: number }) | { level: number; grid?: undefined } | undefined {
   const at = aloftTiles(m, model, view);

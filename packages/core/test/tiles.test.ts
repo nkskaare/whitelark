@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TILE_CELLS, aggregateTile, fitCentre, cellCentre, decodeTile, encodeTile, levelFor, mergeGrids, tileBBox, tileGeometry, tileKey,
+  BASE_LEVEL, MAX_LEVEL, TILE_CELLS, aggregateTile, fitCentre, cellCentre, decodeTile, encodeTile, levelFor, mergeGrids, tileBBox, tileGeometry, tileKey,
   tileOf, tilePoints, tilesFor, type TileId, cellKm, finestLevel, parentOf, childrenOf,
 } from '../src/tiles';
 import { AREAS } from '../src/areas';
@@ -27,25 +27,25 @@ function tile(id: TileId, vars: Partial<Record<WeatherVariable, (lat: number, lo
 }
 
 test('a tile contains its own points, and its box', () => {
-  const id = tileOf(61.5, 8.4, 0);
+  const id = tileOf(61.5, 8.4, 3);
   const b = tileBBox(id);
   assert.ok(b.south <= 61.5 && 61.5 < b.north && b.west <= 8.4 && 8.4 < b.east);
-  for (const p of tilePoints(id)) assert.deepEqual(tileOf(p.lat, p.lon, 0), id);
+  for (const p of tilePoints(id)) assert.deepEqual(tileOf(p.lat, p.lon, 3), id);
   assert.equal(tilePoints(id).length, N);
 });
 
 test('levels: all of Norway in 3 × 3 tiles at the coarsest level, an area at the finest', () => {
-  assert.equal(tilesFor(NORWAY, 2).length, 9);
-  assert.equal(levelFor(NORWAY), 2);
-  assert.equal(levelFor(NORWAY, 4), 2); // never coarser than the coarsest level
-  assert.equal(levelFor(AREAS[0].bbox), 0);
+  assert.equal(tilesFor(NORWAY, 5).length, 9);
+  assert.equal(levelFor(NORWAY), 5);
+  assert.equal(levelFor(NORWAY, 4), 5); // never coarser than the coarsest level
+  assert.equal(levelFor(AREAS[0].bbox), 3);
 });
 
 test('one level up: a smooth fit, the strongest gust, wind as a vector', () => {
-  const parent: TileId = { level: 1, x: 2, y: 1 };
+  const parent: TileId = { level: 4, x: 2, y: 1 };
   const children = new Map<string, WeatherGrid>();
   for (const dy of [0, 1]) for (const dx of [0, 1]) {
-    const id = { level: 0, x: 2 * parent.x + dx, y: 2 * parent.y + dy };
+    const id = { level: 3, x: 2 * parent.x + dx, y: 2 * parent.y + dy };
     children.set(tileKey(id), tile(id, {
       temperature: (lat) => lat, // linear: the fit gives the parent centre's latitude
       windGust: (lat, lon) => lat + lon,
@@ -54,7 +54,7 @@ test('one level up: a smooth fit, the strongest gust, wind as a vector', () => {
     }));
   }
   const g = aggregateTile(parent, (t) => children.get(tileKey(t)));
-  const c = cellCentre(parent.x * TILE_CELLS + 3, parent.y * TILE_CELLS + 5, 1), k = 5 * TILE_CELLS + 3;
+  const c = cellCentre(parent.x * TILE_CELLS + 3, parent.y * TILE_CELLS + 5, 4), k = 5 * TILE_CELLS + 3;
   assert.ok(Math.abs(g.values.temperature![0][k] - c.lat) < 1e-9);
   assert.ok(Math.abs(g.values.windGust![0][k] - (c.lat + 0.04 + c.lon + 0.075)) < 1e-9); // the north-east child
   const d = g.values.windDirection![0][k];
@@ -63,8 +63,8 @@ test('one level up: a smooth fit, the strongest gust, wind as a vector', () => {
 });
 
 test('one level up with a child missing: the cells it covers stay missing', () => {
-  const parent: TileId = { level: 1, x: 0, y: 0 };
-  const id = { level: 0, x: 0, y: 0 };
+  const parent: TileId = { level: 4, x: 0, y: 0 };
+  const id = { level: 3, x: 0, y: 0 };
   const only = tile(id, { temperature: () => 1 });
   const g = aggregateTile(parent, (t) => (tileKey(t) === tileKey(id) ? only : undefined));
   assert.equal(g.values.temperature![0][0], 1);
@@ -82,7 +82,7 @@ test('the fit keeps a curve that a plain mean would flatten', () => {
 });
 
 test('stitched tiles sample like one grid, with gaps as NaN', () => {
-  const ids = [{ level: 0, x: 1, y: 2 }, { level: 0, x: 2, y: 2 }, { level: 0, x: 2, y: 3 }];
+  const ids = [{ level: 3, x: 1, y: 2 }, { level: 3, x: 2, y: 2 }, { level: 3, x: 2, y: 3 }];
   const g = mergeGrids(ids.map((id) => ({ id, grid: tile(id, { temperature: (lat, lon) => lat * 10 + lon }) })))!;
   assert.equal(g.nx, 2 * TILE_CELLS);
   assert.equal(g.ny, 2 * TILE_CELLS);
@@ -94,7 +94,7 @@ test('stitched tiles sample like one grid, with gaps as NaN', () => {
 });
 
 test('the tile file keeps values to its resolution and missing values as missing', () => {
-  const id = { level: 2, x: 1, y: 0 };
+  const id = { level: 5, x: 1, y: 0 };
   const g = tile(id, { temperature: (lat, lon) => lat - lon, windDirection: () => 359.6, freezingLevel: () => 1234.4 });
   g.values.temperature![1][7] = NaN;
   const bytes = encodeTile(id, g);
@@ -138,7 +138,7 @@ test('daily tiles: same file and fitting, wind as a vector, back as a DailyGrid'
       },
     };
   };
-  const parent = { level: 1, x: 0, y: 1 };
+  const parent = { level: 4, x: 0, y: 1 };
   const tiles = new Map(kids(parent).map((id) => [tileKey(id), make(id)]));
   const up = aggregateTile(parent, (id) => tiles.get(tileKey(id)));
   const dir = up.values.windDirectionDominant![0][5 * 16 + 5];
@@ -152,28 +152,29 @@ test('daily tiles: same file and fitting, wind as a vector, back as a DailyGrid'
 });
 
 test('an empty tile first (sea) does not empty the stitched grid', () => {
-  const sea = { ...tile({ level: 0, x: 1, y: 2 }, {}), times: [], values: {} };
-  const land = tile({ level: 0, x: 2, y: 2 }, { temperature: () => 3 });
-  const g = mergeGrids([{ id: { level: 0, x: 1, y: 2 }, grid: sea }, { id: { level: 0, x: 2, y: 2 }, grid: land }])!;
+  const sea = { ...tile({ level: 3, x: 1, y: 2 }, {}), times: [], values: {} };
+  const land = tile({ level: 3, x: 2, y: 2 }, { temperature: () => 3 });
+  const g = mergeGrids([{ id: { level: 3, x: 1, y: 2 }, grid: sea }, { id: { level: 3, x: 2, y: 2 }, grid: land }])!;
   assert.equal(g.times.length, land.times.length);
   assert.equal(g.values.temperature![0][2 * TILE_CELLS - 1], 3);
   assert.ok(Number.isNaN(g.values.temperature![0][0]));
 });
 
-test('finer levels: cells halve below level 0, and each model goes as fine as its own grid', () => {
-  assert.ok(Math.abs(cellKm(0) - 8.9) < 0.1);
-  assert.ok(Math.abs(cellKm(-3) - 1.11) < 0.01);
-  assert.equal(finestLevel(1), -3, 'MET Nordic, ICON-CH');
-  assert.equal(finestLevel(2), -2, 'ICON-CH2 alone');
-  assert.equal(finestLevel(7), 0, 'ICON');
-  assert.equal(finestLevel(25), 0, 'ECMWF, GFS');
-  assert.equal(finestLevel(undefined), 0);
-  // A level −3 tile lies inside one level 0 tile, and its parents lead back up.
-  const t = tileOf(46.8, 9.84, -3), up = parentOf(parentOf(parentOf(t)));
-  assert.deepEqual(up, tileOf(46.8, 9.84, 0));
-  assert.equal(childrenOf(up)[0].level, -1);
+test('levels 0 (1 km) to 5 (36 km), and each model goes as fine as its own grid', () => {
+  assert.ok(Math.abs(cellKm(BASE_LEVEL) - 8.9) < 0.1);
+  assert.ok(Math.abs(cellKm(0) - 1.11) < 0.01);
+  assert.ok(Math.abs(cellKm(MAX_LEVEL) - 35.6) < 0.1);
+  assert.equal(finestLevel(1), 0, 'MET Nordic, ICON-CH');
+  assert.equal(finestLevel(2), 1, 'ICON-CH2 alone');
+  assert.equal(finestLevel(7), 3, 'ICON');
+  assert.equal(finestLevel(25), 3, 'ECMWF, GFS');
+  assert.equal(finestLevel(undefined), 3);
+  // A level 0 tile lies inside one level 3 tile, and its parents lead back up.
+  const t = tileOf(46.8, 9.84, 0), up = parentOf(parentOf(parentOf(t)));
+  assert.deepEqual(up, tileOf(46.8, 9.84, 3));
+  assert.equal(childrenOf(up)[0].level, 2);
   // levelFor starts at the model's finest.
   const valley = { south: 46.75, west: 9.75, north: 46.85, east: 9.95 };
-  assert.equal(levelFor(valley, 16, -3), -3);
-  assert.equal(levelFor(valley, 16), 0, 'coarse models stop at 0');
+  assert.equal(levelFor(valley, 16, 0), 0);
+  assert.equal(levelFor(valley, 16), 3, 'coarse models stop at 3');
 });

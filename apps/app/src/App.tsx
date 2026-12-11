@@ -37,7 +37,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { aloftInView, dailyInView, dailyProductsFor, corePaths, getCells, getCore, getManifest, loadAloft, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
+import { ALOFT_COARSEST, aloftInView, dailyInView, dailyProductsFor, corePaths, getCells, getCore, getManifest, loadAloft, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -256,6 +256,10 @@ export function App() {
   const [tiles, setTiles] = useState<TileView>();
   // Tiles follow the model picked whenever the service has it, also one the area's bundle doesn't (ICON-CH).
   const tileModel = manifest?.models[modelId] ? modelId : grid?.model.id ?? modelId;
+  // Wind aloft from the model in use when it has pressure levels; else the region's source for wind aloft (ICON-CH has
+  // none: ICON in Switzerland).
+  const aloftModel = sourceInfo(tileModel)?.ports.includes('aloft') ? tileModel
+    : pickSource('aloft', mapAt, (id) => !!manifest?.models[id])?.id ?? tileModel;
   useEffect(() => {
     if (!manifest || !view || !tileModel || pack) return setTiles(undefined);
     // Draw what is in memory now, then again once the missing tiles are in.
@@ -408,17 +412,17 @@ export function App() {
   // While the tiles in view load (the service makes a region's on the first ask after each run: a few seconds).
   const [aloftLoading, setAloftLoading] = useState(false);
   useEffect(() => {
-    if (!manifest || !view || !tileModel || pack || !aloftOn) { setAloftLoading(false); return setAloftView(undefined); }
+    if (!manifest || !view || !aloftModel || pack || !aloftOn) { setAloftLoading(false); return setAloftView(undefined); }
     const show = () => setAloftView((old) => {
-      const v = aloftInView(manifest, tileModel, view);
+      const v = aloftInView(manifest, aloftModel, view);
       return v && old && v.level === old.level && v.grid && old.grid && 'key' in v && 'key' in old && v.key === old.key ? old : v;
     });
     let live = true;
     show();
     setAloftLoading(true);
-    loadAloft(manifest, tileModel, view).then(() => { if (live) show(); }, () => undefined).finally(() => { if (live) setAloftLoading(false); });
+    loadAloft(manifest, aloftModel, view).then(() => { if (live) show(); }, () => undefined).finally(() => { if (live) setAloftLoading(false); });
     return () => { live = false; };
-  }, [manifest, tileModel, JSON.stringify(view), !!pack, aloftOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [manifest, aloftModel, JSON.stringify(view), !!pack, aloftOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const aloftTiles = useMemo(() => {
     const g = aloftView?.grid, a = g && aloftFromValues(g);
     return a ? { ...g, aloft: a } : undefined;
@@ -529,7 +533,7 @@ export function App() {
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
 
   // What the chosen model can't show: greyed options, with the reason and a model that can (a click switches to it).
-  const modelName = (id: string) => bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
+  const modelName = (id: string) => models.find((m) => m.id === id)?.name ?? bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
   const missing = (id: WeatherLayerId): { why: string; fix?: string } | undefined => {
     const vars = isGridField(id) ? [FIELDS[id].hourly, FIELDS[id].second?.hourly].filter((v) => !!v) : [];
     const lacks = (g: typeof grid) => vars.some((v) => !g.values[v!]);
@@ -538,10 +542,10 @@ export function App() {
   };
   const cc = liveCamera?.center, b0 = bundle.area.bbox;
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
-  // Wind aloft comes from the national tiles when zoomed in (levels 0–1), else from the area's bundle inside the area.
+  // Wind aloft comes from the national tiles when zoomed in (levels 3–4), else from the area's bundle inside the area.
   const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
   const aloftMissing: { why: string; fix?: string } | undefined = aloftGrid ? undefined
-    : aloftLevel !== undefined ? (aloftLevel > 1 ? { why: 'Zoom in to a region to see wind aloft' }
+    : aloftLevel !== undefined ? (aloftLevel > ALOFT_COARSEST ? { why: 'Zoom in to a region to see wind aloft' }
       : aloftLoading ? { why: 'Loading wind aloft…' } : undefined)
       : !inArea ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
         : !grid.aloft ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id } : undefined;
@@ -654,6 +658,9 @@ export function App() {
           </div>
         )}
         {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing.why}</p>}
+        {groupNow?.id === 'wind' && look.wind3d.on && !aloftMissing && aloftView && aloftModel !== tileModel && (
+          <p className="hint">Wind aloft from {modelName(aloftModel)} ({modelName(tileModel)} has none)</p>
+        )}
         {spec?.kind === 'amount' && (() => {
           // One strip for the totals: left of the dot is before the slider's time, right of it after (like the
           // bracket on the time slider). One tap sets both the direction and the length.

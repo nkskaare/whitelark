@@ -1,9 +1,9 @@
-// Weather tiles at up to six levels of detail. One fixed lattice, anchored a little outside Norway but reaching
-// everywhere: level 0 cells are 0.08° × 0.15° (about 9 × 8 km), each level above doubles the cell (18 km, 36 km), each
-// level below halves it (4.4, 2.2, 1.1 km: levels −1 to −3, for the models that are that fine), and every tile is
-// 16 × 16 cells at any level. So a screen needs about the same number of tiles whether it shows a valley or the whole
-// country: zoomed out, the app asks for a coarser level, and the amount of data stays about the same. All of Norway at
-// level 2 is 3 × 3 tiles, about 40 × 45 cells over land.
+// Weather tiles at six levels of detail, 0 (finest) to 5 (coarsest). One fixed lattice, anchored a little outside
+// Norway but reaching everywhere: level 0 cells are 0.01° × 0.01875° (about 1.1 km), each level up doubles the cell
+// (2.2, 4.4, 9, 18, 36 km), and every tile is 16 × 16 cells at any level. Level 3 (9 km) is the finest every model
+// has; the 1 km models go down to 0. So a screen needs about the same number of tiles whether it shows a valley or the
+// whole country: zoomed out, the app asks for a coarser level, and the amount of data stays about the same. All of
+// Norway at level 5 is 3 × 3 tiles, about 40 × 45 cells over land.
 //
 // A cell's value stands for the cell's centre, so a set of tiles at one level is a regular grid of cell centres, and
 // tiles stitch into one WeatherGrid (mergeGrids) that the renderers use as before.
@@ -18,25 +18,31 @@ export type TileVariable = WeatherVariable | DailyVariable | AloftVariable;
 export type TileGrid = Omit<WeatherGrid, 'values'> & { values: Partial<Record<TileVariable, number[][]>> };
 
 /** South-west corner of the lattice, a little outside mainland Norway (57.9–71.2 °N, 4.5–31.2 °E). */
-export const LATTICE = { lat0: 57.6, lon0: 4.2, dLat: 0.08, dLon: 0.15 } as const;
+// Level 0's cell, written as level 3's (9 km) over 8: the same numbers to the last bit as when the 9 km level was 0.
+export const LATTICE = { lat0: 57.6, lon0: 4.2, dLat: 0.08 / 8, dLon: 0.15 / 8 } as const;
 /** Mainland Norway's extent (Svalbard is outside the lattice's useful range but the lattice extends to it). */
 export const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 /** Cells per tile side, at every level. */
 export const TILE_CELLS = 16;
 /** The coarsest level: 36 km cells. */
-export const MAX_LEVEL = 2;
+export const MAX_LEVEL = 5;
 /** The finest level: about 1.1 km cells (0.01° × 0.01875°). */
-export const MIN_LEVEL = -3;
+export const MIN_LEVEL = 0;
+/**
+ * Level 3, about 9 km: the finest every model has (the global models are 7–25 km), the level daily products are made
+ * at, and the finest the public API's call limits allow.
+ */
+export const BASE_LEVEL = 3;
 /** A cell's north–south size at a level, in km. */
 export const cellKm = (level: number) => LATTICE.dLat * 2 ** level * 111.2;
 /**
  * The finest level worth having for a model of this grid size: the finest whose cells are no smaller than the model's
- * own (a 1 km model: level −3; 7 km: level 0). Never coarser than level 0, which every model has.
+ * own (a 1 km model: level 0; 7 km: level 3). Never coarser than BASE_LEVEL, which every model has.
  */
 export function finestLevel(resolutionKm?: number): number {
-  if (!resolutionKm) return 0;
-  for (let l = MIN_LEVEL; l < 0; l++) if (cellKm(l) >= resolutionKm * 0.9) return l;
-  return 0;
+  if (!resolutionKm) return BASE_LEVEL;
+  for (let l = MIN_LEVEL; l < BASE_LEVEL; l++) if (cellKm(l) >= resolutionKm * 0.9) return l;
+  return BASE_LEVEL;
 }
 
 export type TileId = { level: number; x: number; y: number };
@@ -103,12 +109,12 @@ export function tilesFor(b: BBox, level: number): TileId[] {
  * The finest level, from `finest` up, at which a box needs at most `maxTiles` tiles (the device preset's budget);
  * else the coarsest.
  */
-export function levelFor(b: BBox, maxTiles = 16, finest = 0): number {
+export function levelFor(b: BBox, maxTiles = 16, finest = BASE_LEVEL): number {
   for (let level = finest; level < MAX_LEVEL; level++) if (tilesFor(b, level).length <= maxTiles) return level;
   return MAX_LEVEL;
 }
 
-/** Cell centres of a tile, row by row from the south-west: the points to fetch for level 0. */
+/** Cell centres of a tile, row by row from the south-west: the points to fetch for it. */
 export function tilePoints(t: TileId): { lat: number; lon: number }[] {
   const out: { lat: number; lon: number }[] = [];
   for (let r = 0; r < TILE_CELLS; r++) {
@@ -515,8 +521,8 @@ export type ManifestModel = {
   builtAll?: BBox[];
   builtAt?: string;
   /**
-   * The model's finest level (finestLevel of its grid: −3 for 1 km models): built ahead over `builtAll`, and the
-   * finest the app asks for. Absent in older manifests: 0.
+   * The model's finest level (finestLevel of its grid: 0 for 1 km models, 3 for the others): built ahead over
+   * `builtAll`, and the finest the app asks for. Absent: BASE_LEVEL.
    */
   finest?: number;
 };

@@ -560,7 +560,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
   if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
-    for (const id of ['base', 'base-under', 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
+    for (const id of [...BASE_LAYERS, 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
     for (const id of ['hillshade', 'hillshade-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
     m.setPaintProperty('field-terrain', 'raster-opacity', o.weather);
@@ -569,10 +569,10 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setPaintProperty('sun', 'raster-opacity', o.weather);
     if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
-    for (const id of ['base', 'base-under', 'topo-pack']) if (m.getLayer(id)) {
+    for (const id of [...BASE_LAYERS, 'topo-pack']) if (m.getLayer(id)) {
       m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
-      // The underlay: its own calming, and the user's saturation on top of it.
-      const own = id === 'base-under' ? provider.underlay?.saturation ?? 0 : 0;
+      // A map underneath: its own calming, and the user's saturation on top of it.
+      const own = id.startsWith('base-under-') ? provider.under?.[Number(id.slice(11))]?.saturation ?? 0 : 0;
       m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + o.saturation)));
     }
   }
@@ -706,23 +706,27 @@ function applyRadar(m: MlMap, f?: RadarFrame) {
   m.addLayer({ id: 'radar', type: 'raster', source: 'radar', paint: { 'raster-fade-duration': 0 } }, 'field-terrain');
 }
 
+/** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
+const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base'];
+
 /**
- * The online base map: a raster source + layer, swapped when the provider changes, with the provider's underlay
- * beneath it where it has one (an open map where Kartverket's tiles are empty, outside Norway). None in pack mode.
+ * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
+ * ones above are empty (Kartverket outside Norway, swisstopo outside its box). None in pack mode.
  */
 function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
-  for (const id of ['base', 'base-under']) {
+  for (const id of BASE_LAYERS) {
     if (m.getLayer(id)) m.removeLayer(id);
     if (m.getSource(id)) m.removeSource(id);
   }
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
   const add = (id: string, p: ReturnType<typeof basemap>) => {
-    const { url, tileSize, minzoom, maxzoom } = p.tiles;
-    m.addSource(id, { type: 'raster', tiles: [url], tileSize, minzoom, maxzoom, attribution: p.attribution });
+    if (!p.tiles) return;
+    const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds;
+    m.addSource(id, { type: 'raster', tiles: [url], tileSize, minzoom, maxzoom, attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
     m.addLayer({ id, type: 'raster', source: id }, before);
   };
-  if (provider.underlay) add('base-under', basemap(provider.underlay.id));
+  provider.under?.forEach((u, i) => add(`base-under-${i}`, basemap(u.id)));
   add('base', provider);
 }
 
@@ -742,10 +746,11 @@ function applyBase(m: MlMap, pack?: OpenPack) {
     pmtiles.add(pack.archives.topo);
     pmtiles.add(pack.archives.dem);
     const url = (k: 'topo' | 'dem') => `pmtiles://${pack.archives[k].source.getKey()}/{z}/{x}/{y}`;
-    m.addSource('topo-pack', { type: 'raster', tiles: [url('topo')], tileSize: 256, bounds, minzoom: zooms.topo[0], maxzoom: zooms.topo[1], attribution: '© Kartverket' });
-    m.addSource('dem-pack', { type: 'raster-dem', tiles: [url('dem')], encoding: 'terrarium', tileSize: 256, bounds, minzoom: zooms.dem[0], maxzoom: zooms.dem[1], attribution: 'DTM 10 m © Kartverket' });
+    m.addSource('topo-pack', { type: 'raster', tiles: [url('topo')], tileSize: 256, bounds, minzoom: zooms.topo[0], maxzoom: zooms.topo[1], attribution: pack.manifest.attribution?.topo ?? '© Kartverket' });
+    m.addSource('dem-pack', { type: 'raster-dem', tiles: [url('dem')], encoding: 'terrarium', tileSize: 256, bounds, minzoom: zooms.dem[0], maxzoom: zooms.dem[1], attribution: pack.manifest.attribution?.dem ?? 'DTM 10 m © Kartverket' });
     m.addLayer({ id: 'topo-pack', type: 'raster', source: 'topo-pack' }, 'hillshade');
-    m.addLayer({ id: 'hillshade-pack', type: 'hillshade', source: 'dem-pack', paint: { 'hillshade-exaggeration': 0.35 } }, 'hillshade');
+    m.addLayer({ id: 'hillshade-pack', type: 'hillshade', source: 'dem-pack', paint: { 'hillshade-exaggeration': 0.35 },
+      layout: { visibility: pack.manifest.hillshade === false ? 'none' : 'visible' } }, 'hillshade');
     setDemProvider({
       id: `pack:${pack.manifest.id}`,
       maxZoom: zooms.dem[1],

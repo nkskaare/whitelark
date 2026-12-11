@@ -109,7 +109,7 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
    adapter (CAAML v6, `aws.slf.ch/api/bulletin/caaml`); swisstopo topo (no key); MeteoSwiss stations (open data);
    the finer tile levels; a pack with swissALTI3D.
 5. **Later, keyed or by sign-up** (on the roadmap): the tile proxy for keyed maps, Lantmäteriet topo through it, Trafikverket road weather,
-   SLF IMIS live data, Sweden's avalanche forecasts if Naturvårdsverket offers a feed.
+   Sweden's avalanche forecasts if Naturvårdsverket offers a feed. (SLF's IMIS stations turned out open: done in step 4.)
 6. Each step: checked in the browser at a place in each region, README, release notes, this plan's status.
 
 ## Step 4 in detail: Switzerland (2026-12-10)
@@ -142,6 +142,41 @@ Sources, all checked live:
    to watch later. Outside the regions, tiles are still made when asked for.
 4. **The app** picks the level from the zoom, down to the model's finest; the point card and routes (`/cells`) read
    the finest level there is.
+
+### Step 4, the rest (proposal 2026-12-11, to confirm)
+
+Left from step 4: the map in Switzerland, SLF's snow stations, an offline pack, and one bug. In order:
+
+1. **The national topo map wherever it covers.** Today a view names one map (`kartverket-topo`), and outside Norway
+   OpenTopoMap shows under it. Instead, a view's map is a kind (topo, grey, satellite). For each kind, every
+   country's own map is drawn over its coverage: Kartverket in Norway, swisstopo in Switzerland
+   (`pixelkarte-farbe`, and `pixelkarte-grau` for grey), and OpenTopoMap under them everywhere else. Views saved
+   with a map's id still load (`complete()` turns the id into its kind). A user can still pin one map by name.
+2. **The 3D wind aloft bug.** The check for wind aloft reads the bundle's model, not the model in use, so with
+   ICON-CH picked it can offer wind aloft that ICON-CH doesn't have. Fix: ask the model in use (its catalog entry).
+3. **SLF's IMIS stations.** About 180 automatic stations high in the Alps: snow depth, new snow, wind, gusts,
+   temperature, every 30 minutes. Open, no key (`measurement-api.slf.ch`, CC BY 4.0), so this moves from step 5 into
+   step 4. An adapter in `packages/adapters/src/switzerland/`, tested on saved responses and run over the live
+   data, as with SwissMetNet; the stations show beside SwissMetNet's 155.
+4. **An offline pack for Switzerland.** The pack builder picks its sources by country:
+   - **Terrain:** swissALTI3D (2 m, open data, cloud-optimised GeoTIFF from swisstopo's STAC download API) for
+     z12–14, the global set below. Much better slopes than the online terrain there.
+   - **Map:** swisstopo's terms send offline use to their download service, not their map tile service. So the
+     map comes from the national map raster (1:25 000 and 1:50 000) in the same STAC API, cut into our tiles.
+   - **A test area:** Davos (about 20 × 20 km). The downloads are a few hundred MB, so I'll ask before they run.
+5. **Attribution** on the map and in the settings: "© swisstopo", "SLF (CC BY 4.0)", "Source: MeteoSwiss".
+
+Not in this step: the online terrain in Switzerland stays the global set, about 30 m. Our own terrain tiles from
+swissALTI3D, served by the conditions service, would fit the hosting work. Also out: finer borders and how the map
+reads across a border (open questions below).
+
+Decisions (confirmed 2026-12-11): all four.
+- A. The map is a kind, with each country's own map where it covers (1). Confirmed.
+- B. IMIS now, in step 4 (3). Confirmed.
+- C. The pack's map from swisstopo's download service, cut into tiles by our pack builder; the app downloads one
+  pack from us, as in Norway (4). Confirmed. The weather is not part of this: the conditions bundle is downloaded and
+  stored on its own (Cache API), whatever the map pack's source.
+- D. Davos as the test pack, with downloads approved when they run (4). Confirmed.
 
 ## Open questions
 
@@ -256,3 +291,20 @@ Sources, all checked live:
   nothing (one already uses about 10 of 12 cores) and crashed when both shared a cache file. Full build: ECMWF 53 s,
   GFS 51 s (both were 1 min 47 s), ICON 2 min 11 s (was 2 min 40 s), ICON-CH 1 min 24 s (was 2 min 42 s). MET
   Nordic not measured cleanly: the Mac went to sleep during its fitting, on battery at 1 %; to time again on power.
+- 2026-12-11: the rest of step 4, decisions A–D confirmed. (1) Topo and Topo grey are stacks of national maps
+  (`under` in `basemaps.ts`): OpenTopoMap, swisstopo over Switzerland's box, Kartverket on top; old saved ids load as
+  the stacks. Checked in the browser: Kartverket in Jotunheimen, swisstopo at Davos, OpenTopoMap past 10.6° E.
+  (2) Wind aloft takes the region's aloft source when the model in use has none (ICON over Switzerland with ICON-CH),
+  with a line saying so; checked at Davos. (3) IMIS adapter (`switzerland/imis.ts`, tests on saved responses, run over
+  the live data: 207 stations, 206 reporting, values in range; one storm hour of 21.9 mm at Rienzenstock is real). The
+  service had sent IMIS ids to Frost (its network list goes by id prefix): fixed; 205 stations with current values.
+  (4) The pack builder reads swisstopo's national map from their download service's PMTiles by range requests and
+  swissALTI3D at 4 m (z12–14); the app reads the pack's credits and relief setting from its manifest. The Davos pack
+  waits for the downloads to be approved. (5) Settings → Data sources, from the catalogs, with Open-Meteo's credit.
+  Found on the way: swisstopo publishes a winter edition of the 1:25 000 map (`landeskarte-farbe_winter_25`, ski
+  touring and snowshoe routes); a candidate for the route library or a winter map.
+- 2026-12-11: tile levels renumbered from 0 (1.1 km) to 5 (36 km), was −3 to 2; `BASE_LEVEL` (3, 9 km) names the
+  level every model has. The lattice's numbers are the same to the last bit (level 0's cell is written as 9 km over 8),
+  so the 70 480 stored files were moved from level L to L + 3 (coarsest first) and the manifest's `finest` raised by 3,
+  instead of rebuilt (33 s). Checked: Hemsedal and Davos at zoom 11 fetch level 0, weather draws. Earlier entries here
+  and in the other plans keep the old numbers: add 3.

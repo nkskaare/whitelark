@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TbCloudDownload, TbDownload, TbMap, TbTrash, TbWorld } from 'react-icons/tb';
 import {
-  DETAIL_LEVELS, atDetail, opfsPackStore as store, packBytes, type DetailId, type OpenPack, type PackManifest, type Progress,
+  DETAIL_LEVELS, atDetail, detailHint, opfsPackStore as store, packBytes, type DetailId, type OpenPack, type PackManifest, type Progress,
 } from './data/packStore';
 import { Section } from './ui/Section';
 
@@ -86,7 +86,7 @@ export function OfflinePanel({ active, onUse }: { active?: OpenPack; onUse: (p?:
                   <label key={l.id} className="detail">
                     <input type="radio" name={`detail-${m.id}`} checked={(detail[m.id] ?? 'standard') === l.id}
                       onChange={() => setDetail((s) => ({ ...s, [m.id]: l.id }))} />
-                    <b>{l.label}</b> <span className="muted">{mb(packBytes(atDetail(m, l)))} · {l.hint}</span>
+                    <b>{l.label}</b> <span className="muted">{mb(packBytes(atDetail(m, l)))} · {detailHint(m, l)}</span>
                   </label>
                 ))}
                 <button className="btn" onClick={() => install(m)}><TbDownload /> Download</button>

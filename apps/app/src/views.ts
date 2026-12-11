@@ -1,5 +1,5 @@
 // Saved views: a map + layer combination the user can come back to. Stored locally, exportable as JSON.
-import { DEFAULT_BASEMAP } from '@snowy/core';
+import { DEFAULT_BASEMAP, RENAMED_BASEMAPS } from '@snowy/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import type { ThemeId } from './themes';
@@ -61,7 +61,7 @@ export const BUILTIN_VIEWS: SavedView[] = [
   },
   {
     id: 'trail-running', name: 'Trail running', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: false, basemap: 'kartverket-topo', field: 'temperature', windStyle: 'arrows',
+    state: { ...DEFAULT_STATE, avalanche: false, basemap: 'topo', field: 'temperature', windStyle: 'arrows',
       layers: { ...L, slope: true, danger: false, arrows: true, observations: false, regions: false } },
   },
   {
@@ -71,11 +71,11 @@ export const BUILTIN_VIEWS: SavedView[] = [
   },
   {
     id: 'snow', name: 'Snow', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'kartverket-grey', field: 'snowDepth', layers: { ...L, danger: false, arrows: false } },
+    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'grey', field: 'snowDepth', layers: { ...L, danger: false, arrows: false } },
   },
   {
     id: 'new-snow', name: 'New snow', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'kartverket-grey', field: 'snow', windowH: 72, layers: { ...L, danger: false, arrows: true } },
+    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'grey', field: 'snow', windowH: 72, layers: { ...L, danger: false, arrows: true } },
   },
 ];
 
@@ -93,6 +93,7 @@ const read = <T,>(key: string, fallback: T): T => {
 /** Fill in fields added after a view was saved (avalanche insight: by the season, today). */
 export const complete = (s: Partial<ViewState>): ViewState => ({
   ...DEFAULT_STATE, avalanche: avalancheSeason(), ...s,
+  basemap: (s.basemap && RENAMED_BASEMAPS[s.basemap]) ?? s.basemap ?? DEFAULT_STATE.basemap,
   layers: { ...DEFAULT_STATE.layers, ...s.layers },
   opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },
 });

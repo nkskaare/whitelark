@@ -114,7 +114,9 @@ let fetchedTo = 0;
 
 /** Which network a station id belongs to (the adapters prefix theirs; Frost's are bare, "SN…"). */
 /** The network of a station id, by its prefix (Frost's have none). */
-const PREFIX: Record<string, string> = { 'NVE:': 'nve', 'SVV:': 'vegvesen', 'SMHI:': 'smhi', 'MCH:': 'meteoswiss' };
+// Each network's ids start with its prefix; Frost's (SN…) have none. A new network needs its prefix here, or its
+// stations are asked of Frost.
+const PREFIX: Record<string, string> = { 'NVE:': 'nve', 'SVV:': 'vegvesen', 'SMHI:': 'smhi', 'MCH:': 'meteoswiss', 'IMIS:': 'imis' };
 const networkOf = (id: string) => Object.entries(PREFIX).find(([p]) => id.startsWith(p))?.[1] ?? 'frost';
 
 /**
