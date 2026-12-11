@@ -1,6 +1,6 @@
 // The only React component that knows about MapLibre. It takes plain domain data as props.
 // Replacing the map engine means rewriting this folder, not the app.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
@@ -501,7 +501,7 @@ export function MapView(p: Props) {
       {layersCtl && createPortal(p.layersMenu.icon, layersCtl.button)}
       {/* Beside the button, but outside MapLibre's control group (its button styles would apply inside). */}
       {layersCtl && p.layersMenu.open && el.current && createPortal(
-        <div className="map-menu panel" style={{ top: layersCtl.container.offsetTop }}>{p.layersMenu.content}</div>, el.current)}
+        <MapMenu top={layersCtl.container.offsetTop}>{p.layersMenu.content}</MapMenu>, el.current)}
     </>
   );
 }
@@ -788,4 +788,28 @@ function applyBase(m: MlMap, pack?: OpenPack) {
   m.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'filter', type: 'raster', source: 'filter', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
+}
+
+/**
+ * The map-layers menu: it ends just above the footer (8 px gap, like the side panel's) and scrolls inside, however
+ * tall the footer is (it changes size: small, normal, graphs open) or the window.
+ */
+function MapMenu({ top, children }: { top: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [maxH, setMaxH] = useState<number>();
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = box.current, footer = document.querySelector('footer.footer');
+      if (!el) return;
+      const bottom = footer ? footer.getBoundingClientRect().top : window.innerHeight;
+      setMaxH(Math.max(120, bottom - el.getBoundingClientRect().top - 8));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    const footer = document.querySelector('footer.footer');
+    if (footer) ro.observe(footer);
+    window.addEventListener('resize', fit);
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
+  }, [top]);
+  return <div ref={box} className="map-menu panel" style={{ top, maxHeight: maxH }}>{children}</div>;
 }

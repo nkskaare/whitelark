@@ -13,6 +13,7 @@ export const RELEASES: Release[] = [
       'Where rules overlap, choose the top rule\'s colour or a mix of them.',
       'The point card names the rule a slope matches; the legend shows the rules\' colours as a bar.',
       'The side panel\'s menu button keeps its square shape when open.',
+      'The map layers menu ends above the footer and scrolls inside; on a phone it no longer slides under the icon rail.',
     ],
   },
   {
