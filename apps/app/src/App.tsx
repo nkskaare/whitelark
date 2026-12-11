@@ -154,6 +154,16 @@ export function App() {
   const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); setMenuOpen(false); setSettings(t); };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
+  // Phone: one menu at a time. The map menu closes the side panel and minimises the footer (given back when it closes);
+  // the side panel closes the map menu.
+  const footerBeforeMenu = useRef<FooterMode | undefined>(undefined);
+  useEffect(() => {
+    if (!narrow) return;
+    if (menuOpen) { setSideOpen(false); if (!footerBeforeMenu.current) { footerBeforeMenu.current = footer; setFooter('min'); } }
+    else if (footerBeforeMenu.current) { setFooter(footerBeforeMenu.current); footerBeforeMenu.current = undefined; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen, narrow]);
+  useEffect(() => { if (narrow && sideOpen) setMenuOpen(false); }, [sideOpen, narrow]);
   const [views, setViews] = useState<SavedView[]>(loadViews);
   const [camera, setCamera] = useState<Camera & { key: string }>();
   const cameraRef = useRef<() => Camera>(undefined);

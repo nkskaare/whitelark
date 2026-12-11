@@ -1,6 +1,7 @@
 // The only React component that knows about MapLibre. It takes plain domain data as props.
 // Replacing the map engine means rewriting this folder, not the app.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useSwipe } from '../ui/SidePanel';
 import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
@@ -501,7 +502,7 @@ export function MapView(p: Props) {
       {layersCtl && createPortal(p.layersMenu.icon, layersCtl.button)}
       {/* Beside the button, but outside MapLibre's control group (its button styles would apply inside). */}
       {layersCtl && p.layersMenu.open && el.current && createPortal(
-        <MapMenu top={layersCtl.container.offsetTop}>{p.layersMenu.content}</MapMenu>, el.current)}
+        <MapMenu top={layersCtl.container.offsetTop} onClose={p.layersMenu.onToggle}>{p.layersMenu.content}</MapMenu>, el.current)}
     </>
   );
 }
@@ -793,8 +794,17 @@ function applyBase(m: MlMap, pack?: OpenPack) {
 /**
  * The map-layers menu: it ends just above the footer (8 px gap, like the side panel's) and scrolls inside, however
  * tall the footer is (it changes size: small, normal, graphs open) or the window.
+ *
+ * On a phone it is a drawer from the right, the side panel's mirror: the map buttons become its rail (full height,
+ * framed), the left rail slides away (`map-menu-open` on the page), and a strip of map on the left closes it on a tap,
+ * as does a swipe to the right.
  */
-function MapMenu({ top, children }: { top: number; children: ReactNode }) {
+function MapMenu({ top, onClose, children }: { top: number; onClose: () => void; children: ReactNode }) {
+  const swipe = useSwipe(onClose, 60, 1);
+  useEffect(() => {
+    document.documentElement.classList.add('map-menu-open');
+    return () => document.documentElement.classList.remove('map-menu-open');
+  }, []);
   const box = useRef<HTMLDivElement>(null);
   const [maxH, setMaxH] = useState<number>();
   useLayoutEffect(() => {
@@ -803,6 +813,7 @@ function MapMenu({ top, children }: { top: number; children: ReactNode }) {
       if (!el) return;
       const bottom = footer ? footer.getBoundingClientRect().top : window.innerHeight;
       setMaxH(Math.max(120, bottom - el.getBoundingClientRect().top - 8));
+      document.documentElement.style.setProperty('--menu-bottom', `${Math.round(window.innerHeight - bottom + 8)}px`);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -811,5 +822,12 @@ function MapMenu({ top, children }: { top: number; children: ReactNode }) {
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
   }, [top]);
-  return <div ref={box} className="map-menu panel" style={{ top, maxHeight: maxH }}>{children}</div>;
+  return (
+    <>
+      <div ref={box} className="map-menu panel" style={{ top, maxHeight: maxH, ...(swipe.dx ? { transform: `translateX(${swipe.dx}px)`, transition: 'none' } : {}) }}
+        {...swipe.handlers}>{children}</div>
+      {/* Phone: the strip of map beside the drawer; a tap closes it. */}
+      <div className="map-menu-gutter" aria-hidden="true" onClick={onClose} />
+    </>
+  );
 }

@@ -123,6 +123,10 @@ and the base map's brightness and colour), location, attribution.
   graphs button are hidden (the handle does their job), so the time track gets the full width.
 - The **sidebar is a drawer** from the left, from the top of the screen to the bottom, with the rail as its left
   column and a 48 px strip of map on the right: tap the strip or swipe the drawer left to close it.
+- The **map menu is the same drawer from the right** (`MapMenu` in `map/MapView.tsx`): the map buttons become its rail,
+  full height; the left rail steps aside; it ends just above the footer, which it minimises (and gives back on close).
+  Tap the strip of map on the left or swipe right to close it; swipes that start on a slider or field stay with it.
+  One menu at a time: the side panel and the map menu close each other.
 - **The rail swipes away** to the left; a slim tab at the left edge brings it back (`snowy.rail.hidden`).
 - No zoom buttons (pinch zooms); the compass shows only while the map is turned or tilted.
 

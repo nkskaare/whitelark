@@ -658,6 +658,21 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
     border: 1px solid var(--line); border-left: none; border-radius: 0 8px 8px 0; background: var(--bg); cursor: pointer; }
   .rail-tab::after { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--muted); opacity: .6; }
 }
+/* The map menu on a phone (MapMenu in map/MapView.tsx): the side panel's drawer, mirrored. The map buttons are its
+   rail, full height and framed; the menu slides in from the right next to them, down to just above the (minimised)
+   footer; a strip of map on the left closes it. The left rail steps aside meanwhile. */
+.map-menu-gutter { display: none; }
+@keyframes drawer-in-right { from { transform: translateX(100%); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (max-width: 720px) {
+  .map-menu-open .maplibregl-ctrl-top-right { top: 0; right: 0; bottom: var(--menu-bottom, 0px); z-index: 7; background: var(--bg);
+    border-left: 1px solid var(--line); padding: max(0px, calc(var(--safe-t) - 6px)) var(--safe-r) 0 0; }
+  .map-menu-open .map-menu { position: fixed; z-index: 6; top: 0 !important; bottom: var(--menu-bottom, 0px); left: 48px;
+    right: calc(var(--tap) + 13px + var(--safe-r)); width: auto; max-height: none !important; border-width: 0 0 1px 1px;
+    border-radius: 0 0 0 12px; padding: max(8px, var(--safe-t)) 10px 10px; animation: drawer-in-right .18s ease-out;
+    transition: transform .18s ease-out; touch-action: pan-y; }
+  .map-menu-open .map-menu-gutter { display: block; position: fixed; z-index: 6; top: 0; bottom: 0; left: 0; width: 48px; }
+  .map-menu-open .side .rail, .map-menu-open .rail-tab { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
+}
 /* Phone map controls: pinch zooms, so no zoom buttons; the compass only when the map is turned or tilted. */
 @media (max-width: 720px) {
   .maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out { display: none !important; }
