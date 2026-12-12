@@ -40,7 +40,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { ALOFT_COARSEST, aloftInView, dailyInView, dailyProductsFor, corePaths, getCells, getCore, getManifest, loadAloft, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
+import { ALOFT_COARSEST, aloftInView, dailyInView, dailyProductsFor, corePaths, getCells, getCore, getManifest, loadAloft, startConditions, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -86,6 +86,10 @@ const HOUR = 3600e3;
 /** The sun animates in steps of this (when it can draw fast enough). */
 const SUN_STEP = 10 * 60e3;
 /** The totals strip: these windows on each side of the slider's time. */
+// The avalanche forecasts and observations from the conditions service, asked for now rather than after the map is
+// made (the app starts with no offline pack open, so this is never in pack mode).
+startConditions();
+
 const STRIP_HOURS = [24, 72, 168];
 const STRIP_LABEL: Record<number, string> = { 24: '24 h', 72: '3 d', 168: '7 d' };
 const WINDOW_WORDS: Record<number, string> = { 24: '24 h', 72: '3 days', 168: '7 days', 336: '14 days' };
@@ -224,11 +228,24 @@ export function App() {
   const route = routes.find((r) => r.id === routeId);
   const routeProfile = useRouteProfile(route?.points ?? [], pack?.manifest.id ?? 'online');
   const updateRoute = (r: Route) => setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x)));
+  /**
+   * Phone: a tap on the map first closes what is open over it, as a tap outside a menu does: the side panel, the map
+   * menu, or the sheet with a card (down to its line of name and dots). The next tap picks. True when it closed
+   * something. Placing the wind model and drawing a route keep their taps; a tap on something on the map (a route,
+   * a station, an observation) opens it with the sheet up (`sheet` false).
+   */
+  const closeOnTap = (sheet = true) => {
+    if (!narrow) return false;
+    if (sideOpen || menuOpen) { setSideOpen(false); setMenuOpen(false); return true; }
+    if (sheet && sheetCard && footer !== 'min') { setFooter('min'); return true; }
+    return false;
+  };
   const onMapTap = (p: LatLon) => {
-    setMenuOpen(false);
     setDetails(false);
-    if (sideOpen && (narrow ? phoneSide : tab) === 'wind') return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
-    if (route && editing && tab === 'route') return updateRoute({ ...route, points: [...route.points, p] });
+    if (sideOpen && (narrow ? phoneSide : tab) === 'wind') { setMenuOpen(false); return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon }); }
+    if (route && editing && tab === 'route') { setMenuOpen(false); return updateRoute({ ...route, points: [...route.points, p] }); }
+    if (closeOnTap()) return;
+    setMenuOpen(false);
     setPick(p);
     setStationId(undefined);
     show('point');
@@ -921,6 +938,14 @@ export function App() {
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
         onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
+        onRouteTap={(p) => {
+          // A tap on the open route's line opens its card (while drawing, it adds a point as anywhere else).
+          if (editing && tab === 'route') return onMapTap(p);
+          setDetails(false);
+          if (closeOnTap(false)) return;
+          setMenuOpen(false);
+          show('route');
+        }}
         windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
         layersMenu={{
           open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,

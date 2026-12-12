@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.44', date: '2026-12-12', title: 'Calmer taps',
+    items: [
+      'On a phone a tap on the map first closes what is open (the menus, or the sheet with a card); the next tap picks a point.',
+      'A tap on a route’s line opens the route.',
+      'The avalanche forecasts and observations come in sooner when the app starts.',
+    ],
+  },
+  {
     id: '0.43', date: '2026-12-12', title: 'Pages in the phone sheet',
     items: [
       'On a phone a picked point, station or route shows as pages: swipe sideways or tap a dot; the page’s name sits beside the dots (Here, Graphs, Avalanche, Nearby).',

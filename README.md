@@ -163,6 +163,10 @@ Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone).
   a graph moves the time, so there you swipe on the key or tap a dot. Page ids are shared, so the page stays the same
   from one pick to the next (`snowy.sheetPage`). The small sheet shows only the name and dots; a dot opens the sheet on
   its page. The map legend is one line at the sheet's foot at every size; a tap opens Help with the details.
+- **Calm taps on a phone:** a tap on the map first closes what is open over it, as a tap outside a menu does: the side
+  panel, the map menu, or the sheet with a card (down to its line of name and dots). The next tap picks a point.
+  Drawing a route and placing the wind model keep their taps; a tap on a route's line (a finger's width around it), a
+  station or an observation opens it at once. On a computer a click picks as before.
 - **Avalanche along a route** (`route/RouteAvalanche.tsx`, insight on): the forecast for each region the route
   passes through, on the day you get there, and the stretches where a slope of 30° or more meets a problem's aspects
   and heights at the hour you pass (the profile's ⚠ row, as a list: km, problems, steepest slope and its aspect,

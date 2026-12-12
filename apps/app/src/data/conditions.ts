@@ -62,7 +62,23 @@ export const corePaths = (m: ConditionsManifest) => Object.values(m.cores ?? (m.
  * Every region's core file, merged into one: all of them are small (Norway's about 150 KB), so all are loaded. When
  * there are many regions, load only those in view. Undefined when none could be read.
  */
-export async function getCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
+export function getCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
+  // Asked for early at start-up (startConditions) and again by the app: one request for the same files.
+  const key = corePaths(m).map((c) => c.path).join(',');
+  if (coreP?.key !== key) coreP = { key, p: loadCore(m) };
+  return coreP.p;
+}
+let coreP: { key: string; p: ReturnType<typeof loadCore> } | undefined;
+
+/**
+ * Start fetching the manifest and the core files at once, as the app's code loads: the app's own effects run only
+ * after the map is made (about half a second), and the forecasts and observations would wait for that.
+ */
+export function startConditions() {
+  void getManifest().then((m) => m && getCore(m)).catch(() => undefined);
+}
+
+async function loadCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
   const parts = (await Promise.all(corePaths(m).map(async (c) => {
     const res = await cachedFetch(`${baseOf(m)}/${c.path}`, true).catch(() => undefined);
     return res ? { ...(await readJson<CorePart>(res)), generatedAt: c.generatedAt } : undefined;

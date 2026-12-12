@@ -133,6 +133,8 @@ type Props = {
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
   onPick: (p: { lat: number; lon: number }) => void;
+  /** A tap on the open route's line (within a finger's width), with the place tapped. */
+  onRouteTap?: (p: { lat: number; lon: number }) => void;
   onObservation: (o: Observation) => void;
   /** Weather stations, drawn with the value the weather layer shows. */
   stations?: StationLayer;
@@ -376,7 +378,14 @@ export function MapView(p: Props) {
       m.on('mouseleave', 'stations', () => (m.getCanvas().style.cursor = ''));
       m.on('click', (e) => {
         if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
-        props.current.onPick({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+        const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+        // The route's line is thin: a box about a finger wide around the tap finds it.
+        const r = 12, { x, y } = e.point;
+        if (props.current.onRouteTap && m.getLayer('route-casing')
+          && m.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ['route-casing'] }).length) {
+          return props.current.onRouteTap(at);
+        }
+        props.current.onPick(at);
       });
 
       // Route: white casing, line coloured by slope class (black where gentler than the first class).

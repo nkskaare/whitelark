@@ -79,3 +79,9 @@ On a computer nothing changes. With nothing picked, the sheet stays as it is: th
   right (the one in view filled; a 22 × 28 px tap area each), at the user's request for something more minimal; the
   name keeps UI principle 2. Fixed on the way: a jump to a page further away could be undone by the row's own scroll
   events as it slid past the pages between; they are now ignored until it arrives (with a fallback after 0.7 s).
+- 2026-12-12: calmer taps (the user: picking was too eager on a phone, where a tap outside a menu closes it). On a
+  phone a map tap first closes the side panel or map menu, else lowers a sheet with a card; the next tap picks. A tap
+  within 12 px of the open route's line opens the route (`onRouteTap` in `map/MapView.tsx`). Start-up: the manifest
+  and core files are asked for as the app's code loads (`startConditions`), not after the map is made: the manifest
+  request moved from 0.9–3.2 s to 0.2 s after load. The bundle is still built three times at start (empty, the area's
+  own data, then with the national forecasts): by design, not repeated downloads.
