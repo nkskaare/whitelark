@@ -4,9 +4,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.39', date: '2026-12-12', title: 'Wind on the graphics card',
+    items: [
+      'Wind arrows, barbs and particles are drawn by the graphics card: stepping or dragging the time hardly makes a phone stall any more.',
+      'Particles keep flowing while you move the map, instead of stopping until it rests.',
+    ],
+  },
+  {
     id: '0.38', date: '2026-12-12', title: 'Weather colours on the graphics card',
     items: [
-      'The weather colours are drawn by the graphics card now, the same colours as before: stepping and dragging the time stall the phone about a fifth less.',
+      'The weather colours are drawn by the graphics card now, the same colours as before.',
     ],
   },
   {

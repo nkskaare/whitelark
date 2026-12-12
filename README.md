@@ -280,7 +280,10 @@ Variable `uvIndex`, tile group `uv` (made when asked, not ahead), scale `uv`. Pl
 Wind direction (on/off in the weather section or W, over any weather layer) is drawn three ways, chosen in settings and saved with a view: **arrows** (where it blows to, longer = stronger),
 **barbs** (where it comes from; half feather 5 kt, feather 10 kt, flag 50 kt, a ring when calm) and **particles**
 drifting with the wind (dark on maps, white on imagery). Particles move in map coordinates, so they follow the
-terrain in 3D, at the same screen speed at every zoom. `apps/app/src/map/wind.ts`.
+terrain in 3D, at the same screen speed at every zoom, and keep flowing while the map moves. All three are drawn by
+the graphics card from one texture of the hour's wind (`apps/app/src/map/windGl.ts`): arrows and barbs as a MapLibre
+custom layer with an icon atlas from `windGlyph.ts`, particles on their own canvas, moved by the shader each frame.
+Over 3D terrain both stand on ground heights from the elevation tiles.
 
 **Wind aloft in 3D** (the "3D aloft" toggle under Wind, saved with a view; needs 3D and wind direction on): the
 forecast wind at 1000–6000 m over all of Norway, drawn in the wind direction's style; the ground wind fades to 30 %

@@ -16,7 +16,6 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
-  gridCellCoord,
   sampleFieldCubic,
   scaleColor,
   type AreaBundle,
@@ -36,8 +35,9 @@ import { OBSERVATION_KINDS } from '../ui/symbols';
 import { DEM_URL, dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
 import { pictureSize, WeatherGl, type WeatherPicture } from './weatherGl';
-import { WindParticles, type WindStyle } from './wind';
-import { arrowId, barbId, setWindIcons } from './windGlyph';
+import type { WindStyle } from './wind';
+import { setWindIcons } from './windGlyph';
+import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
@@ -235,24 +235,6 @@ function corners(g: GridGeometry): [[number, number], [number, number], [number,
   return [[west, north], [east, north], [east, south], [west, south]];
 }
 
-function windPoints({ grid: g, dir, spd }: ArrowLayer): FeatureCollection {
-  const features: Feature[] = [];
-  for (let j = 0; j < g.ny; j++)
-      for (let i = 0; i < g.nx; i++) {
-        const k = j * g.nx + i;
-        const d = dir[k], v = spd[k];
-        if (d == null || v == null || Number.isNaN(d) || Number.isNaN(v)) continue;
-        const { lat, lon } = gridCellCoord(g, i, j);
-        features.push({
-          type: 'Feature',
-          geometry: { type: 'Point', coordinates: [lon, lat] },
-          // arrow points where the wind blows to; a barb's staff where it comes from
-          properties: { dir: (d + 180) % 360, from: d, spd: v, arrow: arrowId(v), barb: barbId(v) },
-        });
-      }
-  return { type: 'FeatureCollection', features };
-}
-
 const vis = (on: boolean) => (on ? 'visible' : 'none');
 
 /** A number per wind model result, so a new answer redraws even when it looks the same. */
@@ -271,7 +253,7 @@ export function MapView(p: Props) {
   // The map's buttons (MapButtons): MapLibre's location control and attribution text behind them.
   const [ctl, setCtl] = useState<{ geo: maplibregl.GeolocateControl; attribution: HTMLElement }>();
   const layersBtn = useRef<HTMLButtonElement>(null);
-  const particles = useRef<WindParticles | null>(null);
+  const windGl = useRef<WindGl | null>(null);
 
   // Create the map once.
   useEffect(() => {
@@ -325,8 +307,7 @@ export function MapView(p: Props) {
     });
 
     m.on('load', () => {
-      setWindIcons(m, '#000');
-      particles.current = new WindParticles(m);
+      setWindIcons(m);
       m.addSource('regions', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -345,16 +326,8 @@ export function MapView(p: Props) {
       m.addLayer({ id: 'weather', type: 'raster', source: 'weather', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'regions-fill');
 
       addWindModelLayers(m);
-      m.addSource('wind', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({
-        id: 'wind', type: 'symbol', source: 'wind',
-        layout: {
-          'icon-image': ['get', 'arrow'], 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map',
-          'icon-allow-overlap': true,
-          // One icon per m/s (windGlyph.ts): longer = stronger, the same lines at every length; calm air gets none.
-        },
-        filter: ['>=', ['get', 'spd'], 1],
-      });
+      // The ground wind (arrows, barbs, particles) on the graphics card: windGl.ts.
+      windGl.current = new WindGl(m, 'wind');
       const aloft = new WindAloftLayer();
       aloftLayers.set(m, aloft);
       m.addLayer(aloft);
@@ -423,8 +396,8 @@ export function MapView(p: Props) {
     if (props.current.cameraRef) props.current.cameraRef.current = camera;
     if (import.meta.env.DEV) (window as unknown as { __snowyMap: MlMap }).__snowyMap = m; // debugging
     return () => {
-      particles.current?.remove();
-      particles.current = null;
+      windGl.current?.remove();
+      windGl.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
       map.current = null;
       setMapHandle(undefined);
@@ -445,19 +418,20 @@ export function MapView(p: Props) {
     else return false;
   });
 
-  // Particles: their own animation loop, fed the wind field when it changes.
-  const particlesOn = p.layers.arrows && p.windStyle === 'particles' && !!p.arrows;
+  // The ground wind: the field when its hour changes, and what to show.
+  const windKey = useRef('');
   useEffect(() => {
-    const pt = particles.current;
-    if (!pt) return;
+    const w = windGl.current;
+    if (!w) return;
+    if (p.arrows && p.arrows.key !== windKey.current) {
+      windKey.current = p.arrows.key;
+      w.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
+    }
     // Dark on maps, white on imagery; in the night theme, the theme's red (the map under them is dark there).
-    pt.color = document.documentElement.dataset.theme === 'night' ? '#ff3b30'
+    const ink = document.documentElement.dataset.theme === 'night' ? '#ff3b30'
       : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
-    pt.opacity = p.layers.terrain3d && p.aloft ? 0.3 : 1; // under 3D wind aloft, the ground wind steps back
-    if (particlesOn && p.arrows) {
-      pt.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
-      pt.start();
-    } else pt.stop();
+    // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
+    w.show(p.layers.arrows && !!p.arrows, p.windStyle, ink, p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
   });
 
   // Route points: numbered markers, draggable while editing. Double-click or right-click removes one.
@@ -533,17 +507,6 @@ function sync(m: MlMap, p: Props, first: boolean) {
 
   const renderer = p.field && rendererFor(p.field.layer);
   m.setLayoutProperty('weather', 'visibility', vis(renderer?.kind === 'colour'));
-  m.setLayoutProperty('wind', 'visibility', vis(p.layers.arrows && !!p.arrows && p.windStyle !== 'particles'));
-  // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
-  m.setPaintProperty('wind', 'icon-opacity-transition', { duration: 900, delay: 0 }); // with the lift
-  m.setPaintProperty('wind', 'icon-opacity', p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
-  if (changed('windStyle', p.windStyle)) {
-    const barbs = p.windStyle === 'barbs';
-    m.setLayoutProperty('wind', 'icon-image', ['get', barbs ? 'barb' : 'arrow']);
-    // Barbs point where the wind comes from, arrows where it goes.
-    m.setLayoutProperty('wind', 'icon-rotate', ['get', barbs ? 'from' : 'dir']);
-    m.setFilter('wind', barbs ? null : ['>=', ['get', 'spd'], 1]);
-  }
   m.setLayoutProperty('obs', 'visibility', vis(p.layers.observations));
   for (const id of ['stations', 'stations-dir', 'stations-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.stations && !!p.stations));
   for (const id of ['regions-fill', 'regions-line', 'regions-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
@@ -565,7 +528,6 @@ function sync(m: MlMap, p: Props, first: boolean) {
   // Ink as everywhere on the map: dark on maps, white on imagery, the theme's red at night. The ground icons and the
   // 3D symbols share it.
   const ink = document.documentElement.dataset.theme === 'night' ? '#ff3b30' : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
-  if (changed('windIcons', ink)) setWindIcons(m, ink);
   const aloft = aloftLayers.get(m), al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
   if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${p.basemap}/${document.documentElement.dataset.theme}` : '')) {
     if (!al) aloft.clear(p.layers.terrain3d); // arrows and barbs sink back into the ground arrows
@@ -695,8 +657,6 @@ function sync(m: MlMap, p: Props, first: boolean) {
       })),
     });
 
-  if (p.arrows && changed('arrows', p.arrows.key))
-    (m.getSource('wind') as GeoJSONSource).setData(windPoints(p.arrows));
   lastKeys.set(m, keys);
 }
 

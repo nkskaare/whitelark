@@ -183,3 +183,26 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   Not done, by choice: all hours in one texture array, and blending between hours. The time moves by whole hours, so
   one upload per step is enough and the picture never shows a made-up in-between hour. Worth doing if the time ever
   moves smoothly. What's left of a time step is the app's own render and the wind arrows.
+- 2026-12-12: step 3 committed (2f4d201). Correction to its numbers: those two simulator runs had particles on (a
+  mis-tap in settings), while the baselines before had arrows, so they don't isolate step 3. Steps 3 and 5 are measured
+  together below.
+- 2026-12-12: step 5 built. `map/windGl.ts` draws the ground wind from one texture of the hour's wind (direction and
+  speed per cell, 32-bit floats); a time step uploads it and nothing else.
+  Arrows and barbs: a MapLibre custom layer in the old symbol layer's place, one instanced quad per grid cell, the icon
+  picked and turned in the shader from an atlas of the same icons as before (`windAtlas` in `windGlyph.ts`), lying flat
+  on the map like the symbols did. Replaces a GeoJSON source of about 6,300 points (1.1 MB) rebuilt and laid out at
+  every hour step.
+  Particles: still their own canvas over the map (so their animation doesn't redraw the whole map each frame), now
+  WebGL2. Positions in a buffer the shader moves each frame (transform feedback, core WebGL2), bilinear in u, v as
+  before; each draws as a streak of its last 10 frames instead of a fading trail, so they keep flowing while the map
+  moves. The camera comes from the custom layer each time the map draws. Replaces 2,500 CPU particles each projected
+  through `map.project` every frame (about 4 ms a frame on the Mac in 3D, several times that on a phone).
+  3D: ground heights under the view from `elevationSampler` (as wind aloft), 256×256 over the view's box, reloaded
+  when the view leaves it. On a flat map, height 0. No depth test: the symbols draw over the terrain, as before.
+  Precision: positions relative to the wind box with the matrix composed in float64, so nothing jitters at high zoom.
+  Simulator, blocked ms against step 4a (arrows, 2 runs): hour steps 1292 → 185, time drag 2019 → 105–122, layer
+  switch 303 → about 250, pan 1391 → 490–680, zoom 184 → about 60, tap 35–52 ms. With particles (1 run): hour steps
+  160, drag 51, pan 505 (against about 1000, 1650 and 650–975 with CPU particles in step 3's runs).
+  Checked by eye in the simulator: arrows, barbs (rings, half and full feathers) and particles in 3D, the same
+  directions and lengths as the symbols before. Not checked: the night theme's red and imagery's white ink on the GPU
+  path; the Mac (the browser pane was hidden); the opacity under wind aloft in 3D.

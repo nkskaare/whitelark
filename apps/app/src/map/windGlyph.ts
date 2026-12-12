@@ -88,7 +88,7 @@ export function haloColor(scale: Scale, ms: number): number[] {
  * A map icon of a glyph: x drawn upwards (the map rotates it), the anchor (glyph point `at`) at the image's centre,
  * at 2× for sharp edges.
  */
-function iconOf(layers: { tri: Tri; rgba: number[] }[], at: number, R: number): ImageData {
+export function iconOf(layers: { tri: Tri; rgba: number[] }[], at: number, R: number): ImageData {
   const S = 2, side = Math.ceil(2 * R * S), c = document.createElement('canvas');
   c.width = c.height = side;
   const ctx = c.getContext('2d')!;
@@ -107,27 +107,34 @@ function iconOf(layers: { tri: Tri; rgba: number[] }[], at: number, R: number): 
   return ctx.getImageData(0, 0, side, side);
 }
 
-/** Ground arrow icon id for a speed: one per m/s. */
-export const arrowId = (ms: number) => `arrow-${Math.max(1, Math.min(ARROW_MAX, Math.round(ms)))}`;
-/** Barb icon id for a speed in m/s: speed rounded to 5 kt. */
-export const barbId = (ms: number) => `barb-${Math.min(BARB_MAX, Math.round((ms * KNOTS) / 5) * 5)}`;
-
 /**
- * The ground wind icons in this ink (added, or redrawn in place): arrows per m/s, centred on their point; barbs per
- * 5 kt, the staff from the point; and `arrow`, the stations' arrow (with a white halo over the station dots). The
- * ground ones have no halo: a halo in the wind's colour could disagree with the wind field under it (another grid,
- * another hour). The 3D ones aloft get theirs as they lift.
+ * The ground wind icons in one atlas for the graphics card (windGl.ts), in this ink: arrows per m/s (cells 0–39, for
+ * 1–40 m/s), centred on their point; then barbs per 5 kt (cells 40–70, for 0–150 kt), the staff from the point. No
+ * halo: a halo in the wind's colour could disagree with the wind field under it (another grid, another hour). The 3D
+ * ones aloft get theirs as they lift. Images at 2×; `sides` is each icon's side in image pixels, top-left in its cell.
  */
-export function setWindIcons(m: MlMap, ink: string) {
-  const inkC = [...rgbOf(ink), 1];
-  const put = (id: string, img: ImageData) => (m.hasImage(id) ? m.updateImage(id, img) : m.addImage(id, img, { pixelRatio: 2 }));
-  const margin = HALO_PX + INK_PX + 1;
+export type WindAtlas = { image: ImageData; cols: number; cell: number; sides: Float32Array };
+export function windAtlas(ink: string): WindAtlas {
+  const inkC = [...rgbOf(ink), 1], margin = HALO_PX + INK_PX + 1, icons: ImageData[] = [];
   for (let ms = 1; ms <= ARROW_MAX; ms++) {
     const L = arrowLengthPx(ms);
-    put(`arrow-${ms}`, iconOf([{ tri: arrowGlyph(L), rgba: inkC }], L / 2, L / 2 + margin));
+    icons.push(iconOf([{ tri: arrowGlyph(L), rgba: inkC }], L / 2, L / 2 + margin));
   }
-  for (let kt = 0; kt <= BARB_MAX; kt += 5)
-    put(`barb-${kt}`, iconOf([{ tri: barbGlyph(kt, BARB_STAFF_PX), rgba: inkC }], 0, BARB_STAFF_PX * 1.1 + margin));
+  for (let kt = 0; kt <= BARB_MAX; kt += 5) icons.push(iconOf([{ tri: barbGlyph(kt, BARB_STAFF_PX), rgba: inkC }], 0, BARB_STAFF_PX * 1.1 + margin));
+  const cell = Math.max(...icons.map((i) => i.width)), cols = Math.ceil(Math.sqrt(icons.length)), rows = Math.ceil(icons.length / cols);
+  const image = new ImageData(cols * cell, rows * cell), sides = new Float32Array(icons.length);
+  icons.forEach((ic, k) => {
+    sides[k] = ic.width;
+    const x0 = (k % cols) * cell, y0 = Math.floor(k / cols) * cell;
+    for (let y = 0; y < ic.height; y++) image.data.set(ic.data.subarray(y * ic.width * 4, (y + 1) * ic.width * 4), ((y0 + y) * image.width + x0) * 4);
+  });
+  return { image, cols, cell, sides };
+}
+
+/** `arrow`, the stations' arrow (with a white halo over the station dots), as a map icon (added, or redrawn in place). */
+export function setWindIcons(m: MlMap) {
+  const put = (id: string, img: ImageData) => (m.hasImage(id) ? m.updateImage(id, img) : m.addImage(id, img, { pixelRatio: 2 }));
+  const margin = HALO_PX + INK_PX + 1;
   const L = 24;
   put('arrow', iconOf([{ tri: arrowGlyph(L, HALO_PX), rgba: [1, 1, 1, 1] }, { tri: arrowGlyph(L), rgba: [0, 0, 0, 1] }], L / 2, L / 2 + margin));
 }

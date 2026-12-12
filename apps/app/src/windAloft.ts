@@ -56,7 +56,7 @@ let nextId = 0;
 const idOf = (o: object) => { let n = ids.get(o); if (n === undefined) ids.set(o, (n = ++nextId)); return n; };
 
 /** The finest zoom (9 at most) at which a box needs at most 25 elevation tiles. */
-function groundZoom(b: BBox) {
+export function groundZoom(b: BBox) {
   for (let z = 9; z > 5; z--) {
     const n = 2 ** z, tx = (lon: number) => Math.floor(((lon + 180) / 360) * n);
     const ty = (lat: number) => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
