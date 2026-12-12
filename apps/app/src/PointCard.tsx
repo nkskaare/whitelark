@@ -3,7 +3,7 @@
 import { NearbyObservations } from './ui/NearbyObservations';
 import { useEffect, useState } from 'react';
 import {
-  FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, rgbaCss, sampleField, scaleColor, windAt,
+  FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, weatherSymbolText, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type TerrainRule, type WeatherGrid,
 } from '@snowy/core';
 import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbX } from 'react-icons/tb';
@@ -12,7 +12,10 @@ import { SunDay } from './ui/SunDay';
 import { ValueCell } from './ui/ValueCell';
 import { terrainAt } from './map/analysisProtocol';
 import { TerrainRow } from './ui/TerrainRow';
-import { FIELD_SYMBOLS } from './ui/symbols';
+import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './ui/symbols';
+import { Section } from './ui/Section';
+import { symbolAt, WeatherIcon } from './ui/WeatherIcon';
+const DangerIcon = OVERLAY_SYMBOLS.danger.icon;
 import { ruleText } from './ui/TerrainFilter';
 import { useScales } from './scales';
 
@@ -78,6 +81,7 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
   const cloudRel = !terrain || !Number.isFinite(cb) ? undefined
     : terrain.elevation < cb ? 'below' : Number.isFinite(ct) && terrain.elevation > ct ? 'above' : 'in cloud';
 
+  const wx = symbolAt(grid, point.lat, point.lon, time, cloudRel === 'in cloud');
   const CloudIcon = FIELD_SYMBOLS.cloudBase.icon;
   const Value = ({ id, v, unit, digits = 0, extra, note }: { id: FieldLayerId; v?: number; unit: string; digits?: number; extra?: React.ReactNode; note?: React.ReactNode }) => {
     const ok = v != null && Number.isFinite(v);
@@ -96,7 +100,8 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
         <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
       </header>
 
-      <TerrainRow terrain={terrain} />
+      {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size (words in the tooltip). */}
+      <TerrainRow terrain={terrain} lead={wx && <div title={weatherSymbolText(wx)}><WeatherIcon symbol={wx} size={20} /></div>} />
 
       <div className="vals">
         <Value id="temperature" v={temp?.v} unit="°C" digits={1} />
@@ -126,6 +131,7 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
         );
       })()}
       {fc && (
+        <Section id="card-danger" title={<><DangerIcon size={14} /> Avalanche forecast</>} extra={fc.dangerLevel || undefined}>
         <div className="danger-here">
           <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>
           <div>
@@ -140,6 +146,7 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
               )}
           </div>
         </div>
+        </Section>
       )}
 
       {observations && onObservation && (

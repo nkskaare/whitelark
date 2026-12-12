@@ -1,6 +1,8 @@
-// A side panel section that folds to its heading. Which ones are folded is remembered (snowy.sections).
+// A section that folds to its heading: in the side panel, and in the cards (the bottom sheet on a phone). Which ones
+// are folded is remembered (snowy.sections).
 import { useState, type ReactNode } from 'react';
 import { TbChevronDown, TbChevronRight } from 'react-icons/tb';
+import { InfoTip } from './InfoTip';
 
 const KEY = 'snowy.sections';
 const read = (): Set<string> => {
@@ -11,14 +13,17 @@ const read = (): Set<string> => {
   }
 };
 
-export function Section({ id, title, extra, children, defaultClosed }: {
+export function Section({ id, title, extra, info, children, defaultClosed, className }: {
   /** Remembers the folded state under this id. */
   id: string;
   title: ReactNode;
   /** Shown at the right of the heading, also when folded (a count, a size). */
   extra?: ReactNode;
+  /** An explanation behind an "i" beside the heading (outside the fold button). */
+  info?: ReactNode;
   children: ReactNode;
   defaultClosed?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(() => {
     const closed = read();
@@ -35,12 +40,13 @@ export function Section({ id, title, extra, children, defaultClosed }: {
   };
   const Chevron = open ? TbChevronDown : TbChevronRight;
   return (
-    <section className={open ? 'sec' : 'sec closed'}>
+    <section className={`sec ${open ? '' : 'closed'} ${className ?? ''}`}>
       <h2>
         <button className="sec-head" aria-expanded={open} onClick={toggle}>
           <Chevron size={13} className="chev" />{title}
           {extra != null && <span className="extra">{extra}</span>}
         </button>
+        {info && <InfoTip>{info}</InfoTip>}
       </h2>
       {open && children}
     </section>

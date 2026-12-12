@@ -22,12 +22,15 @@
 }
 .maplibregl-canvas { filter: var(--map-filter, none); }
 
+/* Frame lines: 1 px on a computer, thicker on a phone, where thin lines fade outdoors. Light dividers (--soft) stay 1 px. */
+:root { --bw: 1px; }
+@media (max-width: 720px) { :root { --bw: 1.5px; } }
 :root { font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
 html, body, #root { margin: 0; height: 100%; }
 body { color: var(--fg); background: var(--bg); }
 button, select, input { font: inherit; color: inherit; }
 
-.panel { position: absolute; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 3px; }
+.panel { position: absolute; background: var(--bg); color: var(--fg); border: var(--bw) solid var(--line); border-radius: 3px; }
 
 /* Layout: the map fills the window; the side panel and the footer float over it in a grid that leaves the rest of
    the map free. Nothing in the grid's empty cells catches clicks. */
@@ -42,7 +45,7 @@ button, select, input { font: inherit; color: inherit; }
 .rail { display: flex; flex-direction: column; gap: 4px; padding: 5px; max-height: 100%; overflow-y: auto; }
 .rail hr { border: none; border-top: 1px solid var(--soft); margin: 2px 0; width: 100%; }
 .side-body { width: 320px; max-height: 100%; overflow-y: auto; padding: 0 12px 12px; box-sizing: border-box; align-self: stretch; }
-.side-body > header { position: sticky; top: 0; background: var(--bg); padding: 10px 0 8px; border-bottom: 1px solid var(--line); z-index: 1;
+.side-body > header { position: sticky; top: 0; background: var(--bg); padding: 10px 0 8px; border-bottom: var(--bw) solid var(--line); z-index: 1;
   display: flex; align-items: center; gap: 8px; }
 .side-body > header .title { flex: 1; }
 h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; } h1 small { font-weight: 400; color: var(--muted); font-size: 12px; }
@@ -55,24 +58,24 @@ section { border-bottom: 1px solid var(--soft); padding-bottom: 10px; }
 .muted { color: var(--muted); font-size: 11px; } .hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
 
 /* Icon buttons: the main control style. Selected = inverted. */
-.ib { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line);
+.ib { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: var(--bw) solid var(--line);
   background: var(--bg); color: var(--fg); border-radius: 3px; cursor: pointer; font-size: 19px; }
 .ib.small { width: 28px; height: 28px; font-size: 16px; }
 .ib.on, .chip.on { background: var(--fg); color: var(--bg); }
 .ib:disabled { opacity: .35; cursor: default; }
 .ib:focus-visible, .chip:focus-visible, .track:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .ibar { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { padding: 3px 9px; border: 1px solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer; font-size: 12px; }
+.chip { padding: 3px 9px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer; font-size: 12px; }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
 .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-select { flex: 1; padding: 4px; border: 1px solid var(--line); background: var(--bg); border-radius: 3px; }
-.btn { padding: 4px 10px; border: 1px solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer;
+select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
+.btn { padding: 4px 10px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 5px; }
 
 /* Base maps, layers, views */
 .basemaps { margin-bottom: 8px; }
 .tile { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; padding: 5px 6px 4px;
-  border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 3px; cursor: pointer; font-size: 11px; }
+  border: var(--bw) solid var(--line); background: var(--bg); color: var(--fg); border-radius: 3px; cursor: pointer; font-size: 11px; }
 .tile.on { background: var(--fg); color: var(--bg); }
 .tile:disabled { opacity: .35; cursor: default; }
 .layers { display: grid; gap: 3px; }
@@ -85,29 +88,29 @@ select { flex: 1; padding: 4px; border: 1px solid var(--line); background: var(-
 .chip.na { opacity: 0.45; border-style: dashed; }
 .chips .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
 .chip svg { vertical-align: -2px; }
-.row.name input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--line); background: var(--bg); border-radius: 3px; }
+.row.name input { flex: 1; min-width: 0; padding: 4px 6px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
 .row.name { margin-top: 0; flex: 1 1 100%; }
 
 /* Avalanche forecast */
 details { border-top: 1px solid var(--soft); padding: 6px 0; }
 summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-.level { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); font-weight: 800; color: #000; }
+.level { display: inline-grid; place-items: center; width: 22px; height: 22px; border: var(--bw) solid var(--line); font-weight: 800; color: #000; }
 .problem { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
 
 table { width: 100%; border-collapse: collapse; font-size: 11px; } th, td { text-align: right; padding: 2px 3px; }
-th { font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); border-bottom: var(--bw) solid var(--line); }
 th:first-child, td:first-child { text-align: left; } tr.sel { background: var(--fg); color: var(--bg); }
 tr.fc td { color: var(--muted); }
 
 .obs { list-style: none; padding: 0; margin: 0; } .obs li { padding: 5px 0; border-top: 1px solid var(--soft); cursor: pointer; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line); margin-right: 5px; vertical-align: -1px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: var(--bw) solid var(--line); margin-right: 5px; vertical-align: -1px; }
 .modal { position: absolute; right: 60px; top: 10px; width: 360px; max-height: 70vh; overflow: auto; padding: 12px 14px; cursor: pointer; z-index: 5; }
 .modal pre { white-space: pre-wrap; font: inherit; font-size: 12px; }
 
 /* Offline packs */
 .pack { padding: 6px 0; display: grid; gap: 4px; }
-.badge { margin-left: 6px; font-size: 10px; border: 1px solid var(--line); padding: 0 5px; border-radius: 2px; text-transform: uppercase; letter-spacing: .05em; }
+.badge { margin-left: 6px; font-size: 10px; border: var(--bw) solid var(--line); padding: 0 5px; border-radius: 2px; text-transform: uppercase; letter-spacing: .05em; }
 .detail { display: block; font-size: 12px; margin: 2px 0; }
 
 /* Conditions data parts */
@@ -121,12 +124,12 @@ tr.fc td { color: var(--muted); }
 
 /* Point and route cards (in the side panel) */
 .card header { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 8px 0 6px;
-  border-bottom: 1px solid var(--line); z-index: 1; }
+  border-bottom: var(--bw) solid var(--line); z-index: 1; }
 .card header .coords { flex: 1; font-size: 12px; color: var(--muted); }
 .card .terrain { display: flex; gap: 14px; align-items: center; padding: 8px 0; font-size: 18px; }
 .card .terrain > div { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .card .terrain { flex-wrap: wrap; row-gap: 4px; }
-.card .swatch { display: inline-block; width: 10px; height: 14px; border: 1px solid var(--line); }
+.card .swatch { display: inline-block; width: 10px; height: 14px; border: var(--bw) solid var(--line); }
 .card .danger-here { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--soft); font-size: 12px; }
 .card .danger-here .hit { font-weight: 700; }
 .card .vals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 0 4px; border-top: 1px solid var(--soft); }
@@ -143,9 +146,9 @@ tr.fc td { color: var(--muted); }
 .card .sun-day { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 2px; border-top: 1px solid var(--soft); font-size: 11px; }
 .card .sun-day > svg { margin-top: 1px; flex: none; }
 .card .sun-day .track { flex: 1; min-width: 0; }
-.card .sun-day .bar { position: relative; height: 14px; border: 1px solid var(--line); }
+.card .sun-day .bar { position: relative; height: 14px; border: var(--bw) solid var(--line); }
 .card .sun-day .now { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px solid var(--fg); transform: translateX(-1px); }
-.card .sun-day .bar::after { content: ''; position: absolute; left: 50%; bottom: 0; height: 4px; border-left: 1px solid var(--line); }
+.card .sun-day .bar::after { content: ''; position: absolute; left: 50%; bottom: 0; height: 4px; border-left: var(--bw) solid var(--line); }
 .card .sun-day .marks { position: relative; height: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card .sun-day .marks span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
 .card .sun-day .marks .mid { left: 50%; }
@@ -169,7 +172,7 @@ tr.fc td { color: var(--muted); }
   background: transparent; padding: 2px 0; }
 .route-card .tools { display: flex; gap: 4px; align-items: center; padding: 6px 0; }
 .route-card .pace { display: inline-flex; align-items: center; gap: 2px; }
-.route-card .pace input { width: 38px; padding: 3px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); }
+.route-card .pace input { width: 38px; padding: 3px; border: var(--bw) solid var(--line); border-radius: 3px; background: var(--bg); }
 .route-card .stats { gap: 12px; font-size: 16px; padding: 6px 0 2px; } .route-card .stats .u { font-size: 11px; color: var(--muted); }
 .route-card .readout { font-size: 11px; min-height: 30px; padding: 3px 0; border-bottom: 1px solid var(--soft); }
 .legs { display: grid; gap: 1px; margin-top: 6px; font-size: 11px; }
@@ -214,18 +217,18 @@ tr.fc td { color: var(--muted); }
    The drawer below keeps the columns (graph | its key), so the graph lines up with the track. */
 .footer { position: relative; grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 260px auto;
   column-gap: 12px; padding: 0 max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  margin: 0 -10px -10px; border-width: 1px 0 0; border-radius: 0; touch-action: pan-x; }
+  margin: 0 -10px -10px; border-width: var(--bw) 0 0; border-radius: 0; touch-action: pan-x; }
 .footer-time { min-width: 0; align-self: start; }
 /* The bottom sheet's handle: shown on a phone (drag or tap it); on a computer the footer's background drags. */
 .sheet-handle { display: none; }
 .footer.dragging { user-select: none; }
-.footer-legend { border-left: 1px solid var(--line); padding: 6px 0 0 10px; margin-left: -2px; min-width: 0; align-self: stretch; }
+.footer-legend { border-left: var(--bw) solid var(--line); padding: 6px 0 0 10px; margin-left: -2px; min-width: 0; align-self: stretch; }
 .footer-legend .legend-box { padding: 0; max-height: 30vh; }
 .footer-tools { display: flex; gap: 4px; align-self: start; padding-top: 5px; }
-.drawer-chart { grid-column: 1; min-width: 0; margin-top: 8px; border-top: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
+.drawer-chart { grid-column: 1; min-width: 0; margin-top: 8px; border-top: var(--bw) solid var(--line); max-height: 40vh; overflow-y: auto; }
 /* width 0 + min-width 100%: the graphs' side panel fills the legend and tools columns without widening them (its
    long lines would otherwise push the buttons away from the right edge). */
-.drawer-side { grid-column: 2 / -1; width: 0; min-width: 100%; box-sizing: border-box; margin-top: 8px; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+.drawer-side { grid-column: 2 / -1; width: 0; min-width: 100%; box-sizing: border-box; margin-top: 8px; border-top: var(--bw) solid var(--line); border-left: var(--bw) solid var(--line);
   padding: 6px 0 0 10px; margin-left: -2px; display: grid; gap: 8px; align-content: start;
   font-size: 11px; max-height: 40vh; overflow-y: auto; }
 .drawer-side .key { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
@@ -246,6 +249,8 @@ tr.fc td { color: var(--muted); }
   .footer-legend { grid-column: 1 / -1; grid-row: 2; border-left: none; padding: 4px 0 6px; margin: 4px 0 0; border-top: 1px solid var(--soft); }
   .drawer-chart, .drawer-side { grid-column: 1 / -1; }
   .drawer-side { border-left: none; padding-left: 0; }
+  /* The graph's legend runs across on a phone: one wrapping line, as little height as possible. */
+  .drawer-side .key { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 10px; }
   .side-body { width: min(320px, calc(100vw - 70px)); }
   .footer.min .footer-legend { margin-top: 2px; padding: 2px 0 0; border-top: none; }
 }
@@ -255,7 +260,7 @@ tr.fc td { color: var(--muted); }
 .timebar .top { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
 .timebar .when { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-block; min-width: 9.8em; white-space: nowrap; } .timebar .rel { color: var(--muted); font-size: 12px; }
 .timebar .src { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
-.track { position: relative; height: 26px; margin-top: -1px; cursor: pointer; touch-action: none; user-select: none; border-top: 1px solid var(--line); }
+.track { position: relative; height: 26px; margin-top: -1px; cursor: pointer; touch-action: none; user-select: none; border-top: var(--bw) solid var(--line); }
 .track .past { position: absolute; top: 0; bottom: 12px; background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
 .track .sunstrip { position: absolute; top: 0; height: 5px; image-rendering: auto; pointer-events: auto; }
 .track .tick { position: absolute; top: 0; height: 10px; border-left: 1px solid var(--soft); }
@@ -297,24 +302,24 @@ tr.fc td { color: var(--muted); }
 .sbar .sb-unit { color: var(--muted); font-size: 11px; white-space: nowrap; } .sbar .sb-unit:not(:empty) { padding-left: 6px; }
 .sbar .sb-info { display: inline-flex; } .sbar .sb-info:not(:empty) { padding-left: 4px; }
 .sbar .sb-bar { grid-column: 3; display: flex; gap: 2px; height: 16px; min-width: 0; }
-.sbar .sb-bar .grad { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-right: -2px; min-width: 0; }
-.sbar .sb-bar .grad:first-child { border-left: 1px solid var(--line); } .sbar .sb-bar .grad:last-child { border-right: 1px solid var(--line); margin-right: 0; }
-.sbar .sb-bar .box { border: 1px solid var(--line); text-align: center; font-size: 10px; line-height: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sbar .sb-bar .grad { border-top: var(--bw) solid var(--line); border-bottom: var(--bw) solid var(--line); margin-right: -2px; min-width: 0; }
+.sbar .sb-bar .grad:first-child { border-left: var(--bw) solid var(--line); } .sbar .sb-bar .grad:last-child { border-right: var(--bw) solid var(--line); margin-right: 0; }
+.sbar .sb-bar .box { border: var(--bw) solid var(--line); text-align: center; font-size: 10px; line-height: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .sbar .sb-ticks { grid-column: 3; display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
 .footer.min .sbar .sb-bar { height: 10px; } .footer.min .sbar .sb-bar .box { line-height: 8px; font-size: 0; }
-.bar { display: flex; height: 10px; border: 1px solid var(--line); }
+.bar { display: flex; height: 10px; border: var(--bw) solid var(--line); }
 .bar span { flex: 1; }
 .ticks { display: flex; font-size: 10px; } .ticks span { flex: 1; text-align: left; }
 .sunkey { display: grid; gap: 2px 3px; font-size: 10px; flex: 1; align-items: center; }
 .sunkey .col { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sunkey .rowlabel, .sunkey .corner { color: var(--muted); white-space: nowrap; display: inline-flex; }
-.sunkey i { display: block; height: 10px; border: 1px solid var(--line); }
+.sunkey i { display: block; height: 10px; border: var(--bw) solid var(--line); }
 .sunkey.compact { display: flex; min-width: 110px; } .sunkey.compact i { height: 8px; flex: 1; } .sunkey.compact i:last-child { flex: 2; }
 .thr-key { display: grid; gap: 3px; font-size: 11px; } .thr-key span, .thr { display: inline-flex; align-items: center; gap: 6px; }
 .thr-key b { margin-left: auto; }
 .thr { font-size: 11px; font-weight: 600; flex: 1; }
 .line { display: inline-block; width: 18px; height: 2px; }
-.sw { display: inline-block; width: 18px; height: 10px; border: 1px solid var(--line); }
+.sw { display: inline-block; width: 18px; height: 10px; border: var(--bw) solid var(--line); }
 .syms { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; } .syms span { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Map controls: our buttons in MapLibre's groups, and the layers menu that opens beside the stack button. */
@@ -337,12 +342,12 @@ tr.fc td { color: var(--muted); }
 .scale-editor { display: grid; gap: 6px; }
 .stops { display: grid; gap: 3px; }
 .stop { display: grid; grid-template-columns: 62px 24px 34px 1fr 28px; gap: 4px; align-items: center; }
-.stop input[type=number] { width: 100%; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); }
-.stop input[type=color] { width: 34px; height: 24px; padding: 0; border: 1px solid var(--line); background: none; }
+.stop input[type=number] { width: 100%; box-sizing: border-box; padding: 3px; border: var(--bw) solid var(--line); border-radius: 3px; background: var(--bg); }
+.stop input[type=color] { width: 34px; height: 24px; padding: 0; border: var(--bw) solid var(--line); background: none; }
 .stop input[type=range] { accent-color: var(--fg); min-width: 0; }
 .stop .u { font-size: 10px; color: var(--muted); }
 
-.maplibregl-ctrl-group { border: 1px solid var(--line) !important; border-radius: 3px !important; box-shadow: none !important; }
+.maplibregl-ctrl-group { border: var(--bw) solid var(--line) !important; border-radius: 3px !important; box-shadow: none !important; }
 /* Our own buttons in MapLibre's control groups (3D) */
 .maplibregl-ctrl-group button.snowy-ctrl { font: 700 12px/1 system-ui, sans-serif; color: #000; }
 .maplibregl-ctrl-group button.snowy-ctrl.on { background: #000; color: #fff; }
@@ -357,6 +362,14 @@ tr.fc td { color: var(--muted); }
 .sec-head:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .sec.closed { padding-bottom: 0; }
 .sec.closed h2 { margin-bottom: 12px; }
+.sec > h2 { display: flex; align-items: center; gap: 4px; }
+/* Sections inside cards and the sheet: tighter, one thin line between them. */
+.card .sec, .footer .sec { border-top: 1px solid var(--soft); padding-bottom: 2px; }
+.card .sec > h2, .footer .sec > h2 { margin: 6px 0 4px; }
+.card .sec.closed > h2, .footer .sec.closed > h2 { margin-bottom: 6px; }
+.card .nearby-obs { border-top: 1px solid var(--soft); margin-top: 0; padding-top: 0; }
+.sheet-legend { border-top: none !important; }
+.sheet-legend > h2 { margin: 2px 0 4px !important; }
 
 /* Layer groups */
 .menu-h { margin: 2px 0 -2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
@@ -372,21 +385,18 @@ tr.fc td { color: var(--muted); }
 .legend-box.lean:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 /* Legend details and help: a popup over the map, left of the map buttons. */
-.legend-details { position: fixed; top: 10px; right: 60px; width: 340px; max-width: calc(100vw - 80px); max-height: calc(100vh - 140px);
-  overflow-y: auto; padding: 10px 12px 12px; z-index: 6; }
-.legend-details header { display: flex; align-items: center; justify-content: space-between; }
-.legend-details h3 { margin: 4px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.legend-details .legend-box { padding: 0 0 8px; max-height: none; overflow: visible; }
+.help .legend-now { padding: 0; max-height: none; overflow: visible; }
+.help ul { margin: 4px 0 8px; padding-left: 18px; } .help li { margin: 2px 0; }
 .hotkeys { margin: 0; display: grid; gap: 4px; font-size: 12px; }
 .hotkeys div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; }
 .hotkeys dt { display: flex; gap: 3px; flex-wrap: wrap; } .hotkeys dd { margin: 0; }
-kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 2px 4px; min-width: 10px; text-align: center; }
+kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line); border-radius: 3px; padding: 2px 4px; min-width: 10px; text-align: center; }
 
 /* Settings: a dialog over the map. Tabs on the left (a row of icons on a phone), the content scrolls. */
 .settings-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, .25); }
 .settings { position: relative; display: grid; grid-template-columns: 190px minmax(0, 1fr); width: min(760px, calc(100vw - 20px));
   height: min(640px, calc(100vh - 20px)); overflow: hidden; }
-.settings-nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-right: 1px solid var(--line); }
+.settings-nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-right: var(--bw) solid var(--line); }
 .settings-nav h2 { margin: 0 6px 10px; font-size: 15px; }
 .settings-nav button { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: none; background: none; color: inherit;
   font: inherit; text-align: left; border-radius: 3px; cursor: pointer; }
@@ -394,7 +404,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .settings-nav button.on { background: var(--fg); color: var(--bg); }
 .settings-body { overflow-y: auto; padding: 0 18px 18px; }
 .settings-body > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
-  background: var(--bg); padding: 12px 0 8px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+  background: var(--bg); padding: 12px 0 8px; border-bottom: var(--bw) solid var(--line); margin-bottom: 10px; }
 .settings-body h3 { margin: 0; font-size: 15px; }
 .settings-body h4 { margin: 18px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
 .settings-body h4 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 11px; }
@@ -406,7 +416,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .scale-row .u { font-size: 11px; color: var(--muted); }
 .scale-tools { display: flex; align-items: center; gap: 8px; }
 .choice-list { display: grid; gap: 4px; }
-.choice { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px;
+.choice { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: var(--bw) solid var(--line); border-radius: 3px;
   background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .choice span { display: grid; gap: 2px; }
 .choice.on { background: var(--fg); color: var(--bg); }
@@ -415,7 +425,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .sym-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
 .sym-list li { display: flex; align-items: center; gap: 8px; }
 .mark { display: inline-block; flex: none; width: 22px; height: 12px; }
-.mark.hatch { border-top: 1px solid var(--line); background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
+.mark.hatch { border-top: var(--bw) solid var(--line); background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
 .mark.now { width: 0; margin: 0 11px; border-left: 2px dashed var(--fg); }
 .mark.thumb { width: 0; height: 0; margin: 0 4px; border: 7px solid transparent; border-top-color: var(--accent); }
 .mark.win { height: 8px; background: var(--fg); opacity: .18; }
@@ -425,9 +435,11 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .settings-btn.news::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 720px) {
   .settings { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); width: 100vw; height: 100dvh; border: none; border-radius: 0; }
-  .settings-nav { flex-direction: row; border-right: none; border-bottom: 1px solid var(--line); padding: 6px; overflow-x: auto; }
+  /* Clear of the status bar and the camera island: the tabs start under the safe area. */
+  .settings-nav { flex-direction: row; border-right: none; border-bottom: var(--bw) solid var(--line); overflow-x: auto;
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left)); }
   .settings-nav h2, .settings-nav button span { display: none; }
-  .settings-body { padding: 0 12px 12px; }
+  .settings-body { padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 }
 .check { display: flex; gap: 8px; align-items: flex-start; } .check input { margin-top: 3px; }
 
@@ -472,7 +484,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 
 /* Observations: the nearby list on the point and route cards, and the observation card. */
 .kind-dots { display: inline-flex; gap: 2px; flex: none; }
-.kind-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line); }
+.kind-dots i { width: 9px; height: 9px; border-radius: 50%; border: var(--bw) solid var(--line); }
 .nearby-obs { border-top: 1px solid var(--soft); padding-top: 6px; margin-top: 4px; }
 .nearby-obs h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
 .nearby-obs ul { list-style: none; margin: 0; padding: 0; }
@@ -523,17 +535,17 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .grain-legend { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); }
 .test-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 3px 0; }
 .test-row .free { flex-basis: 100%; }
-.test-row .rating { padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; }
+.test-row .rating { padding: 0 5px; border: var(--bw) solid var(--line); border-radius: 3px; font-size: 11px; }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
 .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 
 /* Weather section: options as one bar of equal parts, the totals strip, then the settings under a divider. */
 .ibar + .seg-row { margin-top: 10px; }
 .seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
-.seg { display: flex; flex: 1; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--bg); }
+.seg { display: flex; flex: 1; border: var(--bw) solid var(--line); border-radius: 4px; overflow: hidden; background: var(--bg); }
 .seg-row .seg:last-child:not(:first-child) { flex: 0 0 auto; }
 .seg > button, .seg > .mid { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 5px 3px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--fg); font-size: 11px; line-height: 1.2; cursor: pointer; }
+  padding: 5px 3px; border: 0; border-left: var(--bw) solid var(--line); background: none; color: var(--fg); font-size: 11px; line-height: 1.2; cursor: pointer; }
 .seg > :first-child { border-left: 0; }
 .seg > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .seg > button.on { background: var(--fg); color: var(--bg); }
@@ -552,13 +564,13 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .segmented.icons > button { padding: 0; height: 34px; font-size: 18px; }
 /* Vertical, on the rail: one frame, the buttons stacked. */
 .segmented.vertical { flex-direction: column; flex: 0 0 auto; border-radius: 3px; }
-.segmented.vertical > button { flex: 0 0 auto; width: 26px; height: 28px; padding: 0; border-left: 0; border-top: 1px solid var(--line); font-size: 16px; }
+.segmented.vertical > button { flex: 0 0 auto; width: 26px; height: 28px; padding: 0; border-left: 0; border-top: var(--bw) solid var(--line); font-size: 16px; }
 .segmented.vertical > button:first-of-type { border-top: 0; }
 .seg.strip > .mid { flex: 0 0 18px; color: var(--muted); background: var(--soft); cursor: default; }
 .seg.strip > .mid + button { border-left: 0; }
 .seg-label { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
 .seg-cap { margin: 4px 0 10px; font-size: 11px; color: var(--muted); }
-.weather-settings { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.weather-settings { border-top: var(--bw) solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .weather-settings .row { margin-top: 0; align-self: stretch; }
 
 /* Weather stations: forecast lines dashed against the measured ones; measured precipitation dark */
@@ -574,19 +586,19 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .nearby-stations li button > svg { flex: none; }
 .dot.station { background: #7dd3fc; border: 2px solid #000; } .dot.station.old { background: #fff; } .dot.station.none { background: #9aa0a6; }
 .sleet-key { margin: 4px 0 2px; }
-.sleet-key .bar { position: relative; height: 10px; border: 1px solid var(--line); }
+.sleet-key .bar { position: relative; height: 10px; border: var(--bw) solid var(--line); }
 .sleet-key .ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
 /* The "i" helper: longer explanations one tap away */
 .info-tip { display: inline-flex; vertical-align: -2px; padding: 0 1px; border: none; background: none; color: var(--muted); cursor: pointer; }
 .info-tip:hover, .info-tip.on { color: var(--fg); }
-.info-pop { position: fixed; z-index: 1000; padding: 8px 10px; background: var(--bg, #fff); color: var(--fg); border: 1px solid var(--line);
+.info-pop { position: fixed; z-index: 1000; padding: 8px 10px; background: var(--bg, #fff); color: var(--fg); border: var(--bw) solid var(--line);
   border-radius: 6px; box-shadow: 0 4px 16px #0003; font-size: 12px; line-height: 1.4; font-weight: normal; text-transform: none; }
 
 /* The disclaimer (ui/Disclaimer.tsx): a gate before the app, and a Settings tab. */
 .disclaimer-gate { position: fixed; inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   background: var(--bg); overflow-y: auto; }
 .disclaimer { width: min(520px, 100%); box-sizing: border-box; padding: 20px 22px; display: grid; gap: 14px;
-  background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; }
+  background: var(--bg); color: var(--fg); border: var(--bw) solid var(--line); border-radius: 12px; }
 .disclaimer h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
 .disclaimer-text { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; }
 .disclaimer-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -622,14 +634,34 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
   /* The footer is the bottom sheet: a handle on top, then the time row, the legend, and the graphs. */
   .footer { margin: 0 calc(-1 * max(var(--air), var(--safe-r))) 0 calc(-1 * max(var(--air), var(--safe-l)));
     padding: 0 max(6px, var(--safe-r)) max(4px, var(--safe-b)) max(6px, var(--safe-l)); column-gap: 6px;
-    border-radius: 12px 12px 0 0; border-width: 1px 0 0; touch-action: none; }
+    border-radius: 12px 12px 0 0; border-width: var(--bw) 0 0; touch-action: none; }
   .sheet-handle { display: grid; place-items: center; grid-column: 1 / -1; grid-row: 1; height: 16px; cursor: grab; touch-action: none; }
   .sheet-handle i { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .6; }
   /* No size buttons: the sheet's handle sizes the footer, graphs included; the time row gets the full width. */
   .footer-time { grid-column: 1 / -1; grid-row: 2; }
   .footer-tools { display: none; }
-  .footer-legend { grid-row: 3; }
+  /* From the top: time track, the picked thing's card, its graphs, then the legends (map, then graph). */
+  .footer-legend { grid-row: 5; }
+  .footer-card { grid-column: 1 / -1; grid-row: 3; min-width: 0; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain;
+    border-top: 1px solid var(--soft); margin-top: 4px; }
+  .footer-card.open { max-height: 26dvh; }
+  .footer-card .card header { padding-top: 4px; }
+  /* In the sheet the card needs no × : the sheet itself is pulled down, and the next tap picks anew. */
+  .footer-card .card header button[title="Close"] { display: none; }
+  .footer .drawer-chart { grid-row: 4; }
+  .footer .drawer-side { grid-row: 6; max-height: none; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--soft); }
+  /* Explainer lines stay off the phone screen (Help in settings has the explanations). */
+  .footer .drawer-side > .muted { display: none; }
   .footer .track { touch-action: none; }
+  /* The handle's grab area is taller than it looks and ends before the track, so pulling the sheet never moves time. */
+  .sheet-handle { height: 22px; margin-bottom: 4px; }
+  /* Small footer: the track gets the full width on top; play, time and source on a row under it. */
+  .timebar.compact { flex-wrap: wrap; row-gap: 0; }
+  .timebar.compact .track { order: -1; flex: 1 0 100%; }
+  .timebar.compact > :not(.track) { margin-top: 0; }
+  /* A fatter time marker, easier to see and to catch. */
+  .track .thumb { width: 4px; height: 26px; top: -10px; transform: translateX(-2px); }
+  .track .thumb::after { top: -4px; left: -7px; border-width: 9px; }
   .timebar .top { margin: 2px 0 0; gap: var(--air); }
   .timebar .when { font-size: 14px; }
   /* Hour steps: on a phone the track is dragged or tapped; the room goes to the time. */
@@ -648,14 +680,14 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
   /* The layers menu between the rail and the map buttons, as the side panel's drawer, so the rail never covers it. */
   .map-menu { width: auto; left: calc(var(--ui-l) + var(--rail-w) + var(--air)); }
   .side .panel.side-body { position: fixed; z-index: 6; top: 0; bottom: 0; left: calc(var(--ui-l) + var(--rail-w) + var(--air)); right: 48px;
-    width: auto; max-height: none; padding: max(6px, var(--safe-t)) 8px max(8px, var(--safe-b)); border-width: 0 1px 0 1px;
+    width: auto; max-height: none; padding: max(6px, var(--safe-t)) 8px max(8px, var(--safe-b)); border-width: 0 var(--bw) 0 var(--bw);
     border-radius: 0 12px 12px 0; animation: drawer-in .18s ease-out; transition: transform .18s ease-out; touch-action: pan-y; }
   .side-gutter { display: block; position: fixed; z-index: 6; top: 0; bottom: 0; right: 0; width: 48px; }
   /* The rail swiped away: off to the left, with a tab at the edge to bring it back. */
   .side.rail-hidden .rail { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
   .side.rail-hidden .panel.side-body { left: 0; padding-left: max(8px, var(--safe-l)); }
   .rail-tab { display: block; position: fixed; z-index: 6; left: 0; top: 38%; width: 14px; height: 76px; padding: 0;
-    border: 1px solid var(--line); border-left: none; border-radius: 0 8px 8px 0; background: var(--bg); cursor: pointer; }
+    border: var(--bw) solid var(--line); border-left: none; border-radius: 0 8px 8px 0; background: var(--bg); cursor: pointer; }
   .rail-tab::after { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--muted); opacity: .6; }
 }
 /* The map menu on a phone (MapMenu in map/MapView.tsx): the side panel's drawer, mirrored. The map buttons are its
@@ -665,17 +697,16 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 @keyframes drawer-in-right { from { transform: translateX(100%); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (max-width: 720px) {
   .map-menu-open .maplibregl-ctrl-top-right { top: 0; right: 0; bottom: var(--menu-bottom, 0px); z-index: 7; background: var(--bg);
-    border-left: 1px solid var(--line); padding: max(0px, calc(var(--safe-t) - 6px)) var(--safe-r) 0 0; }
+    border-left: var(--bw) solid var(--line); padding: max(0px, calc(var(--safe-t) - 6px)) var(--safe-r) 0 0; }
   .map-menu-open .map-menu { position: fixed; z-index: 6; top: 0 !important; bottom: var(--menu-bottom, 0px); left: 48px;
-    right: calc(var(--tap) + 13px + var(--safe-r)); width: auto; max-height: none !important; border-width: 0 0 1px 1px;
+    right: calc(var(--tap) + 13px + var(--safe-r)); width: auto; max-height: none !important; border-width: 0 0 var(--bw) var(--bw);
     border-radius: 0 0 0 12px; padding: max(8px, var(--safe-t)) 10px 10px; animation: drawer-in-right .18s ease-out;
     transition: transform .18s ease-out; touch-action: pan-y; }
   .map-menu-open .map-menu-gutter { display: block; position: fixed; z-index: 6; top: 0; bottom: 0; left: 0; width: 48px; }
   .map-menu-open .side .rail, .map-menu-open .rail-tab { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
 }
-/* Phone map controls: pinch zooms, so no zoom buttons; the compass only when the map is turned or tilted. */
+/* Phone map controls: the compass only when the map is turned or tilted (it is the last button, so nothing moves). */
 @media (max-width: 720px) {
-  .maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out { display: none !important; }
   .maplibregl-ctrl-group:not(.turned):has(> .maplibregl-ctrl-compass) { display: none; }
   .alt-band { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
 }
@@ -702,10 +733,10 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 
 /* Terrain filter editor (ui/TerrainFilter.tsx). */
 .tfilter .hint { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
-.tfilter .swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--line); flex: none; }
+.tfilter .swatch { display: inline-block; width: 14px; height: 14px; border: var(--bw) solid var(--line); flex: none; }
 .tfilter-rule { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-top: 1px solid var(--soft); }
 .tfilter-head { display: flex; gap: 4px; align-items: center; }
-.tfilter-head input[type=color] { width: 22px; height: 20px; padding: 0; border: 1px solid var(--line); background: none; flex: none; cursor: pointer; }
+.tfilter-head input[type=color] { width: 22px; height: 20px; padding: 0; border: var(--bw) solid var(--line); background: none; flex: none; cursor: pointer; }
 .tfilter-name { flex: 1; min-width: 0; font: inherit; font-weight: 600; padding: 1px 3px; border: 1px solid transparent; background: transparent; color: var(--fg); }
 .tfilter-name:hover, .tfilter-name:focus { border-color: var(--line); }
 .tfilter-body { display: flex; flex-direction: column; gap: 6px; }
@@ -716,7 +747,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .tfilter-mix .muted { margin-right: auto; }
 /* A range: number, two-handled slider, number, unit (RangeField). */
 .rfield { display: grid; grid-template-columns: 3.4em 3.4em 1fr 3.4em 1.2em; align-items: center; gap: 6px; }
-.rfield input[type=number] { -moz-appearance: textfield; appearance: textfield; text-align: right; width: 100%; box-sizing: border-box; font: inherit; padding: 1px 3px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.rfield input[type=number] { -moz-appearance: textfield; appearance: textfield; text-align: right; width: 100%; box-sizing: border-box; font: inherit; padding: 1px 3px; border: var(--bw) solid var(--line); background: var(--bg); color: var(--fg); }
 .rf-slider { position: relative; height: 18px; }
 .rf-slider::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--soft); }
 .rf-slider::after { content: ''; position: absolute; left: var(--a); right: calc(100% - var(--b)); top: 7px; height: 4px; background: var(--fg); }
@@ -727,5 +758,21 @@ kbd { font: 11px/1 ui-monospace, monospace; border: 1px solid var(--line); borde
 .rf-slider input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--fg); outline-offset: 1px; }
 .tfilter svg path[role=button]:focus-visible { outline: 2px solid var(--fg); }
 .filter-here { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 13px; }
-.filter-here .swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--line); }
+.filter-here .swatch { display: inline-block; width: 12px; height: 12px; border: var(--bw) solid var(--line); }
 .rfield input[type=number]::-webkit-inner-spin-button, .rfield input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Tactility on touch screens (docs/PLAN-phone-sheet.md, D): every button answers the finger at once, inverted while
+   pressed and a little smaller; no grey flash from the browser. The iOS app adds a light haptic tick (ui/haptics.ts). */
+@media (hover: none) {
+  button, [role="button"], [role="radio"], .maplibregl-ctrl button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .ib:active, .chip:active, .tile:active, .choice:active, .segmented > button:active, .settings-nav button:active { background: var(--fg) !important; color: var(--bg) !important; transform: scale(.94); }
+  /* MapLibre's buttons draw dark icons as images: a grey press keeps them visible. */
+  .maplibregl-ctrl-group button:active { background-color: #bbb !important; transform: scale(.94); }
+  .ib, .chip, .tile, .choice, .segmented > button, .maplibregl-ctrl-group button { transition: transform .06s ease-out; }
+}
+
+/* The weather symbol in the terrain row (ui/WeatherIcon.tsx): a glyph at the row's icon size, a small badge on it. */
+.wx { position: relative; display: inline-block; color: var(--fg); }
+.wx > svg { display: block; }
+.wx-badge { position: absolute; display: grid; place-items: center; background: var(--bg); border-radius: 50%; line-height: 0; }
+.wx-badge.tl { top: -4px; left: -5px; } .wx-badge.br { bottom: -3px; right: -5px; }

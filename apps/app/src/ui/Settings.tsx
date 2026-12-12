@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
-  TbBook2, TbChevronDown, TbCpu, TbChevronRight, TbDatabase, TbKeyboard, TbNews, TbAlertTriangle, TbPalette, TbPinned, TbRestore, TbX,
+  TbBook2, TbChevronDown, TbHelp, TbCpu, TbChevronRight, TbDatabase, TbKeyboard, TbNews, TbAlertTriangle, TbPalette, TbPinned, TbRestore, TbX,
 } from 'react-icons/tb';
 import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@snowy/core';
 import { rendererFor } from '../map/fieldRenderers';
@@ -17,14 +17,15 @@ import { THEMES, type ThemeId } from '../themes';
 import { HOTKEYS } from './hotkeys';
 import { FEATURE_INFO, SCALE_USERS, WEATHER_INFO } from './layerInfo';
 import { WIND_STYLES } from './LayerPanel';
-import { AspectKey, RadarKey, ScaleKey, SunKey, ThresholdKey } from './Legend';
+import { AspectKey, LegendNow, RadarKey, ScaleKey, SunKey, ThresholdKey, type LegendProps } from './Legend';
 import { ScaleEditor } from './ScaleEditor';
 import { DisclaimerSettings } from './Disclaimer';
 import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
 
-export type SettingsTab = 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'sources' | 'notes' | 'disclaimer';
+export type SettingsTab = 'help' | 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'sources' | 'notes' | 'disclaimer';
 
 const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
+  { id: 'help', icon: TbHelp, label: 'Help' },
   { id: 'appearance', icon: TbPalette, label: 'Appearance' },
   { id: 'legend', icon: TbBook2, label: 'Legend and colours' },
   { id: 'rail', icon: TbPinned, label: 'Rail' },
@@ -47,8 +48,12 @@ export function Settings(p: {
   onWind3d: (on: boolean) => void;
   avalanche: boolean;
   onAvalanche: (on: boolean) => void;
+  history: boolean;
+  onHistory: (on: boolean) => void;
   rail: RailItem[];
   onRail: (r: RailItem[]) => void;
+  /** What is on the map now, for Help. */
+  legend?: LegendProps;
 }) {
   useEffect(() => { if (p.tab === 'notes') markNotesSeen(); }, [p.tab]);
   return (
@@ -67,6 +72,7 @@ export function Settings(p: {
             <h3>{TABS.find((t) => t.id === p.tab)!.label}</h3>
             <button className="ib small" title="Close (Esc)" onClick={p.onClose}><TbX /></button>
           </header>
+          {p.tab === 'help' && <Help legend={p.legend} onTab={p.onTab} />}
           {p.tab === 'appearance' && <Appearance {...p} />}
           {p.tab === 'legend' && <FullLegend />}
           {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}
@@ -81,7 +87,39 @@ export function Settings(p: {
   );
 }
 
-function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyle: WindStyle; onWindStyle: (w: WindStyle) => void; wind3d: boolean; onWind3d: (on: boolean) => void; avalanche: boolean; onAvalanche: (on: boolean) => void }) {
+/**
+ * Help: the explanations, gathered in one place so the screen can stay free of them (docs/PLAN-phone-sheet.md). A
+ * start: what is on the map now, how to read the graphs, and the way to the rest. More moves in over time.
+ */
+function Help({ legend, onTab }: { legend?: LegendProps; onTab: (t: SettingsTab) => void }) {
+  return (
+    <div className="help">
+      <h4>On the map now</h4>
+      {legend ? <LegendNow {...legend} /> : <p className="hint">Nothing to explain yet.</p>}
+
+      <h4>Graphs</h4>
+      <p>Tap the map, a station or a route: its card and graphs open (in the bottom sheet on a phone). The graphs span the
+        time track: on the left the days behind now (daily values: the day's range, maximum or total), on the right the
+        forecast hour by hour. Each row is one quantity, marked by its symbol at the left edge. Tap or drag a graph to
+        move the time.</p>
+      <ul>
+        <li><b>Temperature</b>: the day's range, then the hourly forecast; other models in grey; blue below 0 °C.</li>
+        <li><b>Wind</b>: arrows show where it blows; bars the day's strongest, then hourly speed with gusts dotted.</li>
+        <li><b>Snow and rain</b>: per hour, so equal areas hold equal amounts; numbers are cm of snow per day.</li>
+        <li><b>Snow depth</b> from the snow model, and the <b>freezing level</b> against the point's height.</li>
+      </ul>
+
+      <h4>More</h4>
+      <div className="chips">
+        <button className="chip" onClick={() => onTab('legend')}>Every layer explained, and its colours</button>
+        <button className="chip" onClick={() => onTab('hotkeys')}>Hotkeys</button>
+        <button className="chip" onClick={() => onTab('disclaimer')}>Disclaimer</button>
+      </div>
+    </div>
+  );
+}
+
+function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyle: WindStyle; onWindStyle: (w: WindStyle) => void; wind3d: boolean; onWind3d: (on: boolean) => void; avalanche: boolean; onAvalanche: (on: boolean) => void; history: boolean; onHistory: (on: boolean) => void }) {
   return (
     <>
       <h4>Theme</h4>
@@ -100,6 +138,13 @@ function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyl
         <input type="checkbox" checked={p.avalanche} onChange={(e) => p.onAvalanche(e.target.checked)} />
         <span>The avalanche forecast, danger on matching slopes, observations and snow profiles. Saved with views, so a
           summer view can leave it out; on by default from November to May.</span>
+      </label>
+
+      <h4>Time track</h4>
+      <label className="check">
+        <input type="checkbox" checked={p.history} onChange={(e) => p.onHistory(e.target.checked)} />
+        <span>Weather history: the days behind now, as observed and analysed. Off, the track starts 6 h before now and the
+          forecast gets the room. Avalanche insight turns it on. Saved with views.</span>
       </label>
 
       <h4>Wind direction</h4>

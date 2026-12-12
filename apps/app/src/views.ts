@@ -28,6 +28,8 @@ export type ViewState = {
   wind3d: { on: boolean; lo: number; hi: number };
   /** Avalanche insight: forecast, danger on slopes, observations, snow profiles. Off for summer activities. */
   avalanche: boolean;
+  /** Weather history on the time track (the days behind now). Off: the track starts 6 h before now. Insight turns it on. */
+  history: boolean;
   /** The terrain filter's rules (shown when layers.filter is on; docs/PLAN-terrain-filter.md). */
   terrainFilter: TerrainRule[];
   /** Where terrain filter rules overlap: false, the higher rule's colour; true, their colours mixed. */
@@ -56,6 +58,7 @@ export const DEFAULT_STATE: ViewState = {
   windStyle: 'arrows',
   wind3d: { on: false, lo: 0, hi: 6000 },
   avalanche: avalancheSeason(),
+  history: avalancheSeason(),
   theme: 'light',
 };
 
@@ -99,6 +102,8 @@ const read = <T,>(key: string, fallback: T): T => {
 /** Fill in fields added after a view was saved (avalanche insight: by the season, today). */
 export const complete = (s: Partial<ViewState>): ViewState => ({
   ...DEFAULT_STATE, avalanche: avalancheSeason(), ...s,
+  // Views saved before the history setting: history where insight is on, as the track used to show.
+  history: s.history ?? s.avalanche ?? avalancheSeason(),
   basemap: (s.basemap && RENAMED_BASEMAPS[s.basemap]) ?? s.basemap ?? DEFAULT_STATE.basemap,
   layers: { ...DEFAULT_STATE.layers, ...s.layers },
   opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },

@@ -1,5 +1,6 @@
 // The observations worth a look near a picked point or along a route: recent and near ones first. Each row: what was
 // observed (the kind colours of the map), where, how far away and how long ago; tap to open it.
+import { Section } from './Section';
 import { useMemo } from 'react';
 import { TbEye } from 'react-icons/tb';
 import { nearbyObservations, type LatLon, type Observation } from '@snowy/core';
@@ -29,8 +30,7 @@ export function NearbyObservations({ observations, target, elevation, onOpen }: 
   const key = route ? target.map((p) => `${p.lat},${p.lon}`).join(';') : `${target.lat},${target.lon}`;
   const near = useMemo(() => nearbyObservations(observations, target, Date.now()), [observations, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="nearby-obs">
-      <h4><TbEye size={14} /> Observations nearby</h4>
+    <Section id="near-obs" className="nearby-obs" title={<><TbEye size={14} /> Observations nearby</>} extra={near.length || undefined}>
       {!near.length ? <p className="hint">None within {route ? '5 km of the route' : '10 km'} in the last 7 days.</p> : (
         <ul>
           {near.map(({ obs: o, distanceM, alongM, ageH }) => (
@@ -54,6 +54,6 @@ export function NearbyObservations({ observations, target, elevation, onOpen }: 
           ))}
         </ul>
       )}
-    </div>
+    </Section>
   );
 }

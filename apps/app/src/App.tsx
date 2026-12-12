@@ -72,7 +72,7 @@ import { loadRoutes, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
-import { Legend, LegendDetails, type LegendProps } from './ui/Legend';
+import { Legend, type LegendProps } from './ui/Legend';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, WEATHER_GROUPS, layerGroup, isAvalancheFeature, isGridField, type WeatherGroup, type WeatherLayerId } from './ui/symbols';
 import { Section } from './ui/Section';
 
@@ -145,6 +145,8 @@ export function App() {
   const dangerBg = (level: number) => scales.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
   const [sideOpen, setSideOpen] = useState(() => stored('snowy.side', 'open') === 'open');
   const [tab, setTab] = useState<SideTab>('layers');
+  // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
+  const [phoneSide, setPhoneSide] = useState<'layers' | 'wind'>('layers');
   const [footer, setFooter] = useState<FooterMode>(() => stored<FooterMode>('snowy.footer', 'normal'));
   const [rail, setRail] = useState<RailItem[]>(loadRail);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -191,9 +193,19 @@ export function App() {
   useEffect(() => localStorage.setItem('snowy.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
   useEffect(() => localStorage.setItem('snowy.footer', footer), [footer]);
   useEffect(() => saveRail(rail), [rail]);
-  /** Show a picked point or route: in the side panel, and its graphs under the timeline. */
+  /**
+   * Show a picked point or route: in the side panel, and its graphs under the timeline. On a phone the card goes into
+   * the bottom sheet instead (docs/PLAN-phone-sheet.md), which comes up to show it; the side panel and map menu close.
+   */
   const show = (t: SideTab) => {
     setTab(t);
+    if (narrow) {
+      footerBeforeMenu.current = undefined; // the map menu closing must not shrink the sheet back
+      setMenuOpen(false);
+      setSideOpen(false);
+      setFooter((f) => (f === 'min' ? 'normal' : f));
+      return;
+    }
     setSideOpen(true);
     setFooter((f) => (f === 'min' ? f : 'open'));
   };
@@ -203,7 +215,7 @@ export function App() {
   const onMapTap = (p: LatLon) => {
     setMenuOpen(false);
     setDetails(false);
-    if (sideOpen && tab === 'wind') return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
+    if (sideOpen && (narrow ? phoneSide : tab) === 'wind') return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
     if (route && editing && tab === 'route') return updateRoute({ ...route, points: [...route.points, p] });
     setPick(p);
     setStationId(undefined);
@@ -321,7 +333,12 @@ export function App() {
   const gridFor = (v: WeatherVariable | undefined) => (tileGrid && v && tileGrid.values[v] ? tileGrid : grid);
   const tilesKey = tileGrid ? tiles!.key : bundle?.generatedAt;
 
-  const range = useMemo(() => (bundle ? timeRange(bundle, tileGrid ?? grid) : undefined), [bundle, tileGrid?.times[0], tileGrid?.times.length, grid]);
+  // History off (a setting): the track starts 6 h before now, and the forecast gets the width.
+  const range = useMemo(() => {
+    if (!bundle) return undefined;
+    const r = timeRange(bundle, tileGrid ?? grid);
+    return look.history ? r : { ...r, start: Math.max(r.start, Math.min(r.now, r.forecastStart) - 6 * HOUR) };
+  }, [bundle, tileGrid?.times[0], tileGrid?.times.length, grid, look.history]);
   // tExact may fall between hours (the sun animates in 10-minute steps); everything else reads the hour.
   const tExact = range ? Math.min(range.end, Math.max(range.start, time)) : time;
   const t = Math.floor(tExact / HOUR) * HOUR;
@@ -540,12 +557,19 @@ export function App() {
     else if (k === 'p' || k === 'P') setSideOpen(!sideOpen);
     else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'normal' : 'min');
     else if ((k === 'g' || k === 'G') && hasDrawer) setFooter(footer === 'open' ? 'normal' : 'open');
-    else if (k === '?' || k === 'h' || k === 'H') setDetails(!details);
+    else if (k === '?' || k === 'h' || k === 'H') openSettings('help');
     else if (k === ',') openSettings();
     else return false;
   });
 
   if (error) return <div className="panel" style={{ padding: 16 }}>Could not load data: {error}. Run <code>pnpm ingest</code>.</div>;
+  // Phone: the picked thing's card sits in the bottom sheet; closing it lets the sheet down again.
+  const sheetCard = !!(narrow && ((tab === 'station' && station) || (tab === 'obs' && obs && insight) || (tab === 'route' && route) || (tab === 'point' && pick)));
+  const hadCard = useRef(false);
+  useEffect(() => {
+    if (hadCard.current && !sheetCard) setFooter('min');
+    hadCard.current = sheetCard;
+  }, [sheetCard]);
   if (!bundle || !grid || !range) return <div className="panel" style={{ padding: 16 }}>Loading…</div>;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
@@ -572,8 +596,7 @@ export function App() {
   const openObs = (o: Observation) => {
     setObs(o);
     if (tab !== 'obs') setObsFrom(tab);
-    setTab('obs');
-    setSideOpen(true);
+    show('obs');
   };
   /** A station opens its card; the point is set to it, so the forecast at its spot loads for the graphs. */
   const openStation = (id: string) => {
@@ -590,7 +613,8 @@ export function App() {
   const nearStations = (target: LatLon | LatLon[], elevation?: number) => st.list && (
     <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => openStation(s.id)} />
   );
-  const available = new Set<SideTab>(['layers', 'wind', ...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])]);
+  // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
+  const available = new Set<SideTab>(['layers', 'wind', ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   // Pinned weather layers exclude each other: each run of them on the rail is one vertical segmented group. Map
@@ -767,13 +791,16 @@ export function App() {
     </>
   );
 
+  const windPanel = (
+    <WindModelPanel setup={windSetup} onSetup={setWindSetup} result={windResult} status={windStatus} pick={pick}
+      onCentre={() => liveCamera && setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })} />
+  );
   const body = stationTab
     ? <StationCard station={station} latest={st.latest?.[station.id]} time={t} cloud={pickCells.grid} demKey={pack?.manifest.id ?? 'online'} onPoint={() => setTab('point')} onClose={closeStation} />
     : tab === 'obs' && obs && insight
     ? <ObservationCard obs={obs} onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined} onClose={closeObs} />
     : tab === 'wind'
-    ? <WindModelPanel setup={windSetup} onSetup={setWindSetup} result={windResult} status={windStatus} pick={pick}
-        onCentre={() => liveCamera && setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })} />
+    ? windPanel
     : routeTab
     ? <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
         observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(route.points)}
@@ -833,30 +860,35 @@ export function App() {
         onSunDrawn={nextSunStep} />
 
       <div className="ui">
-        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={tab} onTab={setTab} available={available} pins={pins}
+        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={narrow ? phoneSide : tab} pins={pins} available={available}
+          onTab={narrow ? (x) => setPhoneSide(x === 'wind' ? 'wind' : 'layers') : setTab}
           onSettings={() => openSettings()} news={news}>
-          {body}
+          {narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
         </SidePanel>
 
         {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
         {aloftFade.mounted && <AltitudeBand shown={aloftFade.shown} lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
         <Footer mode={footer} onMode={setFooter} drawer={drawer}
+          card={sheetCard ? body : undefined}
           slider={(compact) => (
             <TimeSlider range={range} time={sunFine ? tExact : t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
               step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}
               windowH={spec?.kind === 'amount' ? signedWindow : undefined} />
           )}
-          legend={<Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => setDetails(true)} />} />
+          legend={narrow
+            // Phone: the legend folds away like the sheet's other sections when it isn't needed.
+            ? <Section id="sheet-legend" className="sheet-legend" title="Legend"><Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => openSettings('help')} /></Section>
+            : <Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => openSettings('help')} />} />
       </div>
 
-      {details && <LegendDetails {...legend} onClose={() => setDetails(false)} onSettings={openSettings} />}
       {settings && (
         <Settings tab={settings} onTab={setSettings} onClose={() => { setSettings(undefined); setNews(hasUnseenNotes()); }}
           theme={theme} onTheme={setTheme} windStyle={look.windStyle} onWindStyle={(windStyle) => set({ windStyle })}
           wind3d={look.wind3d.on} onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
-          avalanche={look.avalanche} onAvalanche={(avalanche) => set({ avalanche })}
-          rail={rail} onRail={setRail} />
+          avalanche={look.avalanche} onAvalanche={(avalanche) => set(avalanche ? { avalanche, history: true } : { avalanche })}
+          history={look.history} onHistory={(history) => set({ history })}
+          rail={rail} onRail={setRail} legend={legend} />
       )}
 
     </>

@@ -273,22 +273,25 @@ export function MapView(p: Props) {
       },
     });
     m.keyboard.disable(); // the app's hotkeys own the keyboard (arrows move time); + and − zoom, below
-    const nav = new maplibregl.NavigationControl({ visualizePitch: true });
+    // The buttons top right, from the top: map layers, 3D, my location, attribution, and the compass last, so its coming
+    // and going (on a phone it shows only while the map is turned or tilted) moves nothing else. No zoom buttons: pinch,
+    // scroll or + and − zoom.
+    const layersButton = new ToggleControl('', 'Map layers', () => props.current.layersMenu.onToggle());
+    layersButton.container.classList.add('layers-ctrl');
+    m.addControl(layersButton, 'top-right');
+    setLayersCtl(layersButton);
+    toggle3d.current = new ToggleControl('3D', '3D terrain', () => props.current.onToggle3d());
+    m.addControl(toggle3d.current, 'top-right');
+    m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
+    if (import.meta.env.DEV) (window as unknown as { snowyMap: MlMap }).snowyMap = m; // for debugging from the console
+    m.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
+    const nav = new maplibregl.NavigationControl({ visualizePitch: true, showZoom: false });
     m.addControl(nav, 'top-right');
     // On a phone (styles.css) the compass shows only when the map is turned or tilted: a tap on it sets north up.
     const level = () => nav._container.classList.toggle('turned', Math.abs(m.getBearing()) > 0.5 || m.getPitch() > 0.5);
     m.on('rotate', level);
     m.on('pitch', level);
     level();
-    toggle3d.current = new ToggleControl('3D', '3D terrain', () => props.current.onToggle3d());
-    m.addControl(toggle3d.current, 'top-right');
-    const layersButton = new ToggleControl('', 'Map layers', () => props.current.layersMenu.onToggle());
-    layersButton.container.classList.add('layers-ctrl');
-    m.addControl(layersButton, 'top-right');
-    setLayersCtl(layersButton);
-    m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
-    if (import.meta.env.DEV) (window as unknown as { snowyMap: MlMap }).snowyMap = m; // for debugging from the console
-    m.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
     // Not added as a control: its element is moved into the legend (scaleSlot).
     scaleEl.current = new maplibregl.ScaleControl({ maxWidth: 90 }).onAdd(m);
     scaleEl.current.remove();

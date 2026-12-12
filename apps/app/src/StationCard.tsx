@@ -1,5 +1,6 @@
 // A weather station: the card in the side panel (who runs it, how well it is placed, its latest values), its graphs
 // under the timeline (measured, then the forecast at its spot), and the list of stations near a point or a route.
+import { Section } from './ui/Section';
 import { useEffect, useMemo, useState } from 'react';
 import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin, TbX } from 'react-icons/tb';
 import type { IconType } from 'react-icons';
@@ -175,8 +176,7 @@ export function NearbyStations({ stations, latest, target, elevation, onOpen }: 
   const key = route ? target.map((p) => `${p.lat},${p.lon}`).join(';') : `${target.lat},${target.lon}`;
   const near = useMemo(() => nearbyStations(stations, target, { radiusM: route ? 10000 : 15000 }), [stations, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="nearby-obs nearby-stations">
-      <h4><TbBuildingBroadcastTower size={14} /> Stations nearby</h4>
+    <Section id="near-stations" className="nearby-obs nearby-stations" title={<><TbBuildingBroadcastTower size={14} /> Stations nearby</>} extra={near.length || undefined}>
       {!near.length ? <p className="hint">None within {route ? '10 km of the route' : '15 km'}.</p> : (
         <ul>
           {near.map(({ station: s, distanceM, alongM }) => {
@@ -204,6 +204,6 @@ export function NearbyStations({ stations, latest, target, elevation, onOpen }: 
           })}
         </ul>
       )}
-    </div>
+    </Section>
   );
 }

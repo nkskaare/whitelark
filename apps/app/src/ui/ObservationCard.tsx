@@ -2,6 +2,7 @@
 // avalanche activity and avalanches, their assessment and problems, weather, the snow surface, the snow profile and
 // tests, photos). Free text stays in the observer's language. Profiles and tests also come in plain language, read
 // with NVE's field handbook, next to the original notation.
+import { Section } from './Section';
 import { useMemo, type ReactNode } from 'react';
 import { TbArrowLeft, TbExternalLink, TbEye, TbX } from 'react-icons/tb';
 import {
@@ -23,8 +24,9 @@ const band = (e?: ElevationBand) => !e ? '' : e.kind === 'all' ? 'all elevations
 const compass = (d: number) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((d % 360) + 360) % 360) / 45) % 8];
 const Free = ({ text }: { text?: string }) => (text ? <p className="free">{text}</p> : null);
 
+/** One part of the observation, folding to its heading like the side panel's sections (remembered per part). */
 function Part({ title, info, children }: { title: string; info?: ReactNode; children: ReactNode }) {
-  return <section className="obs-part"><h4>{title}{info && <> <InfoTip>{info}</InfoTip></>}</h4>{children}</section>;
+  return <Section id={`obs-${title}`} className="obs-part" title={title} info={info}>{children}</Section>;
 }
 
 const StabilityChip = ({ s }: { s?: Stability }) =>

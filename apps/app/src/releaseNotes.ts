@@ -4,6 +4,21 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.33', date: '2026-12-12', title: 'Map buttons and the phone footer',
+    items: [
+      'Map buttons from the top: map layers, 3D, location, and the compass last, so it no longer pushes the others around. The zoom buttons are gone: pinch, scroll, or + and −.',
+      'On a phone: thicker frame lines, easier to see outdoors.',
+      'On a phone, the small footer gives the time track the full width, with a fatter time marker; pulling the sheet up no longer moves time.',
+      'On a phone, a tapped point, station, observation or route opens in the bottom sheet: time, terrain, values, graphs and legends in one place. The graph legend runs across.',
+      'Weather history on the time track is now a setting (Settings, Appearance; saved in views). Off, the forecast gets the room. Avalanche insight turns it on.',
+      'Help in the settings: what is on the map explained (the ? key, or tap the legend), and how to read the graphs. More will move in.',
+      'On a phone, buttons answer the finger: they invert while pressed, and the iOS app gives a light tap.',
+      'A weather symbol for the hour leads the terrain row (sun, cloud, snow, fog); hover or press it for the words.',
+      'Cards fold like the side panel: the avalanche forecast, nearby observations and stations, and each part of an observation. On a phone the legend folds away too. Folded stays folded.',
+      'On a phone: no × on cards in the sheet, and the settings tabs sit below the status bar.',
+    ],
+  },
+  {
     id: '0.32', date: '2026-12-11', title: 'Terrain filter',
     items: [
       'Terrain filter (E, under Map layers): highlight the slopes that match your own rules of steepness, aspect and height, in magenta. Up to four rules; tap the rose for aspects.',

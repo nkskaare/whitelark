@@ -20,7 +20,7 @@ const SLOP = 6;
 /** A drag this far (px) changes the height by one step on release; each further 200 px, one more. */
 const SNAP = 36, MORE = 200;
 
-export function Footer({ mode, onMode, slider, legend, drawer }: {
+export function Footer({ mode, onMode, slider, legend, drawer, card }: {
   mode: FooterMode;
   onMode: (m: FooterMode) => void;
   /** The time slider, given whether it should be one line. */
@@ -28,6 +28,11 @@ export function Footer({ mode, onMode, slider, legend, drawer }: {
   legend: ReactNode;
   /** The graphs, when a point or route is picked: [chart, side column]. */
   drawer?: ReactNode;
+  /**
+   * Phone only: the picked thing's card (point, station, observation, route), under the time track. The sheet then
+   * reads from the top: time track, card (terrain, values), graphs, legends. Hidden while the sheet is small.
+   */
+  card?: ReactNode;
 }) {
   const shown: FooterMode = mode === 'open' && !drawer ? 'normal' : mode;
   const ref = useRef<HTMLElement>(null);
@@ -59,7 +64,7 @@ export function Footer({ mode, onMode, slider, legend, drawer }: {
       // Drag on the handle or the footer's own background (not on the track, a button or the graphs).
       onPointerDown={(e) => {
         const t = e.target as HTMLElement;
-        if (!t.closest('.sheet-handle') && t.closest('button, .track, input, select, svg.chart, .drawer-chart, .drawer-side')) return;
+        if (!t.closest('.sheet-handle') && t.closest('button, .track, input, select, svg.chart, .drawer-chart, .drawer-side, .footer-card')) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { y: e.clientY, h: e.currentTarget.getBoundingClientRect().height, moved: false };
       }}
@@ -93,6 +98,7 @@ export function Footer({ mode, onMode, slider, legend, drawer }: {
       onPointerCancel={() => { drag.current = null; setLive(null); }}>
       <div className="sheet-handle" title="Drag up or down, or tap, to size the footer" aria-hidden="true"><i /></div>
       <div className="footer-time">{slider(content === 'min')}</div>
+      {card && content !== 'min' && <div className={`footer-card ${content}`}>{card}</div>}
       <div className="footer-legend">{legend}</div>
       <div className="footer-tools">
         {/* The graphs button first: the arrow stays rightmost whatever is shown. On a phone both are hidden: the sheet's

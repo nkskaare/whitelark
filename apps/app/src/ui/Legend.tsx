@@ -266,13 +266,15 @@ function SleetKey({ snow, rain }: { snow: Scale; rain: Scale }) {
   );
 }
 
-export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings: (tab: 'legend' | 'hotkeys') => void }) {
+/**
+ * What is on the map now, explained: each layer's full key and notes, then the map's own details. Shown in the Help
+ * section of the settings (the `?` key, or a tap on the legend).
+ */
+export function LegendNow(p: LegendProps) {
   const { f, note, thr, thrRange, sunNote } = describe(p);
   const FieldIcon = f && FIELD_SYMBOLS[f.id].icon;
   return (
-    <div className="panel legend-details" role="dialog" aria-label="Legend and help">
-      <header><h3>Legend</h3><button className="ib small" title="Close (Esc)" onClick={p.onClose}><TbX /></button></header>
-      <div className="legend-box">
+    <div className="legend-box legend-now">
         {f && FieldIcon && (
           <div className="item">
             <div className="head"><FieldIcon size={16} />{FIELD_SYMBOLS[f.id].label}<span className="u">{f.scale.unit}</span></div>
@@ -349,11 +351,6 @@ export function LegendDetails(p: LegendProps & { onClose: () => void; onSettings
           {p.camera && <> · {ratio(p.camera)} · zoom {p.camera.zoom.toFixed(1)} · tilt {p.camera.pitch}°{p.camera.bearing ? ` · ${(p.camera.bearing + 360) % 360}° bearing` : ''}</>}
           {p.overlays.terrain3d ? ' · 3D' : ''}
         </div>
-      </div>
-      <div className="chips">
-        <button className="chip" onClick={() => p.onSettings('legend')}>All layers explained, edit colours</button>
-        <button className="chip" onClick={() => p.onSettings('hotkeys')}>Hotkeys</button>
-      </div>
     </div>
   );
 }

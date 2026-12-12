@@ -109,9 +109,10 @@ The map fills the screen; two things float over it, leaving the middle free:
   normal, with graphs. One button at the right end sizes the whole footer; or drag the footer up or down. Side panel
   sections fold to their heading (remembered).
 
-Picking a point or a route shows it in the side panel and its graphs in the drawer. Map controls are top right: zoom,
-compass, **3D**, the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer
-and the base map's brightness and colour), location, attribution.
+Picking a point or a route shows it in the side panel and its graphs in the drawer. Map controls are top right, from the
+top: the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer and the base
+map's brightness and colour), **3D**, location, attribution, and the compass last, so that on a phone, where it shows
+only while the map is turned or tilted, it moves nothing. No zoom buttons: pinch, scroll, or + and −.
 
 **On a phone** (below 720 px wide, `docs/PLAN-mobile.md`; the sizes are CSS variables in the phone block of
 `styles.css`):
@@ -128,7 +129,25 @@ and the base map's brightness and colour), location, attribution.
   Tap the strip of map on the left or swipe right to close it; swipes that start on a slider or field stay with it.
   One menu at a time: the side panel and the map menu close each other.
 - **The rail swipes away** to the left; a slim tab at the left edge brings it back (`snowy.rail.hidden`).
-- No zoom buttons (pinch zooms); the compass shows only while the map is turned or tilted.
+- The compass shows only while the map is turned or tilted.
+- Frame lines are 1.5 px instead of 1 px (`--bw`), so they hold up outdoors.
+- In the small footer the time track takes the full width, with play and the time on a row under it; the time marker
+  is fatter, and the sheet's handle has a taller grab area that ends before the track, so pulling the sheet never
+  moves time.
+- **Picks open in the bottom sheet** (`docs/PLAN-phone-sheet.md`): point, station, observation and route cards go into
+  the footer (`card` in `ui/Footer.tsx`), not the side panel. From the top: time track, the card (terrain row, value
+  cells, the rest scrolling), the graphs, the map legend, the graph legend (one wrapping line). Picking brings the
+  sheet up; closing the card lets it down. The side panel keeps its own tools (layers, routes, views, forecast, the wind
+  model) with its own tab, so opening it never empties the sheet.
+  In the sheet the card has no ×, and its sections (avalanche forecast, nearby observations and stations) and the
+  legend fold to their headings like the side panel's (remembered).
+- **Weather symbol:** the point card starts with one symbol for the hour (`packages/core/src/weatherSymbol.ts`, drawn
+  by `ui/WeatherIcon.tsx`): sky from cloud cover in four steps, rain, sleet or snow from the hour's snowfall share of
+  the precipitation (else the temperature), light / moderate / heavy by mm, fog when the point is in the lowest cloud
+  layer, a moon at night. It leads the terrain row at the size of its icons; its words are in the tooltip. Forecast
+  hours only.
+- **Tactility:** buttons invert and shrink a little while pressed; the iOS app adds a light haptic tick on presses
+  (`ui/haptics.ts`, `@capacitor/haptics`).
 
 **Time track:** while dragging, the thumb and the time follow the finger on their own (`ui/TimeSlider.tsx`); the map,
 the cards and the graphs follow in a React transition, which can skip steps while the finger keeps moving, so a slow
