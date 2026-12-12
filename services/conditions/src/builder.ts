@@ -4,7 +4,7 @@
 // from them, and then points the manifest at the new run and deletes runs
 // older than the few it keeps. Each model builds on its own (a long MET Nordic run doesn't hold up ECMWF); requests to
 // the source share one limit (SOURCE_REQUESTS). Each hour it also makes a new core file.
-import { MAX_LEVEL, PREBUILT_GROUPS, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
+import { MAX_LEVEL, PREBUILT_GROUPS, TILE_FORMAT, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
 import { around, boxesUsing, buildPlan, config } from './shared/config';
 import { finestOf } from './shared/context';
 import { BudgetExceeded } from './shared/budget';
@@ -87,7 +87,7 @@ async function buildModel(ctx: Context, model: string, run: string, latest: { av
       runs = [run, ...(m?.runs ?? []).filter((r) => r !== run)].slice(0, config.build.keepRuns);
       manifest.models[model] = {
         run, runs, availableAt: latest.availableAt, everySec: latest.everySec,
-        built: ahead[0], builtAll: ahead.length ? ahead : undefined, builtAt: new Date().toISOString(), finest: finestOf(model),
+        built: ahead[0], builtAll: ahead.length ? ahead : undefined, builtAt: new Date().toISOString(), finest: finestOf(model), format: TILE_FORMAT,
       };
     });
     await pruneRuns(ctx, model, runs);
@@ -124,7 +124,7 @@ export async function buildOnce(ctx: Context) {
       const latest = await ctx.source.lastRun(model).catch((e) => console.warn(`  ✗ run of ${model}: ${e.message}`));
       if (!latest) continue;
       const m = manifest.models[model];
-      if (m?.run === latest.run) continue;
+      if (m?.run === latest.run && m.format === TILE_FORMAT) continue; // built, in today's file format
       if (Date.now() < Date.parse(latest.availableAt) + config.build.lagMin * 60e3) continue; // let our copy catch up
       const ahead = buildPlan.filter((p) => p.models.includes(model)).map((p) => p.bbox);
       const boxes = [...ahead, ...places.filter((p) => p.models.includes(model)).map((p) => p.bbox)];
@@ -135,11 +135,11 @@ export async function buildOnce(ctx: Context) {
     for (const p of dailyProducts()) {
       const id = p.source.product.id, old = manifest.daily?.[id];
       const ahead = [...boxesUsing('dailyWeather', id), ...boxesUsing('snowpack', id)];
-      if (!ahead.length || !dailyDue(p, old)) continue;
+      if (!ahead.length || (!dailyDue(p, old) && old?.format === TILE_FORMAT)) continue;
       try {
         const built = await buildDaily(ctx, p, [...ahead, ...places.map((x) => x.bbox)]);
         const days = [built.day, ...(old?.days ?? []).filter((d) => d !== built.day)].slice(0, config.build.keepDays);
-        await updateManifest(ctx, (m) => { m.daily = { ...m.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead } }; });
+        await updateManifest(ctx, (m) => { m.daily = { ...m.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead, format: TILE_FORMAT } }; });
         await pruneDaily(ctx, id, days);
       } catch (e) {
         console.warn(`  … ${id} stopped: ${(e as Error).message}; tried again next time`);

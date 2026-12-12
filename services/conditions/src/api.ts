@@ -3,9 +3,9 @@
 // URLs), and makes a tile the builder didn't (outside the build box) when it is first asked for.
 //
 //   GET    /manifest.json                                 latest run per model, the core file's path
-//   GET    /tiles/<model>/<run>/<group>/<level>/<x>/<y>.bin one weather tile (gzip; see core/tiles.ts)
+//   GET    /tiles/<model>/<run>/<group>/<level>/<x>/<y>.json one weather tile (JSON, gzip; see core/tiles.ts)
 //   GET    /tile/<model>/<group>/<level>/<x>/<y>          the same, latest run
-//   GET    /daily/<product>/<day>/<level>/<x>/<y>.bin        daily history / snow model tile (built once a day)
+//   GET    /daily/<product>/<day>/<level>/<x>/<y>.json       daily history / snow model tile (built once a day)
 //   GET    /core/<region>/<time>/core.json.gz, GET /core  a region's avalanche regions, forecasts, observations (gzip)
 //   GET    /cells?bbox=s,w,n,e                            all models and daily products at the finest cells around a box
 //   GET    /stations                                      weather stations (list, refreshed daily)
@@ -19,7 +19,7 @@ import { MAX_LEVEL, MIN_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeom
 import { config } from './shared/config';
 import { BudgetExceeded } from './shared/budget';
 import { IMMUTABLE } from './products/tiles';
-import { gzipSync } from 'node:zlib';
+import { asBuffer, compression } from './shared/compression';
 import { TooLarge, cellsFor } from './products/cells';
 import type { Context } from './shared/context';
 
@@ -32,9 +32,13 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
 
-function sendFile(res: ServerResponse, file: Buffer, type: string, cache: string, gzip = true) {
+/** Text packed with `compression`, for sendFile. */
+const packText = async (text: string) => asBuffer(await compression.compress(new TextEncoder().encode(text)));
+
+/** A file packed with `compression`, sent with its Content-Encoding: the browser unpacks it. */
+function sendFile(res: ServerResponse, file: Buffer, type: string, cache: string) {
   res.writeHead(200, {
-    'Content-Type': type, ...(gzip ? { 'Content-Encoding': 'gzip' } : {}), 'Access-Control-Allow-Origin': '*', 'Cache-Control': cache,
+    'Content-Type': type, 'Content-Encoding': compression.encoding, 'Access-Control-Allow-Origin': '*', 'Cache-Control': cache,
   });
   res.end(file);
 }
@@ -61,7 +65,7 @@ export function startApi(ctx: Context) {
     if (!GROUPS.includes(group as TileGroup)) return send(res, 404, { error: `unknown group ${group}` });
     if (![id.level, id.x, id.y].every(Number.isInteger) || id.level < MIN_LEVEL || id.level > MAX_LEVEL) return send(res, 400, { error: 'bad tile' });
     const t = await ctx.tiles.make(model, run, group as TileGroup, id, 'request');
-    sendFile(res, t.file, 'application/octet-stream', cache);
+    sendFile(res, t.file, 'application/json', cache);
   };
 
   const server = createServer(async (req, res) => {
@@ -80,7 +84,7 @@ export function startApi(ctx: Context) {
         const [, model, key, group, l, x, yFile] = parts;
         const run = m?.models[model]?.runs.find((r) => runKey(r) === key);
         if (!run) return send(res, 404, { error: `no run ${key} of ${model}` });
-        return await tile(res, model, run, group, l, x, yFile.replace(/\.bin$/, ''), IMMUTABLE);
+        return await tile(res, model, run, group, l, x, yFile.replace(/\.json$/, ''), IMMUTABLE);
       }
       if (req.method === 'GET' && parts[0] === 'tile' && parts.length === 6) {
         const [, model, group, l, x, y] = parts;
@@ -95,7 +99,7 @@ export function startApi(ctx: Context) {
         const cells = await cellsFor(ctx, m, { south, west, north, east });
         // NaN as null, two decimals: JSON stays small (one point: ~40 KB gzipped for 4 models and 2 daily products).
         const json = JSON.stringify(cells, (_k, v) => (typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 100) / 100 : null) : v));
-        return sendFile(res, gzipSync(json), 'application/json', 'public, max-age=300');
+        return sendFile(res, await packText(json), 'application/json', 'public, max-age=300');
       }
       if (req.method === 'GET' && parts[0] === 'daily' && parts.length === 6) {
         // Built once a day by the builder; nothing is made on request.
@@ -106,11 +110,11 @@ export function startApi(ctx: Context) {
           const [, product, key, l, x, y] = parts;
           const d = m?.daily?.[product];
           if (!d?.days.some((day) => dayKey(day) === key)) return send(res, 404, { error: 'no such daily tile' });
-          const id = { level: Number(l), x: Number(x), y: Number(y.replace(/\.bin$/, '')) };
+          const id = { level: Number(l), x: Number(x), y: Number(y.replace(/\.json$/, '')) };
           const empty = encodeTile(id, { model: { id: product, name: d.name, provider: '', resolutionKm: 0 }, source: product, fetchedAt: d.builtAt, ...tileGeometry(id), times: [], values: {} });
-          return sendFile(res, gzipSync(empty), 'application/octet-stream', IMMUTABLE);
+          return sendFile(res, asBuffer(await compression.compress(empty)), 'application/json', IMMUTABLE);
         }
-        return sendFile(res, file, 'application/octet-stream', IMMUTABLE);
+        return sendFile(res, file, 'application/json', IMMUTABLE);
       }
       if (req.method === 'GET' && parts[0] === 'core') {
         const path = parts.length > 1 ? url.pathname.slice(1) : m?.core?.path;
@@ -119,7 +123,7 @@ export function startApi(ctx: Context) {
         return sendFile(res, file, 'application/json', parts.length > 1 ? IMMUTABLE : 'public, max-age=300');
       }
       if (req.method === 'GET' && parts[0] === 'stations') {
-        const json = (body: unknown, cache: string) => sendFile(res, gzipSync(JSON.stringify(body)), 'application/json', cache);
+        const json = async (body: unknown, cache: string) => sendFile(res, await packText(JSON.stringify(body)), 'application/json', cache);
         const list = await ctx.stations.stations();
         if (!list) return send(res, 404, { error: 'no stations yet' }, { 'Retry-After': '600' });
         if (parts.length === 1) return json(list, 'public, max-age=3600');

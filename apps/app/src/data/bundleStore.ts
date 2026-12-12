@@ -1,8 +1,9 @@
 // Client-side port for condition bundles: network first, the kept copy when offline.
 // A bundle comes in parts (core + one per weather model + one per daily product); the user picks which parts to
 // download and keep. POC uses the browser Cache API; on phones this becomes SQLite behind the same interface.
-import type { AreaBundle, BundleIndex, BundlePart, CorePart, DailyGrid, WeatherGrid } from '@snowy/core';
+import { unpack, type AreaBundle, type BundleIndex, type BundlePart, type CorePart, type DailyGrid, type WeatherGrid } from '@snowy/core';
 import { DATA_BASE } from './base';
+import { compression } from './compression';
 
 export type LoadedBundle = {
   bundle: AreaBundle;
@@ -39,14 +40,11 @@ export function canSkip(index: BundleIndex, skip: ReadonlySet<string>, id: strin
 }
 
 /**
- * Parts are gzipped JSON (~5x smaller). Some servers send them with Content-Encoding: gzip, so the browser has
- * already unzipped them; others don't. Check the gzip magic bytes instead of trusting headers.
+ * Parts are packed JSON (data/compression.ts, gzip: ~5x smaller). Some servers send them with Content-Encoding, so
+ * the browser has already unpacked them; others don't. `unpack` looks at the bytes instead of trusting headers.
  */
 async function readJson<T>(res: Response): Promise<T> {
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).json();
+  return JSON.parse(new TextDecoder().decode(await unpack(compression, new Uint8Array(await res.arrayBuffer()))));
 }
 
 function assemble(index: BundleIndex, parts: Map<BundlePart, unknown>): AreaBundle {

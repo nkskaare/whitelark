@@ -1,7 +1,6 @@
 // Ingest: run every adapter for an area and write one AreaBundle JSON.
 // Usage: pnpm ingest [areaId]
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -10,6 +9,8 @@ import {
   type BundleIndex,
   type BundlePart,
   type CorePart,
+  type Compression,
+  streamGzip,
   type AvalancheForecastSource,
   type DailyConditionsSource,
   type ObservationSource,
@@ -34,6 +35,9 @@ const FORECAST_DAYS = 2;
 const GRID = { dLat: 0.08, dLon: 0.15 }; // ≈ 9 × 8 km
 /** Wind aloft (the 3D wind view): pressure levels from ~800 m to ~5.5 km. */
 const ALOFT = [925, 850, 700, 600, 500];
+
+/** How the parts are packed (core's Compression interface): the app reads them with the same (data/compression.ts). */
+const compression: Compression = streamGzip;
 
 const OUT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../apps/app/public/data');
 
@@ -94,8 +98,8 @@ async function main() {
   const grids = weather.filter((w) => w !== null);
   const dailies = daily.filter((d) => d !== null);
 
-  // One gzipped JSON file per part, so a device can choose what to download and keep offline.
-  // Grids of numbers compress ~5x; the app decompresses with DecompressionStream.
+  // One packed JSON file per part (gzip, `compression`), so a device can choose what to download and keep offline.
+  // Grids of numbers pack ~5x.
   const dir = resolve(OUT_DIR, area.id);
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
@@ -103,7 +107,7 @@ async function main() {
   const write = async (part: Omit<BundlePart, 'file' | 'bytes'>, data: unknown) => {
     const file = `${part.id.replace(':', '.')}.json.gz`;
     const json = JSON.stringify(data, (_k, v) => (typeof v === 'number' && Number.isNaN(v) ? null : v));
-    const gz = gzipSync(json, { level: 9 });
+    const gz = await compression.compress(new TextEncoder().encode(json));
     await writeFile(resolve(dir, file), gz);
     parts.push({ ...part, file, bytes: gz.length });
   };

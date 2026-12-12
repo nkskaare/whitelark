@@ -98,7 +98,12 @@ test('the tile file keeps values to its resolution and missing values as missing
   const g = tile(id, { temperature: (lat, lon) => lat - lon, windDirection: () => 359.6, freezingLevel: () => 1234.4 });
   g.values.temperature![1][7] = NaN;
   const bytes = encodeTile(id, g);
-  assert.equal(bytes.length > 3 * 2 * N * 2, true);
+  // Plain JSON: rounded to each variable's step, null where missing.
+  const file = JSON.parse(new TextDecoder().decode(bytes));
+  assert.deepEqual(file.vars, ['temperature', 'windDirection', 'freezingLevel']);
+  assert.equal(file.values.temperature[1][7], null);
+  assert.equal(file.values.freezingLevel[0][0], 1234);
+  for (const x of file.values.temperature[0]) assert.equal(Math.round(x * 10) / 10, x);
   const { header, grid } = decodeTile(bytes);
   assert.deepEqual(header.tile, id);
   assert.equal(grid.model.name, 'M');
@@ -107,6 +112,18 @@ test('the tile file keeps values to its resolution and missing values as missing
   assert.ok(Number.isNaN(grid.values.temperature![1][7]));
   assert.ok(Math.abs(grid.values.windDirection![0][0] - 360) < 1e-9);
   assert.equal(grid.values.freezingLevel![0][0], 1234);
+  const compact = decodeTile(bytes, { compact: true }).grid.values.temperature![1];
+  assert.ok(compact instanceof Float32Array && Number.isNaN(compact[7]));
+});
+
+test('compression: gzip on Compression Streams round-trips, and unpack passes unpacked bytes through', async () => {
+  const { streamGzip, unpack } = await import('../src/compression');
+  const bytes = new TextEncoder().encode(JSON.stringify({ a: Array.from({ length: 500 }, (_, i) => i % 7) }));
+  const packed = await streamGzip.compress(bytes);
+  assert.ok(streamGzip.detect(packed) && !streamGzip.detect(bytes));
+  assert.ok(packed.length < bytes.length / 3);
+  assert.deepEqual(await unpack(streamGzip, packed), bytes);
+  assert.deepEqual(await unpack(streamGzip, bytes), bytes);
 });
 
 test('bicubic sampling: exact at nodes, curves between them, bilinear next to a gap', async () => {

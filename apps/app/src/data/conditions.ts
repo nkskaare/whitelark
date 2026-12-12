@@ -4,15 +4,17 @@
 // time and the last copy used when offline.
 import {
   BASE_LEVEL, DAILY_PRODUCTS, MAX_LEVEL, NORWAY, TILE_CELLS, cellSize, dailyFromTiles, dailyPath, levelFor, mergeGrids, parentOf,
-  sampleField, tileGeometry, tileKey, tilePath, tilePoints, tilesFor,
+  sampleField, tileGeometry, unpack, tileKey, tilePath, tilePoints, tilesFor,
   type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
   type TileHeader, type TileId, type TileVariable, type WeatherGrid,
 } from '@snowy/core';
 import { DATA_BASE } from './base';
+import { compression } from './compression';
 
 /** The service, through the dev server's proxy (vite.config.ts) or the native app's data host. */
 export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
-const CACHE = 'snowy-conditions-v1';
+const CACHE = 'snowy-conditions-v2';
+caches.delete('snowy-conditions-v1').catch(() => {}); // 16-bit tiles (.bin), before JSON tiles
 /** At most this many tiles to a screen; the level is chosen so a screen needs no more (later: the device preset). */
 export const SCREEN_TILES = 16;
 /** Decoded tiles kept in memory: a few screens with their rings (~100 KB a tile per variable as 32-bit floats, so at
@@ -47,10 +49,9 @@ export function getManifest(): Promise<ConditionsManifest | undefined> {
 
 const baseOf = (m: ConditionsManifest) => (m.base ?? CONDITIONS_API).replace(/\/$/, '');
 
+/** A packed JSON file, whether or not the browser already unpacked it (Content-Encoding). */
 async function readJson<T>(res: Response): Promise<T> {
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  return JSON.parse(new TextDecoder().decode(await unpack(compression, new Uint8Array(await res.arrayBuffer()))));
 }
 
 /** The national core file the manifest points to. */

@@ -15,6 +15,7 @@ export * from './snowNotation';
 export * from './nearby';
 export * from './snowInsight';
 export * from './tiles';
+export * from './compression';
 export * from './phase';
 export * from './stations';
 export * from './sources';

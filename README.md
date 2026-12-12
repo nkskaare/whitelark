@@ -62,11 +62,17 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   16 tiles, down to the model's own grid: 1.1, 2.2 and 4.4 km (levels 0 to 2) for MET Nordic and ICON-CH, then
   9 km cells (level 3, `BASE_LEVEL`) for every model, 18 km (4) for a region, 36 km (5) for the country. The builder makes each model's
   finest level ahead over the regions that use it (all groups of a tile in one call) and fits the coarser ones from
-  it; the manifest gives each model's `finest`; `/cells` reads it for the point card and routes. They are decoded in a worker,
+  it; the manifest gives each model's `finest`; `/cells` reads it for the point card and routes. A tile is a gzipped JSON
+  file (`encodeTile` in `packages/core/src/tiles.ts`): the model, run and times, then each variable's hours of 256
+  values, rounded to the variable's step (0.1 °C, 1 m …), null where missing. They are decoded in a worker,
   stitched into one grid, and drawn bicubic between the nodes. A tile's address includes its model run, so the Cache
   API keeps it for good and it works offline; about 60 decoded tiles stay in memory.
 - **Daily tiles** (built once a day): MET Nordic's daily values and the seNorge snow model, 14 days back and 2 ahead,
   loaded like the weather tiles for the layer shown, so the history and snow depth work across Norway.
+- **Compression** goes through one interface (`Compression` in `packages/core/src/compression.ts`), chosen in one
+  place per side: `services/conditions/src/shared/compression.ts` (Node's gzip), `apps/app/src/data/compression.ts`
+  and ingest (gzip on the browsers' Compression Streams). Files are sent with that Content-Encoding; readers look at
+  the bytes, so a file the browser already unpacked is read as it is.
 - What is drawn comes from tiles in memory: the whole country at the coarsest level is always there, the view gets a
   ring of one tile, and tiles not loaded yet are filled from coarser ones, so panning and zooming never blank the map.
 - The **point card**, its graphs and a **route's timing** ask the service for every model and the daily values at the

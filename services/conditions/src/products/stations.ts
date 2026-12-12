@@ -4,9 +4,9 @@
 //
 //   stations/list.json            { builtAt, stations }
 //   stations/day/<YYYY-MM-DD>.json { day, updatedAt, hours: StationHours }   (UTC days)
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { asBuffer, compression } from '../shared/compression';
 import {
-  STATION_ELEMENTS, latestValues, mergeStations,
+  STATION_ELEMENTS, latestValues, mergeStations, unpack,
   type BBox, type Station, type StationHours, type StationSeries, type StationSource, type StationValues,
 } from '@snowy/core';
 import { config } from '../shared/config';
@@ -36,14 +36,14 @@ export class StationStore {
     const c = this.days.get(day), today = day >= dayOf(Date.now() - HOUR);
     if (c && (!today || Date.now() - c.at < 60e3)) return c.file;
     const b = await this.store.get(dayFile(day));
-    const file = b ? (JSON.parse(gunzipSync(b).toString('utf8')) as DayFile) : undefined;
+    const file = b ? (JSON.parse(new TextDecoder().decode(await unpack(compression, b))) as DayFile) : undefined;
     this.days.set(day, { at: Date.now(), file });
     if (this.days.size > 40) this.days.delete(this.days.keys().next().value!);
     return file;
   }
 
   async saveDay(f: DayFile) {
-    await this.store.put(dayFile(f.day), gzipSync(JSON.stringify(f)), { contentType: 'application/json', gzip: true, cacheControl: 'no-cache' });
+    await this.store.put(dayFile(f.day), asBuffer(await compression.compress(new TextEncoder().encode(JSON.stringify(f)))), { contentType: 'application/json', encoding: compression.encoding, cacheControl: 'no-cache' });
     this.days.set(f.day, { at: Date.now(), file: f });
   }
 

@@ -29,11 +29,13 @@ The app's dev server proxies `/api/conditions` to the API on http://localhost:52
    for the others), fits every coarser level from them, writes everything to the bucket under the run's own path,
    points `manifest.json` at the run, and deletes runs older than the last three. Each model builds on its own; their
    requests to Open-Meteo share one limit.
-3. Devices read `manifest.json` (kept for a minute), then tiles at `tiles/<model>/<run>/<group>/<level>/<x>/<y>.bin`
+3. Devices read `manifest.json` (kept for a minute), then tiles at `tiles/<model>/<run>/<group>/<level>/<x>/<y>.json`
+   (gzipped JSON)
    and the core file at `core/<time>/core.json.gz`. These never change, so the CDN and the device keep them for good.
 4. Once a day (MET Nordic daily from 06:00 Oslo time, seNorge from 12:00) the builder makes the daily tiles: 14 days
-   back and 2 ahead, all levels, at `daily/<product>/<day>/<level>/<x>/<y>.bin`, and keeps the last three days' builds.
-   A build with failed tiles is tried again an hour later.
+   back and 2 ahead, all levels, at `daily/<product>/<day>/<level>/<x>/<y>.json`, and keeps the last three days' builds.
+   A build with failed tiles is tried again an hour later. Each model and product in the manifest carries its tiles'
+   `format` (`TILE_FORMAT`); a run or day built in another format is built again.
 5. The point card and routes ask the API for `/cells?bbox=…`: every model and daily product at the finest cells
    around a box, cut from the tiles (a point: ~40 KB, under 0.1 s).
 6. The API answers the same paths from the bucket. A tile not in the bucket (outside the build box, or a kept place

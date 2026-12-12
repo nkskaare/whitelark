@@ -8,11 +8,12 @@ import {
   PutObjectCommand, S3Client,
 } from '@aws-sdk/client-s3';
 
-export type PutOptions = { contentType: string; gzip?: boolean; cacheControl: string };
+/** `encoding`: the Content-Encoding of a packed file (shared/compression.ts), sent along when it is served. */
+export type PutOptions = { contentType: string; encoding?: string; cacheControl: string };
 
 export interface ObjectStore {
   readonly kind: string;
-  /** The stored bytes (gzipped files come back gzipped), or undefined. */
+  /** The stored bytes (packed files come back packed), or undefined. */
   get(key: string): Promise<Buffer | undefined>;
   put(key: string, body: Buffer, opts: PutOptions): Promise<void>;
   /** The next path segment under a prefix ending in '/': for tiles/<model>/ that is the run keys. */
@@ -101,7 +102,7 @@ export class S3Store implements ObjectStore {
   async put(key: string, body: Buffer, opts: PutOptions) {
     await this.s3.send(new PutObjectCommand({
       Bucket: this.cfg.bucket, Key: key, Body: body, ContentType: opts.contentType,
-      ContentEncoding: opts.gzip ? 'gzip' : undefined, CacheControl: opts.cacheControl,
+      ContentEncoding: opts.encoding, CacheControl: opts.cacheControl,
     }));
   }
 

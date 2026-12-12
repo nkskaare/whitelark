@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.41', date: '2026-12-12', title: 'Weather tiles as plain JSON',
+    items: [
+      'Weather tiles now come as compressed JSON, readable with any tool. They are a little larger (2–15 %), and the weather you have kept offline is downloaded again once.',
+    ],
+  },
+  {
     id: '0.40', date: '2026-12-12', title: 'Terrain layers on the graphics card',
     items: [
       'Slope, aspect, avalanche danger, the terrain filter, freezing level and cloud on the terrain, rain or snow and sun and shade are all drawn by the graphics card: same pictures, much less waiting.',

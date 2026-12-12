@@ -1,8 +1,8 @@
 // Daily history and the snow model as tiles, built once a day: MET Nordic's daily values (new snow, rain, strongest
 // wind and its direction, temperature) from our Open-Meteo, and NVE's seNorge snow model (snow depth, new snow, wet
 // snow). Same lattice, levels and file as the weather tiles; each product's tiles hold all its variables for 14 days
-// back and 2 ahead, at daily/<product>/<day>/<level>/<x>/<y>.bin, written once and never changed.
-import { gzipSync } from 'node:zlib';
+// back and 2 ahead, at daily/<product>/<day>/<level>/<x>/<y>.json, written once and never changed.
+import { asBuffer, compression } from '../shared/compression';
 import {
   BASE_LEVEL, MAX_LEVEL, aggregateTile, dailyPath, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
   type BBox, type DailyVariable, type ManifestDaily, type TileGrid, type TileId, type TileableDailySource,
@@ -57,8 +57,8 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
   let fetched = 0, failed = 0, points = 0, days: string[] = [], forecastFrom: string | undefined;
   const save = async (id: TileId, g: TileGrid) => {
     made.set(tileKey(id), g);
-    await ctx.store.put(dailyPath(product.id, day, id), gzipSync(encodeTile(id, g), { level: 9 }),
-      { contentType: 'application/octet-stream', gzip: true, cacheControl: IMMUTABLE });
+    await ctx.store.put(dailyPath(product.id, day, id), asBuffer(await compression.compress(encodeTile(id, g))),
+      { contentType: 'application/json', encoding: compression.encoding, cacheControl: IMMUTABLE });
   };
 
   const noCellKey = `state/${product.id}-no-cell.json`;

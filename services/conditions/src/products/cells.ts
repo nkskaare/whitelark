@@ -1,9 +1,9 @@
 // The finest cells around a point or a route: every model and every daily product as small grids, read from the
 // finest tiles of each model (1 km for MET Nordic and ICON-CH; made on the spot where the builder didn't). The point card, its graphs and a route's timing need all
 // variables of all models at a few cells; fetching whole tiles for that would cost a device ~1 MB.
-import { gunzipSync } from 'node:zlib';
+import { compression } from '../shared/compression';
 import {
-  BASE_LEVEL, TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile,
+  BASE_LEVEL, TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile, unpackSync,
   type BBox, type ConditionsManifest, type DailyGrid, type TileGrid, type TileGroup, type TileId, type TileVariable, type WeatherGrid,
 } from '@snowy/core';
 import type { Context } from '../shared/context';
@@ -69,7 +69,7 @@ export async function cellsFor(ctx: Context, m: ConditionsManifest, b: BBox): Pr
     const { ids, cut } = base;
     const tiles = await Promise.all(ids.map(async (id) => {
       const file = await ctx.store.get(dailyPath(product, d.day, id));
-      return file && { id, grid: decodeTile<TileGrid>(new Uint8Array(gunzipSync(file))).grid };
+      return file && { id, grid: decodeTile<TileGrid>(unpackSync(compression, file)).grid };
     }));
     const g = cut(tiles.filter((t) => !!t));
     return g && dailyFromTiles(g, d.forecastFrom);

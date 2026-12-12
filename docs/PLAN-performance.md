@@ -67,7 +67,7 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
 5. **Wind on the graphics card.** Particles as a WebGL2 layer: positions in a texture, moved by a shader each frame
    through the wind texture (from step 3). Tens of thousands, still cheap, and they keep flowing while the map moves.
    Arrows and barbs drawn as instanced symbols from the same wind texture, so a time step rebuilds nothing.
-6. **One compact binary format for all weather data.** The local bundle moves from gzipped JSON to the tile format the
+6. **One compact binary format for all weather data.** *Dropped 2026-12-12, see Status.* The local bundle moves from gzipped JSON to the tile format the
    conditions service already uses (16-bit, scale and offset per variable, every hour in one block; 8-bit where the
    scale is coarse enough, such as cloud cover). Decoded in a worker and handed over without copying
    (transferable buffers), straight into the textures of steps 3–5. The offline cache (Cache API) keeps the same files.
@@ -227,3 +227,15 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   time per tile and makes cast shadows cheap; the worker's time per tile was not measured.
   Not checked: the sun layer and the filter on the map by eye (only by pixel compare in the browser); offline packs;
   a real phone.
+- 2026-12-12: step 4b committed (1e2c4c0).
+- 2026-12-12: step 6 tried and dropped. A 16-bit grid file for the bundle (the tile file's layout) was only 3 % smaller
+  than the gzipped JSON; with each hour stored as its change from the one before, 21 % (950 → 752 KB for the area).
+  JSON parse of the largest part took 10–16 ms on the Mac. Not worth a format nobody can read: gzipped JSON stays, so
+  the data can be opened and analysed with ordinary tools. The big gains came from workers and WebGL2 (steps 2–5).
+- 2026-12-12: the weather tiles moved from 16-bit files to gzipped JSON too (same reason). On four real MET Nordic tiles
+  JSON is 2–15 % larger and takes 0.6–1.4 ms to unpack and parse in the worker. Hourly differences were tried: 24–40 %
+  smaller for temperature and wind, larger for precipitation and cloud, and the data no longer readable: not done. A
+  24-hour snapshot with differences: no gain. Brotli would be 10–20 % smaller than gzip, so compression is now one
+  interface (`packages/core/src/compression.ts`) with gzip behind it, chosen in one place in the service, the app and
+  ingest. Tiles are `.json`; the manifest records each model's and product's tile `format`, and the builder builds runs
+  in an older format again. The app's tile cache is `snowy-conditions-v2` (the 16-bit tiles dropped).

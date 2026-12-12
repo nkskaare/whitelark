@@ -4,12 +4,12 @@
 // level 0 for 1 km models, 3 for the others). The builder fetches that level, all groups in one call per tile, and
 // fits every coarser level from it. Asked for a tile it didn't build, the service fetches at the level asked (never
 // finer than the model, never coarser than 3) and fits coarser ones from level 3 up.
-import { promisify } from 'node:util';
-import { gunzipSync, gzip } from 'node:zlib';
 import {
   BASE_LEVEL, TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
   ALOFT_LEVELS, type TileGroup, type TileId, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
+  unpackSync,
 } from '@snowy/core';
+import { asBuffer, compression } from '../shared/compression';
 import { RateLimited } from '@snowy/adapters';
 import { BudgetExceeded, type Budget } from '../shared/budget';
 import type { LandMask } from './mask';
@@ -19,13 +19,11 @@ import type { FitPool } from '../shared/fitPool';
 const newStats = () => ({ fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 });
 type Stats = ReturnType<typeof newStats>;
 
-/** A tile: its file (gzip) and, unpacked when first asked, its grid. */
+/** A tile: its file (packed, shared/compression.ts) and, unpacked when first asked, its grid. */
 export type Tile = { readonly grid: WeatherGrid; file: Buffer; readonly empty: boolean };
 type Priority = 'request' | 'refresh';
 
 const CHUNK = 100; // points per request to the source
-/** Compressed off the main thread (Node's worker pool), at gzip's default level: 0.4 % larger than level 9, 35 % faster. */
-const gzipAsync = promisify(gzip);
 
 /** At most n at once; the rest wait their turn. */
 class Slots {
@@ -91,7 +89,7 @@ export class TileStore {
       let u = this.grids.get(path);
       if (u) this.grids.delete(path);
       else {
-        const { header, grid } = decodeTile(new Uint8Array(gunzipSync(file)));
+        const { header, grid } = decodeTile(unpackSync(compression, file));
         u = { grid, empty: !header.vars.length };
       }
       this.grids.set(path, u);
@@ -124,11 +122,11 @@ export class TileStore {
   }
 
   private async save(model: string, run: string, group: TileGroup, id: TileId, grid: WeatherGrid): Promise<Tile> {
-    return this.saveFile(tilePath(model, run, group, id), await gzipAsync(encodeTile(id, grid, { run })));
+    return this.saveFile(tilePath(model, run, group, id), asBuffer(await compression.compress(encodeTile(id, grid, { run }))));
   }
 
   private async saveFile(path: string, file: Buffer): Promise<Tile> {
-    await this.store.put(path, file, { contentType: 'application/octet-stream', gzip: true, cacheControl: IMMUTABLE });
+    await this.store.put(path, file, { contentType: 'application/json', encoding: compression.encoding, cacheControl: IMMUTABLE });
     this.remember(path, file);
     this.grids.delete(path);
     return this.tile(path, file);

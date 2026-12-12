@@ -349,14 +349,16 @@ export function mergeGrids<G extends TileGrid>(tiles: { id: TileId; grid: G }[])
   return { ...base, bbox: { south: sw.south, west: sw.west, north: ne.north, east: ne.east }, nx, ny, values, aloft: undefined } as G;
 }
 
-// ---------- The tile file: 16-bit numbers on fixed scales ----------
+// ---------- The tile file: JSON ----------
 //
-// [u32 header length][header JSON, UTF-8][Int16 LE: variable × time × cell]. Each variable has a fixed step (its
-// resolution) so a number means the same in every tile; -32768 marks a missing value. Gzipped in transit.
+// One JSON object: the header fields (tile, model, source, times, vars, …) and `values`, each variable as one array per
+// time of the tile's 16 × 16 cells, row by row from the south-west, null where missing. Each number is rounded to its
+// variable's step (TILE_STEP), so a file holds no false precision and compresses well. Compressed when stored and sent
+// (compression.ts: gzip today), readable with any JSON tool once unpacked.
 
 /**
  * Resolution of each variable in the tile file: what the sources give (Open-Meteo rounds to 0.1), no finer, so the
- * fitted coarse levels compress as well as the fetched ones. The range is ±32767 steps. Each file names its steps.
+ * fitted coarse levels compress as well as the fetched ones.
  */
 export const TILE_STEP: Record<TileVariable, number> = {
   temperature: 0.1, // °C
@@ -385,7 +387,9 @@ export const TILE_STEP: Record<TileVariable, number> = {
   // Wind aloft: 0.1 m/s; level heights to the metre.
   ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, v.startsWith('aloftZ') ? 1 : 0.1])) as Record<AloftVariable, number>,
 };
-const MISSING = -32768;
+
+/** The tile file's format, kept in the manifest per model and product: a build in another format is built again. */
+export const TILE_FORMAT = 'json';
 
 export type TileHeader = {
   tile: TileId;
@@ -396,56 +400,44 @@ export type TileHeader = {
   run?: string;
   times: string[];
   vars: TileVariable[];
-  /** The step of each variable in this file (TILE_STEP when it was written). */
-  steps?: number[];
 };
 
-/** A tile as a file: all its variables, or only `only` (the ones a map layer needs). */
+/** A tile file as it is stored (before compression). */
+export type TileFile = TileHeader & { values: Partial<Record<TileVariable, (number | null)[][]>> };
+
+/** A tile as a file (UTF-8 JSON): all its variables, or only `only` (the ones a map layer needs). */
 export function encodeTile(id: TileId, g: TileGrid, opts: { run?: string; only?: TileVariable[] } = {}): Uint8Array {
   const vars = (Object.keys(g.values) as TileVariable[]).filter((v) => g.values[v] && (!opts.only || opts.only.includes(v)));
-  const header: TileHeader = { tile: id, model: g.model, source: g.source, fetchedAt: g.fetchedAt, run: opts.run, times: g.times, vars, steps: vars.map((v) => TILE_STEP[v]) };
-  const head = new TextEncoder().encode(JSON.stringify(header));
-  const cells = TILE_CELLS * TILE_CELLS, n = vars.length * g.times.length * cells;
-  const out = new Uint8Array(4 + head.length + n * 2);
-  const view = new DataView(out.buffer);
-  view.setUint32(0, head.length, true);
-  out.set(head, 4);
-  let o = 4 + head.length;
+  const cells = TILE_CELLS * TILE_CELLS;
+  const values: TileFile['values'] = {};
   for (const v of vars) {
-    const step = TILE_STEP[v];
-    for (let t = 0; t < g.times.length; t++) {
-      for (let k = 0; k < cells; k++) {
-        const x = g.values[v]![t]?.[k];
-        const q = x == null || !Number.isFinite(x) ? MISSING : Math.max(-32767, Math.min(32767, Math.round(x / step)));
-        view.setInt16(o, q, true);
-        o += 2;
-      }
-    }
+    const per = Math.round(1 / TILE_STEP[v]); // 10 for a step of 0.1: x rounds to Math.round(x * 10) / 10
+    values[v] = g.times.map((_, t) => {
+      const row = g.values[v]![t];
+      return Array.from({ length: cells }, (_, k) => {
+        const x = row?.[k];
+        return x == null || !Number.isFinite(x) ? null : Math.round(x * per) / per;
+      });
+    });
   }
-  return out;
+  const file: TileFile = { tile: id, model: g.model, source: g.source, fetchedAt: g.fetchedAt, run: opts.run, times: g.times, vars, values };
+  return new TextEncoder().encode(JSON.stringify(file));
 }
 
-/** The tile back as a grid. */
 /**
- * Read a tile file. `compact` keeps each time step as a Float32Array (half the memory of plain numbers; the app keeps
- * many tiles), typed as number[] like the rest of WeatherGrid: only read by index and length.
+ * Read a tile file (unpacked). `compact` keeps each time step as a Float32Array (half the memory of plain numbers; the
+ * app keeps many tiles), typed as number[] like the rest of WeatherGrid: only read by index and length. Missing values
+ * (null in the file) become NaN.
  */
-export function decodeTile<G extends TileGrid = WeatherGrid>(bytes: Uint8Array, opts: { compact?: boolean } = {}): { header: TileHeader; grid: G } {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const hl = view.getUint32(0, true);
-  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + hl))) as TileHeader;
-  const cells = TILE_CELLS * TILE_CELLS;
-  let o = 4 + hl;
+export function decodeTile<G extends TileGrid = WeatherGrid>(bytes: Uint8Array | string, opts: { compact?: boolean } = {}): { header: TileHeader; grid: G } {
+  const file = JSON.parse(typeof bytes === 'string' ? bytes : new TextDecoder().decode(bytes)) as TileFile;
+  const { values: raw, ...header } = file;
   const values: TileGrid['values'] = {};
-  for (const [n, v] of header.vars.entries()) {
-    const step = header.steps?.[n] ?? TILE_STEP[v];
-    values[v] = header.times.map(() => {
-      const row = opts.compact ? (new Float32Array(cells) as unknown as number[]) : new Array<number>(cells);
-      for (let k = 0; k < cells; k++, o += 2) {
-        const q = view.getInt16(o, true);
-        row[k] = q === MISSING ? NaN : q * step;
-      }
-      return row;
+  for (const v of header.vars) {
+    values[v] = (raw[v] ?? []).map((row) => {
+      const out = opts.compact ? (new Float32Array(row.length) as unknown as number[]) : new Array<number>(row.length);
+      for (let k = 0; k < row.length; k++) out[k] = row[k] ?? NaN;
+      return out;
     });
   }
   const { bbox, nx, ny } = tileGeometry(header.tile);
@@ -468,13 +460,13 @@ export const runKey = (run: string) => `${run.slice(0, 13).replace(/[-:]/g, '')}
 
 /** Path of a tile file, relative to the conditions base URL. */
 export const tilePath = (model: string, run: string, group: TileGroup, t: TileId) =>
-  `tiles/${model}/${runKey(run)}/${group}/${t.level}/${t.x}/${t.y}.bin`;
+  `tiles/${model}/${runKey(run)}/${group}/${t.level}/${t.x}/${t.y}.json`;
 
 /** A day (YYYY-MM-DD) as a key: 20261209. */
 export const dayKey = (day: string) => day.replace(/-/g, '');
 
 /** Path of a daily tile: one file per product and tile with all its variables, written once a day. */
-export const dailyPath = (product: string, day: string, t: TileId) => `daily/${product}/${dayKey(day)}/${t.level}/${t.x}/${t.y}.bin`;
+export const dailyPath = (product: string, day: string, t: TileId) => `daily/${product}/${dayKey(day)}/${t.level}/${t.x}/${t.y}.json`;
 
 /** Which daily product holds which variables (the app loads only the product a layer needs). */
 export const DAILY_PRODUCTS: Record<string, DailyVariable[]> = {
@@ -504,6 +496,8 @@ export type ManifestDaily = {
   builtAt: string;
   /** Tiles that failed in the latest build: it is tried again within the day. */
   failed?: number;
+  /** TILE_FORMAT of its tiles; absent: the 16-bit files of before (built again). */
+  format?: string;
 };
 
 export type ManifestModel = {
@@ -525,6 +519,8 @@ export type ManifestModel = {
    * `builtAll`, and the finest the app asks for. Absent: BASE_LEVEL.
    */
   finest?: number;
+  /** TILE_FORMAT of its tiles; absent: the 16-bit files of before (built again). */
+  format?: string;
 };
 
 export type ConditionsManifest = {

@@ -2,7 +2,7 @@
 // the sources the region prefers (the source registry; for Norway Varsom and Regobs, about 150 KB gzipped in
 // December), so every device gets all of it. Each version gets its own path (core/<region>/<time>/core.json.gz), so
 // caches may keep it; the manifest points to the latest of each region.
-import { gzipSync } from 'node:zlib';
+import { asBuffer, compression } from '../shared/compression';
 import { regionAt, type CorePart, type Region } from '@snowy/core';
 import { avalancheSources, observationSources } from '@snowy/adapters';
 import type { ObjectStore } from '../shared/store';
@@ -41,10 +41,10 @@ export async function buildCore(store: ObjectStore, region: Region): Promise<Cor
   const own = obs.filter((o) => { const r = regionAt(o.position).id; return r === region.id || r === 'world'; });
   const core: CorePart = { regions, forecasts, observations: own.sort((a, b) => b.time.localeCompare(a.time)) };
   const json = JSON.stringify(core, (_k, v) => (typeof v === 'number' && Number.isNaN(v) ? null : v));
-  const file = gzipSync(json, { level: 9 });
+  const file = asBuffer(await compression.compress(new TextEncoder().encode(json)));
   const generatedAt = new Date().toISOString();
   const path = `core/${region.id}/${stamp(generatedAt)}/core.json.gz`;
-  await store.put(path, file, { contentType: 'application/json', gzip: true, cacheControl: IMMUTABLE });
+  await store.put(path, file, { contentType: 'application/json', encoding: compression.encoding, cacheControl: IMMUTABLE });
   console.log(`  ✓ core ${region.id}: ${regions.length} regions, ${forecasts.length} forecasts, ${own.length} observations, ${(file.length / 1024).toFixed(0)} KB`);
   return { path, generatedAt, errors, bytes: file.length };
 }
