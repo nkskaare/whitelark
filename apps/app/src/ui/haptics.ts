@@ -12,3 +12,8 @@ export function installHaptics() {
     if ((e.target as Element | null)?.closest?.(PRESSABLE)) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
   }, { capture: true, passive: true });
 }
+
+/** A light tick from code, for a change no press made (a page swiped into view). Nothing outside the iOS app. */
+export function tick() {
+  if (Capacitor.isNativePlatform()) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+}

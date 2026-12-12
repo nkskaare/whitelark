@@ -11,8 +11,11 @@ import type { RouteProfilePoint } from './profile';
 import { download } from './store';
 import { clock, dayClock, hm, km, type RouteTiming } from './timing';
 import { useRouteSun } from './routeSun';
+import { Section } from '../ui/Section';
+import { OVERLAY_SYMBOLS } from '../ui/symbols';
+const DangerIcon = OVERLAY_SYMBOLS.danger.icon;
 
-export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing, observations, onObservation, stations }: {
+export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing, observations, onObservation, stations, avalanche, pages }: {
   route: Route;
   profile?: RouteProfilePoint[];
   timing: RouteTiming;
@@ -26,12 +29,22 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
   onObservation?: (o: Observation) => void;
   /** Weather stations along the route (a list made by the caller). */
   stations?: React.ReactNode;
+  /** The avalanche forecast along the route (RouteAvalanche), with avalanche insight on. */
+  avalanche?: React.ReactNode;
+  /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
+  pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
   const { stats, along, legs, legEnds, start } = timing;
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
   const sun = useRouteSun(profile, along?.time);
+  const nearby = route.points.length > 0 && (observations && onObservation || stations) ? (
+    <>
+      {observations && onObservation && <NearbyObservations observations={observations} target={route.points} onOpen={onObservation} />}
+      {stations}
+    </>
+  ) : undefined;
 
-  return (
+  const card = (
     <div className="card route-card">
       <header>
         <TbRoute size={16} />
@@ -69,10 +82,10 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
         <div className="muted">Start {dayClock(start, start)} (time slider) · arrive {dayClock(along.time[along.time.length - 1], start)} · highest {stats.maxElevation} m</div>
       )}
 
-      {observations && onObservation && route.points.length > 0 && (
-        <NearbyObservations observations={observations} target={route.points} onOpen={onObservation} />
+      {!pages && avalanche && (
+        <Section id="route-danger" title={<><DangerIcon size={14} /> Avalanche forecast</>}>{avalanche}</Section>
       )}
-      {route.points.length > 0 && stations}
+      {!pages && nearby}
 
       {legs.length > 0 && (
         <div className="legs">
@@ -90,4 +103,5 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
       )}
     </div>
   );
+  return pages ? pages({ route: card, avalanche: avalanche && <div className="card route-card">{avalanche}</div>, nearby: nearby && <div className="card route-card">{nearby}</div> }) : card;
 }

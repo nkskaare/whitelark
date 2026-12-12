@@ -31,7 +31,8 @@ import {
   pick as pickSource,
   sourceInfo,
 } from '@snowy/core';
-import { TbCloudComputing, TbCube3dSphere, TbPointFilled, TbStack2, TbWifiOff } from 'react-icons/tb';
+import { TbBuildingBroadcastTower, TbChartLine, TbCloudComputing, TbCube3dSphere, TbMapPin, TbMapPins, TbPointFilled, TbRoute, TbStack2, TbWifiOff } from 'react-icons/tb';
+import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
 import { LayerPanel } from './ui/LayerPanel';
@@ -55,6 +56,7 @@ import { ObservationCard } from './ui/ObservationCard';
 import { fetchWindModel, type WindModelResult } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
 import { RouteCard } from './route/RouteCard';
+import { RouteAvalanche } from './route/RouteAvalanche';
 import { RouteDrawer } from './route/RouteDrawer';
 import { useRouteTiming } from './route/timing';
 import { Footer, type FooterMode } from './ui/Footer';
@@ -152,6 +154,10 @@ export function App() {
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
   const [phoneSide, setPhoneSide] = useState<'layers' | 'wind'>('layers');
   const [footer, setFooter] = useState<FooterMode>(() => stored<FooterMode>('snowy.footer', 'normal'));
+  // Phone: the sheet's page (docs/PLAN-sheet-pages.md). Ids are shared by every kind of pick, so the page stays the
+  // same from one pick to the next where the next has it.
+  const [sheetPage, setSheetPage] = useState<string>(() => stored<string>('snowy.sheetPage', 'here'));
+  useEffect(() => localStorage.setItem('snowy.sheetPage', sheetPage), [sheetPage]);
   const [rail, setRail] = useState<RailItem[]>(loadRail);
   const [menuOpen, setMenuOpen] = useState(false);
   const [details, setDetails] = useState(false);
@@ -810,6 +816,10 @@ export function App() {
     <WindModelPanel setup={windSetup} onSetup={setWindSetup} result={windResult} status={windStatus} pick={pick}
       onCentre={() => liveCamera && setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })} />
   );
+  // With avalanche insight on: the forecast along the open route, and where its slopes meet the day's problems.
+  const routeAvalanche = insight && routeProfile && timing.along
+    ? <RouteAvalanche profile={routeProfile} along={timing.along} start={timing.start} onCursor={setCursor} />
+    : undefined;
   const body = stationTab
     ? <StationCard station={station} latest={st.latest?.[station.id]} time={t} cloud={pickCells.grid} demKey={pack?.manifest.id ?? 'online'} onPoint={() => setTab('point')} onClose={closeStation} />
     : tab === 'obs' && obs && insight
@@ -819,7 +829,7 @@ export function App() {
     : routeTab
     ? <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
         observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(route.points)}
-        onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
+        avalanche={routeAvalanche} onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
     : pointTab
       ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
           windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
@@ -835,6 +845,58 @@ export function App() {
     : pick
       ? <PointDrawer bundle={pickCells.bundle!} grid={pickCells.grid!} range={range} point={pick} elevation={terrain?.elevation} time={t} onTime={setTimeFromChart} />
       : undefined;
+
+  /**
+   * Phone: the picked thing as pages in the bottom sheet (ui/SheetPages): what is here, its graphs, the avalanche
+   * forecast (insight on), and what is nearby. `small`: the sheet is down, only the tabs show.
+   */
+  const phoneCard = (small: boolean) => {
+    const sheet = (pages: (SheetPage | false | undefined | null)[]) => (
+      <SheetPages pages={pages.filter((p): p is SheetPage => !!p)} page={sheetPage} onPage={setSheetPage}
+        tabsOnly={small} onOpen={() => setFooter('normal')} />
+    );
+    const graphs = (word: string, label: string): SheetPage | undefined =>
+      drawer ? { id: 'graphs', icon: TbChartLine, word, label, node: <div className="sheet-graphs">{drawer}</div> } : undefined;
+    const nearby = (node: React.ReactNode, label: string): SheetPage | undefined =>
+      node ? { id: 'nearby', icon: TbMapPins, word: 'Nearby', label, node } : undefined;
+    if (stationTab) {
+      return sheet([
+        { id: 'here', icon: TbBuildingBroadcastTower, word: 'Station', label: 'The station: its latest values', node: body },
+        graphs('Graphs', 'Measured, then the forecast, over time'),
+        nearby(nearStations(station.position, station.elevation), 'Stations nearby'),
+      ]);
+    }
+    if (routeTab) {
+      return (
+        <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
+          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(route.points)}
+          avalanche={routeAvalanche} onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute}
+          pages={(p) => sheet([
+            { id: 'here', icon: TbRoute, word: 'Route', label: 'The route: distance, climb, timing, legs', node: p.route },
+            graphs('Profile', 'The profile along the route, at the hour you pass'),
+            insight && { id: 'avalanche', icon: DangerIcon, word: 'Avalanche', label: 'The avalanche forecast along the route',
+              node: p.avalanche ?? <p className="hint">Add two points or more to see the forecast along the route.</p> },
+            nearby(p.nearby, 'Observations and stations along the route'),
+          ])} />
+      );
+    }
+    if (pointTab) {
+      return (
+        <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
+          windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
+          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(pick, terrain?.elevation)}
+          terrainFilter={look.layers.filter ? look.terrainFilter : undefined}
+          pages={(p) => sheet([
+            { id: 'here', icon: TbMapPin, word: 'Here', label: 'Here: the ground and the weather at this hour', node: p.here },
+            graphs('Graphs', 'The weather here over time'),
+            insight && { id: 'avalanche', icon: DangerIcon, word: 'Avalanche', label: 'The avalanche forecast for this slope',
+              node: p.avalanche ?? <p className="hint">No avalanche forecast covers this point.</p> },
+            nearby(p.nearby, 'Observations and stations nearby'),
+          ])} />
+      );
+    }
+    return sheet([{ id: 'here', icon: TbMapPin, word: '', label: '', node: body }]);
+  };
 
   const legend: LegendProps = {
     field: gridField && scale && spec && !radarOn
@@ -884,17 +946,15 @@ export function App() {
         {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
         {aloftFade.mounted && <AltitudeBand shown={aloftFade.shown} lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
-        <Footer mode={footer} onMode={setFooter} drawer={drawer}
-          card={sheetCard ? body : undefined}
+        <Footer mode={footer} onMode={setFooter} drawer={sheetCard ? undefined : drawer}
+          card={sheetCard ? phoneCard : undefined}
           slider={(compact) => (
             <TimeSlider range={range} fine={sunFine} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
               step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}
               windowH={spec?.kind === 'amount' ? signedWindow : undefined} />
           )}
-          legend={narrow
-            // Phone: the legend folds away like the sheet's other sections when it isn't needed.
-            ? <Section id="sheet-legend" className="sheet-legend" title="Legend"><Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => openSettings('help')} /></Section>
-            : <Legend {...legend} minimal={footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => openSettings('help')} />} />
+          // Phone: the legend is one line at the sheet's foot whatever its size; a tap opens Help with the details.
+          legend={<Legend {...legend} minimal={narrow || footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => openSettings('help')} />} />
       </div>
 
       {settings && (

@@ -152,12 +152,22 @@ Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone).
   is fatter, and the sheet's handle has a taller grab area that ends before the track, so pulling the sheet never
   moves time.
 - **Picks open in the bottom sheet** (`docs/PLAN-phone-sheet.md`): point, station, observation and route cards go into
-  the footer (`card` in `ui/Footer.tsx`), not the side panel. From the top: time track, the card (terrain row, value
-  cells, the rest scrolling), the graphs, the map legend, the graph legend (one wrapping line). Picking brings the
-  sheet up; closing the card lets it down. The side panel keeps its own tools (layers, routes, views, forecast, the wind
+  the footer (`card` in `ui/Footer.tsx`), not the side panel. Picking brings the sheet up; closing the card lets it
+  down. The side panel keeps its own tools (layers, routes, views, forecast, the wind
   model) with its own tab, so opening it never empties the sheet.
-  In the sheet the card has no ×, and its sections (avalanche forecast, nearby observations and stations) and the
-  legend fold to their headings like the side panel's (remembered).
+  In the sheet the card has no ×.
+- **Pages in the sheet** (`docs/PLAN-sheet-pages.md`, `ui/SheetPages.tsx`): under the time track one thin line with the
+  page's name and a dot per page, and the pick's pages side by side; swipe sideways or tap a dot. A point: Here (ground, weather, sun), Graphs, Avalanche
+  (insight on), Nearby (observations and stations). A station: Station, Graphs, Nearby. A route: Route, Profile,
+  Avalanche (insight on), Nearby. Every page has the same height (about a third of the screen) and scrolls inside itself; a sideways drag on
+  a graph moves the time, so there you swipe on the key or tap a dot. Page ids are shared, so the page stays the same
+  from one pick to the next (`snowy.sheetPage`). The small sheet shows only the name and dots; a dot opens the sheet on
+  its page. The map legend is one line at the sheet's foot at every size; a tap opens Help with the details.
+- **Avalanche along a route** (`route/RouteAvalanche.tsx`, insight on): the forecast for each region the route
+  passes through, on the day you get there, and the stretches where a slope of 30° or more meets a problem's aspects
+  and heights at the hour you pass (the profile's ⚠ row, as a list: km, problems, steepest slope and its aspect,
+  heights, arrival). A tap puts the profile's cursor there, on the map too. A page in the phone sheet, a folding
+  section in the route card on a computer.
 - **Weather symbol:** the point card's values are headed by one symbol for the hour (`packages/core/src/weatherSymbol.ts`, drawn
   by `ui/WeatherIcon.tsx`): sky from cloud cover in four steps, rain, sleet or snow from the hour's snowfall share of
   the precipitation (else the temperature), light / moderate / heavy by mm, fog when the point is in the lowest cloud

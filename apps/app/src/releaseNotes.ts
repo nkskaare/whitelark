@@ -4,6 +4,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.43', date: '2026-12-12', title: 'Pages in the phone sheet',
+    items: [
+      'On a phone a picked point, station or route shows as pages: swipe sideways or tap a dot; the page’s name sits beside the dots (Here, Graphs, Avalanche, Nearby).',
+      'Routes get an avalanche page: the forecast along the way, and the stretches where a steep slope matches the day’s problems. Tap one to see it on the map.',
+      'The page stays the same when you pick the next place.',
+      'The legend is one line at the foot of the sheet; tap it for the details.',
+      'A tap on the sheet’s handle folds and unfolds it again.',
+    ],
+  },
+  {
     id: '0.42', date: '2026-12-12', title: 'Smoother graphs',
     items: [
       'Stepping through time with a point picked no longer redraws its graphs: only the time line moves.',

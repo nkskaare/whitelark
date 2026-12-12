@@ -30,14 +30,15 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
   /** The graphs, when a point or route is picked: [chart, side column]. */
   drawer?: ReactNode;
   /**
-   * Phone only: the picked thing's card (point, station, observation, route), under the time track. The sheet then
-   * reads from the top: time track, card (terrain, values), graphs, legends. Hidden while the sheet is small.
+   * Phone only: the picked thing's pages (point, station, observation, route; ui/SheetPages), under the time track,
+   * given whether the sheet is small (then only their tabs). The sheet reads from the top: time track, pages, and the
+   * legend on one line at its foot. Its graphs are one of the pages, so there is no drawer then.
    */
-  card?: ReactNode;
+  card?: (small: boolean) => ReactNode;
 }) {
   const shown: FooterMode = mode === 'open' && !drawer ? 'normal' : mode;
   const ref = useRef<HTMLElement>(null);
-  const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null);
+  const drag = useRef<{ y: number; h: number; moved: boolean; handle: boolean } | null>(null);
   // While dragging: the sheet's height under the finger, and which content it shows (growing reveals the next height's
   // content, clipped). After release: the height it was let go at, to slide from there to its new height.
   const [live, setLive] = useState<{ h: number; mode: FooterMode } | null>(null);
@@ -67,7 +68,7 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
         const t = e.target as HTMLElement;
         if (!t.closest('.sheet-handle') && t.closest('button, .track, input, select, svg.chart, .drawer-chart, .drawer-side, .footer-card')) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { y: e.clientY, h: e.currentTarget.getBoundingClientRect().height, moved: false };
+        drag.current = { y: e.clientY, h: e.currentTarget.getBoundingClientRect().height, moved: false, handle: !!t.closest('.sheet-handle') };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
@@ -84,8 +85,9 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
         if (!d) return;
         const dy = e.clientY - d.y;
         if (!d.moved) {
-          // A tap on the handle: between the slim and the normal height.
-          if ((e.target as HTMLElement).closest('.sheet-handle')) onMode(shown === 'min' ? 'normal' : 'min');
+          // A tap on the handle: between the slim and the normal height. Where the press began, not the release's
+          // target: the pointer is captured by the footer, so the release lands on the footer itself.
+          if (d.handle) onMode(shown === 'min' ? 'normal' : 'min');
           return;
         }
         const from = live?.h ?? d.h;
@@ -99,7 +101,7 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
       onPointerCancel={() => { drag.current = null; setLive(null); }}>
       <div className="sheet-handle" title="Drag up or down, or tap, to size the footer" aria-hidden="true"><i /></div>
       <div className="footer-time">{slider(content === 'min')}</div>
-      {card && content !== 'min' && <div className={`footer-card ${content}`}>{card}</div>}
+      {card && <div className={`footer-card ${content}`}>{card(content === 'min')}</div>}
       <div className="footer-legend">{legend}</div>
       <div className="footer-tools">
         {/* The graphs button first: the arrow stays rightmost whatever is shown. On a phone both are hidden: the sheet's

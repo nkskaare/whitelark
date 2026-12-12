@@ -43,7 +43,14 @@ type Props = {
   stations?: React.ReactNode;
   /** The terrain filter's rules, when it is on: the card says which rule the point matches. */
   terrainFilter?: TerrainRule[];
+  /**
+   * Phone: lay the card's parts out as pages in the bottom sheet (docs/PLAN-sheet-pages.md) instead of one column.
+   * `avalanche` is undefined where no forecast covers the point; `nearby` where there is nothing to list.
+   */
+  pages?: (parts: PointParts) => React.ReactNode;
 };
+
+export type PointParts = { here: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode };
 
 /** Terrain under a point (elevation, slope, aspect): undefined while loading, null where there is none. */
 export function useTerrain(point: { lat: number; lon: number } | undefined, demKey: string) {
@@ -58,7 +65,7 @@ export function useTerrain(point: { lat: number; lon: number } | undefined, demK
   return terrain;
 }
 
-export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation, stations, terrainFilter }: Props) {
+export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation, stations, terrainFilter, pages }: Props) {
   const S = useScales();
   const terrain = useTerrain(point, demKey);
   const sky = useSky(point);
@@ -103,44 +110,39 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
   const onObs = useRef(onObservation);
   onObs.current = onObservation;
   const canOpen = !!onObservation;
-  const still = useMemo(() => (
-    <>
-      {terrain && terrainFilter && terrainFilter.length > 0 && (() => {
-        const i = matchingRule(terrain, terrainFilter);
-        return (
-          <div className={i >= 0 ? 'filter-here' : 'filter-here muted'}>
-            <i className="swatch" style={{ background: i >= 0 ? ruleColor(terrainFilter[i], i) : 'transparent' }} />
-            {i >= 0 ? `Matches your terrain filter: ${ruleName(terrainFilter[i], i)} (${ruleText(terrainFilter[i])})` : 'Outside your terrain filter'}
-          </div>
-        );
-      })()}
-      {fc && (
-        <Section id="card-danger" title={<><DangerIcon size={14} /> Avalanche forecast</>} extra={fc.dangerLevel || undefined}>
-        <div className="danger-here">
-          <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>
-          <div>
-            <div><b>{fc.regionName}</b></div>
-            {!terrain ? null : matches.length === 0
-              ? <div className="muted">No avalanche problem for this aspect and elevation</div>
-              : (
-                <div className={steep ? 'hit' : 'muted'}>
-                  {steep ? 'This slope matches: ' : `${Math.round(terrain.slopeDeg)}°, not avalanche terrain. Aspect and elevation match: `}
-                  {matches.map((m) => m.label).join(', ')}
-                </div>
-              )}
-          </div>
+  const still = useMemo(() => ({
+    filter: terrain && terrainFilter && terrainFilter.length > 0 && (() => {
+      const i = matchingRule(terrain, terrainFilter);
+      return (
+        <div className={i >= 0 ? 'filter-here' : 'filter-here muted'}>
+          <i className="swatch" style={{ background: i >= 0 ? ruleColor(terrainFilter[i], i) : 'transparent' }} />
+          {i >= 0 ? `Matches your terrain filter: ${ruleName(terrainFilter[i], i)} (${ruleText(terrainFilter[i])})` : 'Outside your terrain filter'}
         </div>
-        </Section>
-      )}
+      );
+    })(),
+    danger: fc && (
+      <div className="danger-here">
+        <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>
+        <div>
+          <div><b>{fc.regionName}</b></div>
+          {!terrain ? null : matches.length === 0
+            ? <div className="muted">No avalanche problem for this aspect and elevation</div>
+            : (
+              <div className={steep ? 'hit' : 'muted'}>
+                {steep ? 'This slope matches: ' : `${Math.round(terrain.slopeDeg)}°, not avalanche terrain. Aspect and elevation match: `}
+                {matches.map((m) => m.label).join(', ')}
+              </div>
+            )}
+        </div>
+      </div>
+    ),
+    observations: observations && canOpen && (
+      <NearbyObservations observations={observations} target={point} elevation={terrain?.elevation} onOpen={(o) => onObs.current?.(o)} />
+    ),
+  }), [terrain, terrainFilter, fc, matches, steep, observations, canOpen, point, S]);
 
-      {observations && onObservation && (
-        <NearbyObservations observations={observations} target={point} elevation={terrain?.elevation} onOpen={(o) => onObs.current?.(o)} />
-      )}
-    </>
-  ), [terrain, terrainFilter, fc, matches, steep, observations, !!onObservation, point, S]);
-
-  return (
-    <div className="card point-card">
+  const here = (
+    <>
       <header>
         <TbMapPin size={16} />
         <span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>
@@ -169,7 +171,21 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
       </div>
       <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
 
-      {still}
+      {still.filter}
+    </>
+  );
+  if (pages) {
+    // Each page is a card of its own, so the card's styles hold on every page.
+    const nearby = still.observations || stations ? <div className="card point-card">{still.observations}{stations}</div> : undefined;
+    return pages({ here: <div className="card point-card">{here}</div>, avalanche: still.danger ? <div className="card point-card">{still.danger}</div> : undefined, nearby });
+  }
+  return (
+    <div className="card point-card">
+      {here}
+      {still.danger && (
+        <Section id="card-danger" title={<><DangerIcon size={14} /> Avalanche forecast</>} extra={fc?.dangerLevel || undefined}>{still.danger}</Section>
+      )}
+      {still.observations}
       {stations}
     </div>
   );

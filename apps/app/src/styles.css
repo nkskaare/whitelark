@@ -415,8 +415,6 @@ tr.fc td { color: var(--muted); }
 .card .sec > h2, .footer .sec > h2 { margin: 6px 0 4px; }
 .card .sec.closed > h2, .footer .sec.closed > h2 { margin-bottom: 6px; }
 .card .nearby-obs { border-top: 1px solid var(--soft); margin-top: 0; padding-top: 0; }
-.sheet-legend { border-top: none !important; }
-.sheet-legend > h2 { margin: 2px 0 4px !important; }
 
 /* Layer groups */
 .menu-h { margin: 2px 0 -2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
@@ -532,13 +530,16 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .kind-dots i { width: 9px; height: 9px; border-radius: 50%; border: var(--bw) solid var(--line); }
 .nearby-obs { border-top: 1px solid var(--soft); padding-top: 6px; margin-top: 4px; }
 .nearby-obs h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-.nearby-obs ul { list-style: none; margin: 0; padding: 0; }
-.nearby-obs li + li { border-top: 1px solid var(--soft); }
-.nearby-obs button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; font-size: 12px; }
-.nearby-obs button:hover, .nearby-obs button:focus-visible { background: var(--faint); }
-.nearby-obs .what { flex: 1; min-width: 0; display: grid; }
-.nearby-obs .what b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nearby-obs .where { display: grid; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nearby-obs ul, .route-aval { list-style: none; margin: 0; padding: 0; }
+.nearby-obs li + li, .route-aval li + li { border-top: 1px solid var(--soft); }
+.nearby-obs button, .route-aval button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; font-size: 12px; }
+.nearby-obs button:hover, .nearby-obs button:focus-visible, .route-aval button:hover, .route-aval button:focus-visible { background: var(--faint); }
+.nearby-obs .what, .route-aval .what { flex: 1; min-width: 0; display: grid; }
+.nearby-obs .what b, .route-aval .what b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nearby-obs .where, .route-aval .where { display: grid; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.route-aval-head { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 12px; }
+.route-aval .sw { flex: none; width: 10px; height: 10px; border: var(--bw) solid var(--line); }
+.route-card .danger-here + .danger-here { margin-top: 6px; }
 .nearby-obs .up, .nearby-obs .down { font-variant-numeric: tabular-nums; }
 .obs-card header .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; padding: 4px 0 6px; }
@@ -660,11 +661,35 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
   /* No size buttons: the sheet's handle sizes the footer, graphs included; the time row gets the full width. */
   .footer-time { grid-column: 1 / -1; grid-row: 2; }
   .footer-tools { display: none; }
-  /* From the top: time track, the picked thing's card, its graphs, then the legends (map, then graph). */
-  .footer-legend { grid-row: 5; }
-  .footer-card { grid-column: 1 / -1; grid-row: 3; min-width: 0; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain;
-    border-top: 1px solid var(--soft); margin-top: 4px; }
-  .footer-card.open { max-height: 26dvh; }
+  /* From the top: time track, the picked thing's pages (tabs, then the pages side by side), and the legend on one line
+     at the foot (docs/PLAN-sheet-pages.md). */
+  .footer-card { grid-column: 1 / -1; grid-row: 3; min-width: 0; margin-top: 4px; }
+  .footer-legend { grid-row: 4; }
+  /* One thin line: the page's name on the left, a dot per page on the right (the one in view filled). Each dot's tap
+     area is wider than the dot. */
+  .sheet-nav { display: flex; align-items: center; justify-content: space-between; height: 28px; }
+  .sheet-name { all: unset; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .sheet-dots { display: flex; }
+  .sheet-dots > .ib.page-dot { width: 22px; height: 28px; min-width: 0; padding: 0; border: none; background: transparent !important;
+    display: grid; place-items: center; transform: none !important; }
+  .sheet-dots > .ib.page-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box;
+    border: var(--bw) solid var(--fg); transition: background .15s; }
+  .sheet-dots > .ib.page-dot.on::before, .sheet-dots > .ib.page-dot:active::before { background: var(--fg); }
+  /* One height for every page, so nothing jumps while swiping; a longer page scrolls inside itself. */
+  .sheet-row { display: flex; height: 36dvh; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; border-top: 1px solid var(--soft); }
+  .sheet-row::-webkit-scrollbar { display: none; }
+  .sheet-page { flex: 0 0 100%; min-width: 0; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always;
+    overflow-y: auto; overscroll-behavior-y: contain; padding: 0 2px; }
+  .sheet-page > .hint { margin: 10px 0; }
+  .sheet-page .danger-here { margin-top: 8px; }
+  .sheet-graphs .drawer-chart { max-height: none; margin-top: 4px; border-top: none; }
+  .sheet-graphs .drawer-side { width: auto; min-width: 0; max-height: none; border-left: none; margin-top: 4px; padding: 4px 0 0; }
+  /* The legend: one line at the foot whatever the sheet's size; a tap opens Help with the details. */
+  .footer-legend { border-top: 1px solid var(--soft); margin-top: 4px; padding: 4px 0 0; }
+  .footer .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
+  .footer .legend-box.minimal .item, .footer .legend-box.minimal .sbar { flex: 1; min-width: 0; }
+  .footer .sbar .sb-bar { height: 10px; } .footer .sbar .sb-bar .box { line-height: 8px; font-size: 0; }
   .footer-card .card header { padding-top: 4px; }
   /* In the sheet the card needs no × : the sheet itself is pulled down, and the next tap picks anew. */
   .footer-card .card header button[title="Close"] { display: none; }
