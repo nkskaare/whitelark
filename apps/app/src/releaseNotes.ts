@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.37', date: '2026-12-12', title: 'Terrain layers off the main thread',
+    items: [
+      'Slope angle, aspect, avalanche danger on matching slopes, the terrain filter, sun and shade, and the heights against the terrain are worked out in the background now: switching layers takes about half as long on a phone.',
+    ],
+  },
+  {
     id: '0.36', date: '2026-12-12', title: 'Performance check, smoother time drag',
     items: [
       'Settings → Advanced has a performance check: it runs a few fixed actions and shows how much each one makes the app stall. It is the yardstick for the speed work coming next.',

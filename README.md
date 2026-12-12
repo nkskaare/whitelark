@@ -181,7 +181,7 @@ Layers come in two groups (registry: `apps/app/src/ui/symbols.tsx`):
     the snow line is the model's freezing level minus `SNOW_LINE_MARGIN_M` (300 m); rain below, snow above, and a
     sleet band `SLEET_BAND_M` (300 m, about ±1 °C) wide around it, where the share of snow rises along a smoothstep
     and the colours blend from rain to snow; no line is drawn (`terrain-phase` renderer, `phaseTile` in
-    `map/analysisProtocol.ts`; the legend's details have a rain–sleet–snow key). It is our
+    `map/terrainTiles.ts`; the legend's details have a rain–sleet–snow key). It is our
     estimate, behind the `PhaseEstimator` interface (`packages/core/src/phase.ts`) so it can be swapped; the
     estimator brings its own explanation, shown next to the layer and in the legend.
   - **Snow:** new snow Σ · snow depth · wet snow.
@@ -232,7 +232,7 @@ blues, lighter towards sunrise (`twilightValue` in core). Cloud is a second dime
 it lowers the contrast (`sunContrast`), fading every band towards the same pale flat light, so the colours come
 from a band × contrast table (`sunTable`).
 
-It is the heaviest layer, so it is built to stay light (`map/analysisProtocol.ts`): only slopes facing the sun are
+It is the heaviest layer, so it is built to stay light (`map/terrainTiles.ts`, worked out in a worker): only slopes facing the sun are
 ray-marched; a ray stops once it is above the highest terrain around; elevation is read from the DEM tiles by integer
 index, stepping in pixel coordinates (Mercator keeps bearings); slope and aspect are cached per tile and shadow masks
 per tile and hour; each tile yields to the browser between steps, so the map and slider stay responsive while it
@@ -264,7 +264,7 @@ a mark at the slider's time, sunrise and sunset (flat horizon) under it, the day
 beside it, and the hours of
 direct sun on that slope in its tooltip. The **route card** has the time in direct sun as you
 walk it (Munter timing, 24 places along the way). A place's horizon is worked out once: for 120 directions, the
-highest angle terrain reaches within 15 km (`pointHorizon` in `map/analysisProtocol.ts`); then each step is the sun's
+highest angle terrain reaches within 15 km (`pointHorizon` in `map/terrainTiles.ts`); then each step is the sun's
 position against it and the slope's own facing (`apps/app/src/sunHours.ts`, `route/routeSun.ts`). Cloud aside.
 
 **UV index** (Sun → UV): the weather model's UV index at the slider's hour, in WHO's bands (low under 3, moderate
@@ -423,7 +423,7 @@ The freezing level is drawn against the terrain, not as colours: the freezing-le
 elevation under every pixel (from the same elevation tiles as slope and danger, so it works from offline packs too). Terrain above
 it (below 0 °C) is shaded, and a black line with a white halo marks where the terrain crosses it. Core only knows a
 height per grid cell. How it is drawn is the map adapter's choice (`apps/app/src/map/fieldRenderers.ts`: `colour` for
-most fields, `terrain-threshold` for heights); the pixel work is the `snowy-field://` protocol in `analysisProtocol.ts`.
+most fields, `terrain-threshold` for heights); the pixel work is `fieldTile` in `terrainTiles.ts`, served as `snowy-field://` (`analysisProtocol.ts`).
 Open-Meteo gives the freezing level for ICON, GFS and ICON-CH. For MET Nordic and ECMWF it is worked out from a column
 (`packages/core/src/atmosphere.ts`): the place's own 2 m temperature at its ground height, then the pressure levels
 (1000–500 hPa) above that ground at their heights; the freezing level is the highest height where it goes from above

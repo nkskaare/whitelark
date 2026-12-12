@@ -38,7 +38,8 @@ export type Result = {
 export type Run = { at: string; device: string; visible: boolean; results: Result[] };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+// A frame, or 100 ms where frames don't come (a hidden page): the run finishes either way, marked not visible.
+const frame = () => new Promise<number>((r) => { const id = setTimeout(() => { cancelAnimationFrame(f); r(performance.now()); }, 100); const f = requestAnimationFrame((t) => { clearTimeout(id); r(t); }); });
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 
 async function measure(id: ActionId, action: () => Promise<Partial<Result> | void>, settle = 800): Promise<Result> {

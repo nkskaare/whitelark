@@ -149,3 +149,20 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   zoom 208 → 272 (noise), tap 75 → 70 ms. Mac (2 runs): hour steps 1392 → about 1060, drag about 1100, layer and pan
   unchanged. What's left in a step is the map's own work (the weather picture on the CPU: step 3) and the app's render
   at up to 10 a second. Not done: the graph's cursor still follows the lagged time (10 a second), which looks fine.
+- 2026-12-12: steps 1 and 2 committed (b371819).
+- 2026-12-12: step 4a built. The tile code moved from `analysisProtocol.ts` to `map/terrainTiles.ts` (no DOM, no
+  MapLibre), which runs in `map/terrainWorker.ts`. `analysisProtocol.ts` keeps only the MapLibre protocols: before each
+  tile it sends the worker what changed (scales, elevation source, the filter, danger, field and sun contexts, by
+  version; the phase estimator by its id), and returns the worker's ImageBitmap to MapLibre as it is (MapLibre 6 takes
+  one from a protocol), so no PNG is encoded or decoded. Offline packs: the worker asks the main thread for elevation
+  bytes (it holds the pack). Point queries (terrain at a point, the horizon, wind model terrain) stay on the main
+  thread with their own cache. Where there is no worker with OffscreenCanvas, the same code runs on the main thread.
+  Same pictures: `snowyTiles.compareTile(kind, url)` (dev console) draws a tile in both and compares every pixel;
+  slope, aspect, danger, field (with and without an upper layer), rain or snow on terrain, filter (first match and
+  mix) and sun (light, cast shadows on the CPU, and on the GPU inside the worker) all came out identical (difference 0).
+  Simulator, blocked ms against step 1's baseline: layer switch 636 → 303, time drag 3958 → 2019, hour steps 1761 →
+  1292, zoom 208 → 184, pan 1372 → 1391 (unchanged: its stalls are not the overlays; to find in step 3 or later), tap
+  75 → 35 ms. The Mac wasn't measured: the browser pane was hidden (no frames, slowed timers). The check no longer
+  hangs there (a frame falls back to 100 ms).
+  Not checked: WebGPU inside a worker on iOS (the sun's GPU path); where it is missing, the worker falls back to the
+  CPU for cast shadows, which is slower but right.
