@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { MapButtons } from './MapButtons';
 import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
-import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
@@ -35,6 +35,7 @@ import {
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { DEM_URL, dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
+import { pictureSize, WeatherGl, type WeatherPicture } from './weatherGl';
 import { WindParticles, type WindStyle } from './wind';
 import { arrowId, barbId, setWindIcons } from './windGlyph';
 import { useHotkeys } from '../ui/hotkeys';
@@ -161,16 +162,13 @@ maplibregl.addProtocol('pmtiles', pmtiles.tile);
 const DANGER_FILL = ['#999', '#4fb446', '#f8d225', '#f47a1f', '#dc1e1e', '#300'];
 
 /**
- * The field as an image over its box, bicubic between the grid's nodes. Rows are spaced as the map draws them
- * (Web Mercator), so a box spanning all of Norway lines up with the coast at every latitude.
+ * The field as a picture over its box, bicubic between the grid's nodes, on the CPU: only to check the GPU's picture
+ * against (weatherGl.ts draws it; dev console `snowyWeather.compare()`). Rows are spaced as the map draws them (Web
+ * Mercator), so a box spanning all of Norway lines up with the coast at every latitude.
  */
-function fieldImage({ grid: g, values, scale, second }: FieldLayer): string {
-  const w = Math.min(1024, (g.nx - 1) * 8), h = Math.min(1024, (g.ny - 1) * 8);
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(w, h);
+export function fieldPixels({ grid: g, values, scale, second }: WeatherPicture): ImageData {
+  const { w, h } = pictureSize(g);
+  const img = new ImageData(w, h);
   const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
   const yN = merc(g.bbox.north), yS = merc(g.bbox.south);
   for (let py = 0; py < h; py++) {
@@ -185,8 +183,51 @@ function fieldImage({ grid: g, values, scale, second }: FieldLayer): string {
       img.data.set(useSecond ? scaleColor(second.scale, b) : scaleColor(scale, a), 4 * (py * w + px));
     }
   }
-  ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL();
+  return img;
+}
+
+/**
+ * The weather picture's canvas, which MapLibre shows as a canvas source, drawn by the graphics card (weatherGl.ts).
+ * WebGL2 is required: MapLibre itself needs it, so there is no CPU path to keep in step. One per map.
+ */
+const weatherPainters = new WeakMap<MlMap, { canvas: HTMLCanvasElement; gl: WeatherGl; last?: FieldLayer }>();
+function weatherPainter(m: MlMap) {
+  let w = weatherPainters.get(m);
+  if (!w) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    weatherPainters.set(m, (w = { canvas, gl: WeatherGl.create(canvas) }));
+    if (import.meta.env.DEV) (window as unknown as { snowyWeather: unknown }).snowyWeather = { compare: () => compareWeather(m) };
+  }
+  return w;
+}
+
+/** For checking (dev console): the GPU's picture of the last field against the CPU's, channel by channel. */
+function compareWeather(m: MlMap) {
+  const w = weatherPainters.get(m);
+  if (!w?.last) return { field: false };
+  const t0 = performance.now();
+  w.gl.draw(w.last);
+  const gpu = w.gl.read(), t1 = performance.now();
+  const cpu = fieldPixels(w.last).data, t2 = performance.now();
+  let maxDiff = 0, off = 0, painted = 0;
+  for (let k = 0; k < cpu.length; k++) {
+    const d = Math.abs(cpu[k] - gpu[k]);
+    if (d > maxDiff) maxDiff = d;
+    if (d > 1) off++;
+  }
+  for (let k = 3; k < cpu.length; k += 4) if (cpu[k]) painted++;
+  return { layer: w.last.layer, size: `${w.canvas.width}×${w.canvas.height}`, maxDiff, channelsOffByMoreThan1: off, painted, gpuMs: +(t1 - t0).toFixed(1), cpuMs: +(t2 - t1).toFixed(1) };
+}
+function paintWeather(m: MlMap, f: FieldLayer) {
+  const w = weatherPainter(m);
+  w.last = f;
+  w.gl.draw(f);
+  const src = m.getSource('weather') as maplibregl.CanvasSource;
+  src.setCoordinates(corners(f.grid));
+  // Not animated: one upload of the canvas now (play, then pause, which uploads it), and a repaint.
+  src.play();
+  src.pause();
 }
 
 function corners(g: GridGeometry): [[number, number], [number, number], [number, number], [number, number]] {
@@ -298,7 +339,8 @@ export function MapView(p: Props) {
         paint: { 'text-color': '#000', 'text-halo-color': '#fff', 'text-halo-width': 2 },
       });
 
-      m.addSource('weather', { type: 'image', url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]] });
+      // The weather picture: a canvas the graphics card draws into (paintWeather), draped on the terrain like an image.
+      m.addSource('weather', { type: 'canvas', canvas: weatherPainter(m).canvas, animate: false, coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]] });
       // Scale colours carry their own alpha, so the layer is drawn at full opacity.
       m.addLayer({ id: 'weather', type: 'raster', source: 'weather', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'regions-fill');
 
@@ -628,7 +670,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
 
   if (p.field && renderer && changed('field', p.field.key)) {
     if (renderer.kind === 'colour')
-      (m.getSource('weather') as ImageSource).updateImage({ url: fieldImage(p.field), coordinates: corners(p.field.grid) });
+      paintWeather(m, p.field);
     else {
       const ph = p.field.phase, style = renderer.kind === 'terrain-threshold' ? renderer : undefined;
       const phase = ph && renderer.kind === 'terrain-phase' ? { ...ph, snow: p.field.scale } : undefined;

@@ -424,6 +424,9 @@ elevation under every pixel (from the same elevation tiles as slope and danger, 
 it (below 0 °C) is shaded, and a black line with a white halo marks where the terrain crosses it. Core only knows a
 height per grid cell. How it is drawn is the map adapter's choice (`apps/app/src/map/fieldRenderers.ts`: `colour` for
 most fields, `terrain-threshold` for heights); the pixel work is `fieldTile` in `terrainTiles.ts`, served as `snowy-field://` (`analysisProtocol.ts`).
+The `colour` fields are drawn by the graphics card (`map/weatherGl.ts`, WebGL2) into a canvas MapLibre drapes on the
+terrain, bicubic and through the same absolute scales. WebGL2 is required (MapLibre needs it anyway); `fieldPixels` in
+`MapView.tsx` draws the same on the CPU only to check against (`snowyWeather.compare()` in the dev console).
 Open-Meteo gives the freezing level for ICON, GFS and ICON-CH. For MET Nordic and ECMWF it is worked out from a column
 (`packages/core/src/atmosphere.ts`): the place's own 2 m temperature at its ground height, then the pressure levels
 (1000–500 hPa) above that ground at their heights; the freezing level is the highest height where it goes from above

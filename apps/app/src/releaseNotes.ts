@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.38', date: '2026-12-12', title: 'Weather colours on the graphics card',
+    items: [
+      'The weather colours are drawn by the graphics card now, the same colours as before: stepping and dragging the time stall the phone about a fifth less.',
+    ],
+  },
+  {
     id: '0.37', date: '2026-12-12', title: 'Terrain layers off the main thread',
     items: [
       'Slope angle, aspect, avalanche danger on matching slopes, the terrain filter, sun and shade, and the heights against the terrain are worked out in the background now: switching layers takes about half as long on a phone.',

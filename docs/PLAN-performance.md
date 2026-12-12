@@ -166,3 +166,20 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   hangs there (a frame falls back to 100 ms).
   Not checked: WebGPU inside a worker on iOS (the sun's GPU path); where it is missing, the worker falls back to the
   CPU for cast shadows, which is slower but right.
+- 2026-12-12: step 4a committed (25c8dc6).
+- 2026-12-12: step 3 built. The spike passed: a canvas source (`animate: false`, uploaded once per change with
+  `play()`/`pause()`) is draped on the 3D terrain like the image was, and updates within the frame. `map/weatherGl.ts`
+  draws the picture with WebGL2 into that canvas: the hour's grid goes up as a 32-bit float texture (read with
+  texelFetch, which every WebGL2 device has; 16-bit floats can't be filtered or read exactly everywhere), the scale
+  as uniform arrays (the same stops and rounding as `scaleColor`, so no strip texture), bicubic as
+  `sampleFieldCubic` with the same bilinear fallback by missing nodes, and the rain/snow pair in the same shader.
+  No CPU fallback (confirmed 2026-12-12): MapLibre 6 itself needs WebGL2, so without it there is no map at all.
+  `fieldPixels` (the old CPU code) stays only as the reference for the check. No PNG.
+  Same picture: `snowyWeather.compare()` (dev console) draws both and compares: at most 1 of 255 per channel
+  (rounding), none off by more, at 504×632 for wind and temperature. Mac: about 16 ms on the GPU including reading the
+  pixels back, against 83 ms on the CPU.
+  Simulator, 2 runs, blocked ms against step 4a: hour steps 1292 → 860–1110, time drag 2019 → about 1650, layer switch
+  303 → about 260, zoom 184 → about 130, pan 1391 → 650–975, tap 35–86 ms (noise).
+  Not done, by choice: all hours in one texture array, and blending between hours. The time moves by whole hours, so
+  one upload per step is enough and the picture never shows a made-up in-between hour. Worth doing if the time ever
+  moves smoothly. What's left of a time step is the app's own render and the wind arrows.
