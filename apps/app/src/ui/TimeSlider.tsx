@@ -1,11 +1,12 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
 // Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
 import { Button } from './Button';
-import { startTransition, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeRange } from '@snowy/core';
 import { useWidth } from './useWidth';
 import type { SunSeries } from '../sunHours';
+import { useTime } from '../time';
 
 const HOUR = 3600e3;
 
@@ -22,9 +23,10 @@ function relative(t: number, now: number) {
   return a < 48 ? `${sign}${a} h` : `${sign}${Math.floor(a / 24)} d ${a % 24 ? `${a % 24} h` : ''}`.trim();
 }
 
-export function TimeSlider(p: {
+export function TimeSlider(props: {
   range: TimeRange;
-  time: number;
+  /** Minutes count (the sun animation); else the track shows whole hours. The time itself comes from the store. */
+  fine?: boolean;
   onTime: (t: number) => void;
   playing: boolean;
   onPlay: (on: boolean) => void;
@@ -39,25 +41,36 @@ export function TimeSlider(p: {
   /** Sun at a point through time: a strip of colour along the track. */
   sun?: SunSeries & { where: string };
 }) {
-  const { start, end, now, forecastStart } = p.range;
+  // The time from the store (time.ts), at once: the track never waits for the rest of the app.
+  const exact = useTime();
+  const { start, end, now, forecastStart } = props.range;
+  const inRange = Math.min(end, Math.max(start, exact));
+  const p = { ...props, time: props.fine ? inRange : Math.floor(inRange / HOUR) * HOUR };
   const [track, trackW] = useWidth<HTMLDivElement>();
   const pct = (t: number) => `${((t - start) / (end - start)) * 100}%`;
   const step = p.step ?? HOUR;
   const clamp = (t: number) => Math.min(end, Math.max(start, Math.round(t / step) * step));
   const set = (t: number) => p.onTime(clamp(t));
   // Dragging: the thumb, the arrow and the time label follow the finger at once (this component's own state); the
-  // rest of the app (map, cards, graphs) follows in a transition, which React can drop or delay while the finger
-  // keeps moving, so a slow map never holds the thumb back.
+  // time in the store, which the map follows, changes at most once a frame, so a slow map never holds the thumb back.
   const [drag, setDrag] = useState<number>();
   const dragging = useRef(false);
+  const pending = useRef<number | undefined>(undefined);
+  const frame = useRef(0);
+  const flush = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    if (pending.current !== undefined) p.onTime(pending.current);
+    pending.current = undefined;
+  };
   const dragTo = (t: number) => {
     const c = clamp(t);
     setDrag(c);
-    startTransition(() => p.onTime(c));
+    pending.current = c;
+    if (!frame.current) frame.current = requestAnimationFrame(flush);
   };
-  // When the finger lifts, the thumb's own state clears in a transition too: it commits together with the app's last
-  // time, so the thumb never jumps back.
-  const endDrag = () => { dragging.current = false; startTransition(() => setDrag(undefined)); };
+  // When the finger lifts, the last time goes to the store first, so the thumb never jumps back.
+  const endDrag = () => { dragging.current = false; flush(); setDrag(undefined); };
   const shownTime = drag ?? p.time;
 
   const fromX = (clientX: number) => {
@@ -111,12 +124,13 @@ export function TimeSlider(p: {
       aria-valuenow={shownTime}
       aria-valuetext={fmtWhen(shownTime)}
       onPointerDown={(e) => {
-        track.current!.setPointerCapture(e.pointerId);
+        // Capture keeps the drag when the finger leaves the track; a synthetic pointer (the performance check) has none.
+        try { track.current!.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
         dragging.current = true;
         dragTo(fromX(e.clientX));
       }}
       onPointerMove={(e) => {
-        if (track.current!.hasPointerCapture(e.pointerId)) dragTo(fromX(e.clientX));
+        if (dragging.current) dragTo(fromX(e.clientX));
       }}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}

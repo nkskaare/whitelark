@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   levelFor,
   ruleColor,
@@ -76,6 +76,9 @@ import { Legend, type LegendProps } from './ui/Legend';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, WEATHER_GROUPS, layerGroup, isAvalancheFeature, isGridField, type WeatherGroup, type WeatherLayerId } from './ui/symbols';
 import { Section } from './ui/Section';
 import { Button, ButtonGroup } from './ui/Button';
+import { usePerfOpen } from './perf/open';
+import { byTime, getTime, setTime, useTimeLagged, useTimePaced } from './time';
+const PerfPanel = lazy(() => import('./perf/PerfPanel'));
 
 const HOUR = 3600e3;
 /** The sun animates in steps of this (when it can draw fast enough). */
@@ -153,6 +156,7 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [details, setDetails] = useState(false);
   const [settings, setSettings] = useState<SettingsTab>();
+  const perfOpen = usePerfOpen();
   const [news, setNews] = useState(hasUnseenNotes);
   const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); setMenuOpen(false); setSettings(t); };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
@@ -172,7 +176,8 @@ export function App() {
   const cameraRef = useRef<() => Camera>(undefined);
   const [liveCamera, setLiveCamera] = useState<Camera>();
   const [scaleSlot, setScaleSlot] = useState<HTMLDivElement | null>(null);
-  const [time, setTime] = useState(() => Math.round(Date.now() / HOUR) * HOUR);
+  // The time on the slider lives in a store (time.ts); the app follows it at most ~10 times a second, the map at once.
+  const time = useTimeLagged();
   const [playing, setPlaying] = useState(false);
   const [pick, setPick] = useState<{ lat: number; lon: number }>();
   const [routes, setRoutes] = useState<Route[]>(loadRoutes);
@@ -360,7 +365,8 @@ export function App() {
   const spec = gridField ? FIELDS[gridField] : undefined;
   const scale = spec ? scales[spec.scale] : undefined;
   const fieldGrid = gridFor(spec?.hourly);
-  const result = useMemo(() => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, t, signedWindow, estimator) : undefined), [mapBundle, gridField, fieldGrid, t, signedWindow]);
+  const fieldFor = useMemo(() => byTime((tt: number) => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, tt, signedWindow, estimator) : undefined)), [mapBundle, gridField, fieldGrid, signedWindow]);
+  const result = fieldFor(t);
   // Weather layers the map draws itself. Precipitation per hour has no forecast before the run: radar there.
   const radarOn = field === 'radar' || (field === 'precip' && !result && t < (range?.forecastStart ?? 0));
   const radar = useRadarFrames(radarOn);
@@ -413,8 +419,9 @@ export function App() {
     if (!playing || !sunFine || !range || drawn !== sunTime) return;
     clearTimeout(sunStep.current);
     sunStep.current = window.setTimeout(() => {
-      if (tExact >= range.end) return setPlaying(false);
-      setTime(Math.min(range.end, tExact + SUN_STEP));
+      const now = Math.min(range.end, Math.max(range.start, getTime()));
+      if (now >= range.end) return setPlaying(false);
+      setTime(Math.min(range.end, now + SUN_STEP));
     }, 60);
   };
   // When each step began: the fallback counts from there, and play starts at once (this time is drawn already).
@@ -427,19 +434,26 @@ export function App() {
     return () => clearTimeout(id);
   });
   const windGrid = gridFor('windDirection');
-  const wind = useMemo(() => (mapBundle ? windAt(mapBundle, windGrid, t) : undefined), [mapBundle, windGrid, t]);
+  const windFor = useMemo(() => byTime((tt: number) => (mapBundle ? windAt(mapBundle, windGrid, tt) : undefined)), [mapBundle, windGrid]);
+  const wind = windFor(t);
 
-  const mapField: FieldLayer | undefined = result && scale && gridField && {
-    key: `${field}/${modelId}/${t}/${signedWindow}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`, layer: gridField,
-    grid: result.grid, values: result.values, upper: result.upper, scale,
-    second: result.second && spec?.second && spec.hourly
-      ? { values: result.second, scale: scales[spec.second.scale], water: waterOf(spec.second.hourly, 1), firstWater: waterOf(spec.hourly, 1) }
-      : undefined,
-    phase: result.inputs && spec?.phase
-      ? { inputs: result.inputs, estimator, time: t, rain: scales[spec.phase.rainScale], snowCmPerMm: SNOW_CM_PER_MM }
-      : undefined,
+  // The map's weather layer and wind for a time: the map asks with the exact time (MapAtTime), at once.
+  const mapLayersAt = (raw: number) => {
+    const tt = Math.floor((range ? Math.min(range.end, Math.max(range.start, raw)) : raw) / HOUR) * HOUR;
+    const result = fieldFor(tt), wind = windFor(tt);
+    const field_: FieldLayer | undefined = result && scale && gridField && {
+      key: `${field}/${modelId}/${tt}/${signedWindow}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`, layer: gridField,
+      grid: result.grid, values: result.values, upper: result.upper, scale,
+      second: result.second && spec?.second && spec.hourly
+        ? { values: result.second, scale: scales[spec.second.scale], water: waterOf(spec.second.hourly, 1), firstWater: waterOf(spec.hourly, 1) }
+        : undefined,
+      phase: result.inputs && spec?.phase
+        ? { inputs: result.inputs, estimator, time: tt, rain: scales[spec.phase.rainScale], snowCmPerMm: SNOW_CM_PER_MM }
+        : undefined,
+    };
+    const arrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? dayOf(tt) : tt}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
+    return { field: field_, arrows };
   };
-  const mapArrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? day : t}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
 
   // Wind aloft from the national tiles when zoomed in to a region or closer (level 0 or 1: coarser cells say little
   // about a mountain); else the area's bundle, inside the area.
@@ -541,7 +555,9 @@ export function App() {
     else if (k === 'ArrowLeft' || k === 'ArrowRight') {
       setPlaying(false);
       const step = (e.shiftKey ? 24 : 1) * HOUR * (k === 'ArrowLeft' ? -1 : 1);
-      setTime(Math.min(range.end, Math.max(range.start, Math.round((t + step) / HOUR) * HOUR)));
+      // From the store, not this render's time: steps faster than the app renders still add up.
+      const now = Math.floor(Math.min(range.end, Math.max(range.start, getTime())) / HOUR) * HOUR;
+      setTime(Math.min(range.end, Math.max(range.start, now + step)));
     } else if (k === 'n' || k === 'N') { setPlaying(false); setTime(Math.round(range.now / HOUR) * HOUR); }
     else if (digit >= 0 && digit < WEATHER_GROUPS.length) pickGroup(WEATHER_GROUPS[digit]);
     else if (k === '[' || k === ']') {
@@ -840,7 +856,7 @@ export function App() {
 
   return (
     <>
-      <MapView bundle={bundle} forecasts={forecasts} terrainFilter={look.terrainFilter} filterMix={look.filterMix} field={mapField} arrows={mapArrows} radar={radarFrame} sun={mapSun}
+      <MapAtTime at={mapLayersAt} bundle={bundle} forecasts={forecasts} terrainFilter={look.terrainFilter} filterMix={look.filterMix} radar={radarFrame} sun={mapSun}
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
         onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
@@ -872,7 +888,7 @@ export function App() {
         <Footer mode={footer} onMode={setFooter} drawer={drawer}
           card={sheetCard ? body : undefined}
           slider={(compact) => (
-            <TimeSlider range={range} time={sunFine ? tExact : t} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
+            <TimeSlider range={range} fine={sunFine} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
               step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}
               windowH={spec?.kind === 'amount' ? signedWindow : undefined} />
           )}
@@ -890,7 +906,15 @@ export function App() {
           history={look.history} onHistory={(history) => set({ history })}
           rail={rail} onRail={setRail} legend={legend} />
       )}
+      {perfOpen && <Suspense fallback={null}><PerfPanel /></Suspense>}
 
     </>
   );
+}
+
+/** The map, following the slider's time as fast as it can draw (useTimePaced); the rest of the app follows later. */
+function MapAtTime({ at, ...p }: Omit<Parameters<typeof MapView>[0], 'field' | 'arrows'> & { at: (t: number) => { field?: FieldLayer; arrows?: ArrowLayer } }) {
+  const time = useTimePaced();
+  const { field, arrows } = at(time);
+  return <MapView {...p} field={field} arrows={arrows} />;
 }

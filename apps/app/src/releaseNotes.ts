@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.36', date: '2026-12-12', title: 'Performance check, smoother time drag',
+    items: [
+      'Settings → Advanced has a performance check: it runs a few fixed actions and shows how much each one makes the app stall. It is the yardstick for the speed work coming next.',
+      'Dragging the time is smoother: the map draws as fast as it can keep up, and the rest of the app (cards, graphs) catches up about ten times a second.',
+    ],
+  },
+  {
     id: '0.35', date: '2026-12-12', title: 'Tidier point card',
     items: [
       'The weather symbol heads the values now, so the terrain row stays on one line. Which model the values are from is behind the "i" beside it.',

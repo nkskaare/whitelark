@@ -1,0 +1,151 @@
+# Plan: performance (GPU drawing, compact data)
+
+Before the pre-release: make the map feel instant on a phone. Scrubbing time should be smooth, a tap should open a card
+at once, and panning should never stutter. The direction is the pragmatic middle: keep MapLibre and React, and move the
+drawing that changes with time or with the user's rules onto the graphics card. The data comes in a compact binary
+form that goes to the graphics card almost as it is. No own map engine, no native rewrite.
+
+## What we measured (2026-12-12)
+
+Dev build in the browser pane on the development Mac (Apple silicon), wind layer on, no point picked. The frame times
+were not usable (the pane throttles frames in the background); the long tasks (the main thread blocked > 50 ms) are.
+A mid-range phone is likely 3–5 times slower; that is a guess until step 1 measures it.
+
+| Action | Main thread blocked |
+|---|---|
+| One hour step on the time track (wind) | about 120 ms each step, 10 steps → 10 long tasks |
+| … of which redrawing the weather colours (`fieldImage`) | about 45 ms (bicubic per pixel ~25 ms, PNG encode and decode, image upload) |
+| … of which React rendering the app | about 24 ms (also with no weather layer at all) |
+| Switching the weather layer | 2 long tasks, 270 ms |
+| Panning 20 steps, zooming in (new terrain tiles) | 2–4 long tasks of 110–150 ms |
+
+## Where the time goes today
+
+- **Weather colours** (`map/MapView.tsx`, `fieldImage`): every time step, the CPU samples the grid bicubically for every
+  pixel of a picture (up to 1024 × 1024), colours it, encodes a PNG (`toDataURL`), and MapLibre decodes it again into an
+  `image` source. Nothing is reused between steps; between two hours there is a jump, not a blend.
+- **Terrain overlays** (`map/analysisProtocol.ts`: slope, aspect, avalanche danger, terrain filter, freezing level and
+  cloud against the terrain, rain/snow on terrain, sun): per 256 px tile, on the main thread, the CPU works out slope
+  and aspect from elevation, tests each pixel, and encodes a PNG, which MapLibre decodes. Every rule or forecast
+  change (`?v=N`) throws all tiles away and computes them again. Sun and shade already have a WebGPU path (`gpuSun.ts`,
+  a compute shader with the elevation tiles in a texture array), read back to the CPU and then encoded as PNG.
+- **Wind particles** (`map/wind.ts`): a 2D canvas over the map, the CPU moving each particle; paused while the map moves.
+  **Arrows and barbs**: a GeoJSON source rebuilt for every time step.
+- **React**: the time is React state at the top of the app, so every step renders the whole app (panels, footer, card,
+  charts) even when only the map and the time row change.
+- **Data**: weather tiles from the conditions service are already compact (16-bit, every hour of every variable in
+  one file, `core/tiles.ts` `encodeTile`/`decodeTile`), decoded in a worker (`data/tileWorker.ts`). The local bundle
+  (`public/data/<area>/weather.<model>.json.gz`, `core.json.gz`, the daily files) is gzipped JSON: parsed on the main
+  thread into numbers.
+- **Cards**: values, graph series, route profiles and nearby lists are worked out on the main thread when a card opens
+  and again on every time step.
+
+## Proposal
+
+1. **Measure first, on phones.** A small debug panel (`?perf`) that records long tasks and frame times for fixed
+   actions (10 hour steps, a slider drag, a layer switch, a pan, a zoom, a tap on the map) and shows the numbers. Run it
+   in the iOS simulator and on a real phone (the user's), before and after each step below. Targets in Decisions (A).
+2. **Time outside React's render.** The current time (and the slider while dragged) lives in a small store
+   (`useSyncExternalStore`). The map, the time row and the graph's cursor read it directly. Cards and graph contents
+   follow at a lower rate while dragging (about 10 per second) and exactly on release. A step then costs the map's
+   work only, not a render of the whole app.
+3. **Weather colours on the graphics card.** The grid goes up once as a texture of numbers (16-bit, as decoded), all
+   hours in a texture array; the colour scale goes up as a small strip texture (`scales.ts`, absolute as now). A
+   WebGL2 shader samples bicubically, colours through the strip, and blends between the two hours either side of the
+   slider. Then a time step is one number changed: smooth scrubbing, no picture to make, no PNG. The rain/snow
+   pair (`second`) is the same shader with two grids.
+4. **Terrain overlays on the graphics card.** The elevation tiles go up once into a texture array (as `gpuSun.ts` does
+   already) and one WebGL2 shader per overlay works out slope and aspect per pixel and draws it: slope classes,
+   aspect, danger (the forecast's problems as a small table), terrain filter (the rules as numbers), freezing level and
+   cloud against the terrain, rain or snow on terrain, and sun and shade (ray-marched shadows, as the WebGPU code does).
+   A rule, forecast or time change is new numbers to the shader: no tiles thrown away, nothing computed again on the
+   CPU. Done in two steps:
+   - **4a (quick win):** the tile work moves to a worker (`OffscreenCanvas`) and returns a bitmap instead of a PNG.
+     The main thread stops stuttering even before the shaders exist.
+   - **4b:** the shaders, rendered in that worker into the tiles MapLibre asks for (so they drape on the 3D terrain;
+     see Decision C).
+5. **Wind on the graphics card.** Particles as a WebGL2 layer: positions in a texture, moved by a shader each frame
+   through the wind texture (from step 3). Tens of thousands, still cheap, and they keep flowing while the map moves.
+   Arrows and barbs drawn as instanced symbols from the same wind texture, so a time step rebuilds nothing.
+6. **One compact binary format for all weather data.** The local bundle moves from gzipped JSON to the tile format the
+   conditions service already uses (16-bit, scale and offset per variable, every hour in one block; 8-bit where the
+   scale is coarse enough, such as cloud cover). Decoded in a worker and handed over without copying
+   (transferable buffers), straight into the textures of steps 3–5. The offline cache (Cache API) keeps the same files.
+   Only the layer on screen and the hours around the slider are fetched first; the rest follows.
+7. **Cards off the main thread.** Values at a point, graph series, route profiles and the nearby lists are worked out in
+   a worker from the same decoded grids; the card shows at once with what it has and fills in.
+8. **React tidy-up last.** Only where step 1 still shows React: memoise the graphs and panels, or turn on the React
+   Compiler.
+
+## Decisions (confirmed 2026-12-12)
+
+- **A. Targets**, measured on a mid-range phone (the user's, plus the iOS simulator as a stand-in): time track at 60
+  frames per second while dragged (no long task); a tap opens a card within 100 ms; a layer switch within 200 ms; pans
+  and zooms without long tasks; cold start to a drawn map under 2 s with data cached.
+- **B. WebGL2 for drawing** (confirmed 2026-12-12), everywhere, in MapLibre's own context or a worker's. It works on every device we target,
+  including older iPhones. WebGPU stays only where it is (sun compute) until 4b replaces it with the WebGL2 shader;
+  then one path, no fallback to keep in step. Simulation (the local wind model) stays on the server, always; the app
+  only draws its result, with WebGL2 like the rest.
+- **C. Layers stay draped on the 3D terrain.** MapLibre's custom layers draw in 3D space but are not draped on the
+  terrain; raster and canvas sources are. So weather colours and terrain overlays come to MapLibre as draped sources
+  that the graphics card fills (a canvas source for the weather picture, GPU-rendered raster tiles for the terrain
+  overlays). Custom layers only for what floats above the ground anyway: particles, arrows, wind aloft (as now).
+  Step 3 starts with a short spike to prove a canvas source updates fast enough; if it doesn't, the weather colours
+  become GPU-rendered tiles like the overlays.
+- **D. One binary format, a breaking change.** Ingest writes the binary bundle, the app reads only that; JSON bundles and
+  old offline caches are dropped (fine before the pre-release: the app fetches anew). The offline packs (map tiles,
+  elevation) don't change.
+- **E. The time lives in a store, not in React state** (step 2). Views and the URL still save it as now.
+- **F. Order:** 1 measure → 2 time store → 4a terrain tiles in a worker → 3 weather on the GPU → 5 wind → 4b terrain
+  shaders → 6 binary bundle → 7 cards in a worker → 8. The early steps are small and pay off at once; each step is
+  checked against step 1's numbers before the next.
+
+## Not doing
+
+- An own map engine (Rust/WebAssembly, WebGPU): MapLibre already draws on the graphics card.
+- A native iOS app: two apps to keep in step; the web view is fast enough once the work is on the GPU.
+- WebGPU only: not on every device yet; WebGL2 covers everything this plan needs.
+
+## Risks
+
+- **Draping (C):** if neither a canvas source nor GPU tiles in a worker are fast enough, the weather picture falls back
+  to tiles at a fixed rate; the spike in step 3 decides early.
+- **Mobile GPUs:** 16-bit float textures and texture-array limits differ on older phones; the shaders read 16-bit
+  integers with scale and offset (always supported) rather than float textures.
+- **Same pictures as now:** the shaders must give the same colours and classes as the CPU code (core's pure
+  functions). Each overlay gets a check that compares a GPU tile with the CPU result on real tiles before the CPU
+  path is removed.
+
+## Status
+
+- 2026-12-12: measured (above); plan written. B confirmed, with the wind model staying on the server; A and C–F
+  confirmed. Starting step 1.
+- 2026-12-12: step 1 built. `perf/run.ts` runs six fixed actions (10 hour steps, a 2 s drag on the time track, a layer
+  switch, a pan, a zoom, a tap to card) and measures each: main thread blocked (a 10 ms timer's lateness over 50 ms, so
+  it works in Safari), dropped frames (gaps over 34 ms, valid only while visible), and Chrome's long tasks. The panel
+  (`perf/PerfPanel.tsx`, loaded only when opened) opens with `?perf` or from Settings → Advanced, keeps a baseline on
+  the device and copies the numbers. The live map is reachable through `map/handle.ts`. The time track's drag follows
+  its own flag (synthetic pointers have no capture).
+  Baseline, Mac (dev build, browser pane, 760 × 911): blocked ms (worst) — hour steps 1392 (163), drag 944 (78), layer
+  switch 372 (189), pan 955 (109), zoom 383 (175), tap to card 35 ms. Two runs with no change differ by up to a
+  third (pan 692 and 955), so compare several runs before calling a step a win.
+  iOS simulator (iPhone 18 Pro, 402 × 874, native build; run before the back steps waited a frame, so hour steps are
+  low): hour steps 1761 (191), drag 3958 (182), layer switch 636
+  (201), pan 1372 (144), zoom 208 (126), tap to card 75 ms. Dropped frames: steps 21 of 47, drag 51 of 155, pan 25 of
+  102. Every target in A except the tap is missed; the time drag is the worst (4 s blocked in 2 s). The simulator runs
+  on the Mac's processor, so a real phone may differ either way: step 1 still needs a run on the user's phone.
+- 2026-12-12: step 1 fix: the drag run targeted the side panel's totals strip when the panel was open (two `.track`
+  elements); it now takes `.timebar .track`. Mac drag numbers from runs with the panel open are not valid; the
+  simulator's are (no side panel on a phone).
+- 2026-12-12: step 2 built. The time lives in `src/time.ts`: `setTime`/`getTime`, `useTime` (exact: the time track),
+  `useTimePaced` (the map: the latest time, but after each draw it waits as long as that draw took, so the map keeps at
+  most half the main thread), `useTimeLagged` (the rest of the app: at most every 100 ms while the time moves, as a
+  transition, and always the last value). `MapAtTime` in App asks `mapLayersAt(t)` for the weather layer and wind;
+  `byTime` keeps the last few `fieldAt`/`windAt` results so the map and the app share them. The time track keeps the
+  thumb in its own state and sends the store at most once a frame; hotkeys step from the store, so fast presses add up.
+  First try followed the store on every frame: the drag got far worse (7.5 s blocked on the Mac), because the map
+  redrew the weather picture (~60 ms) each frame where React used to drop most of them. Hence the pacing.
+  Results, blocked ms: simulator hour steps 1761 → 1416, drag 3958 → 2634 (−33 %), layer 636 → 571, pan 1372 → 1508,
+  zoom 208 → 272 (noise), tap 75 → 70 ms. Mac (2 runs): hour steps 1392 → about 1060, drag about 1100, layer and pan
+  unchanged. What's left in a step is the map's own work (the weather picture on the CPU: step 3) and the app's render
+  at up to 10 a second. Not done: the graph's cursor still follows the lagged time (10 a second), which looks fine.

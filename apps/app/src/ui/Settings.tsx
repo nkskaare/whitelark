@@ -1,6 +1,7 @@
 // Settings: everything about how the app looks and works, out of the way of the map. A dialog with tabs:
 // appearance (theme, how wind is drawn), the full legend (every layer and symbol explained, colours editable),
 // the rail, hotkeys, and release notes. Open from the gear on the rail, or with ",".
+import { setPerfOpen } from '../perf/open';
 import { Button } from './Button';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
@@ -77,7 +78,7 @@ export function Settings(p: {
           {p.tab === 'appearance' && <Appearance {...p} />}
           {p.tab === 'legend' && <FullLegend />}
           {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}
-          {p.tab === 'advanced' && <Advanced />}
+          {p.tab === 'advanced' && <Advanced onClose={p.onClose} />}
           {p.tab === 'hotkeys' && <Hotkeys />}
           {p.tab === 'sources' && <Sources />}
           {p.tab === 'notes' && <Notes />}
@@ -267,7 +268,7 @@ const SUN_MODELS: { id: SunModelPref; name: string; text: string }[] = [
   { id: 'light', name: 'Light', text: 'Which way each slope faces, whether the sun is up (sunrise to sunset) and cloud cover. No cast shadows: a north face under a ridge can show as sunny. Nearly free.' },
 ];
 
-function Advanced() {
+function Advanced(p: { onClose: () => void }) {
   const prefs = usePrefs();
   return (
     <>
@@ -287,6 +288,10 @@ function Advanced() {
           {hasWebGpu() ? '' : ' Not available in this browser: the CPU does it.'} Off: always the CPU.</span>
       </label>
       <p className="hint">Kept on this device, not in saved views.</p>
+      <h4>Performance check</h4>
+      <p className="hint">Runs a few fixed actions (time steps, a drag, a layer switch, pan, zoom, a tap) and shows how much
+        each one makes the app stall. For testing; also opens with ?perf in the address.</p>
+      <button className="btn" onClick={() => { setPerfOpen(true); p.onClose(); }}>Open the performance check</button>
     </>
   );
 }

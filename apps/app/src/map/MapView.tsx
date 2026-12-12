@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useSwipe } from '../ui/SidePanel';
 import { createPortal } from 'react-dom';
 import { MapButtons } from './MapButtons';
+import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
@@ -262,6 +263,7 @@ export function MapView(p: Props) {
     const attribution = new maplibregl.AttributionControl({ compact: false }).onAdd(m);
     attribution.remove();
     setCtl({ geo, attribution });
+    setMapHandle(m); // for the performance check (perf/)
     if (import.meta.env.DEV) (window as unknown as { snowyMap: MlMap }).snowyMap = m; // for debugging from the console
     // Not added as a control: its element is moved into the legend (scaleSlot).
     scaleEl.current = new maplibregl.ScaleControl({ maxWidth: 90 }).onAdd(m);
@@ -383,6 +385,7 @@ export function MapView(p: Props) {
       particles.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
       map.current = null;
+      setMapHandle(undefined);
       m.remove();
     };
   }, []);

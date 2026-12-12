@@ -116,6 +116,10 @@ on a phone, where it shows only while the map is turned or tilted, it moves noth
 + and −. They are the app's own buttons (`map/MapButtons.tsx`), so they follow the theme; MapLibre's location control
 works behind the location button.
 
+**Performance check** (`perf/`, `docs/PLAN-performance.md`): open with `?perf` or Settings → Advanced. It runs six fixed
+actions (hour steps, a time drag, a layer switch, a pan, a zoom, a tap to card) and shows how long each blocked the app
+and how many frames it dropped; keep a run as the baseline to compare the next with, or copy the numbers.
+
 **Buttons** come from one component (`ui/Button.tsx`): an icon or a short word, a label (tooltip and name for screen
 readers), and an action; `on` fills it. `ButtonGroup` joins buttons across or stacked, overlapping their frames so a
 group lines up with single buttons; `Segmented` (one choice of several) is a ButtonGroup with a sliding highlight.
