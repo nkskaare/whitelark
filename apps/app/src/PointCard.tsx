@@ -2,7 +2,7 @@
 // the conditions at the slider's time. The graphs over time are under the timeline (PointDrawer).
 import { Button } from './ui/Button';
 import { NearbyObservations } from './ui/NearbyObservations';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, weatherSymbolText, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type TerrainRule, type WeatherGrid,
@@ -66,7 +66,7 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
 
   const region = bundle.regions.find((r) => pointInRing(point.lon, point.lat, r.polygon));
   const fc = region && forecasts.find((f) => f.regionId === region.id);
-  const matches = terrain && fc ? matchingProblems(terrain, fc.problems, 0) : [];
+  const matches = useMemo(() => (terrain && fc ? matchingProblems(terrain, fc.problems, 0) : []), [terrain, fc]);
   const steep = terrain ? terrain.slopeDeg >= 30 : false;
 
   const at = (id: FieldLayerId) => {
@@ -85,44 +85,26 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
 
   const wx = symbolAt(grid, point.lat, point.lon, time, cloudRel === 'in cloud');
   const CloudIcon = FIELD_SYMBOLS.cloudBase.icon;
-  /** A weather value from its layer: icon, label and colour scale from the layer, the rest as ValueCell takes it. */
-  const Value = ({ id, v, ...rest }: { id: FieldLayerId; v?: number } & Omit<React.ComponentProps<typeof ValueCell>, 'icon' | 'label' | 'color' | 'value'>) => (
-    <ValueCell icon={FIELD_SYMBOLS[id].icon} label={FIELD_SYMBOLS[id].label} value={v}
+  /**
+   * A weather value from its layer: icon, label and colour scale from the layer, the rest as ValueCell takes it. A
+   * function, not a component of its own: one defined in here would be a new component on every render, and React
+   * would build the cells again from scratch on every time step.
+   */
+  const value = (id: FieldLayerId, v: number | undefined, rest: Omit<React.ComponentProps<typeof ValueCell>, 'icon' | 'label' | 'color' | 'value'>) => (
+    <ValueCell key={id} icon={FIELD_SYMBOLS[id].icon} label={FIELD_SYMBOLS[id].label} value={v}
       color={v != null && Number.isFinite(v) ? rgbaCss(scaleColor(S[FIELDS[id].scale], v)) : undefined} {...rest} />
   );
   const z = terrain?.elevation;
   const source = past ? 'Past: daily values, model grid' : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`;
 
-  return (
-    <div className="card point-card">
-      <header>
-        <TbMapPin size={16} />
-        <span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>
-        {onBack && <Button small icon={TbRoute} label="Back to the route" onClick={onBack} />}
-        <Button small icon={TbX} label="Close" onClick={onClose} />
-      </header>
-
-      {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size, its words beside it. */}
-      <TerrainRow terrain={terrain} />
-
-      {/* The weather here: a summary symbol heads the values; where they come from behind the "i". */}
-      <div className="vals-head">
-        {wx ? <><WeatherIcon symbol={wx} size={20} /><b>{weatherSymbolText(wx)}</b></> : <b>Weather</b>}
-        <InfoTip>{source}</InfoTip>
-      </div>
-      <div className="vals">
-        <Value id="temperature" v={temp?.v} unit="°C" digits={1} />
-        <Value id="wind" v={ws?.v} unit="m/s" gust={gust?.v} direction={Number.isFinite(windDir) ? (windDir + 180) % 360 : undefined} />
-        <Value id="snow" v={snow?.v} unit="cm" digits={1} accum={WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h`} />
-        <Value id="freezingLevel" v={fl?.v} unit="m" diff={z != null && fl ? fl.v - z : undefined} />
-        <Value id="snowDepth" v={depth?.v} unit="cm" />
-        <ValueCell icon={CloudIcon} color={null} unit="m"
-          label={Number.isFinite(cb) ? `Lowest cloud layer: base ${Math.round(cb)} m${Number.isFinite(ct) ? `, top ${Math.round(ct)} m` : ''}` : 'Lowest cloud layer'}
-          value={Number.isFinite(cb) ? cb : undefined} text={cloudAt ? 'no low cloud' : undefined}
-          diff={cloudRel === 'in cloud' || z == null ? undefined : cb - z} details={cloudRel === 'in cloud' ? 'in cloud' : undefined} />
-      </div>
-      <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
-
+  // What doesn't change with the time (the filter, the forecast for this slope, observations nearby): built again only
+  // when its own inputs do, so an hour step redraws just the values. The handler is read from a ref: App makes a new
+  // one on every render.
+  const onObs = useRef(onObservation);
+  onObs.current = onObservation;
+  const canOpen = !!onObservation;
+  const still = useMemo(() => (
+    <>
       {terrain && terrainFilter && terrainFilter.length > 0 && (() => {
         const i = matchingRule(terrain, terrainFilter);
         return (
@@ -152,8 +134,42 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
       )}
 
       {observations && onObservation && (
-        <NearbyObservations observations={observations} target={point} elevation={terrain?.elevation} onOpen={onObservation} />
+        <NearbyObservations observations={observations} target={point} elevation={terrain?.elevation} onOpen={(o) => onObs.current?.(o)} />
       )}
+    </>
+  ), [terrain, terrainFilter, fc, matches, steep, observations, !!onObservation, point, S]);
+
+  return (
+    <div className="card point-card">
+      <header>
+        <TbMapPin size={16} />
+        <span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>
+        {onBack && <Button small icon={TbRoute} label="Back to the route" onClick={onBack} />}
+        <Button small icon={TbX} label="Close" onClick={onClose} />
+      </header>
+
+      {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size, its words beside it. */}
+      <TerrainRow terrain={terrain} />
+
+      {/* The weather here: a summary symbol heads the values; where they come from behind the "i". */}
+      <div className="vals-head">
+        {wx ? <><WeatherIcon symbol={wx} size={20} /><b>{weatherSymbolText(wx)}</b></> : <b>Weather</b>}
+        <InfoTip>{source}</InfoTip>
+      </div>
+      <div className="vals">
+        {value('temperature', temp?.v, { unit: '°C', digits: 1 })}
+        {value('wind', ws?.v, { unit: 'm/s', gust: gust?.v, direction: Number.isFinite(windDir) ? (windDir + 180) % 360 : undefined })}
+        {value('snow', snow?.v, { unit: 'cm', digits: 1, accum: WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h` })}
+        {value('freezingLevel', fl?.v, { unit: 'm', diff: z != null && fl ? fl.v - z : undefined })}
+        {value('snowDepth', depth?.v, { unit: 'cm' })}
+        <ValueCell icon={CloudIcon} color={null} unit="m"
+          label={Number.isFinite(cb) ? `Lowest cloud layer: base ${Math.round(cb)} m${Number.isFinite(ct) ? `, top ${Math.round(ct)} m` : ''}` : 'Lowest cloud layer'}
+          value={Number.isFinite(cb) ? cb : undefined} text={cloudAt ? 'no low cloud' : undefined}
+          diff={cloudRel === 'in cloud' || z == null ? undefined : cb - z} details={cloudRel === 'in cloud' ? 'in cloud' : undefined} />
+      </div>
+      <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
+
+      {still}
       {stations}
     </div>
   );

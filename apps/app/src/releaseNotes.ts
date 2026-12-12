@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.42', date: '2026-12-12', title: 'Smoother graphs',
+    items: [
+      'Stepping through time with a point picked no longer redraws its graphs: only the time line moves.',
+    ],
+  },
+  {
     id: '0.41', date: '2026-12-12', title: 'Weather tiles as plain JSON',
     items: [
       'Weather tiles now come as compressed JSON, readable with any tool. They are a little larger (2–15 %), and the weather you have kept offline is downloaded again once.',

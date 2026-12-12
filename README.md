@@ -463,7 +463,8 @@ hourly with the other models in grey), wind direction right above wind speed (da
 rain (the day's snow total in cm), snow depth (the snow model's days, which reach a little past now), and the freezing
 level against the point's elevation (forecast only). A row without data on one side says so. Same value axes on both
 sides; precipitation as a rate per hour, so equal areas hold equal amounts. Tap or drag on it to
-move the time. Charts are plain SVG (`apps/app/src/ui/chart.ts`).
+move the time. Charts are SVG drawn by React, with d3 for the maths (`d3-scale`, `d3-shape`, `d3-time` in
+`apps/app/src/ui/chart.ts`). Each graph draws its data once per input; a time step only moves its cursor line.
 Weather values are at the model's ground height, not the point's: no elevation correction yet.
 
 ### Avalanche insight

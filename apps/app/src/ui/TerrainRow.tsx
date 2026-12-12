@@ -1,6 +1,8 @@
 // The ground at a place, the same on every card (point, station): elevation, slope angle in the slope colours, and
 // the way the slope faces. Fixed facts, read from the elevation tiles.
+import { memo } from 'react';
 import { TbAngle, TbMountain } from 'react-icons/tb';
+// memo: the card around it redraws on every time step; the ground doesn't change.
 import { aspectSector, rgbaCss, scaleColor, type TerrainCell } from '@snowy/core';
 import { AspectRose } from './AspectRose';
 import { useScales } from '../scales';
@@ -11,7 +13,7 @@ const fmtM = (m: number) => `${Math.round(m).toLocaleString('nb-NO')} m`;
  * `terrain`: undefined while loading, null where there is none. `elevation`, if given, is shown instead of the
  * tiles' height (a station's own surveyed height), with its title saying so.
  */
-export function TerrainRow({ terrain, elevation, elevationTitle = 'Elevation' }: {
+export const TerrainRow = memo(function TerrainRow({ terrain, elevation, elevationTitle = 'Elevation' }: {
   terrain: TerrainCell | null | undefined;
   elevation?: number;
   elevationTitle?: string;
@@ -33,4 +35,4 @@ export function TerrainRow({ terrain, elevation, elevationTitle = 'Elevation' }:
       </div>
     </div>
   );
-}
+});

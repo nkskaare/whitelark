@@ -1,4 +1,5 @@
 // Under the timeline: the point's conditions on the slider's own time axis, and the key beside it.
+import { useMemo } from 'react';
 import type { AreaBundle, TimeRange, WeatherGrid } from '@snowy/core';
 import { PointTimeline } from './ui/PointTimeline';
 import { useWidth } from './ui/useWidth';
@@ -15,12 +16,15 @@ export function PointDrawer({ bundle, grid, range, point, elevation, time, onTim
 }) {
   const S = useScales();
   const [ref, width] = useWidth<HTMLDivElement>();
+  // Kept between renders, so the graphs (memoized on their inputs) draw again only when these change.
+  const others = useMemo(() => bundle.weather.filter((g) => g !== grid), [bundle.weather, grid]);
+  const daily = useMemo(() => bundle.daily ?? [], [bundle.daily]);
   return (
     <>
       <div ref={ref} className="drawer-chart">
         {width > 0 && (
-          <PointTimeline width={width} range={range} grid={grid} others={bundle.weather.filter((g) => g !== grid)}
-            daily={bundle.daily ?? []} point={point} elevation={elevation} time={time} onTime={onTime} />
+          <PointTimeline width={width} range={range} grid={grid} others={others}
+            daily={daily} point={point} elevation={elevation} time={time} onTime={onTime} />
         )}
       </div>
       <div className="drawer-side">

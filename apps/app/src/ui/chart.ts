@@ -1,11 +1,17 @@
-// Tiny chart helpers: linear scales, nice axis maxima, SVG paths. Charts are hand-written SVG so they follow the theme
-// (CSS variables) and the absolute colour scales exactly, without a chart library.
+// Chart helpers on d3 (d3-scale, d3-shape, d3-time): scales from values to pixels, SVG paths, nice axis maxima, day
+// ticks. Charts stay hand-written SVG drawn by React, so they follow the theme (CSS variables) and the absolute colour
+// scales exactly; d3 only does the maths. A chart draws its data once per input and moves only its cursor with the
+// time (see PointTimeline).
+import { scaleLinear } from 'd3-scale';
+import { area, line } from 'd3-shape';
+import { timeDay } from 'd3-time';
 import { rgbaCss, scaleColor, type Scale } from '@snowy/core';
 
-export const lin = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
-  d1 === d0 ? r0 : r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+/** A linear scale from [d0, d1] to [r0, r1] (d3's scaleLinear); a domain of one value maps to r0. */
+export const lin = (d0: number, d1: number, r0: number, r1: number): ((v: number) => number) =>
+  d1 === d0 ? () => r0 : scaleLinear([d0, d1], [r0, r1]);
 
-/** A round number at or above v: 1, 2, 5, 10, 20, 50 … */
+/** A round number at or above v: 1, 2, 2.5, 5, 10, 20 … */
 export function niceCeil(v: number, min = 1): number {
   const x = Math.max(v, min);
   const p = 10 ** Math.floor(Math.log10(x));
@@ -14,31 +20,16 @@ export function niceCeil(v: number, min = 1): number {
 
 export const finite = (xs: number[]) => xs.filter((x) => Number.isFinite(x));
 
-/** Polyline through (x, y) points, broken at gaps (NaN). */
-export function linePath(xs: number[], ys: number[]): string {
-  let d = '', pen = false;
-  xs.forEach((x, i) => {
-    const y = ys[i];
-    if (!Number.isFinite(y)) return void (pen = false);
-    d += `${pen ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    pen = true;
-  });
-  return d;
-}
+type Pt = [number, number];
+const ok = (p: Pt) => Number.isFinite(p[1]);
+const pts = (xs: number[], ys: number[]): Pt[] => xs.map((x, i) => [x, ys[i]]);
 
-/** Closed area between a line and a baseline, broken at gaps. */
-export function areaPath(xs: number[], ys: number[], base: number): string {
-  let d = '', run: [number, number][] = [];
-  const flush = () => {
-    if (run.length > 1)
-      d += `M${run[0][0].toFixed(1)} ${base}` + run.map(([x, y]) => `L${x.toFixed(1)} ${y.toFixed(1)}`).join('') +
-        `L${run[run.length - 1][0].toFixed(1)} ${base}Z`;
-    run = [];
-  };
-  xs.forEach((x, i) => (Number.isFinite(ys[i]) ? run.push([x, ys[i]]) : flush()));
-  flush();
-  return d;
-}
+/** Line through (x, y) points, broken at gaps (NaN). */
+export const linePath = (xs: number[], ys: number[]): string => line<Pt>().defined(ok).digits(1)(pts(xs, ys)) ?? '';
+
+/** Area between a line and a baseline, broken at gaps. */
+export const areaPath = (xs: number[], ys: number[], base: number): string =>
+  area<Pt>().defined(ok).y0(base).digits(1)(pts(xs, ys)) ?? '';
 
 /**
  * Gradient stops that colour a vertical value axis with an absolute scale: y position ↔ value ↔ colour.
@@ -51,14 +42,9 @@ export function scaleStops(scale: Scale, lo: number, hi: number, n = 12): { offs
   });
 }
 
-/** Local midnights from a to b (ms). */
-export function midnights(a: number, b: number): number[] {
-  const out: number[] = [];
-  const d = new Date(a);
-  d.setHours(24, 0, 0, 0);
-  for (; d.getTime() < b; d.setDate(d.getDate() + 1)) out.push(d.getTime());
-  return out;
-}
+/** Local midnights after a, before b (ms): d3-time's days, right across daylight-saving changes. */
+export const midnights = (a: number, b: number): number[] =>
+  timeDay.range(timeDay.offset(timeDay.floor(new Date(a)), 1), new Date(b)).map((d) => d.getTime());
 
 export const dayLabel = (ms: number) => {
   const d = new Date(ms);

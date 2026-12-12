@@ -72,7 +72,7 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
    scale is coarse enough, such as cloud cover). Decoded in a worker and handed over without copying
    (transferable buffers), straight into the textures of steps 3–5. The offline cache (Cache API) keeps the same files.
    Only the layer on screen and the hours around the slider are fetched first; the rest follows.
-7. **Cards off the main thread.** Values at a point, graph series, route profiles and the nearby lists are worked out in
+7. *Dropped 2026-12-12, see Status.* **Cards off the main thread.** Values at a point, graph series, route profiles and the nearby lists are worked out in
    a worker from the same decoded grids; the card shows at once with what it has and fills in.
 8. **React tidy-up last.** Only where step 1 still shows React: memoise the graphs and panels, or turn on the React
    Compiler.
@@ -239,3 +239,14 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   interface (`packages/core/src/compression.ts`) with gzip behind it, chosen in one place in the service, the app and
   ingest. Tiles are `.json`; the manifest records each model's and product's tile `format`, and the builder builds runs
   in an older format again. The app's tile cache is `snowy-conditions-v2` (the 16-bit tiles dropped).
+- 2026-12-12: JSON tiles committed (eb731d3).
+- 2026-12-12: step 7 dropped after measuring. Per hour step with a point picked and its graphs open (Mac, React
+  Profiler): the card 4.8 ms, of which 0.24 ms working out values; the graphs 8.0 ms, of which 0.28 ms sampling series.
+  The rest is React drawing, which a worker can't take over.
+- 2026-12-12: step 8 built. The point and station graphs draw their data once per input (`useMemo`) and move only the
+  cursor line with the time; the point drawer keeps its inputs stable. The card built its value cells as a component
+  defined inside itself, so React made them anew on every render: now a plain function. The terrain row (`memo`), the
+  filter line, the forecast for this slope and the nearby observations are drawn again only when their own inputs
+  change. The chart helpers use d3 (`d3-scale`, `d3-shape`, `d3-time`; about 20 KB gzipped). Mac, per hour step:
+  graphs 8.0 → 0.34 ms, card 4.8 → 3.6 ms (the values and the sun bar, which do change with the time). The route
+  profile is not memoized: its arrival times follow the start time.
