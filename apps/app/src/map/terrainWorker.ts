@@ -1,10 +1,10 @@
-// The terrain overlays' tiles, off the main thread (docs/PLAN-performance.md, step 4a). The same code as on the main
-// thread (terrainTiles.ts), with its own caches; the main thread (analysisProtocol.ts) sends the contexts when they
+// The terrain overlays' tiles, off the main thread (docs/PLAN-performance.md, steps 4a and 4b), drawn by the graphics
+// card (terrainTiles.ts → terrainGl.ts), with its own caches; the main thread (analysisProtocol.ts) sends the contexts when they
 // change and asks for tiles, and gets each back as an ImageBitmap that MapLibre draws as it is (no PNG either way).
 // Elevation from the network is fetched here; from an offline pack it is asked of the main thread, which holds the pack.
 import { phaseEstimator, type Scale, type ScaleId } from '@snowy/core';
 import {
-  dangerContext, fieldContext, filterContext, onlineDem, renderTile, setDemProvider, setTileScales, sunContext, type TileKind,
+  dangerContext, fieldContext, filterContext, onlineDem, renderTileGl, setDemProvider, setTileScales, sunContext, type TileKind,
 } from './terrainTiles';
 
 export type ToWorker =
@@ -65,8 +65,7 @@ self.addEventListener('message', async (e: MessageEvent<ToWorker>) => {
       const ac = new AbortController();
       running.set(m.id, ac);
       try {
-        const px = await renderTile(m.kind, m.url, ac.signal);
-        const bitmap = await createImageBitmap(new ImageData(px, 256, 256));
+        const bitmap = await renderTileGl(m.kind, m.url, ac.signal);
         post({ type: 'tile', id: m.id, bitmap }, [bitmap]);
       } catch (err) {
         post({ type: 'tile', id: m.id, aborted: ac.signal.aborted, error: String((err as Error)?.message ?? err) });

@@ -9,7 +9,9 @@
 // The analysis itself lives in @snowy/core (pure functions). No DOM and no MapLibre here: the same code runs on the
 // main thread (point queries, and tiles where there is no worker) and in the worker, each with its own caches and
 // its own copy of the contexts.
-import { gpuSun, type GpuSun } from './gpuSun';
+// The map's tiles are drawn by the graphics card (renderTileGl, terrainGl.ts, at the end of this file). renderTile
+// draws the same pictures on the CPU: kept as the reference to check the shaders against (snowyTiles.compareTile).
+import { aspectBits, gridUniforms, MAX_FORECASTS, MAX_PROBLEMS, TerrainGl, type TilePlace } from './terrainGl';
 import {
   analyseTerrain,
   hexToRgba,
@@ -95,10 +97,9 @@ export const fieldContext: {
 } = { version: 0 };
 
 /** Mutable context for the sun overlay: the time, the model (cast shadows or light), cloud cover then (0–100 per cell). */
-export const sunContext: { time: number; model: 'shadows' | 'light'; gpu: boolean; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
+export const sunContext: { time: number; model: 'shadows' | 'light'; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
   time: Date.now(),
   model: 'shadows',
-  gpu: true,
   version: 0,
 };
 
@@ -357,7 +358,7 @@ const yieldToBrowser = () => new Promise<void>((r) => setTimeout(r, 0));
  * What a cast-shadow march needs for one tile (CPU and GPU alike): the coarser elevation around it towards the sun
  * (zoom ≤ 11, ~75 m), how far a shadow can reach, and the ray's step in that elevation's global pixels.
  */
-async function horizonSetup(z: number, x: number, y: number, a: Analysis, sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
+async function horizonSetup(z: number, x: number, y: number, a: { elev: Float32Array; lat: number }, sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
   const { elev, lat } = a;
   const tanA = Math.tan((sun.altitude * Math.PI) / 180);
   const cosLat = Math.cos((lat * Math.PI) / 180), az = (sun.azimuth * Math.PI) / 180;
@@ -451,10 +452,6 @@ export async function sunTile(url: string, signal: AbortSignal): Promise<Uint8Cl
     return out;
   }
   const params = new URL(url).searchParams, light = params.get('m') === 'light';
-  if (!light && params.get('g') === '1') {
-    const gpu = await gpuSun();
-    if (gpu) return sunTileGpu(gpu, z, x, y, a, sun, signal);
-  }
   // Light model: no cast shadows, only which way slopes face, the sun's height and cloud.
   const shade = light ? new Uint8Array(SIZE * SIZE / 4) : await shadeMask(z, x, y, time, a, sun, signal);
   await yieldToBrowser();
@@ -491,35 +488,6 @@ let lutFor: { scale: unknown; lut: Uint32Array<ArrayBuffer> } | undefined;
 function sunLut() {
   if (lutFor?.scale !== analysisStyle.sun) lutFor = { scale: analysisStyle.sun, lut: sunTable(analysisStyle.sun) };
   return lutFor.lut;
-}
-
-/** Contrast left by cloud (sunContrast) at every 16th pixel of a tile, 17 × 17, for the GPU to blend between. */
-function cloudGrid(z: number, x: number, y: number) {
-  const cloud = sunContext.cloud;
-  if (!cloud) return undefined;
-  const g = new Float32Array(17 * 17);
-  for (let j = 0; j <= 16; j++) {
-    const lat = tileLat(y + j / 16, z);
-    for (let i = 0; i <= 16; i++) {
-      const cc = sampleField(cloud.grid, cloud.values, lat, tileLon(x + i / 16, z));
-      g[j * 17 + i] = Number.isFinite(cc) ? sunContrast(cc / 100) : 1;
-    }
-  }
-  return g;
-}
-
-/** The same tile on the GPU, at full resolution (see gpuSun.ts). */
-async function sunTileGpu(gpu: GpuSun, z: number, x: number, y: number, a: Analysis, sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
-  const h = await horizonSetup(z, x, y, a, sun, signal);
-  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
-  return gpu.render({
-    tile: { key: `${dem.id}/${z}/${x}/${y}`, elev: a.elev },
-    horizon: h.m,
-    gx0: x * SIZE * h.f, gy0: y * SIZE * h.f, f: h.f, pixM: h.pixM,
-    tanA: h.tanA, maxDist: h.maxDist, step0: h.step0, dx: h.dxM, dy: h.dyM,
-    sun, full: Math.sin(((sun.altitude + 30) * Math.PI) / 180),
-    lut: sunLut(), cloud: cloudGrid(z, x, y),
-  });
 }
 
 /** Slopes below this get no aspect colour: on flat ground the way it faces means little. */
@@ -680,4 +648,200 @@ export async function pointHorizon(lat: number, lon: number, signal: AbortSignal
     tan[a] = best;
   }
   return { tan, elevation: z0 - 2, slopeDeg: here?.slopeDeg ?? 0, aspectDeg: here?.aspectDeg ?? 0 };
+}
+
+// ---------- The same tiles on the graphics card (step 4b): what the app draws ----------
+
+let glEngine: TerrainGl | undefined;
+let glDem = '';
+function terrainGl() {
+  if (!glEngine || glEngine.lost) { glEngine = new TerrainGl(); glDem = ''; }
+  if (glDem !== dem.id) { glEngine.clearDem(); glDem = dem.id; }
+  return glEngine;
+}
+
+const aborted = (signal: AbortSignal) => { if (signal.aborted) throw new DOMException('aborted', 'AbortError'); };
+
+/** Where a tile lies, for shaders that sample a weather grid. */
+const place = (z: number, x: number, y: number): TilePlace => ({
+  mercNorth: Math.PI - (2 * Math.PI * y) / 2 ** z, mercSouth: Math.PI - (2 * Math.PI * (y + 1)) / 2 ** z,
+  west: tileLon(x, z), east: tileLon(x + 1, z),
+});
+
+/**
+ * One overlay tile drawn by the graphics card (terrainGl.ts), from its URL as renderTile: the same picture, as an
+ * ImageBitmap ready for MapLibre. renderTile stays as the reference to check it against.
+ */
+export async function renderTileGl(kind: TileKind, url: string, signal: AbortSignal): Promise<ImageBitmap> {
+  const { z, x, y } = parse(url);
+  if (z > dem.maxZoom) throw new Error('over max zoom');
+  const gl = () => terrainGl();
+  // Early outs that need no elevation.
+  if (kind === 'filter' && !filterContext.rules.some((r) => !r.off)) return gl().empty();
+  if (kind === 'field') {
+    const { grid, values, style, phase } = fieldContext;
+    if (!grid || !values || (!style && !phase)) return gl().empty();
+    const { bbox } = grid;
+    if (tileLon(x + 1, z) < bbox.west || tileLon(x, z) > bbox.east || tileLat(y, z) < bbox.south || tileLat(y + 1, z) > bbox.north) return gl().empty();
+  }
+  const elev = await loadDem(z, x, y, signal);
+  aborted(signal);
+  const g = gl();
+  if (!elev) return g.empty();
+  const lat = (tileLat(y, z) + tileLat(y + 1, z)) / 2, lon = (tileLon(x, z) + tileLon(x + 1, z)) / 2;
+  const pixM = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (SIZE * 2 ** z);
+  const key = `${dem.id}/${z}/${x}/${y}`;
+  const keep = new Set<number>();
+  const layer = () => g.demLayer(key, elev, keep);
+
+  switch (kind) {
+    case 'slope': return g.draw('slope', layer(), pixM, (u) => u.scale('0', analysisStyle.slope));
+    case 'aspect': return g.draw('aspect', layer(), pixM, (u) => u.scale('0', analysisStyle.aspect));
+    case 'filter': {
+      const rules = filterContext.rules.slice(0, 4);
+      const r = new Float32Array(16), mask = new Int32Array(4), on = new Int32Array(4), col = new Float32Array(16);
+      rules.forEach((rule, i) => {
+        r.set([rule.slope[0], rule.slope[1], rule.minM ?? -1e30, rule.maxM ?? 1e30], 4 * i);
+        mask[i] = rule.aspects.length && rule.aspects.length < 8 ? aspectBits(rule.aspects) : 0;
+        on[i] = rule.off ? 0 : 1;
+        const c = hexToRgba(ruleColor(rule, i));
+        col.set([c[0], c[1], c[2], 255], 4 * i);
+      });
+      return g.draw('filter', layer(), pixM, (u) => {
+        u.i('nRules', rules.length);
+        u.fa('rule', r, 4); u.ia('ruleMask', mask); u.ia('ruleOn', on); u.fa('ruleColor', col, 4);
+        u.i('mixed', filterContext.mix ? 1 : 0);
+      });
+    }
+    case 'danger': return dangerGl(g, z, x, y, layer, pixM);
+    case 'field': return fieldGl(g, z, x, y, layer, pixM);
+    case 'sun': return sunGl(g, url, z, x, y, elev, lat, lon, layer, keep, pixM, signal);
+  }
+}
+
+/** Danger: the forecast of each 8 × 8 block (as the CPU), and each forecast's problems as numbers. */
+function dangerGl(g: TerrainGl, z: number, x: number, y: number, layer: () => number, pixM: number) {
+  const BLOCK = 8, N = SIZE / BLOCK, west = tileLon(x, z), east = tileLon(x + 1, z), north = tileLat(y, z), south = tileLat(y + 1, z);
+  const lonAt = (px: number) => west + ((px + 0.5) / SIZE) * (east - west);
+  const latAt = (py: number) => tileLat(y + (py + 0.5) / SIZE, z);
+  const near = dangerContext.regions.filter((r) => {
+    const b = boxOf(r);
+    return b.north >= south && b.south <= north && b.east >= west && b.west <= east;
+  });
+  if (!near.length) return g.empty();
+  const regionAtPx = (px: number, py: number) => near.find((r) => pointInRing(lonAt(px), latAt(py), r.polygon));
+  const probes = [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1], [SIZE / 2, SIZE / 2]].map(([px, py]) => regionAtPx(px, py));
+  const whole = probes.every((r) => r === probes[0]) ? probes[0] : undefined;
+  // The forecasts with problems in this tile, as a table; each block points into it.
+  const index = new Map<string, number>(), fcColor = new Float32Array(3 * MAX_FORECASTS), fcProblems = new Int32Array(2 * MAX_FORECASTS);
+  const problem = new Int32Array(2 * MAX_PROBLEMS), band = new Float32Array(2 * MAX_PROBLEMS);
+  let nProblems = 0;
+  const KIND = { all: 0, above: 1, below: 2, between: 3, outside: 4 } as const;
+  const indexOf = (r?: ForecastRegion) => {
+    if (!r) return -1;
+    let i = index.get(r.id);
+    if (i !== undefined) return i;
+    const fc = dangerContext.forecasts.find((f) => f.regionId === r.id);
+    i = -1;
+    if (fc && fc.problems.length && index.size < MAX_FORECASTS) {
+      i = index.size;
+      fcColor.set(scaleColor(analysisStyle.danger, fc.dangerLevel).slice(0, 3), 3 * i);
+      const ps = fc.problems.slice(0, MAX_PROBLEMS - nProblems);
+      fcProblems.set([nProblems, ps.length], 2 * i);
+      for (const p of ps) {
+        const e = p.elevation;
+        problem.set([aspectBits(p.aspects), KIND[e.kind]], 2 * nProblems);
+        band.set(e.kind === 'above' || e.kind === 'below' ? [e.m, 0] : e.kind === 'all' ? [0, 0] : [e.lower, e.upper], 2 * nProblems);
+        nProblems++;
+      }
+    }
+    index.set(r.id, i);
+    return i;
+  };
+  const blocks = new Float32Array(N * N);
+  if (whole) blocks.fill(indexOf(whole));
+  else for (let by = 0; by < N; by++) for (let bx = 0; bx < N; bx++) blocks[by * N + bx] = indexOf(regionAtPx(bx * BLOCK + BLOCK / 2, by * BLOCK + BLOCK / 2));
+  if (blocks.every((b) => b < 0)) return g.empty();
+  return g.draw('danger', layer(), pixM, (u) => {
+    u.tex('blocks', 1, g.texture(N, N, blocks, false));
+    u.fa('fcColor', fcColor, 3); u.ia('fcProblems', fcProblems, 2);
+    u.ia('problem', problem, 2); u.fa('band', band, 2);
+  });
+}
+
+/** A height field or a layer against the terrain, or rain or snow on it. */
+function fieldGl(g: TerrainGl, z: number, x: number, y: number, layer: () => number, pixM: number) {
+  const { grid, values, upper, style, phase } = fieldContext;
+  const t = place(z, x, y);
+  if (phase) {
+    const est = phase.estimator, inputs = est.inputs.slice(0, 2);
+    return g.draw('phase', layer(), pixM, (u) => {
+      gridUniforms(u, grid!, t);
+      u.tex('va', 1, g.gridTexture(grid!, values!));
+      inputs.forEach((v, i) => u.tex(`in${i}`, 2 + i, phase.inputs[v] ? g.gridTexture(grid!, phase.inputs[v]!) : g.dummy));
+      for (let i = inputs.length; i < 2; i++) u.tex(`in${i}`, 2 + i, g.dummy);
+      u.scale('0', phase.snow); u.scale('1', phase.rain);
+      u.f('cmPerMm', phase.snowCmPerMm);
+    }, { id: est.id, glsl: est.glsl, inputs: inputs.length });
+  }
+  const [above, below, line, halo] = [style!.above, style!.below, style!.line, style!.halo].map(hexToRgba);
+  return g.draw('field', layer(), pixM, (u) => {
+    gridUniforms(u, grid!, t);
+    u.tex('va', 1, g.gridTexture(grid!, values!));
+    u.tex('vb', 2, upper ? g.gridTexture(grid!, upper) : g.dummy);
+    u.i('isLayer', upper ? 1 : 0);
+    u.f('above', ...above); u.f('below', ...below); u.f('line', ...line); u.f('halo', ...halo);
+  });
+}
+
+/** Sun and shade at the tile's own time, as sunTile; cast shadows at full resolution. */
+async function sunGl(g: TerrainGl, url: string, z: number, x: number, y: number, elev: Float32Array, lat: number, lon: number,
+  layer: () => number, keep: Set<number>, pixM: number, signal: AbortSignal) {
+  const params = new URL(url).searchParams;
+  const time = Number(params.get('t') ?? sunContext.time);
+  const sun = sunPosition(time, lat, lon);
+  // The contrast row cloud leaves, for each 16 pixels of each row (as the CPU samples it).
+  const top = SUN_CONTRAST_STEPS - 1, cloud = sunContext.cloud, rows = new Float32Array(16 * SIZE).fill(top);
+  if (cloud)
+    for (let py = 0; py < SIZE; py++) {
+      const plat = tileLat(y + (py + 0.5) / SIZE, z);
+      for (let bx = 0; bx < 16; bx++) {
+        const cc = sampleField(cloud.grid, cloud.values, plat, tileLon(x + (bx * 16 + 0.5) / SIZE, z));
+        rows[py * 16 + bx] = Number.isFinite(cc) ? Math.round(sunContrast(cc / 100) * top) : top;
+      }
+    }
+  const lut = sunLut();
+  const common = (u: Parameters<Parameters<TerrainGl['draw']>[3]>[0]) => {
+    u.tex('lut', 1, g.texture(256, SUN_CONTRAST_STEPS, new Uint8Array(lut.buffer), false));
+    u.tex('rows', 2, g.texture(16, SIZE, rows, false));
+  };
+  const R = Math.PI / 180;
+  if (sun.altitude <= 0)
+    return g.draw('sun', layer(), pixM, (u) => {
+      common(u);
+      u.tex('slots', 3, g.dummy);
+      u.i('mode', 0); u.f('value', twilightValue(sun.altitude));
+    });
+  const full = Math.sin(((sun.altitude + 30) * Math.PI) / 180);
+  const sunU = [Math.sin(sun.altitude * R), Math.cos(sun.altitude * R), Math.cos(sun.azimuth * R), Math.sin(sun.azimuth * R)];
+  if (params.get('m') === 'light')
+    return g.draw('sun', layer(), pixM, (u) => {
+      common(u);
+      u.tex('slots', 3, g.dummy);
+      u.i('mode', 1); u.f('sun', ...sunU); u.f('full', full);
+    });
+  const h = await horizonSetup(z, x, y, { elev, lat }, sun, signal);
+  aborted(signal);
+  const tileLayer = layer();
+  const slots = new Float32Array(Math.max(1, h.m.nx * h.m.ny)).fill(-1);
+  h.m.tiles.forEach((t, i) => { if (t) slots[i] = g.demLayer(h.m.keys[i], t, keep); });
+  return g.draw('sun', tileLayer, pixM, (u) => {
+    common(u);
+    u.tex('slots', 3, g.texture(h.m.nx, h.m.ny, slots, false));
+    u.i('mode', 2); u.f('sun', ...sunU); u.f('full', full);
+    u.i('mosaic', h.m.x0, h.m.y0, h.m.nx, h.m.ny);
+    u.f('origin', x * SIZE * h.f, y * SIZE * h.f, h.f);
+    u.f('march', h.tanA, h.maxDist, h.m.max, h.step0);
+    u.f('dir', h.dxM, h.dyM);
+  });
 }

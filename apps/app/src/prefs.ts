@@ -11,9 +11,8 @@ import { useSyncExternalStore } from 'react';
 export type SunModelPref = 'auto' | 'shadows' | 'light';
 export type SunModel = Exclude<SunModelPref, 'auto'>;
 
-/** sunGpu: work cast shadows out on the GPU (WebGPU) where the browser has it; otherwise on the CPU. */
-export type Prefs = { sunModel: SunModelPref; sunGpu: boolean };
-const DEFAULTS: Prefs = { sunModel: 'auto', sunGpu: true };
+export type Prefs = { sunModel: SunModelPref };
+const DEFAULTS: Prefs = { sunModel: 'auto' };
 const KEY = 'snowy.prefs';
 
 let prefs: Prefs = (() => {
@@ -37,6 +36,4 @@ export const usePrefs = () =>
 /** What "auto" means on this device. */
 export const autoSunModel = (): SunModel =>
   matchMedia('(pointer: coarse)').matches && (navigator.hardwareConcurrency ?? 4) <= 4 ? 'light' : 'shadows';
-/** Whether this browser offers WebGPU at all (the adapter may still fail; then the CPU takes over). */
-export const hasWebGpu = () => 'gpu' in navigator;
 export const sunModelOf = (p: SunModelPref): SunModel => (p === 'auto' ? autoSunModel() : p);

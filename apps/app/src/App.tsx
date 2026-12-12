@@ -63,7 +63,7 @@ import { Segmented } from './ui/Segmented';
 import { SidePanel, type SideTab } from './ui/SidePanel';
 import { Settings, type SettingsTab } from './ui/Settings';
 import { hasUnseenNotes } from './releaseNotes';
-import { hasWebGpu, sunModelOf, usePrefs } from './prefs';
+import { sunModelOf, usePrefs } from './prefs';
 import { loadRail, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
@@ -375,10 +375,9 @@ export function App() {
   const cloudGrid = gridFor('cloudCover');
   const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', cloudGrid, sunHour, 1) : undefined), [bundle, field, cloudGrid, sunHour]);
   const prefs = usePrefs(), sunModel = sunModelOf(prefs.sunModel);
-  // Fast enough to move in minutes: the light model, or cast shadows on the GPU.
-  const sunFine = field === 'sun' && (sunModel === 'light' || (prefs.sunGpu && hasWebGpu()));
-  const sunTime = sunFine ? tExact : sunHour;
-  const mapSun = field === 'sun' ? { key: `${sunTime}/${sunModel}/${prefs.sunGpu}/${modelId}/${tilesKey}/${scalesVersion()}`, time: sunTime, model: sunModel, gpu: prefs.sunGpu, cloud: sunCloud } : undefined;
+  // The graphics card draws the sun (with or without cast shadows) fast enough to move in minutes.
+  const sunFine = field === 'sun', sunTime = tExact;
+  const mapSun = field === 'sun' ? { key: `${sunTime}/${sunModel}/${modelId}/${tilesKey}/${scalesVersion()}`, time: sunTime, model: sunModel, cloud: sunCloud } : undefined;
 
   // Sun through time at one place (the picked point, else the map centre): a strip and hours per day on the timeline.
   const skyAt = field === 'sun' ? (pick ?? (liveCamera && { lat: liveCamera.center[1], lon: liveCamera.center[0] })) : undefined;

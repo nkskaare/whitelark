@@ -206,3 +206,24 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   Checked by eye in the simulator: arrows, barbs (rings, half and full feathers) and particles in 3D, the same
   directions and lengths as the symbols before. Not checked: the night theme's red and imagery's white ink on the GPU
   path; the Mac (the browser pane was hidden); the opacity under wind aloft in 3D.
+- 2026-12-12: step 5 committed (571c3e9).
+- 2026-12-12: step 4b built. `map/terrainGl.ts`: one WebGL2 context on an OffscreenCanvas in the tile worker, the
+  elevation tiles in a texture array (96, least recently used out), one fragment shader per overlay: slope, aspect,
+  filter, danger, field (height or layer against the terrain, with line and halo), rain or snow on terrain (the
+  estimator's GLSL, new `PhaseEstimator.glsl` in core) and sun (twilight, light, cast shadows marched per pixel at full
+  resolution). The numbers come from `renderTileGl` in `terrainTiles.ts`: scale stops, rules, each forecast's problems
+  with the forecast of each 8 × 8 block, the cloud contrast row per 16 pixels, the sun table. The CPU `renderTile` stays
+  as the reference for `snowyTiles.compareTile`, which now counts differing pixels. WebGPU is gone (`gpuSun.ts`,
+  `gpu.ts`, the "cast shadows on the GPU" setting, the `g=` tile flag); the sun moves in 10-minute steps on every device.
+  Checked against the CPU in the browser, tiles at zoom 9–13 over Jotunheimen: slope, danger, field (real and a made-up
+  field with lines) and filter (first match) identical; filter mix within 1 of 255; aspect 1 pixel; sun light 4–6 pixels
+  (band rounding); sun at night and twilight identical; cast shadows 550–1,025 pixels of 65,536 (the CPU marches every
+  second pixel); layer 4 pixels in one tile; rain or snow 0–20 pixels, all on the 0.05 mm threshold or the hard snow line.
+  The tiles leave the worker read back as ordinary bitmaps: handing over the GL canvas's own bitmap stalled the main
+  thread on upload (drag about 540 ms) and showed colours too bright.
+  Simulator, blocked ms, danger on, wind arrows (2 runs, the first after launch): hour steps 402 / 256, drag 154 / 145,
+  layer switch 258 / 208, pan 753 / 585, zoom 137 / 168, tap 56 / 36. About the same as after step 5 (185, 105–122,
+  250, 490–680, 60, 35–52): the overlays were already off the main thread since 4a, so 4b mainly shortens the worker's
+  time per tile and makes cast shadows cheap; the worker's time per tile was not measured.
+  Not checked: the sun layer and the filter on the map by eye (only by pixel compare in the browser); offline packs;
+  a real phone.

@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.40', date: '2026-12-12', title: 'Terrain layers on the graphics card',
+    items: [
+      'Slope, aspect, avalanche danger, the terrain filter, freezing level and cloud on the terrain, rain or snow and sun and shade are all drawn by the graphics card: same pictures, much less waiting.',
+      'Sun and shade with cast shadows now move in 10-minute steps on every device, and the setting for doing them on the graphics card is gone: it always does.',
+    ],
+  },
+  {
     id: '0.39', date: '2026-12-12', title: 'Wind on the graphics card',
     items: [
       'Wind arrows, barbs and particles are drawn by the graphics card: stepping or dragging the time hardly makes a phone stall any more.',

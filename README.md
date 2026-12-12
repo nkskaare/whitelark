@@ -232,22 +232,14 @@ blues, lighter towards sunrise (`twilightValue` in core). Cloud is a second dime
 it lowers the contrast (`sunContrast`), fading every band towards the same pale flat light, so the colours come
 from a band × contrast table (`sunTable`).
 
-It is the heaviest layer, so it is built to stay light (`map/terrainTiles.ts`, worked out in a worker): only slopes facing the sun are
-ray-marched; a ray stops once it is above the highest terrain around; elevation is read from the DEM tiles by integer
-index, stepping in pixel coordinates (Mercator keeps bearings); slope and aspect are cached per tile and shadow masks
-per tile and hour; each tile yields to the browser between steps, so the map and slider stay responsive while it
-draws. Each tile carries its hour in its URL, so a tile never mixes two hours. Stepping an hour: ~0.4 s of work in
-tasks under 0.1 s each (was ~12 s, up to 4 s blocking); an hour already seen: ~0.06 s.
+It is the heaviest layer. Like every terrain overlay it is drawn by the graphics card (see "Terrain overlays on the
+graphics card" below): per pixel, slope and aspect by Horn, how squarely the sun hits, and for cast shadows a ray marched
+towards the sun over coarser elevation (zoom ≤ 11, about 75 m), its step growing with distance, stopping once it is
+above the highest terrain around. Mercator keeps bearings, so the ray is a straight line in pixel coordinates. Each
+tile carries its time in its URL, so a tile never mixes two times. The cloud contrast row is sampled every 16 pixels of
+each row (as the CPU reference does), the colour comes from the band × contrast table.
 
-**On the GPU** (`apps/app/src/map/gpuSun.ts`, WebGPU compute): the same model per tile, at full resolution. Elevation
-tiles live on the GPU in a texture-array atlas (160 layers, uploaded once, least recently used out); a tile's render
-uploads only its parameters (sun, ray reach and step, the horizon tiles' atlas slots, the colour table, a 17 × 17 cloud
-grid), runs one compute pass (slope and aspect by Horn, incidence, the march, cloud, colour) and reads the pixels back.
-Measured on 25 tiles (M-series Mac): GPU 22–62 ms, CPU ~400 ms (all on the main thread); the two agree on 96–98 % of
-pixels (the GPU's full resolution against the CPU's half). Where WebGPU is missing or fails, the CPU path runs; a
-setting turns the GPU off.
-
-**The sun in motion**: with the GPU (or the light model) the time slider moves in 10-minute steps while sun exposure
+**The sun in motion**: the time slider moves in 10-minute steps while sun exposure
 is on; play waits for the map to draw each step before the next (a 1.5 s fallback), so the shadows sweep across the
 valleys as fast as the device can draw them. Weather layers keep reading the hour.
 
@@ -274,6 +266,19 @@ model's ground and without snow, as the "i" says: correcting for height and snow
 Variable `uvIndex`, tile group `uv` (made when asked, not ahead), scale `uv`. Plan: `docs/PLAN-uv.md`.
 
 **Aspect** colours slopes of 10° and more by the way they face, in 8 sectors (cold north blue to warm south red).
+
+### Terrain overlays on the graphics card
+
+Slope, aspect, danger on matching slopes, the terrain filter, heights against the terrain (freezing level, cloud), rain
+or snow on the terrain and sun or shade are map tiles drawn by WebGL2 in a worker (`map/terrainGl.ts`, driven from
+`map/terrainTiles.ts` in `map/terrainWorker.ts`). The elevation tiles go up once into a texture array (96 tiles, least
+recently used out); each tile is one fragment shader draw, read back in the worker and handed to MapLibre as an
+ImageBitmap, draped on the terrain. (The canvas's own bitmap would skip the read-back, but uploading it stalled the
+main thread on iOS.) The rules go in as numbers: the scales' stops, the filter's rules,
+each forecast's problems (aspects as bits, height bands) with the forecast region of each 8 × 8 block worked out in JS,
+the rain/snow estimator as a line of GLSL next to its JS in core (`PhaseEstimator.glsl`). The CPU versions in
+`terrainTiles.ts` (`renderTile`) stay as the reference: `snowyTiles.compareTile(kind, url)` (dev console) draws a tile
+both ways and counts the pixels that differ. WebGL2 is required; there is no CPU fallback.
 
 ### Wind on the map
 
@@ -426,7 +431,7 @@ The freezing level is drawn against the terrain, not as colours: the freezing-le
 elevation under every pixel (from the same elevation tiles as slope and danger, so it works from offline packs too). Terrain above
 it (below 0 °C) is shaded, and a black line with a white halo marks where the terrain crosses it. Core only knows a
 height per grid cell. How it is drawn is the map adapter's choice (`apps/app/src/map/fieldRenderers.ts`: `colour` for
-most fields, `terrain-threshold` for heights); the pixel work is `fieldTile` in `terrainTiles.ts`, served as `snowy-field://` (`analysisProtocol.ts`).
+most fields, `terrain-threshold` for heights); the pixel work is the `field` shader in `terrainGl.ts` (CPU reference `fieldTile` in `terrainTiles.ts`), served as `snowy-field://` (`analysisProtocol.ts`).
 The `colour` fields are drawn by the graphics card (`map/weatherGl.ts`, WebGL2) into a canvas MapLibre drapes on the
 terrain, bicubic and through the same absolute scales. WebGL2 is required (MapLibre needs it anyway); `fieldPixels` in
 `MapView.tsx` draws the same on the CPU only to check against (`snowyWeather.compare()` in the dev console).

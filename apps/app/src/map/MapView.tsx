@@ -93,7 +93,7 @@ export type FieldLayer = {
   phase?: { inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>; estimator: PhaseEstimator; time: number; rain: Scale; snowCmPerMm: number };
 };
 /** Sun and shade on the terrain at `time`; cloud cover (%) dims it. `key` changes when either does. */
-export type SunLayer = { key: string; time: number; model: 'shadows' | 'light'; gpu: boolean; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> } };
+export type SunLayer = { key: string; time: number; model: 'shadows' | 'light'; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> } };
 /** Arrows per grid cell. dir: where the wind comes from, degrees. */
 export type ArrowLayer = { key: string; grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null> };
 
@@ -539,8 +539,8 @@ function sync(m: MlMap, p: Props, first: boolean) {
   if (changed('radar', p.radar?.tiles ?? '')) applyRadar(m, p.radar);
   if (m.getLayer('radar')) m.setLayoutProperty('radar', 'visibility', vis(!!p.radar));
   if (p.sun && changed('sun', p.sun.key)) {
-    Object.assign(sunContext, { time: p.sun.time, model: p.sun.model, gpu: p.sun.gpu, cloud: p.sun.cloud, version: sunContext.version + 1 });
-    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&g=${sunContext.gpu ? 1 : 0}&v=${sunContext.version}`]);
+    Object.assign(sunContext, { time: p.sun.time, model: p.sun.model, cloud: p.sun.cloud, version: sunContext.version + 1 });
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
   }
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
   m.setLayoutProperty('filter', 'visibility', vis(p.layers.filter && p.terrainFilter.some((r) => !r.off)));
@@ -576,7 +576,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     (m.getSource('slope') as maplibregl.RasterTileSource).setTiles([`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`]);
     (m.getSource('aspect') as maplibregl.RasterTileSource).setTiles([`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`]);
     sunContext.version++;
-    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&g=${sunContext.gpu ? 1 : 0}&v=${sunContext.version}`]);
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
     dangerContext.version++;
     (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
     delete keys.route;
@@ -760,7 +760,7 @@ function applyBase(m: MlMap, pack?: OpenPack) {
   m.addSource('filter', { type: 'raster', tiles: [`snowy-filter://{z}/{x}/{y}?v=${filterContext.version}`], tileSize: 256, ...analysis });
   m.addSource('field-terrain', { type: 'raster', tiles: [`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: 256, ...analysis });
   m.addSource('aspect', { type: 'raster', tiles: [`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: 256, ...analysis });
-  m.addSource('sun', { type: 'raster', tiles: [`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&g=${sunContext.gpu ? 1 : 0}&v=${sunContext.version}`], tileSize: 256, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
+  m.addSource('sun', { type: 'raster', tiles: [`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`], tileSize: 256, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
   m.addLayer({ id: 'sun', type: 'raster', source: 'sun', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'field-terrain', type: 'raster', source: 'field-terrain', paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'aspect', type: 'raster', source: 'aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');

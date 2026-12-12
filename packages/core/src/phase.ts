@@ -33,6 +33,12 @@ export interface PhaseEstimator {
    * pixel of a map tile, so keep it cheap and free of allocation.
    */
   snowFraction(x: PhaseInput): number;
+  /**
+   * The same rule in GLSL (WebGL2), for the map's terrain tiles drawn by the graphics card: an expression in `elevation`
+   * (m) and `inputs[i]` (the forecast for `inputs[i]` at that point, never missing), giving the share of snow, 0 to 1.
+   * Must match snowFraction.
+   */
+  readonly glsl: string;
 }
 
 /**
@@ -58,6 +64,7 @@ export function freezingLevelMargin(marginM = SNOW_LINE_MARGIN_M): PhaseEstimato
       if (fl === undefined || Number.isNaN(fl)) return NaN;
       return x.elevation > fl - marginM ? 1 : 0;
     },
+    glsl: `(elevation > inputs[0] - ${marginM.toFixed(1)} ? 1.0 : 0.0)`,
   };
 }
 
@@ -91,6 +98,8 @@ export function freezingLevelBand(marginM = SNOW_LINE_MARGIN_M, bandM = SLEET_BA
       if (fl === undefined || Number.isNaN(fl)) return NaN;
       return smoothstep((x.elevation - (fl - marginM)) / bandM + 0.5);
     },
+    // GLSL's smoothstep(0, 1, t) is the same curve, clamped the same way.
+    glsl: `smoothstep(0.0, 1.0, (elevation - (inputs[0] - ${marginM.toFixed(1)})) / ${bandM.toFixed(1)} + 0.5)`,
   };
 }
 

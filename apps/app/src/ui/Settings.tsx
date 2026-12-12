@@ -12,7 +12,7 @@ import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@snowy/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
-import { autoSunModel, hasWebGpu, setPrefs, usePrefs, type SunModelPref } from '../prefs';
+import { autoSunModel, setPrefs, usePrefs, type SunModelPref } from '../prefs';
 import { markNotesSeen, RELEASES } from '../releaseNotes';
 import { isEdited, resetScale, useScales } from '../scales';
 import { THEMES, type ThemeId } from '../themes';
@@ -264,7 +264,7 @@ function Rail({ rail, onRail }: { rail: RailItem[]; onRail: (r: RailItem[]) => v
 
 const SUN_MODELS: { id: SunModelPref; name: string; text: string }[] = [
   { id: 'auto', name: 'Auto', text: 'Cast shadows where the device can take it; the light model on small touch devices.' },
-  { id: 'shadows', name: 'Cast shadows', text: 'Shadows the mountains throw, worked out from the terrain for every spot on the map. Heavy: about 0.4 s of work per hour step on a laptop.' },
+  { id: 'shadows', name: 'Cast shadows', text: 'Shadows the mountains throw, worked out from the terrain for every spot on the map by the graphics card. Heavier than the light model on small devices.' },
   { id: 'light', name: 'Light', text: 'Which way each slope faces, whether the sun is up (sunrise to sunset) and cloud cover. No cast shadows: a north face under a ridge can show as sunny. Nearly free.' },
 ];
 
@@ -281,12 +281,6 @@ function Advanced(p: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <h4>Cast shadows on the GPU</h4>
-      <label className="check">
-        <input type="checkbox" checked={prefs.sunGpu} disabled={!hasWebGpu()} onChange={(e) => setPrefs({ sunGpu: e.target.checked })} />
-        <span>Work the shadows out on the graphics card (WebGPU), at full resolution: about 10× faster than the CPU, and it lets the sun move in 10-minute steps when you press play.
-          {hasWebGpu() ? '' : ' Not available in this browser: the CPU does it.'} Off: always the CPU.</span>
-      </label>
       <p className="hint">Kept on this device, not in saved views.</p>
       <h4>Performance check</h4>
       <p className="hint">Runs a few fixed actions (time steps, a drag, a layer switch, pan, zoom, a tap) and shows how much

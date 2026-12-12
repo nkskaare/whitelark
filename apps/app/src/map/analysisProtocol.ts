@@ -11,7 +11,7 @@
 import * as maplibregl from 'maplibre-gl';
 import { getScales, scalesVersion } from '../scales';
 import {
-  currentDem, dangerContext, fieldContext, filterContext, renderTile, setTileScales, sunContext, type TileKind,
+  currentDem, dangerContext, fieldContext, filterContext, renderTile, renderTileGl, setTileScales, sunContext, type TileKind,
 } from './terrainTiles';
 import type { FromWorker, ToWorker } from './terrainWorker';
 
@@ -82,7 +82,14 @@ function inWorker(w: Worker, kind: TileKind, url: string, signal: AbortSignal): 
   });
 }
 
-async function here(kind: TileKind, url: string, signal: AbortSignal): Promise<ImageBitmap> {
+/** On this thread, where there is no worker: the same drawing on the graphics card. */
+function here(kind: TileKind, url: string, signal: AbortSignal): Promise<ImageBitmap> {
+  setTileScales(getScales());
+  return renderTileGl(kind, url, signal);
+}
+
+/** The CPU reference (renderTile), on this thread: only for compareTile. */
+async function reference(kind: TileKind, url: string, signal: AbortSignal): Promise<ImageBitmap> {
   setTileScales(getScales());
   return createImageBitmap(new ImageData(await renderTile(kind, url, signal), 256, 256));
 }
@@ -97,8 +104,9 @@ export function registerAnalysisProtocols() {
 }
 
 /**
- * For checking (console, tests in the browser): one tile drawn in the worker and on this thread, and how far apart
- * they are (the largest difference of any channel of any pixel; 0 = the same picture).
+ * For checking (console, tests in the browser): one tile drawn by the graphics card (in the worker) and by the CPU
+ * reference (renderTile, on this thread), and how far apart they are: the largest difference of any channel of any
+ * pixel (0 = the same picture), and how many pixels differ by more than 2 of 255 (rounding).
  */
 export async function compareTile(kind: TileKind, url: string) {
   if (!worker) return { worker: false, maxDiff: NaN };
@@ -108,10 +116,15 @@ export async function compareTile(kind: TileKind, url: string) {
     c.drawImage(b, 0, 0);
     return c.getImageData(0, 0, 256, 256).data;
   };
-  const [a, b] = await Promise.all([inWorker(worker, kind, url, signal), here(kind, url, signal)]);
+  const [a, b] = await Promise.all([inWorker(worker, kind, url, signal), reference(kind, url, signal)]);
   const pa = read(a), pb = read(b);
-  let maxDiff = 0, painted = 0;
-  for (let k = 0; k < pa.length; k++) maxDiff = Math.max(maxDiff, Math.abs(pa[k] - pb[k]));
-  for (let k = 3; k < pa.length; k += 4) if (pa[k]) painted++;
-  return { worker: true, maxDiff, painted };
+  let maxDiff = 0, painted = 0, differ = 0;
+  for (let k = 0; k < pa.length; k += 4) {
+    let d = 0;
+    for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(pa[k + c] - pb[k + c]));
+    maxDiff = Math.max(maxDiff, d);
+    if (d > 2) differ++;
+    if (pa[k + 3]) painted++;
+  }
+  return { worker: true, maxDiff, differ, painted };
 }
