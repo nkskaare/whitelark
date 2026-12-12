@@ -159,7 +159,7 @@ tr.fc td { color: var(--muted); }
 .card .terrain { flex-wrap: wrap; row-gap: 4px; }
 .card .swatch { display: inline-block; width: 10px; height: 14px; border: var(--bw) solid var(--line); }
 .card .danger-here { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--soft); font-size: 12px; }
-.card .danger-here .hit { font-weight: 400; }
+.card .danger-here .hit { font-weight: 700; }
 .card .vals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 0 4px; border-top: 1px solid var(--soft); }
 /* Value cells (ui/ValueCell.tsx): one line each; the details after the unit small and grey. */
 .card .val { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
