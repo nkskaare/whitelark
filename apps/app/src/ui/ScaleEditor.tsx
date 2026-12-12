@@ -1,5 +1,6 @@
 // Edit a colour scale: which colour means which amount. Values stay absolute, so the map, legend and graphs keep
 // meaning the same thing everywhere; the edit applies to all of them at once.
+import { Button } from './Button';
 import { useState } from 'react';
 import { TbPlus, TbRestore, TbTrash } from 'react-icons/tb';
 import type { Scale, ScaleId } from '@snowy/core';
@@ -29,7 +30,7 @@ export function ScaleEditor({ fixed }: { fixed?: ScaleId } = {}) {
         <select value={id} onChange={(e) => setId(e.target.value as ScaleId)} aria-label="Scale">
           {(Object.keys(NAMES) as ScaleId[]).map((k) => <option key={k} value={k}>{NAMES[k]}{isEdited(k) ? ' · edited' : ''}</option>)}
         </select>
-        <button className="ib small" title="Back to the default colours" disabled={!isEdited(id)} onClick={() => resetScale(id)}><TbRestore /></button>
+        <Button small icon={TbRestore} label="Back to the default colours" disabled={!isEdited(id)} onClick={() => resetScale(id)} />
       </div>}
       {!fixed && <ScaleKey scale={s} />}
       <div className="chips">
@@ -51,7 +52,7 @@ export function ScaleEditor({ fixed }: { fixed?: ScaleId } = {}) {
               <input type="color" value={rgb} aria-label="Colour" onChange={(e) => setStop(i, v, `${e.target.value}${hex2(a)}`)} />
               <input type="range" min={0} max={255} value={a} aria-label="Opacity" title={`Opacity ${Math.round((a / 255) * 100)} %`}
                 onChange={(e) => setStop(i, v, `${rgb}${hex2(+e.target.value)}`)} />
-              <button className="ib small" title="Remove" disabled={s.stops.length <= 2} onClick={() => put(s.stops.filter((_, k) => k !== i))}><TbTrash /></button>
+              <Button small icon={TbTrash} label="Remove" disabled={s.stops.length <= 2} onClick={() => put(s.stops.filter((_, k) => k !== i))} />
             </div>
           );
         })}

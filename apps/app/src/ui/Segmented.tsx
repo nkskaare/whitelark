@@ -1,8 +1,10 @@
 // A segmented control for choices that exclude each other (one weather layer at a time, one of its options): the
 // buttons joined in one frame, and a filled highlight that slides to the one picked. Press and slide the finger (or the
 // mouse) along it: the highlight follows, and letting go picks the one under it. Tapping the picked one again turns
-// it off where none is allowed (`allowNone`). Horizontal, or vertical for the rail.
+// it off where none is allowed (`allowNone`). Horizontal (filling the width), or vertical for the rail. Built on
+// ButtonGroup and Button, so it lines up with single buttons and follows the theme.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Button, ButtonGroup } from './Button';
 
 export type SegItem<T extends string> = {
   id: T;
@@ -58,7 +60,7 @@ export function Segmented<T extends string>({ items, value, onPick, allowNone, v
   const pick = (id: T) => onPick(id === value && allowNone ? null : id);
 
   return (
-    <div ref={box} className={`seg segmented ${vertical ? 'vertical' : ''} ${className}`} role="radiogroup" aria-label={label}
+    <ButtonGroup ref={box} vertical={vertical} className={`segmented ${vertical ? '' : 'fill'} ${className}`} role="radiogroup" label={label}
       onPointerDown={(e) => {
         const id = under(e.clientX, e.clientY);
         slid.current = false;
@@ -90,12 +92,12 @@ export function Segmented<T extends string>({ items, value, onPick, allowNone, v
           style={{ transform: `translate(${rect.x}px, ${rect.y}px)`, width: rect.w, height: rect.h, transition: animate ? undefined : 'none' }} />
       )}
       {items.map((it) => (
-        <button key={it.id} ref={(b) => { if (b) btns.current.set(it.id, b); else btns.current.delete(it.id); }}
-          role="radio" aria-checked={value === it.id} title={it.title}
-          className={`${shown === it.id ? 'on' : ''} ${it.na ? 'na' : ''}`} onClick={() => pick(it.id)}>
+        <Button key={it.id} ref={(b) => { if (b) btns.current.set(it.id, b); else btns.current.delete(it.id); }}
+          role="radio" aria-checked={value === it.id} label={it.title} small={vertical}
+          on={shown === it.id} className={it.na ? 'na' : ''} onClick={() => pick(it.id)}>
           {it.content}
-        </button>
+        </Button>
       ))}
-    </div>
+    </ButtonGroup>
   );
 }

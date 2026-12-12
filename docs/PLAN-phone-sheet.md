@@ -78,3 +78,8 @@ which need decisions first. The principle behind all of it: on a phone, show onl
   card sections fold (`Section`, now with `info` and `className`): avalanche forecast, nearby observations and
   stations, each part of an observation, and on a phone the legend. New: a weather symbol beside the terrain row
   (core `weatherSymbol`, tested; `ui/WeatherIcon.tsx`).
+- 2026-12-12: the weather symbol leads the terrain row at its icons' size, bold, its words beside it. Buttons cleaned
+  up: one `Button` and `ButtonGroup` (`ui/Button.tsx`); `Segmented`, the rail, the layer panel's groups and the map's
+  buttons (`map/MapButtons.tsx`, replacing MapLibre's controls) are built on them.
+  Then every other icon button (cards, panels, footer, time row, settings: 34) moved onto `Button`; AGENTS.md says to
+  use it.

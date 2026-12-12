@@ -2,6 +2,7 @@
 // avalanche activity and avalanches, their assessment and problems, weather, the snow surface, the snow profile and
 // tests, photos). Free text stays in the observer's language. Profiles and tests also come in plain language, read
 // with NVE's field handbook, next to the original notation.
+import { Button } from './Button';
 import { Section } from './Section';
 import { useMemo, type ReactNode } from 'react';
 import { TbArrowLeft, TbExternalLink, TbEye, TbX } from 'react-icons/tb';
@@ -70,9 +71,9 @@ export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation;
   return (
     <div className="card obs-card">
       <header>
-        {onBack ? <button className="ib small" title="Back" onClick={onBack}><TbArrowLeft /></button> : <TbEye size={16} />}
+        {onBack ? <Button small icon={TbArrowLeft} label="Back" onClick={onBack} /> : <TbEye size={16} />}
         <b className="title">{o.title}</b>
-        <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
+        <Button small icon={TbX} label="Close" onClick={onClose} />
       </header>
       <div className="obs-head">
         <KindDots kinds={o.kinds} />

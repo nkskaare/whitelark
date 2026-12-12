@@ -1,6 +1,7 @@
 // The local wind model's panel: where the box is and how big, the wind it is fed (the forecast's wind by height at its
 // centre and the hour shown, or set by hand), the air (neutral or stable), and what came out. The box turns with the
 // wind. Solved by the wind service.
+import { Button } from './Button';
 import { TbCurrentLocation, TbMapPin, TbTrash, TbWindmill } from 'react-icons/tb';
 import type { WindLevel, WindModelResult } from '../windModel';
 import { InfoTip } from './InfoTip';
@@ -44,7 +45,7 @@ export function WindModelPanel({ setup, onSetup, result, status, onCentre, pick 
       <div className="tools">
         <button className="chip" onClick={onCentre} title="Put the box at the map centre"><TbCurrentLocation size={13} /> Map centre</button>
         {pick && <button className="chip" onClick={() => onSetup({ ...DEFAULT_WIND_SETUP, ...setup, lat: pick.lat, lon: pick.lon })} title="Put the box at the picked point"><TbMapPin size={13} /> Picked point</button>}
-        {setup && <button className="ib small" title="Remove the box" onClick={() => onSetup(undefined)}><TbTrash /></button>}
+        {setup && <Button small icon={TbTrash} label="Remove the box" onClick={() => onSetup(undefined)} />}
       </div>
       {!setup ? <p className="hint">Or tap the map while this panel is open.</p> : (
         <>

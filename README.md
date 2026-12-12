@@ -111,8 +111,15 @@ The map fills the screen; two things float over it, leaving the middle free:
 
 Picking a point or a route shows it in the side panel and its graphs in the drawer. Map controls are top right, from the
 top: the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer and the base
-map's brightness and colour), **3D**, location, attribution, and the compass last, so that on a phone, where it shows
-only while the map is turned or tilted, it moves nothing. No zoom buttons: pinch, scroll, or + and −.
+map's brightness and colour), **3D**, location, the map's sources ("i"), and the compass last (tap: north up), so that
+on a phone, where it shows only while the map is turned or tilted, it moves nothing. No zoom buttons: pinch, scroll, or
++ and −. They are the app's own buttons (`map/MapButtons.tsx`), so they follow the theme; MapLibre's location control
+works behind the location button.
+
+**Buttons** come from one component (`ui/Button.tsx`): an icon or a short word, a label (tooltip and name for screen
+readers), and an action; `on` fills it. `ButtonGroup` joins buttons across or stacked, overlapping their frames so a
+group lines up with single buttons; `Segmented` (one choice of several) is a ButtonGroup with a sliding highlight.
+Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone).
 
 **On a phone** (below 720 px wide, `docs/PLAN-mobile.md`; the sizes are CSS variables in the phone block of
 `styles.css`):
@@ -382,7 +389,7 @@ All in localStorage (`snowy.views`, `snowy.current`).
 
 ### Map controls and legend
 
-Top right: zoom, compass/tilt, **3D** (terrain on/off; off also flattens the view), map layers, location. The legend
+Top right: map layers, **3D** (terrain on/off; off also flattens the view), location, sources, compass. The legend
 (footer, right) stays lean: one line per layer on screen (colours, unit) and the scale ruler with the map scale (1:N at
 the centre of the view); minimised, only the weather layer's colours and the ruler. Click it (or press ?) for the
 details: full scales with their values, notes (source, totals, sun altitude, radar time), symbols, base map, zoom,

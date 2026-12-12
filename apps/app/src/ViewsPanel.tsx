@@ -1,4 +1,5 @@
 // Saved map + layer combinations: built-ins and the user's own. Apply with one tap; save, delete, export, import.
+import { Button } from './ui/Button';
 import { useRef, useState } from 'react';
 import { TbBookmark, TbCheck, TbDeviceFloppy, TbFileExport, TbFileImport, TbPlus, TbTrash, TbX } from 'react-icons/tb';
 import { BUILTIN_VIEWS, exportViews, importViews, sameLook, type SavedView, type ViewState } from './views';
@@ -41,13 +42,13 @@ export function ViewsPanel({ state, views, onViews, onApply, current }: {
           </button>
         ))}
         {naming === undefined
-          ? <button className="ib small" title="Save the current map and layers as a view" onClick={() => setNaming('')}><TbPlus /></button>
+          ? <Button small icon={TbPlus} label="Save the current map and layers as a view" onClick={() => setNaming('')} />
           : (
             <form className="row name" onSubmit={(e) => { e.preventDefault(); save(); }}>
               <input autoFocus value={naming} placeholder="View name" onChange={(e) => setNaming(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && setNaming(undefined)} />
-              <button className="ib small" type="submit" title="Save view, with the current place on the map" disabled={!naming.trim()}><TbCheck /></button>
-              <button className="ib small" type="button" title="Cancel" onClick={() => setNaming(undefined)}><TbX /></button>
+              <Button small icon={TbCheck} type="submit" label="Save view, with the current place on the map" disabled={!naming.trim()} />
+              <Button small icon={TbX} label="Cancel" onClick={() => setNaming(undefined)} />
             </form>
           )}
       </div>
@@ -64,8 +65,8 @@ export function ViewsPanel({ state, views, onViews, onApply, current }: {
           </>
         )}
         <span style={{ flex: 1 }} />
-        <button className="ib small" title="Export your views (JSON)" disabled={!views.length} onClick={() => exportViews(views)}><TbFileExport /></button>
-        <button className="ib small" title="Import views (JSON)" onClick={() => file.current?.click()}><TbFileImport /></button>
+        <Button small icon={TbFileExport} label="Export your views (JSON)" disabled={!views.length} onClick={() => exportViews(views)} />
+        <Button small icon={TbFileImport} label="Import views (JSON)" onClick={() => file.current?.click()} />
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';

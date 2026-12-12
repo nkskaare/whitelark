@@ -2,6 +2,7 @@
 // with the graphs for the picked point or route, on the full width. Three heights: min (one thin line), normal,
 // open (drawer). One button at the right end sizes the whole footer. It is also a bottom sheet: drag its handle (on a
 // phone) or its background up or down, it follows the finger, and snaps to the next height when let go.
+import { Button } from './Button';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { TbChartLine, TbChevronDown, TbChevronUp } from 'react-icons/tb';
 
@@ -104,13 +105,11 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
         {/* The graphs button first: the arrow stays rightmost whatever is shown. On a phone both are hidden: the sheet's
             handle sizes the footer, and the time row gets the full width. */}
         {drawer && content !== 'min' && (
-          <button className={`ib small ${content === 'open' ? 'on' : ''}`} aria-pressed={content === 'open'}
-            title={content === 'open' ? 'Hide the graphs (G)' : 'Graphs for the picked point or route (G)'}
-            onClick={() => onMode(content === 'open' ? 'normal' : 'open')}><TbChartLine /></button>
+          <Button small icon={TbChartLine} on={content === 'open'} label={content === 'open' ? 'Hide the graphs (G)' : 'Graphs for the picked point or route (G)'} onClick={() => onMode(content === 'open' ? 'normal' : 'open')} />
         )}
         {content === 'min'
-          ? <button className="ib small fold" title="Bigger (F)" onClick={() => onMode('normal')}><TbChevronUp /></button>
-          : <button className="ib small fold" title="Smaller (F)" onClick={() => onMode('min')}><TbChevronDown /></button>}
+          ? <Button small icon={TbChevronUp} className="fold" label="Bigger (F)" onClick={() => onMode('normal')} />
+          : <Button small icon={TbChevronDown} className="fold" label="Smaller (F)" onClick={() => onMode('min')} />}
       </div>
       {content === 'open' && drawer}
     </footer>

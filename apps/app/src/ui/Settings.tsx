@@ -1,6 +1,7 @@
 // Settings: everything about how the app looks and works, out of the way of the map. A dialog with tabs:
 // appearance (theme, how wind is drawn), the full legend (every layer and symbol explained, colours editable),
 // the rail, hotkeys, and release notes. Open from the gear on the rail, or with ",".
+import { Button } from './Button';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
@@ -70,7 +71,7 @@ export function Settings(p: {
         <div className="settings-body">
           <header>
             <h3>{TABS.find((t) => t.id === p.tab)!.label}</h3>
-            <button className="ib small" title="Close (Esc)" onClick={p.onClose}><TbX /></button>
+            <Button small icon={TbX} label="Close (Esc)" onClick={p.onClose} />
           </header>
           {p.tab === 'help' && <Help legend={p.legend} onTab={p.onTab} />}
           {p.tab === 'appearance' && <Appearance {...p} />}
@@ -244,8 +245,7 @@ function FullLegend() {
 function Rail({ rail, onRail }: { rail: RailItem[]; onRail: (r: RailItem[]) => void }) {
   const pin = (item: RailItem) => onRail(rail.includes(item) ? rail.filter((x) => x !== item) : [...rail, item]);
   const pinButton = (item: RailItem, Icon: IconType, label: string) => (
-    <button key={item} className={`ib small ${rail.includes(item) ? 'on' : ''}`} aria-pressed={rail.includes(item)}
-      title={`${label}: ${rail.includes(item) ? 'on the rail' : 'not on the rail'}`} onClick={() => pin(item)}><Icon /></button>
+    <Button small icon={Icon} on={rail.includes(item)} key={item} label={`${label}: ${rail.includes(item) ? 'on the rail' : 'not on the rail'}`} onClick={() => pin(item)} />
   );
   return (
     <>

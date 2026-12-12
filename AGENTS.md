@@ -61,6 +61,10 @@ Single package: `pnpm --filter @snowy/core test`, `cd apps/app && npx tsc --noEm
    (`apps/app/src/views.ts`); new view fields need a default in `complete()` so old saved views still load.
 7. Minimal overlays: the middle of the map stays free.
 
+Buttons: always `Button` / `ButtonGroup` from `ui/Button.tsx` (icon or word, `label`, `on`, `small`), never a raw
+`<button className="ib">`; one choice of several is `Segmented`. Chips (`.chip`) and tiles (`.tile`) are separate
+text controls.
+
 Writing style in the UI and docs: plain, short sentences, the user's words, no jargon without an explanation.
 
 ## Domain notes worth knowing

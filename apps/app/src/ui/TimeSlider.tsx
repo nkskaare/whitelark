@@ -1,5 +1,6 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
 // Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
+import { Button } from './Button';
 import { startTransition, useEffect, useRef, useState } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeRange } from '@snowy/core';
@@ -88,9 +89,9 @@ export function TimeSlider(p: {
 
   const past = shownTime < forecastStart;
   const play = (
-    <button className="ib small" title={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
+    <Button small label={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
       {p.playing ? <TbPlayerPauseFilled /> : <TbPlayerPlayFilled />}
-    </button>
+    </Button>
   );
   const src = (
     <span className="src" title={past ? 'History: observed and analysed' : 'Forecast'}>
@@ -159,8 +160,8 @@ export function TimeSlider(p: {
         : (<>{trackEl}
           <div className="top">
             {play}
-            <button className="ib small step" title="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronLeft /></button>
-            <button className="ib small step" title="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}><TbChevronRight /></button>
+            <Button small icon={TbChevronLeft} className="step" label="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)} />
+            <Button small icon={TbChevronRight} className="step" label="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)} />
             <span className="when">{fmtWhen(shownTime)}</span>
             <button className="chip" title="Jump to now" onClick={() => set(now)}>{relative(p.time, now)}</button>
             {src}

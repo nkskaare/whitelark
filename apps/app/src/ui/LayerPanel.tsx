@@ -1,6 +1,7 @@
 // The map-layers menu (stack button under 3D): the map itself. Base map, map features (terrain and the season's
 // state: slope, aspect, danger, observations, regions) and, folded away, opacity per layer and the base map's colour.
 // Weather layers, which move with the time slider, are in the side panel.
+import { Button } from './Button';
 import { useState } from 'react';
 import type { IconType } from 'react-icons';
 import {
@@ -97,8 +98,7 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
           const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
           const on = layers[id];
           return (
-            <button key={id} className={`ib small ${on ? 'on' : ''}`} title={label} aria-pressed={on}
-              onClick={() => onChange({ layers: { ...layers, [id]: !on } })}><Icon /></button>
+            <Button small icon={Icon} on={on} key={id} label={label} onClick={() => onChange({ layers: { ...layers, [id]: !on } })} />
           );
         })}
       </div>

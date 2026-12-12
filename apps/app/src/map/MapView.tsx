@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSwipe } from '../ui/SidePanel';
 import { createPortal } from 'react-dom';
+import { MapButtons } from './MapButtons';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
@@ -217,27 +218,6 @@ const resultIds = new WeakMap<object, number>();
 let nextResultId = 1;
 const resultId = (r?: object) => (r ? (resultIds.get(r) ?? (resultIds.set(r, nextResultId++), nextResultId - 1)) : 0);
 
-/** One button in MapLibre's control style (top-right, next to zoom and compass). */
-class ToggleControl implements maplibregl.IControl {
-  readonly button = document.createElement('button');
-  readonly container = document.createElement('div');
-  constructor(label: string, title: string, onClick: () => void) {
-    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-    this.button.type = 'button';
-    this.button.className = 'snowy-ctrl';
-    this.button.textContent = label;
-    this.button.title = title;
-    this.button.addEventListener('click', onClick);
-    this.container.append(this.button);
-  }
-  onAdd() { return this.container; }
-  onRemove() { this.container.remove(); }
-  set(on: boolean) {
-    this.button.classList.toggle('on', on);
-    this.button.setAttribute('aria-pressed', String(on));
-  }
-}
-
 export function MapView(p: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
@@ -245,9 +225,10 @@ export function MapView(p: Props) {
   const props = useRef(p);
   props.current = p;
   const marker = useRef<maplibregl.Marker | null>(null);
-  const toggle3d = useRef<ToggleControl | null>(null);
   const scaleEl = useRef<HTMLElement | null>(null);
-  const [layersCtl, setLayersCtl] = useState<ToggleControl>();
+  // The map's buttons (MapButtons): MapLibre's location control and attribution text behind them.
+  const [ctl, setCtl] = useState<{ geo: maplibregl.GeolocateControl; attribution: HTMLElement }>();
+  const layersBtn = useRef<HTMLButtonElement>(null);
   const particles = useRef<WindParticles | null>(null);
 
   // Create the map once.
@@ -273,25 +254,15 @@ export function MapView(p: Props) {
       },
     });
     m.keyboard.disable(); // the app's hotkeys own the keyboard (arrows move time); + and − zoom, below
-    // The buttons top right, from the top: map layers, 3D, my location, attribution, and the compass last, so its coming
-    // and going (on a phone it shows only while the map is turned or tilted) moves nothing else. No zoom buttons: pinch,
+    // The buttons top right are our own (MapButtons). MapLibre's location control is added for its work (the dot,
+    // following), its button hidden (styles.css); its attribution text is shown under our "i". No zoom buttons: pinch,
     // scroll or + and − zoom.
-    const layersButton = new ToggleControl('', 'Map layers', () => props.current.layersMenu.onToggle());
-    layersButton.container.classList.add('layers-ctrl');
-    m.addControl(layersButton, 'top-right');
-    setLayersCtl(layersButton);
-    toggle3d.current = new ToggleControl('3D', '3D terrain', () => props.current.onToggle3d());
-    m.addControl(toggle3d.current, 'top-right');
-    m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
+    const geo = new maplibregl.GeolocateControl({ trackUserLocation: true });
+    m.addControl(geo, 'top-right');
+    const attribution = new maplibregl.AttributionControl({ compact: false }).onAdd(m);
+    attribution.remove();
+    setCtl({ geo, attribution });
     if (import.meta.env.DEV) (window as unknown as { snowyMap: MlMap }).snowyMap = m; // for debugging from the console
-    m.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
-    const nav = new maplibregl.NavigationControl({ visualizePitch: true, showZoom: false });
-    m.addControl(nav, 'top-right');
-    // On a phone (styles.css) the compass shows only when the map is turned or tilted: a tap on it sets north up.
-    const level = () => nav._container.classList.toggle('turned', Math.abs(m.getBearing()) > 0.5 || m.getPitch() > 0.5);
-    m.on('rotate', level);
-    m.on('pitch', level);
-    level();
     // Not added as a control: its element is moved into the legend (scaleSlot).
     scaleEl.current = new maplibregl.ScaleControl({ maxWidth: 90 }).onAdd(m);
     scaleEl.current.remove();
@@ -310,8 +281,6 @@ export function MapView(p: Props) {
         props.current.onSunDrawn?.(sunContext.time);
     });
 
-    // Compact attribution unfolds itself while the map loads: fold it to the (i) button once it is idle.
-    m.once('idle', () => el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
     m.on('load', () => {
       setWindIcons(m, '#000');
       particles.current = new WindParticles(m);
@@ -423,7 +392,6 @@ export function MapView(p: Props) {
     if (map.current && loaded.current) sync(map.current, p, false);
   });
 
-  useEffect(() => toggle3d.current?.set(p.layers.terrain3d), [p.layers.terrain3d]);
   useHotkeys((e) => {
     const m = map.current;
     if (!m) return false;
@@ -431,7 +399,6 @@ export function MapView(p: Props) {
     else if (e.key === '-' || e.key === '−') m.zoomOut();
     else return false;
   });
-  useEffect(() => layersCtl?.set(p.layersMenu.open), [layersCtl, p.layersMenu.open]);
 
   // Particles: their own animation loop, fed the wind field when it changes.
   const particlesOn = p.layers.arrows && p.windStyle === 'particles' && !!p.arrows;
@@ -502,10 +469,13 @@ export function MapView(p: Props) {
   return (
     <>
       <div ref={el} style={{ position: 'absolute', inset: 0 }} />
-      {layersCtl && createPortal(p.layersMenu.icon, layersCtl.button)}
-      {/* Beside the button, but outside MapLibre's control group (its button styles would apply inside). */}
-      {layersCtl && p.layersMenu.open && el.current && createPortal(
-        <MapMenu top={layersCtl.container.offsetTop} onClose={p.layersMenu.onToggle}>{p.layersMenu.content}</MapMenu>, el.current)}
+      {ctl && map.current && el.current && createPortal(
+        <MapButtons map={map.current} geo={ctl.geo} attribution={ctl.attribution} layersRef={layersBtn}
+          layersIcon={p.layersMenu.icon} layersOpen={p.layersMenu.open} onLayers={p.layersMenu.onToggle}
+          terrain3d={p.layers.terrain3d} onToggle3d={p.onToggle3d} />, el.current)}
+      {/* Beside the layers button. */}
+      {ctl && p.layersMenu.open && el.current && createPortal(
+        <MapMenu top={layersBtn.current ? layersBtn.current.getBoundingClientRect().top - el.current.getBoundingClientRect().top : 0} onClose={p.layersMenu.onToggle}>{p.layersMenu.content}</MapMenu>, el.current)}
     </>
   );
 }

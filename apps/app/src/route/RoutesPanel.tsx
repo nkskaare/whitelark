@@ -1,4 +1,5 @@
 // Routes in the side panel: saved routes as chips, a new one, or one from a GPX file.
+import { Button } from '../ui/Button';
 import { useRef, useState } from 'react';
 import { MUNTER_SKI, parseGpx, type Route } from '@snowy/core';
 import { TbFileImport, TbPlus, TbRoute } from 'react-icons/tb';
@@ -20,8 +21,8 @@ export function RoutesPanel({ routes, activeId, onSelect, onAdd }: {
         {routes.map((r) => (
           <button key={r.id} className={`chip ${r.id === activeId ? 'on' : ''}`} onClick={() => onSelect(r.id)}>{r.name}</button>
         ))}
-        <button className="ib small" title="New route: tap the map to add points" onClick={() => onAdd(newRoute(routes.length + 1), true)}><TbPlus /></button>
-        <button className="ib small" title="Import GPX" onClick={() => file.current?.click()}><TbFileImport /></button>
+        <Button small icon={TbPlus} label="New route: tap the map to add points" onClick={() => onAdd(newRoute(routes.length + 1), true)} />
+        <Button small icon={TbFileImport} label="Import GPX" onClick={() => file.current?.click()} />
         <input ref={file} type="file" accept=".gpx,application/gpx+xml" hidden onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';

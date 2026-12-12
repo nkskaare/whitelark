@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.34', date: '2026-12-12', title: 'One kind of button',
+    items: [
+      'The map buttons on the right follow the theme now (dark, night, paper), like every other button.',
+      'Button groups line up with single buttons: the weather layers on the rail are no wider than the rest.',
+      'The map\'s sources sit behind an "i" button; the compass needle turns and tilts with the map.',
+      'The weather symbol is bolder, with its words in bold beside it.',
+    ],
+  },
+  {
     id: '0.33', date: '2026-12-12', title: 'Map buttons and the phone footer',
     items: [
       'Map buttons from the top: map layers, 3D, location, and the compass last, so it no longer pushes the others around. The zoom buttons are gone: pinch, scroll, or + and −.',

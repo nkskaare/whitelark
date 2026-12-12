@@ -1,6 +1,7 @@
 // The terrain filter's editor (docs/PLAN-terrain-filter.md): rules of steepness, aspect and height, any of which may
 // match, each with its own name, colour and on/off. "From the forecast" copies the forecast's problems at the map centre into
 // rules (the danger layer is that filter, ready-made); after that the two are independent.
+import { Button } from './Button';
 import {
   ASPECTS, MAX_TERRAIN_RULES, RULE_COLORS, ruleColor, ruleName, rulesFromProblems, type Aspect, type AvalancheProblem, type TerrainRule,
 } from '@snowy/core';
@@ -86,13 +87,12 @@ export function TerrainFilterEditor({ rules, onChange, forecast, mix, onMix }: {
       {rules.map((r, i) => (
         <div key={i} className={`tfilter-rule ${r.off ? 'off' : ''}`}>
           <div className="tfilter-head">
-            <button className="ib small" title={r.off ? 'Hidden: show this rule' : 'Shown: hide this rule'} aria-pressed={!r.off}
-              onClick={() => set(i, { off: !r.off || undefined })}>{r.off ? <TbEyeOff /> : <TbEye />}</button>
+            <Button small label={r.off ? 'Hidden: show this rule' : 'Shown: hide this rule'} aria-pressed={!r.off} onClick={() => set(i, { off: !r.off || undefined })}>{r.off ? <TbEyeOff /> : <TbEye />}</Button>
             <input type="color" value={ruleColor(r, i)} title="Colour" aria-label="Rule colour"
               onChange={(e) => set(i, { color: e.target.value })} />
             <input className="tfilter-name" value={r.name ?? ''} placeholder={ruleName(r, i)} aria-label="Rule name" maxLength={40}
               onChange={(e) => set(i, { name: e.target.value || undefined })} />
-            <button className="ib small" title="Remove this rule" onClick={() => onChange(rules.filter((_, k) => k !== i))}><TbX /></button>
+            <Button small icon={TbX} label="Remove this rule" onClick={() => onChange(rules.filter((_, k) => k !== i))} />
           </div>
           <div className="tfilter-body">
             <div className="tfilter-fields">

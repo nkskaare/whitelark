@@ -1,5 +1,6 @@
 // The card for a picked point, in the side panel: terrain under it, the avalanche forecast for that exact slope, and
 // the conditions at the slider's time. The graphs over time are under the timeline (PointDrawer).
+import { Button } from './ui/Button';
 import { NearbyObservations } from './ui/NearbyObservations';
 import { useEffect, useState } from 'react';
 import {
@@ -96,12 +97,12 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
       <header>
         <TbMapPin size={16} />
         <span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>
-        {onBack && <button className="ib small" title="Back to the route" onClick={onBack}><TbRoute /></button>}
-        <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
+        {onBack && <Button small icon={TbRoute} label="Back to the route" onClick={onBack} />}
+        <Button small icon={TbX} label="Close" onClick={onClose} />
       </header>
 
-      {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size (words in the tooltip). */}
-      <TerrainRow terrain={terrain} lead={wx && <div title={weatherSymbolText(wx)}><WeatherIcon symbol={wx} size={20} /></div>} />
+      {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size, its words beside it. */}
+      <TerrainRow terrain={terrain} lead={wx && <div className="wx-item" title={weatherSymbolText(wx)}><WeatherIcon symbol={wx} size={20} /><span>{weatherSymbolText(wx)}</span></div>} />
 
       <div className="vals">
         <Value id="temperature" v={temp?.v} unit="°C" digits={1} />

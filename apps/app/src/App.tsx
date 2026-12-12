@@ -75,6 +75,7 @@ import { AspectRose } from './ui/AspectRose';
 import { Legend, type LegendProps } from './ui/Legend';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, WEATHER_GROUPS, layerGroup, isAvalancheFeature, isGridField, type WeatherGroup, type WeatherLayerId } from './ui/symbols';
 import { Section } from './ui/Section';
+import { Button, ButtonGroup } from './ui/Button';
 
 const HOUR = 3600e3;
 /** The sun animates in steps of this (when it can draw fast enough). */
@@ -639,8 +640,7 @@ export function App() {
     const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
     if (!sym || (!insight && isAvalancheFeature(id))) continue;
     const on = layers[id as keyof typeof layers];
-    pins.push(<button key={item} className={`ib small ${on ? 'on' : ''}`} title={sym.label} aria-pressed={on}
-      onClick={() => set({ layers: { ...look.layers, [id]: !on } })}><sym.icon /></button>);
+    pins.push(<Button small icon={sym.icon} on={on} key={item} label={sym.label} onClick={() => set({ layers: { ...look.layers, [id]: !on } })} />);
   }
   flush();
 
@@ -683,18 +683,18 @@ export function App() {
               // Not one of the options: 3D wind aloft shows on top of whichever wind layer is picked.
               const na = aloftMissing, on = look.wind3d.on;
               return (
-                <div className="seg" role="group" aria-label="Wind aloft">
-                  <button className={`${on ? 'on' : ''} ${na ? 'na' : ''}`} aria-pressed={on}
-                    title={na ? `${na.why}${na.fix && !on ? `: click to switch to ${modelName(na.fix)}` : ''}`
+                <ButtonGroup className="fill" label="Wind aloft">
+                  <Button on={on} className={na ? 'na' : ''}
+                    label={na ? `${na.why}${na.fix && !on ? `: click to switch to ${modelName(na.fix)}` : ''}`
                       : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'}
                     onClick={() => {
                       if (on) return set({ wind3d: { ...look.wind3d, on: false } });
                       if (na && !na.fix) return;
                       set({ ...(na?.fix ? { modelId: na.fix } : {}), wind3d: { ...look.wind3d, on: true }, layers: { ...look.layers, arrows: true, terrain3d: true } });
                     }}>
-                    <TbCube3dSphere size={15} /><span>3D aloft</span>
-                  </button>
-                </div>
+                    <TbCube3dSphere /><span>3D aloft</span>
+                  </Button>
+                </ButtonGroup>
               );
             })()}
           </div>
@@ -711,18 +711,18 @@ export function App() {
           const cell = (h: number, coming: boolean) => {
             const on = windowH === h && look.coming === coming;
             return (
-              <button key={`${coming}${h}`} className={on ? 'on' : ''} aria-pressed={on} onClick={() => pick(h, coming)}
-                title={`${what}, total over the ${coming ? 'next' : 'last'} ${WINDOW_WORDS[h]}`}>{STRIP_LABEL[h]}</button>
+              <Button key={`${coming}${h}`} on={on} onClick={() => pick(h, coming)}
+                label={`${what}, total over the ${coming ? 'next' : 'last'} ${WINDOW_WORDS[h]}`}>{STRIP_LABEL[h]}</Button>
             );
           };
           return (
             <>
               <p className="seg-label">Total over</p>
-              <div className="seg strip" role="group" aria-label="Total over">
+              <ButtonGroup className="fill strip" label="Total over">
                 {[...STRIP_HOURS].reverse().map((h) => cell(h, false))}
                 <span className="mid" title="The time on the slider"><TbPointFilled size={10} /></span>
                 {STRIP_HOURS.map((h) => cell(h, true))}
-              </div>
+              </ButtonGroup>
               <p className="seg-cap">◂ before the time · after ▸ · {what.toLowerCase()} in the {look.coming ? 'next' : 'last'} {WINDOW_WORDS[windowH] ?? `${windowH} h`}</p>
             </>
           );

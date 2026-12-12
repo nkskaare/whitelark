@@ -6,6 +6,7 @@
 // On a phone (docs/PLAN-mobile.md) the body is a drawer: it slides in from the left next to the rail and covers the
 // screen but a gutter on the right, where the map shows; tap the gutter or swipe the drawer left to close it. The rail
 // can be swiped away to the left too; a slim tab at the screen's edge brings it back (tap, or swipe right).
+import { Button } from './Button';
 import { useRef, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbMenu2, TbRoute, TbSettings, TbWindmill } from 'react-icons/tb';
@@ -92,14 +93,14 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
       <nav className="panel rail" aria-label="Side panel" {...rail.handlers}
         style={rail.dx ? { transform: `translateX(${rail.dx}px)`, transition: 'none' } : undefined}>
         {TABS.filter((t) => available.has(t.id)).map(({ id, icon: Icon, label }) => (
-          <button key={id} className={`ib small tab ${open && tab === id ? 'on' : ''}`} aria-pressed={open && tab === id}
-            title={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
-            onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))}><Icon /></button>
+          <Button key={id} small icon={Icon} className="tab" on={open && tab === id}
+            label={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
+            onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))} />
         ))}
         <hr />
         {pins}
         <hr />
-        <button className={`ib small settings-btn ${news ? 'news' : ''}`} title={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings}><TbSettings /></button>
+        <Button small icon={TbSettings} className="settings-btn" dot={news} label={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings} />
       </nav>
       {/* Phone: the hidden rail's way back, at the screen's left edge. */}
       {railHidden && (

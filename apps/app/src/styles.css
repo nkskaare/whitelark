@@ -57,13 +57,40 @@ section { border-bottom: 1px solid var(--soft); padding-bottom: 10px; }
 .stamp.stale { color: var(--fg); font-weight: 700; }
 .muted { color: var(--muted); font-size: 11px; } .hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
 
-/* Icon buttons: the main control style. Selected = inverted. */
-.ib { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: var(--bw) solid var(--line);
-  background: var(--bg); color: var(--fg); border-radius: 3px; cursor: pointer; font-size: 19px; }
-.ib.small { width: 28px; height: 28px; font-size: 16px; }
+/* Buttons (ui/Button.tsx): one look for every button, set by the theme. Filled = on. Sizes from --btn, --btn-s
+   (phones: the finger size, below). The icon has its own size, so a word ("3D") and an icon sit the same. */
+:root { --btn: 34px; --btn-s: 28px; --btn-icon: 19px; --btn-s-icon: 16px; }
+.ib { position: relative; display: inline-grid; place-items: center; box-sizing: border-box; flex: none;
+  width: var(--btn); height: var(--btn); padding: 0; border: var(--bw) solid var(--line); border-radius: 3px;
+  background: var(--bg); color: var(--fg); cursor: pointer; font: 700 12px/1 system-ui, sans-serif; }
+.ib > svg { width: var(--btn-icon); height: var(--btn-icon); }
+.ib.small { width: var(--btn-s); height: var(--btn-s); }
+.ib.small > svg { width: var(--btn-s-icon); height: var(--btn-s-icon); }
 .ib.on, .chip.on { background: var(--fg); color: var(--bg); }
 .ib:disabled { opacity: .35; cursor: default; }
+.ib.na { opacity: .45; }
+.ib.has-dot::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .ib:focus-visible, .chip:focus-visible, .track:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.ib:focus-visible { z-index: 1; }
+/* Groups (ButtonGroup): the buttons keep their frames and overlap by one line, so a group lines up with single
+   buttons. `fill`: across the width, each button an equal share, an icon over a short word. */
+.btn-group { position: relative; display: inline-flex; flex: none; border-radius: 3px; }
+.btn-group.vertical { flex-direction: column; width: max-content; align-self: flex-start; }
+.btn-group > .ib { border-radius: 0; }
+.btn-group > .ib:first-of-type { border-radius: 3px 0 0 3px; } .btn-group > .ib:last-of-type { border-radius: 0 3px 3px 0; }
+.btn-group.vertical > .ib:first-of-type { border-radius: 3px 3px 0 0; } .btn-group.vertical > .ib:last-of-type { border-radius: 0 0 3px 3px; }
+.btn-group > .ib:only-of-type { border-radius: 3px; }
+.btn-group:not(.vertical) > :is(.ib, .mid) + :is(.ib, .mid) { margin-left: calc(-1 * var(--bw)); }
+.btn-group.vertical > .ib + .ib { margin-top: calc(-1 * var(--bw)); }
+.btn-group.fill { display: flex; flex: 1; }
+.btn-group.fill > .ib { flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: var(--btn); padding: 5px 3px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 400 11px/1.2 system-ui, sans-serif; }
+.btn-group.fill > .ib > svg { width: 15px; height: 15px; }
+.btn-group.fill.icons > .ib > svg { width: var(--btn-icon); height: var(--btn-icon); }
+.btn-group.fill > .ib span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.btn-group.fill.strip > .ib { font-size: 12px; padding: 6px 2px; }
+.btn-group > .mid { display: grid; place-items: center; flex: 0 0 18px; box-sizing: border-box; border: var(--bw) solid var(--line);
+  color: var(--muted); background: var(--soft); }
 .ibar { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { padding: 3px 9px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer; font-size: 12px; }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
@@ -347,11 +374,19 @@ tr.fc td { color: var(--muted); }
 .stop input[type=range] { accent-color: var(--fg); min-width: 0; }
 .stop .u { font-size: 10px; color: var(--muted); }
 
-.maplibregl-ctrl-group { border: var(--bw) solid var(--line) !important; border-radius: 3px !important; box-shadow: none !important; }
-/* Our own buttons in MapLibre's control groups (3D) */
-.maplibregl-ctrl-group button.snowy-ctrl { font: 700 12px/1 system-ui, sans-serif; color: #000; }
-.maplibregl-ctrl-group button.snowy-ctrl.on { background: #000; color: #fff; }
-.maplibregl-ctrl-top-right { z-index: 3; }
+/* The map's buttons (map/MapButtons.tsx): the app's Button in a column, top right. MapLibre's own controls stay
+   hidden (its location control works behind our button). */
+.maplibregl-ctrl-top-right { display: none; }
+.map-buttons { position: absolute; z-index: 3; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.map-buttons > .ib.half { box-shadow: inset 0 0 0 2px var(--fg); }
+.map-buttons > .ib.waiting > svg { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.map-buttons .compass > svg { width: calc(var(--btn-icon) + 4px); height: calc(var(--btn-icon) + 4px); transition: transform .1s linear; }
+.map-info { position: relative; display: flex; justify-content: flex-end; width: var(--btn); }
+.map-info-text { position: absolute; right: calc(100% + 6px); top: 0; width: max-content; max-width: min(320px, 70vw); padding: 6px 8px;
+  font-size: 11px; line-height: 1.35; }
+.map-info-text .maplibregl-ctrl-attrib { background: none; padding: 0; margin: 0; }
+.map-info-text a { color: var(--fg); }
 
 /* Foldable side panel sections: the whole heading is the button. */
 .sec-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; border: none; background: none; cursor: pointer;
@@ -431,8 +466,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .mark.win { height: 8px; background: var(--fg); opacity: .18; }
 .notes section { border-top: 1px solid var(--soft); }
 .notes ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 3px; }
-.settings-btn { position: relative; }
-.settings-btn.news::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 720px) {
   .settings { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); width: 100vw; height: 100dvh; border: none; border-radius: 0; }
   /* Clear of the status bar and the camera island: the tabs start under the safe area. */
@@ -542,32 +575,14 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 /* Weather section: options as one bar of equal parts, the totals strip, then the settings under a divider. */
 .ibar + .seg-row { margin-top: 10px; }
 .seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
-.seg { display: flex; flex: 1; border: var(--bw) solid var(--line); border-radius: 4px; overflow: hidden; background: var(--bg); }
-.seg-row .seg:last-child:not(:first-child) { flex: 0 0 auto; }
-.seg > button, .seg > .mid { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 5px 3px; border: 0; border-left: var(--bw) solid var(--line); background: none; color: var(--fg); font-size: 11px; line-height: 1.2; cursor: pointer; }
-.seg > :first-child { border-left: 0; }
-.seg > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.seg > button.on { background: var(--fg); color: var(--bg); }
-.seg > button.na { opacity: .45; }
-.seg > button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-.seg.strip > button { font-size: 12px; padding: 6px 2px; }
-/* Segmented (ui/Segmented.tsx): one choice of several. The filled highlight slides under the buttons to the one picked
-   (or under the finger while sliding); the buttons stay transparent and only change their ink. */
-.segmented { position: relative; touch-action: none; user-select: none; }
-.segmented > .seg-thumb { position: absolute; left: 0; top: 0; background: var(--fg); pointer-events: none;
+.seg-row > .btn-group:last-child:not(:first-child) { flex: 0 0 auto; }
+/* Segmented (ui/Segmented.tsx): a ButtonGroup with a filled highlight that slides to the one picked (or under the
+   finger). The buttons go transparent over it and only change their ink. */
+.segmented { touch-action: none; user-select: none; background: var(--bg); }
+.segmented > .seg-thumb { position: absolute; left: 0; top: 0; background: var(--fg); pointer-events: none; border-radius: 3px;
   transition: transform .18s ease-out, width .18s ease-out, height .18s ease-out; }
-.segmented > button { position: relative; transition: color .12s; }
-.segmented > button.on { background: none; color: var(--bg); }
-.segmented > .seg-thumb + button { border-left: 0; }
-/* The weather layers: icons only, button sized. */
-.segmented.icons > button { padding: 0; height: 34px; font-size: 18px; }
-/* Vertical, on the rail: one frame, the buttons stacked. */
-.segmented.vertical { flex-direction: column; flex: 0 0 auto; border-radius: 3px; }
-.segmented.vertical > button { flex: 0 0 auto; width: 26px; height: 28px; padding: 0; border-left: 0; border-top: var(--bw) solid var(--line); font-size: 16px; }
-.segmented.vertical > button:first-of-type { border-top: 0; }
-.seg.strip > .mid { flex: 0 0 18px; color: var(--muted); background: var(--soft); cursor: default; }
-.seg.strip > .mid + button { border-left: 0; }
+.segmented > .ib { background: transparent; transition: color .12s; }
+.segmented > .ib.on { background: transparent; color: var(--bg); }
 .seg-label { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
 .seg-cap { margin: 4px 0 10px; font-size: 11px; color: var(--muted); }
 .weather-settings { border-top: var(--bw) solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -613,19 +628,12 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 :root { --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); }
 @media (max-width: 720px) {
-  :root { --tap: 40px; --tap-icon: 20px; --air: 4px; }
+  :root { --tap: 40px; --tap-icon: 20px; --air: 4px; --btn: var(--tap); --btn-s: var(--tap); --btn-icon: var(--tap-icon); --btn-s-icon: var(--tap-icon); }
   .ui { padding: max(var(--air), var(--safe-t)) max(var(--air), var(--safe-r)) 0 max(var(--air), var(--safe-l)); gap: var(--air); }
   .side { gap: var(--air); }
   .rail { gap: 2px; padding: 2px; }
   .rail hr { margin: 1px 0; }
-  .ib, .ib.small { width: var(--tap); height: var(--tap); font-size: var(--tap-icon); }
-  /* The group's frame is outside its buttons: 2 px narrower, so the column lines up with the other rail buttons. */
-  .segmented.vertical > button { width: calc(var(--tap) - 2px); height: var(--tap); font-size: var(--tap-icon); }
-  .segmented.icons > button { height: var(--tap); font-size: var(--tap-icon); }
-  .maplibregl-ctrl-top-right { top: max(0px, calc(var(--safe-t) - 6px)); right: max(0px, calc(var(--safe-r) - 6px)); }
-  .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 6px 6px 0 0; }
-  .maplibregl-ctrl-group button { width: var(--tap); height: var(--tap); }
-  .maplibregl-ctrl-group button .maplibregl-ctrl-icon { background-size: 26px; }
+  .map-buttons { top: max(6px, var(--safe-t)); right: max(6px, var(--safe-r)); gap: 6px; }
   .side-body { padding: 0 8px 8px; }
   .side-body > header { padding: 6px 0 4px; }
   h2 { margin: 8px 0 4px; } section { padding-bottom: 6px; }
@@ -696,8 +704,8 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .map-menu-gutter { display: none; }
 @keyframes drawer-in-right { from { transform: translateX(100%); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (max-width: 720px) {
-  .map-menu-open .maplibregl-ctrl-top-right { top: 0; right: 0; bottom: var(--menu-bottom, 0px); z-index: 7; background: var(--bg);
-    border-left: var(--bw) solid var(--line); padding: max(0px, calc(var(--safe-t) - 6px)) var(--safe-r) 0 0; }
+  .map-menu-open .map-buttons { top: 0; right: 0; bottom: var(--menu-bottom, 0px); z-index: 7; background: var(--bg);
+    border-left: var(--bw) solid var(--line); padding: max(6px, var(--safe-t)) max(6px, var(--safe-r)) 0 6px; }
   .map-menu-open .map-menu { position: fixed; z-index: 6; top: 0 !important; bottom: var(--menu-bottom, 0px); left: 48px;
     right: calc(var(--tap) + 13px + var(--safe-r)); width: auto; max-height: none !important; border-width: 0 0 var(--bw) var(--bw);
     border-radius: 0 0 0 12px; padding: max(8px, var(--safe-t)) 10px 10px; animation: drawer-in-right .18s ease-out;
@@ -707,7 +715,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 }
 /* Phone map controls: the compass only when the map is turned or tilted (it is the last button, so nothing moves). */
 @media (max-width: 720px) {
-  .maplibregl-ctrl-group:not(.turned):has(> .maplibregl-ctrl-compass) { display: none; }
+  .map-buttons .compass:not(.turned) { display: none; }
   .alt-band { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
 }
 /* The sidebar (ui/SidePanel.tsx, docs/PLAN-sidebar.md). Closed: the rail floats like the map controls, no frame of its
@@ -715,11 +723,11 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
    column, the open tab reaching across to the panel like a tab, settings at the foot. */
 .side.folded .rail.panel { background: transparent; border: none; box-shadow: none; padding: 0; gap: 6px; border-radius: 0; }
 .side.folded .rail hr { border: none; margin: 2px 0; }
-.rail .ib:not(.on) { background: var(--bg); }
-.rail .ib, .rail .segmented { flex-shrink: 0; }
+.rail > .ib:not(.on) { background: var(--bg); }
+.rail .ib, .rail .btn-group { flex-shrink: 0; }
 .side.open { gap: 0; }
 .side.open .rail.panel { align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding: 5px 0 5px 5px; }
-.side.open .rail .ib, .side.open .rail .segmented { margin-right: 5px; }
+.side.open .rail > .ib, .side.open .rail > .btn-group { margin-right: 5px; }
 /* The open tab stays a square like every pressed button (stretched to join the panel, it lost its shape). */
 .side.open .rail .settings-btn { margin-top: auto; }
 .side.open .rail hr:last-of-type { display: none; }
@@ -764,15 +772,16 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 /* Tactility on touch screens (docs/PLAN-phone-sheet.md, D): every button answers the finger at once, inverted while
    pressed and a little smaller; no grey flash from the browser. The iOS app adds a light haptic tick (ui/haptics.ts). */
 @media (hover: none) {
-  button, [role="button"], [role="radio"], .maplibregl-ctrl button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .ib:active, .chip:active, .tile:active, .choice:active, .segmented > button:active, .settings-nav button:active { background: var(--fg) !important; color: var(--bg) !important; transform: scale(.94); }
+  button, [role="button"], [role="radio"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .ib:active, .chip:active, .tile:active, .choice:active, .segmented > .ib:active, .settings-nav button:active { background: var(--fg) !important; color: var(--bg) !important; transform: scale(.94); }
   /* MapLibre's buttons draw dark icons as images: a grey press keeps them visible. */
-  .maplibregl-ctrl-group button:active { background-color: #bbb !important; transform: scale(.94); }
-  .ib, .chip, .tile, .choice, .segmented > button, .maplibregl-ctrl-group button { transition: transform .06s ease-out; }
+  .ib, .chip, .tile, .choice, .segmented > .ib { transition: transform .06s ease-out; }
 }
 
 /* The weather symbol in the terrain row (ui/WeatherIcon.tsx): a glyph at the row's icon size, a small badge on it. */
 .wx { position: relative; display: inline-block; color: var(--fg); }
 .wx > svg { display: block; }
+/* The words beside it: bold and full ink like the terrain values, a little smaller. */
+.card .terrain .wx-item span { font-size: 15px; font-weight: 700; color: var(--fg); white-space: normal; max-width: 7em; line-height: 1.1; }
 .wx-badge { position: absolute; display: grid; place-items: center; background: var(--bg); border-radius: 50%; line-height: 0; }
 .wx-badge.tl { top: -4px; left: -5px; } .wx-badge.br { bottom: -3px; right: -5px; }

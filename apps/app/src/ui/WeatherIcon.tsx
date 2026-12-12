@@ -35,12 +35,13 @@ export function WeatherIcon({ symbol, size = 34 }: { symbol: WeatherSymbol; size
   else if (symbol.sky === 'fair') (Main = Sky), (Badge = TbCloud), (badgeAt = 'br');
   else if (symbol.sky === 'partly') (Main = TbCloud), (Badge = Sky);
   else Main = TbCloud;
-  const stroke = symbol.precip?.amount === 'heavy' ? 2.6 : symbol.precip?.amount === 'light' ? 1.6 : 2;
+  // Bolder than Tabler's default 2, to read as strongly as the terrain row's values; heavy bolder still.
+  const stroke = symbol.precip?.amount === 'heavy' ? 3.2 : symbol.precip?.amount === 'light' ? 2.2 : 2.6;
   const text = weatherSymbolText(symbol);
   return (
     <span className="wx" title={text} role="img" aria-label={text} style={{ width: size, height: size }}>
       <Main size={size} strokeWidth={stroke} />
-      {Badge && <span className={`wx-badge ${badgeAt}`}><Badge size={Math.round(size * 0.48)} strokeWidth={2.2} /></span>}
+      {Badge && <span className={`wx-badge ${badgeAt}`}><Badge size={Math.round(size * 0.48)} strokeWidth={2.8} /></span>}
     </span>
   );
 }

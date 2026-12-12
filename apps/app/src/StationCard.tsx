@@ -1,5 +1,6 @@
 // A weather station: the card in the side panel (who runs it, how well it is placed, its latest values), its graphs
 // under the timeline (measured, then the forecast at its spot), and the list of stations near a point or a route.
+import { Button } from './ui/Button';
 import { Section } from './ui/Section';
 import { useEffect, useMemo, useState } from 'react';
 import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin, TbX } from 'react-icons/tb';
@@ -93,8 +94,8 @@ export function StationCard({ station, latest, time, cloud, demKey, onPoint, onC
       <header>
         <TbBuildingBroadcastTower size={16} />
         <b className="name">{station.name}</b>
-        <button className="ib small" title="This spot: terrain, forecast, avalanche problems" onClick={onPoint}><TbMapPin /></button>
-        <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
+        <Button small icon={TbMapPin} label="This spot: terrain, forecast, avalanche problems" onClick={onPoint} />
+        <Button small icon={TbX} label="Close" onClick={onClose} />
       </header>
       <TerrainRow terrain={terrain} elevation={Number.isFinite(station.elevation) ? station.elevation : undefined}
         elevationTitle={Number.isFinite(station.elevation) ? 'The station’s height, as MET gives it' : 'Elevation'} />

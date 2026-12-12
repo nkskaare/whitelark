@@ -1,6 +1,7 @@
 // The route in the side panel: name, tools, stats, legs. The profile with the conditions along the way is drawn
 // under the timeline (RouteDrawer), where it gets the full width.
 // Tap the map to add points while editing; drag them; double-click removes one.
+import { Button } from '../ui/Button';
 import { toGpx, type Observation, type Route } from '@snowy/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
@@ -35,17 +36,14 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
       <header>
         <TbRoute size={16} />
         <input className="name" value={route.name} onChange={(e) => set({ name: e.target.value })} aria-label="Route name" />
-        <button className="ib small" title="Close" onClick={onClose}><TbX /></button>
+        <Button small icon={TbX} label="Close" onClick={onClose} />
       </header>
 
       <div className="tools">
-        <button className={`ib small ${editing ? 'on' : ''}`} aria-pressed={editing} title="Edit: tap the map to add points" onClick={() => onEditing(!editing)}><TbPencil /></button>
-        <button className="ib small" title="Undo last point" disabled={!route.points.length} onClick={() => set({ points: route.points.slice(0, -1) })}><TbArrowBackUp /></button>
-        <button className="ib small" title="Reverse" disabled={route.points.length < 2} onClick={() => set({ points: [...route.points].reverse() })}><TbArrowsExchange /></button>
-        <button className="ib small" title="Export GPX (route + timed track)" disabled={!profile}
-          onClick={() => download(`${route.name.replace(/[^\w-]+/g, '_')}.gpx`, toGpx(route, profile && { p: profile, times: along?.time }), 'application/gpx+xml')}>
-          <TbFileExport />
-        </button>
+        <Button small icon={TbPencil} on={editing} label="Edit: tap the map to add points" onClick={() => onEditing(!editing)} />
+        <Button small icon={TbArrowBackUp} label="Undo last point" disabled={!route.points.length} onClick={() => set({ points: route.points.slice(0, -1) })} />
+        <Button small icon={TbArrowsExchange} label="Reverse" disabled={route.points.length < 2} onClick={() => set({ points: [...route.points].reverse() })} />
+        <Button small icon={TbFileExport} label="Export GPX (route + timed track)" disabled={!profile} onClick={() => download(`${route.name.replace(/[^\w-]+/g, '_')}.gpx`, toGpx(route, profile && { p: profile, times: along?.time }), 'application/gpx+xml')} />
         <span style={{ flex: 1 }} />
         <label className="pace" title="Munter pace: effort units per hour (1 unit = 1 km, or 100 m up / 200 m down)">
           <TbArrowUpRight size={15} />
@@ -53,7 +51,7 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
           <TbArrowDownRight size={15} />
           <input type="number" min={1} max={30} step={1} value={route.pace.down} onChange={(e) => set({ pace: { ...route.pace, down: +e.target.value || 1 } })} />
         </label>
-        <button className="ib small" title="Delete route" onClick={onDelete}><TbTrash /></button>
+        <Button small icon={TbTrash} label="Delete route" onClick={onDelete} />
       </div>
 
       {route.points.length < 2 && <p className="hint">Tap the map to add points. Drag a point to move it, double-click to remove it.</p>}
