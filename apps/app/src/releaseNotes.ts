@@ -4,6 +4,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.35', date: '2026-12-12', title: 'Tidier point card',
+    items: [
+      'The weather symbol heads the values now, so the terrain row stays on one line. Which model the values are from is behind the "i" beside it.',
+      'Freezing level and cloud base show their height against the point the same way: small and grey, + above, − below.',
+      'Every value keeps to one line: gusts, totals (Σ) and height differences sit small after a dot.',
+      'The rail\'s buttons are as big as the map buttons, and frame lines are 1.5 px on a computer too, for a little more contrast.',
+    ],
+  },
+  {
     id: '0.34', date: '2026-12-12', title: 'One kind of button',
     items: [
       'The map buttons on the right follow the theme now (dark, night, paper), like every other button.',

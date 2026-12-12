@@ -137,7 +137,7 @@ Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone).
   One menu at a time: the side panel and the map menu close each other.
 - **The rail swipes away** to the left; a slim tab at the left edge brings it back (`snowy.rail.hidden`).
 - The compass shows only while the map is turned or tilted.
-- Frame lines are 1.5 px instead of 1 px (`--bw`), so they hold up outdoors.
+- Frame lines are 1.5 px (`--bw`), on a computer too, so they hold up outdoors and look the same everywhere.
 - In the small footer the time track takes the full width, with play and the time on a row under it; the time marker
   is fatter, and the sheet's handle has a taller grab area that ends before the track, so pulling the sheet never
   moves time.
@@ -148,11 +148,14 @@ Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone).
   model) with its own tab, so opening it never empties the sheet.
   In the sheet the card has no ×, and its sections (avalanche forecast, nearby observations and stations) and the
   legend fold to their headings like the side panel's (remembered).
-- **Weather symbol:** the point card starts with one symbol for the hour (`packages/core/src/weatherSymbol.ts`, drawn
+- **Weather symbol:** the point card's values are headed by one symbol for the hour (`packages/core/src/weatherSymbol.ts`, drawn
   by `ui/WeatherIcon.tsx`): sky from cloud cover in four steps, rain, sleet or snow from the hour's snowfall share of
   the precipitation (else the temperature), light / moderate / heavy by mm, fog when the point is in the lowest cloud
-  layer, a moon at night. It leads the terrain row at the size of its icons; its words are in the tooltip. Forecast
-  hours only.
+  layer, a moon at night, with its words beside it; the model and grid the values come from sit behind the "i" there.
+  Forecast hours only.
+- **Value cells** (`ui/ValueCell.tsx`, point and station cards): one line each, icon, colour swatch, value and unit,
+  then small grey details after a dot, each from its own prop: `gust` ("· 7"), `direction` (wind arrow), `accum` ("· Σ 24 h"), `diff` (a height
+  against the point's own, "+120 m" above, "−40 m" below: freezing level and cloud base), and free `details`.
 - **Tactility:** buttons invert and shrink a little while pressed; the iOS app adds a light haptic tick on presses
   (`ui/haptics.ts`, `@capacitor/haptics`).
 

@@ -106,11 +106,11 @@ export function StationCard({ station, latest, time, cloud, demKey, onPoint, onC
           const gust = el === 'windSpeed' ? latest?.windGust : undefined;
           return (
             <ValueCell key={el} icon={icon} className={old ? 'old' : ''}
-              title={`${label}${t !== undefined ? `, measured ${ago(now - t)} ago` : ': nothing in the last 6 hours'}`}
+              label={`${label}${t !== undefined ? `, measured ${ago(now - t)} ago` : ': nothing in the last 6 hours'}`}
               color={scale ? (l ? rgbaCss(scaleColor(S[scale], l.v)) : undefined) : null}
-              value={l ? bare(el, l.v) : '–'}
-              unit={gust ? `${unit} · ${stationText('windGust', gust.v)}` : unit}
-              extra={el === 'windSpeed' && dir !== undefined && <TbArrowNarrowUp size={15} style={{ transform: `rotate(${dir + 180}deg)` }} />}
+              value={l ? bare(el, l.v) : undefined}
+              unit={unit} gust={gust ? Number(stationText('windGust', gust.v)) : undefined}
+              direction={el === 'windSpeed' && dir !== undefined ? (dir + 180) % 360 : undefined}
               note={t !== undefined && newest !== undefined && newest - t > 30 * 60e3 && <span className="age">{ago(now - t)}</span>} />
           );
         })}

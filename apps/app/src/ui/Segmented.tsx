@@ -93,7 +93,7 @@ export function Segmented<T extends string>({ items, value, onPick, allowNone, v
       )}
       {items.map((it) => (
         <Button key={it.id} ref={(b) => { if (b) btns.current.set(it.id, b); else btns.current.delete(it.id); }}
-          role="radio" aria-checked={value === it.id} label={it.title} small={vertical}
+          role="radio" aria-checked={value === it.id} label={it.title}
           on={shown === it.id} className={it.na ? 'na' : ''} onClick={() => pick(it.id)}>
           {it.content}
         </Button>

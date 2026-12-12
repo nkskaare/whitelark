@@ -93,14 +93,14 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
       <nav className="panel rail" aria-label="Side panel" {...rail.handlers}
         style={rail.dx ? { transform: `translateX(${rail.dx}px)`, transition: 'none' } : undefined}>
         {TABS.filter((t) => available.has(t.id)).map(({ id, icon: Icon, label }) => (
-          <Button key={id} small icon={Icon} className="tab" on={open && tab === id}
+          <Button key={id} icon={Icon} className="tab" on={open && tab === id}
             label={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
             onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))} />
         ))}
         <hr />
         {pins}
         <hr />
-        <Button small icon={TbSettings} className="settings-btn" dot={news} label={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings} />
+        <Button icon={TbSettings} className="settings-btn" dot={news} label={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings} />
       </nav>
       {/* Phone: the hidden rail's way back, at the screen's left edge. */}
       {railHidden && (

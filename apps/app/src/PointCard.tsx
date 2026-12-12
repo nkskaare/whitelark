@@ -11,6 +11,7 @@ import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbX } from 're
 import { useSky } from './sunHours';
 import { SunDay } from './ui/SunDay';
 import { ValueCell } from './ui/ValueCell';
+import { InfoTip } from './ui/InfoTip';
 import { terrainAt } from './map/analysisProtocol';
 import { TerrainRow } from './ui/TerrainRow';
 import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './ui/symbols';
@@ -84,13 +85,13 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
 
   const wx = symbolAt(grid, point.lat, point.lon, time, cloudRel === 'in cloud');
   const CloudIcon = FIELD_SYMBOLS.cloudBase.icon;
-  const Value = ({ id, v, unit, digits = 0, extra, note }: { id: FieldLayerId; v?: number; unit: string; digits?: number; extra?: React.ReactNode; note?: React.ReactNode }) => {
-    const ok = v != null && Number.isFinite(v);
-    return (
-      <ValueCell icon={FIELD_SYMBOLS[id].icon} title={FIELD_SYMBOLS[id].label} color={ok ? rgbaCss(scaleColor(S[FIELDS[id].scale], v)) : undefined}
-        value={ok ? v.toFixed(digits) : '–'} unit={unit} extra={extra} note={note} />
-    );
-  };
+  /** A weather value from its layer: icon, label and colour scale from the layer, the rest as ValueCell takes it. */
+  const Value = ({ id, v, ...rest }: { id: FieldLayerId; v?: number } & Omit<React.ComponentProps<typeof ValueCell>, 'icon' | 'label' | 'color' | 'value'>) => (
+    <ValueCell icon={FIELD_SYMBOLS[id].icon} label={FIELD_SYMBOLS[id].label} value={v}
+      color={v != null && Number.isFinite(v) ? rgbaCss(scaleColor(S[FIELDS[id].scale], v)) : undefined} {...rest} />
+  );
+  const z = terrain?.elevation;
+  const source = past ? 'Past: daily values, model grid' : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`;
 
   return (
     <div className="card point-card">
@@ -102,25 +103,25 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
       </header>
 
       {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size, its words beside it. */}
-      <TerrainRow terrain={terrain} lead={wx && <div className="wx-item" title={weatherSymbolText(wx)}><WeatherIcon symbol={wx} size={20} /><span>{weatherSymbolText(wx)}</span></div>} />
+      <TerrainRow terrain={terrain} />
 
+      {/* The weather here: a summary symbol heads the values; where they come from behind the "i". */}
+      <div className="vals-head">
+        {wx ? <><WeatherIcon symbol={wx} size={20} /><b>{weatherSymbolText(wx)}</b></> : <b>Weather</b>}
+        <InfoTip>{source}</InfoTip>
+      </div>
       <div className="vals">
         <Value id="temperature" v={temp?.v} unit="°C" digits={1} />
-        <Value id="wind" v={ws?.v} unit={gust && Number.isFinite(gust.v) ? `m/s · ${gust.v.toFixed(0)}` : 'm/s'}
-          extra={Number.isFinite(windDir) && <TbArrowNarrowUp size={15} style={{ transform: `rotate(${windDir + 180}deg)` }} />} />
-        <Value id="snow" v={snow?.v} unit={`cm · Σ ${windowH < 0 ? 'next ' : ''}${WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h`}`} digits={1} />
-        <Value id="freezingLevel" v={fl?.v} unit="m"
-          note={terrain && fl && Number.isFinite(fl.v) && `${fl.v >= terrain.elevation ? `+${Math.round(fl.v - terrain.elevation)}` : `−${Math.round(terrain.elevation - fl.v)}`} m`} />
+        <Value id="wind" v={ws?.v} unit="m/s" gust={gust?.v} direction={Number.isFinite(windDir) ? (windDir + 180) % 360 : undefined} />
+        <Value id="snow" v={snow?.v} unit="cm" digits={1} accum={WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h`} />
+        <Value id="freezingLevel" v={fl?.v} unit="m" diff={z != null && fl ? fl.v - z : undefined} />
         <Value id="snowDepth" v={depth?.v} unit="cm" />
-        {Number.isFinite(cb)
-          ? <ValueCell icon={CloudIcon} title="Lowest cloud layer: base–top" color={null} value={Math.round(cb)}
-            unit={`–${Number.isFinite(ct) ? Math.round(ct) : '?'} m`} note={cloudRel} />
-          : <ValueCell icon={CloudIcon} title="Lowest cloud layer: base–top" color={null} value="" unit={cloudAt ? 'no low cloud' : '–'} />}
+        <ValueCell icon={CloudIcon} color={null} unit="m"
+          label={Number.isFinite(cb) ? `Lowest cloud layer: base ${Math.round(cb)} m${Number.isFinite(ct) ? `, top ${Math.round(ct)} m` : ''}` : 'Lowest cloud layer'}
+          value={Number.isFinite(cb) ? cb : undefined} text={cloudAt ? 'no low cloud' : undefined}
+          diff={cloudRel === 'in cloud' || z == null ? undefined : cb - z} details={cloudRel === 'in cloud' ? 'in cloud' : undefined} />
       </div>
       <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
-      <div className="muted">
-        {past ? 'Past: daily values, model grid' : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`}
-      </div>
 
       {terrain && terrainFilter && terrainFilter.length > 0 && (() => {
         const i = matchingRule(terrain, terrainFilter);

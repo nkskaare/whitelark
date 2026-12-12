@@ -83,3 +83,5 @@ which need decisions first. The principle behind all of it: on a phone, show onl
   buttons (`map/MapButtons.tsx`, replacing MapLibre's controls) are built on them.
   Then every other icon button (cards, panels, footer, time row, settings: 34) moved onto `Button`; AGENTS.md says to
   use it.
+- 2026-12-12: the weather symbol moved from the terrain row to a heading over the value cells, with the model note behind
+  an "i". `ValueCell` rebuilt with props for gust, direction, accum, diff and details; point and station cards use it.

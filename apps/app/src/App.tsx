@@ -640,7 +640,7 @@ export function App() {
     const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
     if (!sym || (!insight && isAvalancheFeature(id))) continue;
     const on = layers[id as keyof typeof layers];
-    pins.push(<Button small icon={sym.icon} on={on} key={item} label={sym.label} onClick={() => set({ layers: { ...look.layers, [id]: !on } })} />);
+    pins.push(<Button icon={sym.icon} on={on} key={item} label={sym.label} onClick={() => set({ layers: { ...look.layers, [id]: !on } })} />);
   }
   flush();
 

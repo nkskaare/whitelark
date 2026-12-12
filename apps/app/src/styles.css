@@ -22,9 +22,8 @@
 }
 .maplibregl-canvas { filter: var(--map-filter, none); }
 
-/* Frame lines: 1 px on a computer, thicker on a phone, where thin lines fade outdoors. Light dividers (--soft) stay 1 px. */
-:root { --bw: 1px; }
-@media (max-width: 720px) { :root { --bw: 1.5px; } }
+/* Frame lines: 1.5 px on every screen, so frames read clearly outdoors and look the same everywhere. Light dividers (--soft) stay 1 px. */
+:root { --bw: 1.5px; }
 :root { font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
 html, body, #root { margin: 0; height: 100%; }
 body { color: var(--fg); background: var(--bg); }
@@ -122,7 +121,9 @@ select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background:
 details { border-top: 1px solid var(--soft); padding: 6px 0; }
 summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-.level { display: inline-grid; place-items: center; width: 22px; height: 22px; border: var(--bw) solid var(--line); font-weight: 800; color: #000; }
+/* The danger level: always a square, never squeezed by the row it sits in. */
+.level { display: inline-grid; place-items: center; box-sizing: border-box; flex: none; width: 24px; height: 24px; aspect-ratio: 1;
+  border: var(--bw) solid var(--line); font-weight: 800; line-height: 1; color: #000; }
 .problem { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
 
 table { width: 100%; border-collapse: collapse; font-size: 11px; } th, td { text-align: right; padding: 2px 3px; }
@@ -158,11 +159,22 @@ tr.fc td { color: var(--muted); }
 .card .terrain { flex-wrap: wrap; row-gap: 4px; }
 .card .swatch { display: inline-block; width: 10px; height: 14px; border: var(--bw) solid var(--line); }
 .card .danger-here { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--soft); font-size: 12px; }
-.card .danger-here .hit { font-weight: 700; }
+.card .danger-here .hit { font-weight: 400; }
 .card .vals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 0 4px; border-top: 1px solid var(--soft); }
-.card .val { display: flex; align-items: center; gap: 5px; font-size: 12px; }
-.card .val b { font-size: 15px; } .card .val .u { color: var(--muted); font-size: 11px; }
+/* Value cells (ui/ValueCell.tsx): one line each; the details after the unit small and grey. */
+.card .val { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.card .val .vi { width: 16px; height: 16px; flex: none; align-self: center; }
+.card .val .swatch { align-self: center; }
+.card .val b { font-size: 15px; } .card .val .u, .card .val .vt { color: var(--muted); font-size: 11px; }
+.card .val .d { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+/* Each detail after a small dot: "6 m/s · 8", "0.0 cm · Σ 24 h", "170 m · −1728 m". */
+.card .val .d::before { content: '· '; }
+.card .val .dir { width: 15px; height: 15px; flex: none; align-self: center; }
 .card .val .rel { margin-left: auto; font-size: 11px; font-weight: 600; }
+/* The heading of the values: the weather symbol and its words, the source behind the "i". */
+.card .vals-head { display: flex; align-items: center; gap: 6px; padding: 8px 0 6px; border-top: 1px solid var(--soft); border-bottom: 1px solid var(--soft); font-size: 14px; }
+.card .vals-head .info-tip, .card .vals-head > :last-child { margin-left: auto; }
+.card .vals-head + .vals { border-top: none; padding-top: 6px; }
 .station-card .beacon { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0;
   border: 1px solid #0006; }
 .station-card .beacon.live { background: #16a34a; box-shadow: 0 0 0 2px #16a34a33; }
@@ -170,7 +182,7 @@ tr.fc td { color: var(--muted); }
 .station-card .beacon.off { background: #dc2626; }
 .card .val .rel.age { font-weight: 400; color: var(--muted); }
 /* The sun through the day (point card): a bar like the legend's, sunrise and sunset under it, cloud beside it. */
-.card .sun-day { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 2px; border-top: 1px solid var(--soft); font-size: 11px; }
+.card .sun-day { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 10px; border-top: 1px solid var(--soft); font-size: 11px; }
 .card .sun-day > svg { margin-top: 1px; flex: none; }
 .card .sun-day .track { flex: 1; min-width: 0; }
 .card .sun-day .bar { position: relative; height: 14px; border: var(--bw) solid var(--line); }
@@ -781,7 +793,5 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 /* The weather symbol in the terrain row (ui/WeatherIcon.tsx): a glyph at the row's icon size, a small badge on it. */
 .wx { position: relative; display: inline-block; color: var(--fg); }
 .wx > svg { display: block; }
-/* The words beside it: bold and full ink like the terrain values, a little smaller. */
-.card .terrain .wx-item span { font-size: 15px; font-weight: 700; color: var(--fg); white-space: normal; max-width: 7em; line-height: 1.1; }
 .wx-badge { position: absolute; display: grid; place-items: center; background: var(--bg); border-radius: 50%; line-height: 0; }
 .wx-badge.tl { top: -4px; left: -5px; } .wx-badge.br { bottom: -3px; right: -5px; }
