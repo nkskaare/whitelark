@@ -135,7 +135,14 @@ and how many frames it dropped; keep a run as the baseline to compare the next w
 **Buttons** come from one component (`ui/Button.tsx`): an icon or a short word, a label (tooltip and name for screen
 readers), and an action; `on` fills it. `ButtonGroup` joins buttons across or stacked, overlapping their frames so a
 group lines up with single buttons; `Segmented` (one choice of several) is a ButtonGroup with a sliding highlight.
-Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone).
+Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone). `Chip` (a word: a small action or choice) and `Tile` (a picture over
+its name) are the text controls, from the same file.
+
+**Shared parts** (`docs/PLAN-consolidate.md`), one place for what several screens use: `ui/Drawer.tsx` (the side
+panel's body and the layers menu: slide in from a side, swipe and gutter on a phone), `ui/CardHead.tsx` (the head of
+the point, station, observation and route cards), `ui/NearbyList.tsx` (observations and stations nearby),
+`ui/GraphDrawer.tsx` (a graph under the time track with its key) and `ui/TimeChart.tsx` (the frame and pieces of the
+graphs on the time axis).
 
 **On a phone** (below 720 px wide, `docs/PLAN-mobile.md`; the sizes are CSS variables in the phone block of
 `styles.css`):

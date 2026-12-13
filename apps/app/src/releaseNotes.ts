@@ -4,6 +4,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.48', date: '2026-12-13', title: 'Tidier inside',
+    items: [
+      'The app now builds its menus, cards, lists and graphs from fewer shared parts. It looks and works as before, with a few small things made the same everywhere:',
+      'On a point opened from a route, "Back to the route" sits at the left of the card’s head, like Back on an observation.',
+      'Stations along a route show their latest values, as observations show their age.',
+      'Long station names end in "…" instead of wrapping.',
+      'On the iPhone the app no longer goes blank when the data can’t be reached: it says why. The first-start notice fits small screens.',
+    ],
+  },
+  {
     id: '0.47', date: '2026-12-13', title: 'Smoother',
     items: [
       'Menus and panels slide and fade in and out; folding sections open and close smoothly.',

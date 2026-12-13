@@ -101,3 +101,4 @@ checked in the browser on the computer and at 375 px before the next.
   `routeCard`), with the phone passing its pages, and the avalanche page is made by one helper. Checked in the
   browser: at 375 px a point (Here, Graphs, Avalanche, Nearby) and Route 1 (Route, Profile, Avalanche, Nearby; the
   kept page carried over); on the computer the route card and a point opened from it.
+- 2026-12-13: done. README (Buttons, Shared parts) and release notes (0.48) updated.
