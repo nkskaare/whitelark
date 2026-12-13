@@ -12,7 +12,7 @@ import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@snowy/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
-import { autoSunModel, setPrefs, usePrefs, type SunModelPref } from '../prefs';
+import { autoSunModel, setPrefs, usePrefs, type MapDetailPref, type SunModelPref } from '../prefs';
 import { markNotesSeen, RELEASES } from '../releaseNotes';
 import { isEdited, resetScale, useScales } from '../scales';
 import { THEMES, type ThemeId } from '../themes';
@@ -268,6 +268,11 @@ const SUN_MODELS: { id: SunModelPref; name: string; text: string }[] = [
   { id: 'light', name: 'Light', text: 'Which way each slope faces, whether the sun is up (sunrise to sunset) and cloud cover. No cast shadows: a north face under a ridge can show as sunny. Nearly free.' },
 ];
 
+const MAP_DETAILS: { id: MapDetailPref; name: string; text: string }[] = [
+  { id: 'screen', name: 'Sharp as the screen', text: 'On a sharp screen, the base map and slope colours one level finer: more paths and contours without zooming in. About four times the map tiles, and the base map\u2019s text smaller.' },
+  { id: 'standard', name: 'Standard', text: 'One map tile pixel over two or three screen pixels: less to load and draw, coarser detail.' },
+];
+
 function Advanced(p: { onClose: () => void }) {
   const prefs = usePrefs();
   return (
@@ -278,6 +283,15 @@ function Advanced(p: { onClose: () => void }) {
           <button key={m.id} className={`choice ${prefs.sunModel === m.id ? 'on' : ''}`} aria-pressed={prefs.sunModel === m.id}
             onClick={() => setPrefs({ sunModel: m.id })}>
             <span><b>{m.name}{m.id === 'auto' ? ` (here: ${autoSunModel() === 'light' ? 'light' : 'cast shadows'})` : ''}</b>{m.text}</span>
+          </button>
+        ))}
+      </div>
+      <h4>Map detail</h4>
+      <div className="choice-list">
+        {MAP_DETAILS.map((d) => (
+          <button key={d.id} className={`choice ${prefs.mapDetail === d.id ? 'on' : ''}`} aria-pressed={prefs.mapDetail === d.id}
+            onClick={() => setPrefs({ mapDetail: d.id })}>
+            <span><b>{d.name}{d.id === 'screen' && devicePixelRatio < 1.5 ? ' (this screen: the same as standard)' : ''}</b>{d.text}</span>
           </button>
         ))}
       </div>

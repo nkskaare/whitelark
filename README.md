@@ -389,7 +389,16 @@ A dialog over the map (gear at the foot of the rail, or `,`), so the panels stay
   legend and graph at once; values stay absolute. Stops: value, colour, opacity; blend or classes; reset per scale.
   Also the symbols: wind arrows, barbs and particles, observation kinds, and the marks on the time track.
 - **Rail**: which layer buttons stay on the rail.
-- **Advanced**: the sun exposure model (cast shadows, light, auto).
+- **Advanced**: the sun exposure model (cast shadows, light, auto), and **map detail**: "sharp as the screen" (the
+  default) draws the base maps (online and in packs) and the slope, danger, filter, aspect and sun layers at half
+  their tile size on a screen with 1.5 or more device pixels to a point (`detailScale` in `prefs.ts`), so the map asks
+  for the next zoom's tiles and a map pixel is a screen pixel: one level more detail at the same zoom, about 4 times
+  the tiles, the base map's text at half size. "Standard" keeps 256 px tiles at their own zoom. The hillshade and the
+  3D terrain stay at their own zoom.
+- **Even detail when tilted** (`steadyCentre` in `map/MapView.tsx`): MapLibre picks each tile's level from its
+  distance to the camera, so on a tilted map the middle of the screen could be half one level, half the next. Tiles
+  between half and twice the centre's distance now all take the level MapLibre gives the centre; only the near
+  foreground can be finer and the ground towards the horizon coarser. About as many tiles as before.
 - **Hotkeys**.
 - **Release notes** (`apps/app/src/releaseNotes.ts`): a dot on the gear until the newest has been read.
 

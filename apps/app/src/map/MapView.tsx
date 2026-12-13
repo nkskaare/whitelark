@@ -44,6 +44,7 @@ import { WindAloftLayer } from './windAloftLayer';
 import type { AloftView } from '../windAloft';
 import type { WindModelResult } from '../windModel';
 import { getScales, scalesVersion, solid } from '../scales';
+import { detailScale } from '../prefs';
 
 export type LayerToggles = {
   slope: boolean;
@@ -521,15 +522,20 @@ function sync(m: MlMap, p: Props, first: boolean) {
   for (const id of ['regions-fill', 'regions-line', 'regions-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
   const packId = p.pack?.manifest.id ?? '';
-  const packChanged = changed('pack', packId);
+  // Map detail (a device setting): the base map and analysis sources are made again at the new tile size.
+  const detail = detailScale();
+  const packChanged = changed('pack', `${packId}|${detail}`);
   if (packChanged) {
-    applyBase(m, p.pack);
+    applyBase(m, p.pack, detail);
     delete keys.terrain;
     first = true; // re-push forecasts into the new danger source
   }
   const provider = basemap(p.basemap);
   const baseChanged = changed('basemap', provider.id);
-  if (baseChanged || packChanged) applyBasemap(m, p.pack ? undefined : provider);
+  if (baseChanged || packChanged) {
+    applyBasemap(m, p.pack ? undefined : provider, detail);
+    steadyCentre(m);
+  }
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
@@ -708,6 +714,32 @@ function applyRadar(m: MlMap, f?: RadarFrame) {
   m.addLayer({ id: 'radar', type: 'raster', source: 'radar', paint: { 'raster-fade-duration': 0 } }, 'field-terrain');
 }
 
+/**
+ * Tilted, MapLibre gives every tile its own detail level from its distance to the camera, rounded: the line where the
+ * level changes then often runs through the middle of the screen, half the view finer than the other half. Here the
+ * tiles between half and twice the centre's distance (the middle of the screen) all get the level MapLibre gives the
+ * centre; only the nearer foreground may be finer and the far ground towards the horizon coarser (MapLibre's own
+ * rule there). Not for the 3D terrain's mesh (`dem`).
+ */
+const STEADY_NEAR = 0.5, STEADY_FAR = 2;
+type TileZoomFn = (centreZoom: number, d2: number, dz: number, dCentre: number, fov: number) => number;
+function steadyCentre(m: MlMap) {
+  const ids = [...BASE_LAYERS, 'topo-pack', 'dem-pack', 'hillshadeDem', 'slope', 'danger', 'filter', 'field-terrain', 'aspect', 'sun'];
+  for (const id of ids) {
+    if (!m.getSource(id)) continue;
+    m.setSourceTileLodParams(9.314, 3, id); // MapLibre's default rule, to fall back on away from the middle
+    const src = m.getSource(id) as unknown as { calculateTileZoom: TileZoomFn };
+    const own = src.calculateTileZoom;
+    src.calculateTileZoom = (zc, d2, dz, dCentre, fov) => {
+      const z = own(zc, d2, dz, dCentre, fov), r = Math.hypot(d2, dz) / dCentre;
+      // MapLibre's own level at the screen's centre (a little coarser than flat when tilted, to save tiles), as a
+      // whole level whether MapLibre then floors or rounds it.
+      const centre = Math.round(own(zc, Math.sqrt(Math.max(0, dCentre * dCentre - dz * dz)), dz, dCentre, fov)) + 0.25;
+      return r < STEADY_NEAR ? Math.max(z, centre) : r > STEADY_FAR ? Math.min(z, centre) : centre;
+    };
+  }
+}
+
 /** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
 const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base', 'base-over-0', 'base-over-1'];
 
@@ -715,7 +747,11 @@ const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under
  * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
  * ones above are empty (Kartverket outside Norway, swisstopo outside its box). None in pack mode.
  */
-function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
+/**
+ * `detail` 2: each tile drawn at half its size, so the map asks for the next zoom's tiles and a map pixel is a screen
+ * pixel on a sharp screen (the base map's text at half size).
+ */
+function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1 | 2 = 1) {
   for (const id of BASE_LAYERS) {
     if (m.getLayer(id)) m.removeLayer(id);
     if (m.getSource(id)) m.removeSource(id);
@@ -725,7 +761,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
   const add = (id: string, p: ReturnType<typeof basemap>) => {
     if (!p.tiles) return;
     const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds;
-    m.addSource(id, { type: 'raster', tiles: [url], tileSize, minzoom, maxzoom, attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
+    m.addSource(id, { type: 'raster', tiles: [url], tileSize: tileSize / detail, minzoom, maxzoom, attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
     m.addLayer({ id, type: 'raster', source: id }, before);
   };
   provider.under?.forEach((u, i) => add(`base-under-${i}`, basemap(u.id)));
@@ -737,7 +773,8 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>) {
  * Base map, terrain and analysis sources: online, or from an offline pack.
  * In pack mode nothing here touches the network.
  */
-function applyBase(m: MlMap, pack?: OpenPack) {
+function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
+  const size = 256 / detail;
   for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
   m.setTerrain(null);
   for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
@@ -749,7 +786,7 @@ function applyBase(m: MlMap, pack?: OpenPack) {
     pmtiles.add(pack.archives.topo);
     pmtiles.add(pack.archives.dem);
     const url = (k: 'topo' | 'dem') => `pmtiles://${pack.archives[k].source.getKey()}/{z}/{x}/{y}`;
-    m.addSource('topo-pack', { type: 'raster', tiles: [url('topo')], tileSize: 256, bounds, minzoom: zooms.topo[0], maxzoom: zooms.topo[1], attribution: pack.manifest.attribution?.topo ?? '© Kartverket' });
+    m.addSource('topo-pack', { type: 'raster', tiles: [url('topo')], tileSize: size, bounds, minzoom: zooms.topo[0], maxzoom: zooms.topo[1], attribution: pack.manifest.attribution?.topo ?? '© Kartverket' });
     m.addSource('dem-pack', { type: 'raster-dem', tiles: [url('dem')], encoding: 'terrarium', tileSize: 256, bounds, minzoom: zooms.dem[0], maxzoom: zooms.dem[1], attribution: pack.manifest.attribution?.dem ?? 'DTM 10 m © Kartverket' });
     m.addLayer({ id: 'topo-pack', type: 'raster', source: 'topo-pack' }, 'hillshade');
     m.addLayer({ id: 'hillshade-pack', type: 'hillshade', source: 'dem-pack', paint: { 'hillshade-exaggeration': 0.35 },
@@ -764,12 +801,12 @@ function applyBase(m: MlMap, pack?: OpenPack) {
     setDemProvider(onlineDem);
   }
 
-  m.addSource('slope', { type: 'raster', tiles: [`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: 256, ...analysis });
-  m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: 256, ...analysis });
-  m.addSource('filter', { type: 'raster', tiles: [`snowy-filter://{z}/{x}/{y}?v=${filterContext.version}`], tileSize: 256, ...analysis });
-  m.addSource('field-terrain', { type: 'raster', tiles: [`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: 256, ...analysis });
-  m.addSource('aspect', { type: 'raster', tiles: [`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: 256, ...analysis });
-  m.addSource('sun', { type: 'raster', tiles: [`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`], tileSize: 256, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
+  m.addSource('slope', { type: 'raster', tiles: [`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
+  m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: size, ...analysis });
+  m.addSource('filter', { type: 'raster', tiles: [`snowy-filter://{z}/{x}/{y}?v=${filterContext.version}`], tileSize: size, ...analysis });
+  m.addSource('field-terrain', { type: 'raster', tiles: [`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: size, ...analysis });
+  m.addSource('aspect', { type: 'raster', tiles: [`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
+  m.addSource('sun', { type: 'raster', tiles: [`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`], tileSize: size, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
   m.addLayer({ id: 'sun', type: 'raster', source: 'sun', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'field-terrain', type: 'raster', source: 'field-terrain', paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'aspect', type: 'raster', source: 'aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');

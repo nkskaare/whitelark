@@ -11,8 +11,16 @@ import { useSyncExternalStore } from 'react';
 export type SunModelPref = 'auto' | 'shadows' | 'light';
 export type SunModel = Exclude<SunModelPref, 'auto'>;
 
-export type Prefs = { sunModel: SunModelPref };
-const DEFAULTS: Prefs = { sunModel: 'auto' };
+/**
+ * Map detail:
+ * - screen: on a sharp screen (2 or 3 device pixels to a point), base maps and the slope layers one level finer, so a
+ *   map pixel is a screen pixel: about 4 times the tiles, and the base map's text at half size.
+ * - standard: 256 px tiles at their own zoom (the map pixel two or three screen pixels wide): lighter.
+ */
+export type MapDetailPref = 'screen' | 'standard';
+
+export type Prefs = { sunModel: SunModelPref; mapDetail: MapDetailPref };
+const DEFAULTS: Prefs = { sunModel: 'auto', mapDetail: 'screen' };
 const KEY = 'snowy.prefs';
 
 let prefs: Prefs = (() => {
@@ -37,3 +45,6 @@ export const usePrefs = () =>
 export const autoSunModel = (): SunModel =>
   matchMedia('(pointer: coarse)').matches && (navigator.hardwareConcurrency ?? 4) <= 4 ? 'light' : 'shadows';
 export const sunModelOf = (p: SunModelPref): SunModel => (p === 'auto' ? autoSunModel() : p);
+
+/** Tiles drawn this many times finer than their own zoom: 2 on a sharp screen with map detail "screen", else 1. */
+export const detailScale = (p: Prefs = prefs): 1 | 2 => (p.mapDetail === 'screen' && devicePixelRatio >= 1.5 ? 2 : 1);

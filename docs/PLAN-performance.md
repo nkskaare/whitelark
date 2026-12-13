@@ -256,3 +256,14 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   values came: the last hour's values now stay until then. (3) Finer weather tiles sooner: `SCREEN_TILES` 16 → 36, the
   1 km grid up to about 55 km across on a phone and 80 km on a laptop (40 and 57 before); the memory budget stays at
   100 decoded tiles. The route profile's cursor still follows the lagged time.
+- 2026-12-13: the user felt the map needed a lot of zooming in for detail. Measured: going back and forth fetches
+  nothing new (the map's tile memory, then the browser's disk cache: 1–4 ms, Kartverket kept 4 days, OpenTopoMap 7).
+  The cause was the tile size: 256 px tiles on a 2× or 3× screen show one level less detail than the screen can. New
+  device setting, map detail (`prefs.ts`): "sharp as the screen" (default) halves the tile size of the base maps and
+  the analysis layers on screens of 1.5× or more (one zoom finer, about 4 times the tiles: 63 Kartverket tiles for a
+  760 × 911 view), "standard" as before. The base map's text is then half size. Not yet tried on an iPhone.
+- 2026-12-13: tilted, the middle of the screen mixed two levels (measured at 60–70°: 25 sample points in the middle
+  40 % of the screen fell on tiles of two zoom levels). `steadyCentre` gives every tile between 0.5 and 2 times the
+  centre's distance the level MapLibre picks for the centre (base maps, hillshade and the analysis layers; not the 3D
+  mesh). After: one level at 50–70°; at 75° the top of that box, near the horizon, is coarser. Tiles per view about as
+  MapLibre's own (77–124 against 94–103); holding the flat level instead cost 25–70 % more.

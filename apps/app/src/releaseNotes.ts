@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.46', date: '2026-12-13', title: 'A map as sharp as the screen',
+    items: [
+      'On a sharp screen the base map and slope colours now show one level more detail: paths and contours without zooming in as far.',
+      'Settings → Advanced → Map detail: "Standard" goes back to the lighter, coarser map (and larger map text).',
+      'A tilted map has one level of detail across the middle of the screen, no longer half fine and half coarse.',
+    ],
+  },
+  {
     id: '0.45', date: '2026-12-12', title: 'Finer weather from further out',
     items: [
       'The 1 km weather grid now shows from further out: up to about 55 km across on a phone and 80 km on a computer.',
