@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, SOURCES, WORLD_REGION, pick, ranked, regionAt, sourceInfo, sourcesFor } from '../src/sources';
+import { REGIONS, boxInRegion, SOURCES, WORLD_REGION, pick, ranked, regionAt, sourceInfo, sourcesFor } from '../src/sources';
 
 const jotunheimen = { lat: 61.6, lon: 8.3 };
 /** Grindelwald, Bernese Oberland. */
@@ -77,4 +77,18 @@ test('all station networks of a region, in order', () => {
 test('sourcesFor lists what the services build', () => {
   assert.deepEqual(sourcesFor('weather').map((s) => s.id), ['met-nordic', 'ecmwf', 'icon', 'gfs', 'icon-ch']);
   assert.deepEqual([...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id), ['met-nordic-daily', 'senorge']);
+});
+
+test('boxInRegion: a box wholly inside Norway, and not across the border, in Sweden or at sea', () => {
+  const no = REGIONS.find((r) => r.id === 'no')!;
+  const box = (lat: number, lon: number, d = 0.05) => ({ south: lat - d, north: lat + d, west: lon - d, east: lon + d });
+  assert.equal(boxInRegion(no, box(61.6, 8.4), 2), true); // Jotunheimen
+  assert.equal(boxInRegion(no, box(61.6, 8.4, 0.5), 2), true); // a z8-sized box around it
+  assert.equal(boxInRegion(no, box(61.6, 8.4, 1), 2), false); // larger: it reaches the Sognefjord
+  assert.equal(boxInRegion(no, box(61.05, 12.71), 2), false); // on the Swedish border (12.71° E here)
+  assert.equal(boxInRegion(no, box(61.5, 14.0), 2), false); // Sweden
+  assert.equal(boxInRegion(no, box(60.0, 3.0), 2), false); // the North Sea
+  // Inside, but the margin reaches the border: still fetched.
+  assert.equal(boxInRegion(no, box(61.05, 12.4, 0.01), 0.1), true);
+  assert.equal(boxInRegion(no, box(61.05, 12.4, 0.01), 20), false);
 });

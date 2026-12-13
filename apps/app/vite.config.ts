@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       '/api/wind': { target: 'http://localhost:5200', rewrite: (p) => p.replace(/^\/api/, '') },
       '/api/conditions': { target: 'http://localhost:5201', rewrite: (p) => p.replace(/^\/api\/conditions/, '') },
+      // The tile cache (infra/: nginx before services/tiles); `pnpm tiles` alone is its origin, on 5203, uncached.
+      '/api/tiles': { target: 'http://localhost:5202', rewrite: (p) => p.replace(/^\/api/, '') },
     },
   },
   // MapLibre 6 loads its worker relative to its own module; pre-bundling breaks that path.

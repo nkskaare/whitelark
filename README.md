@@ -307,7 +307,9 @@ Variable `uvIndex`, tile group `uv` (made when asked, not ahead), scale `uv`. Pl
 
 Slope, aspect, danger on matching slopes, the terrain filter, heights against the terrain (freezing level, cloud), rain
 or snow on the terrain and sun or shade are map tiles drawn by WebGL2 in a worker (`map/terrainGl.ts`, driven from
-`map/terrainTiles.ts` in `map/terrainWorker.ts`). The elevation tiles go up once into a texture array (96 tiles, least
+`map/terrainTiles.ts` in `map/terrainWorker.ts`). Each elevation tile is downloaded once, on the main thread
+(`onlineDem`: downloads at the same moment are shared, the last 300 tiles kept): the worker asks for it there, and the
+map's 3D terrain and relief shading (two sources, `snowy-dem://`) read the same bytes. The elevation tiles go up once into a texture array (96 tiles, least
 recently used out); each tile is one fragment shader draw, read back in the worker and handed to MapLibre as an
 ImageBitmap, draped on the terrain. (The canvas's own bitmap would skip the read-back, but uploading it stalled the
 main thread on iOS.) The rules go in as numbers: the scales' stops, the filter's rules,
@@ -422,12 +424,20 @@ Stored in localStorage (`snowy.scales`, `snowy.rail`, `snowy.notes.seen`). On a 
 
 ### Base maps, layers and views
 
+Map and terrain tiles with a `cache` name (`TileSource` in `packages/core/src/tileSources.ts`) come through our tile
+cache (`infra/`, `docs/PLAN-tile-cache.md`): `map/tileFetch.ts` asks `/api/tiles/<name>/{z}/{x}/{y}`, and fetches
+from the provider when the cache can't answer. Base map layers that go through it, or are skipped under a map that
+fills them, use the `snowy-tile://` protocol in `map/MapView.tsx`.
+
 Base maps are a provider list in `packages/core/src/basemaps.ts` (`BasemapProvider`: tiles, coverage, attribution,
 whether to draw our relief shading, packable). **Topo** and **Topo grey** (the defaults) are each country's own map
 where it has one, stacked (`under`, bottom first): OpenTopoMap everywhere, calmed to half its colour (grey under the
 grey map), swisstopo over Switzerland's box (its tiles reach into Bavaria and Tyrol, so its edge would run through
 Innsbruck), Kartverket on top (its tiles are empty outside Norway). So the map is Kartverket in Norway, swisstopo in
-Switzerland and OpenTopoMap elsewhere, with no choice to make. A single map can still be picked by name where it
+Switzerland and OpenTopoMap elsewhere, with no choice to make. A map underneath is not downloaded where a map above fills the whole tile
+(`fills` on the provider, a region whose land it covers, or its `bounds`): such tiles go through the `snowy-under://`
+protocol in `map/MapView.tsx`, which answers them with an empty tile (`boxInRegion` in `packages/core/src/sources.ts`,
+with a 3 km margin for the outline). MapLibre loads up to 64 tiles at once (its default is 16). A single map can still be picked by name where it
 covers: Kartverket, Kartverket grey, swisstopo, swisstopo grey, OpenTopoMap, Esri satellite (sharp; development use
 only), Sentinel-2 cloudless (10 m, open). Views saved with Kartverket's old ids (`kartverket-topo`, `kartverket-grey`)
 load as Topo and Topo grey (`RENAMED_BASEMAPS`). Our relief shading lies over swisstopo too, which has its own; turn it

@@ -4,6 +4,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.51', date: '2026-12-13', title: 'Quicker to the fine map',
+    items: [
+      'In Norway the app no longer downloads the world map that lies hidden under Kartverket’s: about half as many map downloads when you zoom in.',
+      'More map pieces load at once.',
+      'Map and terrain pieces come through Snowy’s own cache when it runs: a place someone has looked at before loads in about half the time, and the map servers see each piece about once. Without it the app fetches from the map servers as before.',
+      'Each terrain tile is downloaded once, not up to three times (for the 3D terrain, the relief shading and the slope colours).',
+      'Turning the wind direction off or on no longer shows the coarse arrows for a moment.',
+      'On a phone, opening the side panel shrinks the bottom sheet, as the map layers menu does; it comes back when you close it.',
+    ],
+  },
+  {
     id: '0.50', date: '2026-12-13', title: 'Styles in order',
     items: [
       'Behind the scenes: each part of the app now keeps its own styles next to it. It looks and works as before.',

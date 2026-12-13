@@ -1,16 +1,17 @@
 // The terrain overlays' tiles, off the main thread (docs/PLAN-performance.md, steps 4a and 4b), drawn by the graphics
 // card (terrainTiles.ts → terrainGl.ts), with its own caches; the main thread (analysisProtocol.ts) sends the contexts when they
 // change and asks for tiles, and gets each back as an ImageBitmap that MapLibre draws as it is (no PNG either way).
-// Elevation from the network is fetched here; from an offline pack it is asked of the main thread, which holds the pack.
+// Elevation is asked of the main thread, which holds the offline pack and the one download of each online tile (shared
+// with the map's 3D terrain and relief shading).
 import { phaseEstimator, type Scale, type ScaleId } from '@snowy/core';
 import {
-  dangerContext, fieldContext, filterContext, onlineDem, renderTileGl, setDemProvider, setTileScales, sunContext, type TileKind,
+  dangerContext, fieldContext, filterContext, renderTileGl, setDemProvider, setTileScales, sunContext, type TileKind,
 } from './terrainTiles';
 
 export type ToWorker =
   | { type: 'tile'; id: number; kind: TileKind; url: string }
   | { type: 'abort'; id: number }
-  | { type: 'dem'; id: string; maxZoom: number; online: boolean }
+  | { type: 'dem'; id: string; maxZoom: number }
   | { type: 'demBytes'; rid: number; bytes?: ArrayBuffer; error?: string }
   | { type: 'scales'; scales: Record<ScaleId, Scale> }
   | { type: 'filter'; ctx: typeof filterContext }
@@ -21,7 +22,8 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: 'tile'; id: number; bitmap?: ImageBitmap; error?: string; aborted?: boolean }
-  | { type: 'demAsk'; rid: number; z: number; x: number; y: number };
+  | { type: 'demAsk'; rid: number; z: number; x: number; y: number }
+  | { type: 'demAbort'; rid: number };
 
 const post = (m: FromWorker, transfer: Transferable[] = []) =>
   (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(m, transfer);
@@ -44,13 +46,19 @@ self.addEventListener('message', async (e: MessageEvent<ToWorker>) => {
       return;
     }
     case 'dem':
-      return setDemProvider(m.online ? onlineDem : {
+      return setDemProvider({
         id: m.id,
         maxZoom: m.maxZoom,
-        tile: (z, x, y) => new Promise((resolve, reject) => {
+        tile: (z, x, y, signal) => new Promise((resolve, reject) => {
+          if (signal.aborted) return reject(new DOMException('aborted', 'AbortError'));
           const rid = nextAsk++;
           demAsks.set(rid, { resolve, reject });
           post({ type: 'demAsk', rid, z, x, y });
+          signal.addEventListener('abort', () => {
+            if (!demAsks.delete(rid)) return;
+            post({ type: 'demAbort', rid });
+            reject(new DOMException('aborted', 'AbortError'));
+          }, { once: true });
         }),
       });
     case 'demBytes': {

@@ -25,6 +25,8 @@ const KINDS: TileKind[] = ['slope', 'danger', 'aspect', 'field', 'filter', 'sun'
 let worker: Worker | undefined;
 const waiting = new Map<number, { resolve: (b: ImageBitmap) => void; reject: (e: Error) => void }>();
 let nextId = 0;
+/** The worker's asks for elevation still running, to cancel when it gives up on them. */
+const demAsked = new Map<number, AbortController>();
 
 function startWorker() {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return undefined;
@@ -38,14 +40,20 @@ function startWorker() {
         if (m.bitmap) p?.resolve(m.bitmap);
         else p?.reject(m.aborted ? new DOMException('aborted', 'AbortError') : new Error(m.error));
       } else if (m.type === 'demAsk') {
-        // Pack elevation: only this thread holds the pack.
+        // Elevation for the worker: this thread holds the pack, and the one download of each online tile.
         const send = (msg: ToWorker, t: Transferable[] = []) => w.postMessage(msg, t);
+        const ac = new AbortController();
+        demAsked.set(m.rid, ac);
         try {
-          const bytes = await currentDem().tile(m.z, m.x, m.y, new AbortController().signal);
+          const bytes = await currentDem().tile(m.z, m.x, m.y, ac.signal);
           send({ type: 'demBytes', rid: m.rid, bytes }, bytes ? [bytes] : []);
         } catch (err) {
-          send({ type: 'demBytes', rid: m.rid, error: String((err as Error)?.message ?? err) });
+          if (!ac.signal.aborted) send({ type: 'demBytes', rid: m.rid, error: String((err as Error)?.message ?? err) });
+        } finally {
+          demAsked.delete(m.rid);
         }
+      } else if (m.type === 'demAbort') {
+        demAsked.get(m.rid)?.abort();
       }
     };
     return w;
@@ -61,7 +69,7 @@ function syncWorker(w: Worker) {
   const send = (m: ToWorker) => w.postMessage(m);
   if (sent.scales !== scalesVersion()) { sent.scales = scalesVersion(); send({ type: 'scales', scales: getScales() }); }
   const dem = currentDem();
-  if (sent.dem !== dem.id) { sent.dem = dem.id; send({ type: 'dem', id: dem.id, maxZoom: dem.maxZoom, online: dem.id === 'online' }); }
+  if (sent.dem !== dem.id) { sent.dem = dem.id; send({ type: 'dem', id: dem.id, maxZoom: dem.maxZoom }); }
   if (sent.filter !== filterContext.version) { sent.filter = filterContext.version; send({ type: 'filter', ctx: filterContext }); }
   if (sent.danger !== dangerContext.version) { sent.danger = dangerContext.version; send({ type: 'danger', ctx: dangerContext }); }
   if (sent.sun !== sunContext.version) { sent.sun = sunContext.version; send({ type: 'sun', ctx: sunContext }); }

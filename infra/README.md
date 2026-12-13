@@ -16,8 +16,32 @@ docker compose -f infra/docker-compose.yml --profile sync up -d --build
 | `storage` | An S3 bucket: tiles, core files, manifest, kept places (SeaweedFS here) | S3, R2 or GCS, a CDN in front |
 | `conditions-builder` | After each model run: all tiles for Norway; every hour: the core file (one copy) | a long-running or scheduled job |
 | `conditions-api` | Manifest, tiles, core file, kept places; makes tiles the builder didn't (any number of copies) | a container service |
+| `tiles-origin` | Map and terrain tiles from their providers, by cache name (`services/tiles`) | a container service, or the CDN's own rewrite |
+| `tiles` | Keeps every tile the origin gives it for a year (nginx, `tiles/nginx.conf`), on port 5202 | the CDN |
 
 The app's dev server proxies `/api/conditions` to the API on http://localhost:5201.
+
+## The tile cache
+
+`docs/PLAN-tile-cache.md`. The same few maps go to everyone, so one cache in front of them saves the providers' servers
+and our users' time. The app asks `/api/tiles/<name>/{z}/{x}/{y}` (the dev server proxies it to port 5202); nginx
+answers from its disk, or asks the origin, which fetches the provider's tile once (8 at a time per provider, a
+`User-Agent` naming Snowy) and gives it a year's `Cache-Control`. Requests for the same missing tile wait for one
+fetch. `X-Cache-Status` says HIT or MISS. A tile the provider has none of is a 404, kept a day; a provider's error, a
+minute. Without the cache (stopped, or `VITE_TILES_URL=` empty) the app fetches from the providers itself.
+
+Which sources go through it is in `@snowy/core`: a source whose tiles have a `cache` name (`basemaps.ts`, and the
+terrain in `tileSources.ts`). To add one: give it a `cache` name, after checking that its licence allows a shared
+cache. A source whose URL has `{key}` is served only when `TILE_KEY_<NAME>` is set in `infra/.env`. Today:
+OpenTopoMap, swisstopo (five layers) and the AWS terrain. Kartverket waits for its permission; Esri and EOX stay
+direct.
+
+Measured (2026-12-13, a MacBook, a tilted view at zoom 14, a place not loaded before): straight from the providers
+4.3 s until every terrain, relief, slope and map tile is in; through the empty cache 5.1 s (every tile still comes from
+AWS, by one more hop); through the filled cache 2.0 s, of which 1.5 s is the map's own flight there. Jumping there
+instead (no flight), filled cache, browser cache bypassed: all 98 tiles in after 278 ms, everything drawn after 484 ms.
+The cache answers a tile in ~5 ms; most of a tile's ~95 ms is waiting in the browser's line of 6 HTTP/1.1 connections to
+the dev server (Vite's proxy), and the last ~200 ms is drawing the slope colours. A CDN over HTTP/2 removes the line.
 
 ## How data flows
 

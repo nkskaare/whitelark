@@ -180,6 +180,37 @@ export function inRegion(r: Region, p: LatLon): boolean {
   return rings.some(({ box, ring }) => inBox(p, box) && pointInRing(p.lon, p.lat, ring));
 }
 
+/**
+ * Is the box, grown by `marginKm` on every side, wholly inside the region's outline (its box where it has none)? Its
+ * centre is inside and no edge of the outline touches the grown box. For skipping map tiles another map fills: the
+ * margin covers the outline's coarseness (about 1.5 km).
+ */
+export function boxInRegion(r: Region, b: BBox, marginKm: number): boolean {
+  const mid = (b.south + b.north) / 2;
+  const dLat = marginKm / 110.57, dLon = marginKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
+  const g: BBox = { south: b.south - dLat, north: b.north + dLat, west: b.west - dLon, east: b.east + dLon };
+  if (!r.outline) return g.south >= r.bbox.south && g.north <= r.bbox.north && g.west >= r.bbox.west && g.east <= r.bbox.east;
+  if (!inRegion(r, { lat: mid, lon: (b.west + b.east) / 2 })) return false; // also builds the rings' boxes
+  for (const { box, ring } of ringsOf.get(r) ?? []) {
+    if (box.north < g.south || box.south > g.north || box.east < g.west || box.west > g.east) continue;
+    for (let i = 0; i + 1 < ring.length; i++) if (segmentMeetsBox(ring[i], ring[i + 1], g)) return false;
+  }
+  return true;
+}
+
+/** Does the segment a–b ([lon, lat]) touch the box? Liang–Barsky clipping. */
+function segmentMeetsBox(a: [number, number], b: [number, number], g: BBox): boolean {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, a[0] - g.west], [dx, g.east - a[0]], [-dy, a[1] - g.south], [dy, g.north - a[1]]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+    else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return true;
+}
+
 /** How far outside an outline a place still belongs to the region: the coast at 1:10 m misses towns and skerries. */
 export const NEAR_KM = 10;
 

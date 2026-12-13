@@ -155,6 +155,26 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
   fills. A new instance starts cold: it reads the 90 m terrain model from AWS until its cache is warm, so it should
   pass a warm-up request before taking traffic.
 - **The builder** can then send more requests at once (`SOURCE_REQUESTS`), up to what the instances answer.
+- **Our own terrain tiles** (asked 2026-12-13): the largest share of a cold start's downloads. Online, the elevation
+  tiles come from AWS (`s3.amazonaws.com/elevation-tiles-prod`), which is HTTP/1.1 only (all four of S3's host names,
+  tested 2026-12-13) and in Virginia: 0.5–1 s to the first byte from Norway, about 136 kB a tile, and a browser opens
+  only 6 connections per server. The 3D terrain, relief shading, slope, danger and filter all wait on them; Kartverket
+  and OpenTopoMap already answer over HTTP/2. Measured 2026-12-13 (a tilted view at zoom 14, a place not loaded
+  before, a home connection): everything fine after about 6 s, with about 180 terrain tiles (each downloaded
+  once). An earlier 21 s was mostly the machine itself, then badly overloaded. Worth it still for phones on a slow
+  connection, and for a second region far from Virginia. First step: a tile cache for maps and terrain in our
+  Docker Compose (`docs/PLAN-tile-cache.md`). The plan:
+  - **Serve Terrarium tiles from our bucket, behind a CDN near Norway, over HTTP/2 or 3**, with long cache headers
+    (the tiles never change). In Norway Kartverket's DTM 10 m, the same tiles the offline packs build
+    (`pipeline/packs`), which is also better data than AWS's ~30 m there; elsewhere a mirror of AWS's tiles for the
+    regions we build. Expected: one connection ~30 ms away, so a cold start is limited by bytes, about 2–4 s.
+  - **Lossless WebP** instead of PNG: about half the bytes (the decoders already sniff the format).
+  - **Only the zooms the data has?** Tried and reverted 2026-12-13: AWS's zoom 15 looked like its zoom 14 enlarged in
+    three places (0.1–0.3 m apart), but that can't be known everywhere, so all zooms are kept.
+  - **Until then, quick wins without a server:** spread the requests over S3's four host names (24 connections
+    instead of 6), and `<link rel="preconnect">` to the tile servers at start (about 0.5 s each).
+  - **Warm starts:** keep tiles between visits in the Cache API (as the conditions bundle is), so a second start
+    needs few downloads.
 
 ## Documentation
 

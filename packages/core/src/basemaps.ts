@@ -3,6 +3,7 @@
 // are each country's own map where it has one (Kartverket in Norway, swisstopo in Switzerland), stacked over an open
 // map for everywhere else; a single map can still be picked by name.
 import type { BBox } from './domain';
+import type { TileSource } from './tileSources';
 
 export type BasemapKind = 'topo' | 'grey' | 'winter' | 'satellite';
 
@@ -24,8 +25,8 @@ export type BasemapProvider = {
   coverage: BBox[];
   /** Where the tiles exist: none are asked for outside it. */
   bounds?: BBox;
-  /** None for a stack: its maps are in `under`. */
-  tiles?: { url: string; tileSize: number; minzoom?: number; maxzoom: number };
+  /** None for a stack: its maps are in `under`. `cache`: the name it goes by in our tile cache (tileSources.ts). */
+  tiles?: TileSource;
   attribution: string;
   /** Draw our hillshade on top (topo maps without their own relief). Off for imagery. */
   hillshade: boolean;
@@ -37,8 +38,10 @@ export type BasemapProvider = {
    * drawn) calms a map's colours to match the ones above.
    */
   under?: { id: string; saturation?: number }[];
+  /** The region (sources.ts) whose whole land the map fills: a map underneath it is skipped there (no download). */
+  fills?: string;
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
-  over?: { name: string; tiles: { url: string; tileSize: number; maxzoom: number } }[];
+  over?: { name: string; tiles: TileSource }[];
   /** Needs an API key we don't have yet: listed as an example of scaling out, not selectable. */
   needsKey?: boolean;
   note?: string;
@@ -72,20 +75,20 @@ export const BASEMAPS: BasemapProvider[] = [
   {
     id: 'kartverket', name: 'Kartverket', label: 'Kartverket', kind: 'topo', coverage: [NORWAY, SVALBARD],
     tiles: { url: kartverket('topo'), tileSize: 256, maxzoom: 18 },
-    attribution: '© Kartverket', hillshade: true, packable: true, under: [{ id: 'opentopomap', saturation: -0.5 }],
+    attribution: '© Kartverket', hillshade: true, packable: true, fills: 'no', under: [{ id: 'opentopomap', saturation: -0.5 }],
     note: 'Norway\'s topo map only',
   },
   {
     id: 'kartverket-greyscale', name: 'Kartverket grey', label: 'Kartverket', kind: 'grey', coverage: [NORWAY, SVALBARD],
     tiles: { url: kartverket('topograatone'), tileSize: 256, maxzoom: 18 },
-    attribution: '© Kartverket', hillshade: true, packable: true, under: [{ id: 'opentopomap', saturation: -1 }],
+    attribution: '© Kartverket', hillshade: true, packable: true, fills: 'no', under: [{ id: 'opentopomap', saturation: -1 }],
     note: 'Norway\'s topo map only, greyscale',
   },
   {
     // Open, everywhere: under Kartverket outside Norway, and a map of its own. Its tile policy asks for light use
     // and no bulk downloads, so it is not packed.
     id: 'opentopomap', name: 'OpenTopoMap', label: 'OpenTopoMap', kind: 'topo', coverage: [WORLD],
-    tiles: { url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 17 },
+    tiles: { url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 17, cache: 'opentopomap' },
     attribution: 'Map: © OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC BY-SA)', hillshade: false, packable: false,
     note: 'Open topo map for everywhere; Kartverket is finer in Norway',
   },
@@ -104,12 +107,12 @@ export const BASEMAPS: BasemapProvider[] = [
   // Other countries' national maps, by name. Hidden where they don't cover. swisstopo's maps have their own relief.
   {
     id: 'swisstopo', name: 'swisstopo', label: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },
+    tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-farbe' },
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only',
   },
   {
     id: 'swisstopo-grey', name: 'swisstopo grey', label: 'swisstopo', kind: 'grey', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18 },
+    tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-grau' },
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only, greyscale',
   },
   {
@@ -117,11 +120,11 @@ export const BASEMAPS: BasemapProvider[] = [
     // swisstopo publishes with the Swiss Alpine Club SAC, drawn over it. Online only: offline it exists as 1:25 000
     // sheets in the Swiss grid (`landeskarte-farbe_winter_25`) and the routes as a GeoPackage, not as web tiles.
     id: 'swisstopo-winter', name: 'swisstopo winter', label: 'swisstopo', kind: 'winter', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-farbe-winter'), tileSize: 256, maxzoom: 18 },
+    tiles: { url: swisstopo('pixelkarte-farbe-winter'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-winter' },
     under: [{ id: 'opentopomap', saturation: -0.5 }],
     over: [
-      { name: 'Snowshoe routes', tiles: { url: swisstopo('swisstopo-karto.schneeschuhrouten', 'png'), tileSize: 256, maxzoom: 17 } },
-      { name: 'Ski routes', tiles: { url: swisstopo('swisstopo-karto.skitouren', 'png'), tileSize: 256, maxzoom: 17 } },
+      { name: 'Snowshoe routes', tiles: { url: swisstopo('swisstopo-karto.schneeschuhrouten', 'png'), tileSize: 256, maxzoom: 17, cache: 'swisstopo-schneeschuhrouten' } },
+      { name: 'Ski routes', tiles: { url: swisstopo('swisstopo-karto.skitouren', 'png'), tileSize: 256, maxzoom: 17, cache: 'swisstopo-skitouren' } },
     ],
     attribution: '© swisstopo, routes with SAC', hillshade: false, packable: false,
     note: 'Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green). Online only',

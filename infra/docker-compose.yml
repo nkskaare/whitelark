@@ -5,11 +5,13 @@
 #   storage           an S3 bucket (SeaweedFS here)                                → S3, R2 or GCS, a CDN in front
 #   conditions-builder makes tiles for each model run and the core file (one)      → a scheduled or long-running job
 #   conditions-api    manifest, tiles, core file, kept places (any number of copies) → a container service
+#   tiles-origin      map and terrain tiles from their providers (services/tiles)  → a container service, or the CDN's own rewrite
+#   tiles             caches tiles-origin's tiles for a year (nginx, infra/tiles)   → the CDN
 #
 #   docker compose -f infra/docker-compose.yml up -d --build
 #   docker compose -f infra/docker-compose.yml --profile sync up -d     # with Norway's data on disk
 #
-# The app's dev server proxies /api/conditions to http://localhost:5201.
+# The app's dev server proxies /api/conditions to http://localhost:5201 and /api/tiles to http://localhost:5202.
 name: snowy
 
 include:
@@ -57,5 +59,23 @@ services:
       ROLE: api
     ports: ["${CONDITIONS_PORT:-5201}:5201"]
 
+  # The tile cache (docs/PLAN-tile-cache.md): the origin fetches from the providers, nginx keeps what it fetched.
+  tiles-origin:
+    build: { context: .., dockerfile: services/tiles/Dockerfile }
+    image: snowy-tiles
+    environment:
+      CONTACT_URL: ${TILES_CONTACT_URL:-}
+    restart: unless-stopped
+
+  tiles:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./tiles/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - tiles:/var/cache/tiles
+    ports: ["${TILES_PORT:-5202}:8080"]
+    depends_on: [tiles-origin]
+    restart: unless-stopped
+
 volumes:
   storage:
+  tiles:

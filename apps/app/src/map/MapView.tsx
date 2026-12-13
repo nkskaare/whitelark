@@ -16,6 +16,10 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
+  boxInRegion,
+  REGIONS,
+  TERRAIN_TILES,
+  type TileSource,
   sampleFieldCubic,
   scaleColor,
   type AreaBundle,
@@ -32,7 +36,8 @@ import {
   type WeatherVariable,
 } from '@snowy/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { DEM_URL, dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
+import { fetchTile, viaCache } from './tileFetch';
+import { dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
 import { pictureSize, WeatherGl, type WeatherPicture } from './weatherGl';
 import type { WindStyle } from './wind';
@@ -271,8 +276,10 @@ export function MapView(p: Props) {
       style: {
         version: 8,
         sources: {
-          dem: { type: 'raster-dem', tiles: [DEM_URL], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Terrain: Mapzen/AWS' },
-          hillshadeDem: { type: 'raster-dem', tiles: [DEM_URL], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+          // Two sources (MapLibre draws 3D terrain and relief shading best from separate ones), one download per tile:
+          // snowy-dem:// (below).
+          dem: { type: 'raster-dem', tiles: ['snowy-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: TERRAIN_TILES.attribution },
+          hillshadeDem: { type: 'raster-dem', tiles: ['snowy-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
         },
         layers: [
           { id: 'background', type: 'background', paint: { 'background-color': '#ffffff' } },
@@ -433,7 +440,9 @@ export function MapView(p: Props) {
   useEffect(() => {
     const w = windGl.current;
     if (!w) return;
-    if (p.arrows && p.arrows.key !== windKey.current) {
+    // Only while it is on: turned off, the fine wind tiles are no longer loaded and the field falls back to the coarse
+    // grid, which would show while the wind fades out. The last field stays for the fade.
+    if (p.layers.arrows && p.arrows && p.arrows.key !== windKey.current) {
       windKey.current = p.arrows.key;
       w.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
     }
@@ -741,6 +750,53 @@ function steadyCentre(m: MlMap) {
   }
 }
 
+/**
+ * A map underneath only shows where the maps above it are empty, so its tiles that a map above fills wholly are
+ * skipped: `snowy-tile://<layer>/{z}/{x}/{y}` answers those with an empty tile at once, without a download, and
+ * fetches the rest. "Fills": Kartverket's maps Norway's land (its outline, with a margin for the outline's
+ * coarseness), swisstopo's its box. On a first load in Norway this halves the base map's downloads.
+ */
+const rasters = new Map<string, { tiles: TileSource; filled?: (b: BBox) => boolean }>();
+const FILL_MARGIN_KM = 3;
+function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox) => boolean) | undefined {
+  const tests = above.filter((p) => p.tiles).flatMap((p): ((b: BBox) => boolean)[] => {
+    const region = p.fills ? REGIONS.find((r) => r.id === p.fills) : undefined;
+    if (region) return [(b) => boxInRegion(region, b, FILL_MARGIN_KM)];
+    const o = p.bounds;
+    return o ? [(b) => b.west >= o.west && b.east <= o.east && b.south >= o.south && b.north <= o.north] : [];
+  });
+  return tests.length ? (b) => tests.some((t) => t(b)) : undefined;
+}
+/** A web map tile's box in degrees. */
+function mercatorBox(z: number, x: number, y: number): BBox {
+  const n = 2 ** z, lat = (t: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * t) / n))) * 180) / Math.PI;
+  return { west: (x / n) * 360 - 180, east: ((x + 1) / n) * 360 - 180, north: lat(y), south: lat(y + 1) };
+}
+/**
+ * How many tiles load at once (MapLibre's default is 16, its queue for every raster source together). A first view
+ * asks for some 500 tiles (base map, terrain, hillshade, the analysis layers) that each come quickly; at 16 they
+ * waited in line for 20 s. The browser still keeps to its own limit per server.
+ */
+maplibregl.setMaxParallelImageRequests(64);
+/** The online elevation tiles for the 3D terrain and the relief shading, from the one download per tile that the terrain
+ *  layers share (onlineDem in terrainTiles.ts). */
+maplibregl.addProtocol('snowy-dem', async (params, abort) => {
+  const [z, x, y] = params.url.slice('snowy-dem://'.length).split('/').map(Number);
+  const data = await onlineDem.tile(z, x, y, abort.signal);
+  if (!data) throw new Error(`No elevation tile ${z}/${x}/${y}`);
+  return { data };
+});
+/** Base map tiles that go through our tile cache (tileFetch.ts) or are skipped under a map that fills them. */
+maplibregl.addProtocol('snowy-tile', async (params, abort) => {
+  const [id, z, x, y] = params.url.slice('snowy-tile://'.length).split('/');
+  const r = rasters.get(id);
+  if (!r) throw new Error(`No base map layer called ${id}`);
+  if (r.filled?.(mercatorBox(+z, +x, +y))) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
+  const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
+  if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
+  return { data };
+});
+
 /** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
 const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base', 'base-over-0', 'base-over-1'];
 
@@ -757,15 +813,20 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
     if (m.getLayer(id)) m.removeLayer(id);
     if (m.getSource(id)) m.removeSource(id);
   }
+  rasters.clear();
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
-  const add = (id: string, p: ReturnType<typeof basemap>) => {
+  const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = []) => {
     if (!p.tiles) return;
     const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds;
-    m.addSource(id, { type: 'raster', tiles: [url], tileSize: tileSize / detail, minzoom, maxzoom, attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
+    const filled = fillTest(above), own = !!filled || viaCache(p.tiles);
+    if (own) rasters.set(id, { tiles: p.tiles, filled });
+    m.addSource(id, { type: 'raster', tiles: [own ? `snowy-tile://${id}/{z}/{x}/{y}` : url], tileSize: tileSize / detail, minzoom, maxzoom,
+      attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
     m.addLayer({ id, type: 'raster', source: id }, before);
   };
-  provider.under?.forEach((u, i) => add(`base-under-${i}`, basemap(u.id)));
+  const under = provider.under?.map((u) => basemap(u.id)) ?? [];
+  under.forEach((p, i) => add(`base-under-${i}`, p, [...under.slice(i + 1), provider]));
   add('base', provider);
   provider.over?.forEach((o, i) => add(`base-over-${i}`, { ...provider, tiles: o.tiles }));
 }

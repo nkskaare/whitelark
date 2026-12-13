@@ -171,15 +171,16 @@ export function App() {
   const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); setMenuOpen(false); setSettings(t); };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
-  // Phone: one menu at a time. The map menu closes the side panel and minimises the footer (given back when it closes);
-  // the side panel closes the map menu.
+  // Phone: one menu at a time. The map menu closes the side panel, and the side panel the map menu. Either one
+  // minimises the footer, so the sheet doesn't stand out beside it; the footer's size comes back when both are closed.
   const footerBeforeMenu = useRef<FooterMode | undefined>(undefined);
+  useEffect(() => { if (narrow && menuOpen) setSideOpen(false); }, [menuOpen, narrow]);
   useEffect(() => {
     if (!narrow) return;
-    if (menuOpen) { setSideOpen(false); if (!footerBeforeMenu.current) { footerBeforeMenu.current = footer; setFooter('min'); } }
+    if (menuOpen || sideOpen) { if (!footerBeforeMenu.current) { footerBeforeMenu.current = footer; setFooter('min'); } }
     else if (footerBeforeMenu.current) { setFooter(footerBeforeMenu.current); footerBeforeMenu.current = undefined; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menuOpen, narrow]);
+  }, [menuOpen, sideOpen, narrow]);
   useEffect(() => { if (narrow && sideOpen) setMenuOpen(false); }, [sideOpen, narrow]);
   const [views, setViews] = useState<SavedView[]>(loadViews);
   const [camera, setCamera] = useState<Camera & { key: string }>();
@@ -455,6 +456,18 @@ export function App() {
     return () => clearTimeout(id);
   });
   const windGrid = gridFor('windDirection');
+  // Turned on, the wind's fine tiles come back from memory a moment after the switch: until then (at most 2 s) the
+  // arrows wait instead of showing the coarse grid first, so they fade in once, fine.
+  // Read in the render that turns it on (a state set by an effect would come one render late).
+  const windSwitch = useRef({ on: layers.arrows, at: 0 });
+  if (windSwitch.current.on !== layers.arrows) windSwitch.current = { on: layers.arrows, at: performance.now() };
+  const windHeld = layers.arrows && performance.now() - windSwitch.current.at < 2000 && !!tileGrid && windGrid !== tileGrid;
+  const [, windWaited] = useState(0);
+  useEffect(() => {
+    if (!windHeld) return;
+    const id = window.setTimeout(() => windWaited((n) => n + 1), 2000);
+    return () => clearTimeout(id);
+  }, [windHeld]);
   const windFor = useMemo(() => byTime((tt: number) => (mapBundle ? windAt(mapBundle, windGrid, tt) : undefined)), [mapBundle, windGrid]);
   const wind = windFor(t);
 
@@ -472,7 +485,7 @@ export function App() {
         ? { inputs: result.inputs, estimator, time: tt, rain: scales[spec.phase.rainScale], snowCmPerMm: SNOW_CM_PER_MM }
         : undefined,
     };
-    const arrows: ArrowLayer | undefined = wind && { key: `${modelId}/${wind.kind === 'history' ? dayOf(tt) : tt}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
+    const arrows: ArrowLayer | undefined = !wind || windHeld ? undefined : { key: `${modelId}/${wind.kind === 'history' ? dayOf(tt) : tt}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
     return { field: field_, arrows };
   };
 

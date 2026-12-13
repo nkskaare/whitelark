@@ -42,9 +42,11 @@ import {
   type WeatherVariable,
   DEFAULT_SCALES,
   type ScaleId,
+  TERRAIN_TILES,
 } from '@snowy/core';
+import { fetchTile } from './tileFetch';
 
-export const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+export const DEM_URL = TERRAIN_TILES.url;
 const SIZE = 256;
 
 /** Where elevation tiles (Terrarium PNG) come from: the network or an offline pack. */
@@ -55,14 +57,63 @@ export type DemProvider = {
   tile(z: number, x: number, y: number, signal: AbortSignal): Promise<ArrayBuffer | undefined>;
 };
 
+/**
+ * Elevation tiles, downloaded once on the main thread. The 3D terrain, the relief shading (two map sources, through
+ * `snowy-dem://`) and the terrain layers' worker (which asks this thread) all read the same tiles: requests at the
+ * same time share one download, and the last DEM_KEEP tiles stay. A download is cancelled once everyone waiting for it
+ * has given up. Each caller gets its own copy of the bytes (about 100 kB), free to hand on.
+ */
+const DEM_KEEP = 300;
+type DemDownload = { p: Promise<ArrayBuffer | undefined>; ac: AbortController; users: number; done: boolean };
+const demDownloads = new Map<string, DemDownload>();
+
+function downloadDem(z: number, x: number, y: number, signal: AbortSignal): Promise<ArrayBuffer | undefined> {
+  const url = `${z}/${x}/${y}`;
+  let d = demDownloads.get(url);
+  if (d) {
+    demDownloads.delete(url); // most recently used last
+    demDownloads.set(url, d);
+  } else {
+    const ac = new AbortController();
+    const p = fetchTile(TERRAIN_TILES, z, x, y, ac.signal); // through our tile cache (tileFetch.ts)
+    const nd: DemDownload = (d = { p, ac, users: 0, done: false });
+    p.then(() => { nd.done = true; }, () => { if (demDownloads.get(url) === nd) demDownloads.delete(url); });
+    demDownloads.set(url, nd);
+    for (const [k, o] of demDownloads) {
+      if (demDownloads.size <= DEM_KEEP) break;
+      if (o.done) demDownloads.delete(k);
+    }
+  }
+  const dl = d;
+  if (dl.done) return dl.p.then((b) => b?.slice(0));
+  if (signal.aborted) return Promise.reject(new DOMException('aborted', 'AbortError'));
+  dl.users++;
+  return new Promise((resolve, reject) => {
+    let left = false;
+    const leave = () => {
+      if (left) return false;
+      left = true;
+      dl.users--;
+      signal.removeEventListener('abort', give);
+      return true;
+    };
+    const give = () => {
+      if (!leave()) return;
+      if (dl.users === 0 && !dl.done) {
+        if (demDownloads.get(url) === dl) demDownloads.delete(url);
+        dl.ac.abort();
+      }
+      reject(new DOMException('aborted', 'AbortError'));
+    };
+    signal.addEventListener('abort', give, { once: true });
+    dl.p.then((b) => { if (leave()) resolve(b?.slice(0)); }, (e) => { if (leave()) reject(e); });
+  });
+}
+
 export const onlineDem: DemProvider = {
   id: 'online',
   maxZoom: 15,
-  async tile(z, x, y, signal) {
-    const res = await fetch(DEM_URL.replace('{z}', `${z}`).replace('{x}', `${x}`).replace('{y}', `${y}`), { signal });
-    if (!res.ok) throw new Error(`DEM ${res.status}`);
-    return res.arrayBuffer();
-  },
+  tile: downloadDem,
 };
 
 let dem: DemProvider = onlineDem;
