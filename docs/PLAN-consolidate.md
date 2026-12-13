@@ -66,3 +66,9 @@ checked in the browser on the computer and at 375 px before the next.
   names them. Made the same on the way: every chip or tile that is a choice now tells screen readers whether it is
   picked (`aria-pressed`): the view chips, route chips and the scale editor's mode chips did not. Checked in the
   browser: the layers menu (map tiles, source chips, filter chips) and the theme tiles, same look, same states.
+- 2026-12-13: step 3 built. `ui/CardHead.tsx` (icon or Back, title, the card's own buttons, Close) heads the point,
+  station, observation and route cards; one CSS rule for the title instead of four. Made the same on the way: the
+  point card's "Back to the route" moved from after the coordinates to the left, in place of the pin, as the
+  observation card's Back already was; long station names now end in "…" like observation titles. Checked in the
+  browser: point, station (Juvvasshøe), route (rename field full width) and a point opened from a route. The
+  observation card was not opened (no observations on the map today).

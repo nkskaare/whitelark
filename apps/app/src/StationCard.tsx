@@ -1,9 +1,10 @@
 // A weather station: the card in the side panel (who runs it, how well it is placed, its latest values), its graphs
 // under the timeline (measured, then the forecast at its spot), and the list of stations near a point or a route.
+import { CardHead } from './ui/CardHead';
 import { Button } from './ui/Button';
 import { Section } from './ui/Section';
 import { useEffect, useMemo, useState } from 'react';
-import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin, TbX } from 'react-icons/tb';
+import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin } from 'react-icons/tb';
 import type { IconType } from 'react-icons';
 import {
   EXPOSURE_TEXT, nearbyStations, rgbaCss, scaleColor,
@@ -91,12 +92,8 @@ export function StationCard({ station, latest, time, cloud, demKey, onPoint, onC
   const gustWithWind = station.elements.includes('windSpeed') && !!latest?.windSpeed;
   return (
     <div className="card station-card">
-      <header>
-        <TbBuildingBroadcastTower size={16} />
-        <b className="name">{station.name}</b>
-        <Button small icon={TbMapPin} label="This spot: terrain, forecast, avalanche problems" onClick={onPoint} />
-        <Button small icon={TbX} label="Close" onClick={onClose} />
-      </header>
+      <CardHead icon={TbBuildingBroadcastTower} title={<b>{station.name}</b>} onClose={onClose}
+        actions={<Button small icon={TbMapPin} label="This spot: terrain, forecast, avalanche problems" onClick={onPoint} />} />
       <TerrainRow terrain={terrain} elevation={Number.isFinite(station.elevation) ? station.elevation : undefined}
         elevationTitle={Number.isFinite(station.elevation) ? 'The station’s height, as MET gives it' : 'Elevation'} />
       <div className="vals">

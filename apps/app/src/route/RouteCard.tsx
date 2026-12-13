@@ -1,11 +1,12 @@
 // The route in the side panel: name, tools, stats, legs. The profile with the conditions along the way is drawn
 // under the timeline (RouteDrawer), where it gets the full width.
 // Tap the map to add points while editing; drag them; double-click removes one.
+import { CardHead } from '../ui/CardHead';
 import { Button } from '../ui/Button';
 import { toGpx, type Observation, type Route } from '@snowy/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
-  TbArrowBackUp, TbArrowDownRight, TbArrowUpRight, TbArrowsExchange, TbClock, TbFileExport, TbPencil, TbRoute, TbRuler, TbSun, TbTrash, TbX,
+  TbArrowBackUp, TbArrowDownRight, TbArrowUpRight, TbArrowsExchange, TbClock, TbFileExport, TbPencil, TbRoute, TbRuler, TbSun, TbTrash,
 } from 'react-icons/tb';
 import type { RouteProfilePoint } from './profile';
 import { download } from './store';
@@ -46,11 +47,8 @@ export function RouteCard({ route, profile, timing, onChange, onDelete, onClose,
 
   const card = (
     <div className="card route-card">
-      <header>
-        <TbRoute size={16} />
-        <input className="name" value={route.name} onChange={(e) => set({ name: e.target.value })} aria-label="Route name" />
-        <Button small icon={TbX} label="Close" onClick={onClose} />
-      </header>
+      <CardHead icon={TbRoute} onClose={onClose}
+        title={<input className="name" value={route.name} onChange={(e) => set({ name: e.target.value })} aria-label="Route name" />} />
 
       <div className="tools">
         <Button small icon={TbPencil} on={editing} label="Edit: tap the map to add points" onClick={() => onEditing(!editing)} />

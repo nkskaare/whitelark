@@ -158,7 +158,9 @@ tr.fc td { color: var(--muted); }
 /* Point and route cards (in the side panel) */
 .card header { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 8px 0 6px;
   border-bottom: var(--bw) solid var(--line); z-index: 1; }
-.card header .coords { flex: 1; font-size: 12px; color: var(--muted); }
+.card header > .title { flex: 1; min-width: 0; display: flex; align-items: center; }
+.card header .coords { font-size: 12px; color: var(--muted); }
+.card header .title > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .terrain { display: flex; gap: 14px; align-items: center; padding: 8px 0; font-size: 18px; }
 .card .terrain > div { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .card .terrain { flex-wrap: wrap; row-gap: 4px; }
@@ -212,7 +214,7 @@ tr.fc td { color: var(--muted); }
 .key .ln.dots { border-top-style: dotted; } .key .ln.ghost { border-top-color: var(--muted); border-top-width: 1px; }
 
 /* Route card */
-.route-card header .name { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; border: none; border-bottom: 1px dashed var(--soft);
+.route-card header .name { width: 100%; min-width: 0; font-weight: 700; font-size: 14px; border: none; border-bottom: 1px dashed var(--soft);
   background: transparent; padding: 2px 0; }
 .route-card .tools { display: flex; gap: 4px; align-items: center; padding: 6px 0; }
 .route-card .pace { display: inline-flex; align-items: center; gap: 2px; }
@@ -566,7 +568,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .route-aval .sw { flex: none; width: 10px; height: 10px; border: var(--bw) solid var(--line); }
 .route-card .danger-here + .danger-here { margin-top: 6px; }
 .nearby-obs .up, .nearby-obs .down { font-variant-numeric: tabular-nums; }
-.obs-card header .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; padding: 4px 0 6px; }
 .obs-head a { color: inherit; display: inline-flex; }
 .obs-part { border-top: 1px solid var(--soft); padding: 6px 0; font-size: 12px; }
@@ -632,7 +633,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .chart .measured-bar { fill: var(--fg); opacity: .55; }
 .key .ln.fc { border-top-style: dashed; }
 .key .sw.measured { background: var(--fg); opacity: .55; }
-.station-card header .name { flex: 1; }
 .station-card .val.old b { color: var(--muted); }
 .station-card .exposure.poor, .station-card .exposure.assumed-poor { color: var(--fg); }
 .station-card .credit { font-size: 10px; margin-top: 6px; }

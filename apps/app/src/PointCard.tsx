@@ -1,5 +1,6 @@
 // The card for a picked point, in the side panel: terrain under it, the avalanche forecast for that exact slope, and
 // the conditions at the slider's time. The graphs over time are under the timeline (PointDrawer).
+import { CardHead } from './ui/CardHead';
 import { Button } from './ui/Button';
 import { NearbyObservations } from './ui/NearbyObservations';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -7,7 +8,7 @@ import {
   FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, weatherSymbolText, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type TerrainRule, type WeatherGrid,
 } from '@snowy/core';
-import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute, TbX } from 'react-icons/tb';
+import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute } from 'react-icons/tb';
 import { useSky } from './sunHours';
 import { SunDay } from './ui/SunDay';
 import { ValueCell } from './ui/ValueCell';
@@ -143,12 +144,8 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
 
   const here = (
     <>
-      <header>
-        <TbMapPin size={16} />
-        <span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>
-        {onBack && <Button small icon={TbRoute} label="Back to the route" onClick={onBack} />}
-        <Button small icon={TbX} label="Close" onClick={onClose} />
-      </header>
+      <CardHead icon={TbMapPin} title={<span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>}
+        back={onBack && { icon: TbRoute, label: 'Back to the route', onClick: onBack }} onClose={onClose} />
 
       {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size, its words beside it. */}
       <TerrainRow terrain={terrain} />
