@@ -13,7 +13,7 @@ import {
 import { getStationSeries } from './data/stations';
 import { STALE_H, stationText } from './stations';
 import { StationTimeline } from './ui/StationTimeline';
-import { useWidth } from './ui/useWidth';
+import { GraphDrawer } from './ui/GraphDrawer';
 import { FIELD_SYMBOLS } from './ui/symbols';
 import { useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
@@ -136,28 +136,22 @@ export function StationDrawer({ station, series, grid, range, onTime }: {
   onTime: (t: number) => void;
 }) {
   const S = useScales();
-  const [ref, width] = useWidth<HTMLDivElement>();
   return (
-    <>
-      <div ref={ref} className="drawer-chart">
-        {width > 0 && <StationTimeline width={width} range={range} series={series} grid={grid} onTime={onTime} />}
-      </div>
-      <div className="drawer-side">
-        <div className="muted">
-          <b>{station.name}</b>{Number.isFinite(station.elevation) ? ` · ${Math.round(station.elevation)} m` : ''}<br />
-          Until now: measured. After: {grid.model.name} at this spot (the model's ground height).
-        </div>
-        <div className="key">
-          <span><i className="ln" />measured</span>
-          <span><i className="ln fc" />forecast</span>
-          <span><i className="ln dots" />gusts</span>
-          <span><i className="sw measured" />measured precipitation</span>
-          <span><i className="sw" style={{ background: S.snow.stops[3][1] }} />snow</span>
-          <span><i className="sw" style={{ background: S.rain.stops[3][1] }} />rain (forecast)</span>
-          <span>↑ where the wind blows</span>
-        </div>
-      </div>
-    </>
+    <GraphDrawer
+      graph={(width) => <StationTimeline width={width} range={range} series={series} grid={grid} onTime={onTime} />}
+      note={<>
+        <b>{station.name}</b>{Number.isFinite(station.elevation) ? ` · ${Math.round(station.elevation)} m` : ''}<br />
+        Until now: measured. After: {grid.model.name} at this spot (the model's ground height).
+      </>}
+      keys={[
+        { mark: 'line', text: 'measured' },
+        { mark: 'dashed', text: 'forecast' },
+        { mark: 'dots', text: 'gusts' },
+        { mark: 'measured', text: 'measured precipitation' },
+        { mark: { color: S.snow.stops[3][1] }, text: 'snow' },
+        { mark: { color: S.rain.stops[3][1] }, text: 'rain (forecast)' },
+        { text: '↑ where the wind blows' },
+      ]} />
   );
 }
 

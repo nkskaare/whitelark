@@ -77,3 +77,7 @@ checked in the browser on the computer and at 375 px before the next.
   nearby" and "Stations nearby"; one `km` helper instead of two. Made the same on the way: along a route, station rows
   now show their latest values after "… off", as observation rows show their age. Checked in the browser: a point
   near Juvflye (four stations, +218 m and so on), Route 1 (stations along it, observations empty).
+- 2026-12-13: step 2 built. `ui/GraphDrawer.tsx` (the graph at the measured width; beside it a note or a readout and
+  the key, given as a list of `{ mark, text }`) carries the point, station and route drawers; the key's swatches and
+  line samples are written once. No differences found to make the same. Checked in the browser, big footer: point
+  (graph, note, seven key entries), station (Juvvasshøe), Route 1 (readout follows the touch).
