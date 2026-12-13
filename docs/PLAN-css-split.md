@@ -72,3 +72,7 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   and compares two runs. Two runs of the same code agree once the clock's own movement is set aside (the "now" mark
   and the day marks on the track, the segmented highlight's brief transition). The station card is not in it: no
   station data in the session today.
+- 2026-12-13: step 2 done: `ui/Button.css` (buttons, groups, the button bar, chips, tiles) and `ui/Segmented.css`.
+  The button sizes (`--btn`…) stay in `styles.css` with the phone's finger sizes. Same computed styles at both sizes.
+  Found on the way: the last day label on the time track could stick out past the screen's edge, and the phone page
+  zoomed out to fit it (fixed in its own commit). The check now waits for the map to load.

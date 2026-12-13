@@ -61,43 +61,10 @@ section { border-bottom: 1px solid var(--soft); padding-bottom: 10px; }
 .stamp.stale { color: var(--fg); font-weight: 700; }
 .muted { color: var(--muted); font-size: 11px; } .hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
 
-/* Buttons (ui/Button.tsx): one look for every button, set by the theme. Filled = on. Sizes from --btn, --btn-s
-   (phones: the finger size, below). The icon has its own size, so a word ("3D") and an icon sit the same. */
+/* Button sizes (ui/Button.css); phones: the finger size, below. */
 :root { --btn: 34px; --btn-s: 28px; --btn-icon: 19px; --btn-s-icon: 16px; }
-.ib { position: relative; display: inline-grid; place-items: center; box-sizing: border-box; flex: none;
-  width: var(--btn); height: var(--btn); padding: 0; border: var(--bw) solid var(--line); border-radius: 3px;
-  background: var(--bg); color: var(--fg); cursor: pointer; font: 700 12px/1 system-ui, sans-serif; }
-.ib > svg { width: var(--btn-icon); height: var(--btn-icon); }
-.ib.small { width: var(--btn-s); height: var(--btn-s); }
-.ib.small > svg { width: var(--btn-s-icon); height: var(--btn-s-icon); }
-.ib.on, .chip.on { background: var(--fg); color: var(--bg); }
-.ib:disabled { opacity: .35; cursor: default; }
-.ib.na { opacity: .45; }
-.ib.has-dot::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.ib:focus-visible, .chip:focus-visible, .track:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.ib:focus-visible { z-index: 1; }
-/* Groups (ButtonGroup): the buttons keep their frames and overlap by one line, so a group lines up with single
-   buttons. `fill`: across the width, each button an equal share, an icon over a short word. */
-.btn-group { position: relative; display: inline-flex; flex: none; border-radius: 3px; }
-.btn-group.vertical { flex-direction: column; width: max-content; align-self: flex-start; }
-.btn-group > .ib { border-radius: 0; }
-.btn-group > .ib:first-of-type { border-radius: 3px 0 0 3px; } .btn-group > .ib:last-of-type { border-radius: 0 3px 3px 0; }
-.btn-group.vertical > .ib:first-of-type { border-radius: 3px 3px 0 0; } .btn-group.vertical > .ib:last-of-type { border-radius: 0 0 3px 3px; }
-.btn-group > .ib:only-of-type { border-radius: 3px; }
-.btn-group:not(.vertical) > :is(.ib, .mid) + :is(.ib, .mid) { margin-left: calc(-1 * var(--bw)); }
-.btn-group.vertical > .ib + .ib { margin-top: calc(-1 * var(--bw)); }
-.btn-group.fill { display: flex; flex: 1; }
-.btn-group.fill > .ib { flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: var(--btn); padding: 5px 3px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 400 11px/1.2 system-ui, sans-serif; }
-.btn-group.fill > .ib > svg { width: 15px; height: 15px; }
-.btn-group.fill.icons > .ib > svg { width: var(--btn-icon); height: var(--btn-icon); }
-.btn-group.fill > .ib span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.btn-group.fill.strip > .ib { font-size: 12px; padding: 6px 2px; }
-.btn-group > .mid { display: grid; place-items: center; flex: 0 0 18px; box-sizing: border-box; border: var(--bw) solid var(--line);
-  color: var(--muted); background: var(--soft); }
-.ibar { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { padding: 3px 9px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer; font-size: 12px; }
-.chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.track:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* Buttons, groups, chips and tiles: ui/Button.css; the segmented control: ui/Segmented.css. */
 .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
 .btn { padding: 4px 10px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer;
@@ -105,20 +72,11 @@ select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background:
 
 /* Base maps, layers, views */
 .basemaps { margin-bottom: 8px; }
-.tile { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; padding: 5px 6px 4px;
-  border: var(--bw) solid var(--line); background: var(--bg); color: var(--fg); border-radius: 3px; cursor: pointer; font-size: 11px; }
-.tile.on { background: var(--fg); color: var(--bg); }
-.tile:disabled { opacity: .35; cursor: default; }
 .layers { display: grid; gap: 3px; }
 .layer { display: grid; grid-template-columns: 28px 1fr 96px; gap: 8px; align-items: center; font-size: 12px; }
 .layer .static { border-color: var(--soft); cursor: default; }
 .layer input[type=range] { width: 96px; accent-color: var(--fg); }
 .layer input[type=range]:disabled { opacity: .3; }
-.chip.edited { border-style: dashed; }
-/* An option the model can't answer: greyed, still clickable (it switches model or explains why). */
-.chip.na { opacity: 0.45; border-style: dashed; }
-.chips .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
-.chip svg { vertical-align: -2px; }
 .row.name input { flex: 1; min-width: 0; padding: 4px 6px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
 .row.name { margin-top: 0; flex: 1 1 100%; }
 
@@ -615,13 +573,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .ibar + .seg-row { margin-top: 10px; }
 .seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
 .seg-row > .btn-group:last-child:not(:first-child) { flex: 0 0 auto; }
-/* Segmented (ui/Segmented.tsx): a ButtonGroup with a filled highlight that slides to the one picked (or under the
-   finger). The buttons go transparent over it and only change their ink. */
-.segmented { touch-action: none; user-select: none; background: var(--bg); }
-.segmented > .seg-thumb { position: absolute; left: 0; top: 0; background: var(--fg); pointer-events: none; border-radius: 3px;
-  transition: transform .18s ease-out, width .18s ease-out, height .18s ease-out; }
-.segmented > .ib { background: transparent; transition: color .12s; }
-.segmented > .ib.on { background: transparent; color: var(--bg); }
 .seg-label { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
 .seg-cap { margin: 4px 0 10px; font-size: 11px; color: var(--muted); }
 .weather-settings { border-top: var(--bw) solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

@@ -13,6 +13,7 @@
 // aria-pressed for screen readers) and a `title` for the tooltip; their words are their name.
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from 'react';
 import type { IconType } from 'react-icons';
+import './Button.css';
 
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'> & {
   /** The icon. Leave out to show `children` (a word such as "3D"). */

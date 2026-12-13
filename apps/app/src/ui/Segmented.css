@@ -1,0 +1,11 @@
+/* Segmented: a ButtonGroup with a filled highlight that slides to the one picked (or under the finger). The buttons
+   go transparent over it and only change their ink. */
+.segmented {
+  touch-action: none; user-select: none; background: var(--bg);
+  > .seg-thumb {
+    position: absolute; left: 0; top: 0; background: var(--fg); pointer-events: none; border-radius: 3px;
+    transition: transform .18s ease-out, width .18s ease-out, height .18s ease-out;
+  }
+  > .ib { background: transparent; transition: color .12s; }
+  > .ib.on { background: transparent; color: var(--bg); }
+}

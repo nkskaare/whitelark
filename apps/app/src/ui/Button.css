@@ -1,0 +1,69 @@
+/* Buttons (Button.tsx): one look for every button, set by the theme. Filled = on. Sizes from --btn, --btn-s
+   (styles.css; phones: the finger size). The icon has its own size, so a word ("3D") and an icon sit the same. */
+.ib {
+  position: relative; display: inline-grid; place-items: center; box-sizing: border-box; flex: none;
+  width: var(--btn); height: var(--btn); padding: 0; border: var(--bw) solid var(--line); border-radius: 3px;
+  background: var(--bg); color: var(--fg); cursor: pointer; font: 700 12px/1 system-ui, sans-serif;
+  > svg { width: var(--btn-icon); height: var(--btn-icon); }
+  &.small { width: var(--btn-s); height: var(--btn-s); }
+  &.small > svg { width: var(--btn-s-icon); height: var(--btn-s-icon); }
+  &.on { background: var(--fg); color: var(--bg); }
+  &:disabled { opacity: .35; cursor: default; }
+  &.na { opacity: .45; }
+  &.has-dot::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; z-index: 1; }
+}
+
+/* Groups (ButtonGroup): the buttons keep their frames and overlap by one line, so a group lines up with single
+   buttons. `fill`: across the width, each button an equal share, an icon over a short word. */
+.btn-group {
+  position: relative; display: inline-flex; flex: none; border-radius: 3px;
+  &.vertical { flex-direction: column; width: max-content; align-self: flex-start; }
+  > .ib { border-radius: 0; }
+  > .ib:first-of-type { border-radius: 3px 0 0 3px; }
+  > .ib:last-of-type { border-radius: 0 3px 3px 0; }
+  &.vertical > .ib:first-of-type { border-radius: 3px 3px 0 0; }
+  &.vertical > .ib:last-of-type { border-radius: 0 0 3px 3px; }
+  > .ib:only-of-type { border-radius: 3px; }
+  &:not(.vertical) > :is(.ib, .mid) + :is(.ib, .mid) { margin-left: calc(-1 * var(--bw)); }
+  &.vertical > .ib + .ib { margin-top: calc(-1 * var(--bw)); }
+  &.fill { display: flex; flex: 1; }
+  &.fill > .ib {
+    flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: var(--btn); padding: 5px 3px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 400 11px/1.2 system-ui, sans-serif;
+  }
+  &.fill > .ib > svg { width: 15px; height: 15px; }
+  &.fill.icons > .ib > svg { width: var(--btn-icon); height: var(--btn-icon); }
+  &.fill > .ib span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  &.fill.strip > .ib { font-size: 12px; padding: 6px 2px; }
+  > .mid {
+    display: grid; place-items: center; flex: 0 0 18px; box-sizing: border-box; border: var(--bw) solid var(--line);
+    color: var(--muted); background: var(--soft);
+  }
+}
+/* A row of single buttons. */
+.ibar { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* Chip (a word: a small action or choice) and the row of them. */
+.chip {
+  padding: 3px 9px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer; font-size: 12px;
+  &.on { background: var(--fg); color: var(--bg); }
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  /* A view changed since it was saved. */
+  &.edited { border-style: dashed; }
+  /* An option the model can't answer: greyed, still clickable (it switches model or explains why). */
+  &.na { opacity: 0.45; border-style: dashed; }
+  svg { vertical-align: -2px; }
+}
+.chips {
+  display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 6px;
+  .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+}
+
+/* Tile (a picture over its name). */
+.tile {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; padding: 5px 6px 4px;
+  border: var(--bw) solid var(--line); background: var(--bg); color: var(--fg); border-radius: 3px; cursor: pointer; font-size: 11px;
+  &.on { background: var(--fg); color: var(--bg); }
+  &:disabled { opacity: .35; cursor: default; }
+}

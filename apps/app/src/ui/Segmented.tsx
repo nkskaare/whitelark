@@ -5,6 +5,7 @@
 // ButtonGroup and Button, so it lines up with single buttons and follows the theme.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, ButtonGroup } from './Button';
+import './Segmented.css';
 
 export type SegItem<T extends string> = {
   id: T;
