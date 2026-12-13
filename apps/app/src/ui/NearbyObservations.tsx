@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { TbEye } from 'react-icons/tb';
 import { nearbyObservations, type LatLon, type Observation } from '@snowy/core';
 import { OBSERVATION_KINDS } from './symbols';
+import './NearbyList.css';
 
 const ago = (h: number) => (h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`);
 

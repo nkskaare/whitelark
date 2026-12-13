@@ -14,6 +14,7 @@ import { clock, dayClock, hm, km, type RouteTiming } from './timing';
 import { useRouteSun } from './routeSun';
 import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
+import './RouteCard.css';
 const DangerIcon = OVERLAY_SYMBOLS.danger.icon;
 
 export function RouteCard({ route, profile, timing, onChange, onDelete, onClose, editing, onEditing, observations, onObservation, stations, avalanche, pages }: {

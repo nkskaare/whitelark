@@ -8,6 +8,7 @@ import type { RouteProfilePoint } from './profile';
 import { dayClock, km } from './timing';
 import { InfoTip } from '../ui/InfoTip';
 import { useScales } from '../scales';
+import '../ui/NearbyList.css';
 
 /** Matching samples this close (in samples, ~25 m each) count as one stretch. */
 const GAP = 2;

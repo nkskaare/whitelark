@@ -1,0 +1,22 @@
+/* The snow profile (SnowProfileGraph.tsx): layers by hardness, a tap picks one; temperature and tests over it. */
+.profile-graph {
+  > svg { width: 100%; height: auto; display: block; margin: 4px 0; font-size: 9px; }
+  text { fill: var(--fg); }
+  .tick line { stroke: var(--soft); }
+  .axis { fill: var(--muted); }
+  .layer { cursor: pointer; }
+  .layer .hit { fill: transparent; }
+  .layer .edge { fill: none; stroke: #000; stroke-width: 0.6; }
+  .layer.sel .edge { stroke: var(--accent); stroke-width: 2; }
+  .layer.sel .hit { fill: var(--hatch); }
+  .temp polyline { fill: none; stroke: var(--fg); stroke-width: 1.4; }
+  .temp circle { fill: var(--fg); }
+  .test line { stroke: var(--fg); stroke-dasharray: 2 2; stroke-width: 0.8; }
+  .test circle { stroke: var(--fg); stroke-width: 1; }
+  .layer-text { margin: 2px 0 4px; }
+  /* Grain symbols on a layer: black on a light bar, white on a dark one. */
+  .on-bar .grain-glyph { stroke: #000; }
+  .on-bar .solid { fill: #000; }
+  .on-dark .grain-glyph { stroke: #fff; }
+  .on-dark .solid { fill: #fff; }
+}

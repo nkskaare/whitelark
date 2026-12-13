@@ -21,6 +21,7 @@ import { symbolAt, WeatherIcon } from './ui/WeatherIcon';
 const DangerIcon = OVERLAY_SYMBOLS.danger.icon;
 import { ruleText } from './ui/TerrainFilter';
 import { useScales } from './scales';
+import './PointCard.css';
 
 const fmtM = (m: number) => `${Math.round(m).toLocaleString('nb-NO')} m`;
 const WINDOW_TEXT: Record<number, string> = { 24: '24 h', 72: '3 d', 168: '7 d', 336: '14 d' };

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { TbChevronDown, TbChevronRight } from 'react-icons/tb';
 import { InfoTip } from './InfoTip';
 import { useFade } from './useFade';
+import './Section.css';
 
 const KEY = 'snowy.sections';
 const read = (): Set<string> => {

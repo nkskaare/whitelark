@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import { TbX } from 'react-icons/tb';
 import { Button } from './Button';
+import './card.css';
 
 export function CardHead({ icon: Icon, title, back, actions, onClose }: {
   icon: IconType;

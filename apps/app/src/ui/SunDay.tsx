@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { TbCloud, TbSun } from 'react-icons/tb';
 import { rgbaCss, sampleField, sunPosition, type Scale, type WeatherGrid } from '@snowy/core';
 import { dayStart, fmtHours, sunHours, sunSeries, type PointSky } from '../sunHours';
+import './SunDay.css';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const hhmm = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

@@ -22,6 +22,7 @@ import { TerrainRow } from './ui/TerrainRow';
 import { SunDay } from './ui/SunDay';
 import { useSky } from './sunHours';
 import { useTerrain } from './PointCard';
+import './StationCard.css';
 
 const HOUR = 3600e3;
 const ago = (ms: number) => { const h = ms / HOUR; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; };

@@ -93,3 +93,10 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   step 7. A fresh baseline (`b5`) from step 4's commit: the forecast had moved on since the first one, and data-set
   values (swatch colours, wind arrows, the sun bar) showed as differences. Same computed styles at both sizes, apart
   from data and the fade caught mid-way.
+- 2026-12-13: step 6 done: `ui/card.css` (what every card shares, imported by `CardHead.tsx`), `ui/ValueCell.css`,
+  `PointCard.css` (with the terrain filter's line), `StationCard.css`, `ui/SunDay.css`, `route/RouteCard.css` (with the
+  route's points on the map), `ui/Section.css`, `ui/NearbyList.css` (shared with the route's avalanche list),
+  `ui/ObservationCard.css`, `ui/SnowProfileGraph.css`, `ui/GrainSymbol.css`, `ui/WeatherIcon.css`. The check now also
+  has a style-only comparison that leaves out sizes and places (they follow the data). Same styles at both sizes,
+  apart from data (danger levels, swatch colours) and the footer folding while the side panel is open (a change in
+  `App.tsx` from other work).

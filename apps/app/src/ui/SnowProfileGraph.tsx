@@ -9,6 +9,7 @@ import {
   type SnowLayer, type SnowProfile, type StabilityTest,
 } from '@snowy/core';
 import { GrainGlyph, GrainLegend, GrainSymbol } from './GrainSymbol';
+import './SnowProfileGraph.css';
 
 const W = 300, H = 240;
 const M = { l: 26, r: 58, t: 16, b: 18 };

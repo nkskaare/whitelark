@@ -15,6 +15,7 @@ import { SnowProfileGraph } from './SnowProfileGraph';
 import { AspectRose } from './AspectRose';
 import { KindDots } from './NearbyObservations';
 import { InfoTip } from './InfoTip';
+import './ObservationCard.css';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const ago = (iso: string) => {

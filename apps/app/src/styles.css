@@ -91,75 +91,6 @@ tr.fc td { color: var(--muted); }
 .part .what { display: grid; } .part .size { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; }
 .part .sizebar { position: absolute; left: 0; bottom: 2px; height: 2px; background: var(--fg); }
 
-/* Point and route cards (in the side panel) */
-.card header { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 8px 0 6px;
-  border-bottom: var(--bw) solid var(--line); z-index: 1; }
-.card header > .title { flex: 1; min-width: 0; display: flex; align-items: center; }
-.card header .coords { font-size: 12px; color: var(--muted); }
-.card header .title > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card .terrain { display: flex; gap: 14px; align-items: center; padding: 8px 0; font-size: 18px; }
-.card .terrain > div { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.card .terrain { flex-wrap: wrap; row-gap: 4px; }
-.card .swatch { display: inline-block; width: 10px; height: 14px; border: var(--bw) solid var(--line); }
-.card .danger-here { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--soft); font-size: 12px; }
-.card .danger-here .hit { font-weight: 700; }
-.card .vals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 0 4px; border-top: 1px solid var(--soft); }
-/* Value cells (ui/ValueCell.tsx): one line each; the details after the unit small and grey. */
-.card .val { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
-.card .val .vi { width: 16px; height: 16px; flex: none; align-self: center; }
-.card .val .swatch { align-self: center; }
-.card .val b { font-size: 15px; } .card .val .u, .card .val .vt { color: var(--muted); font-size: 11px; }
-.card .val .d { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
-/* Each detail after a small dot: "6 m/s · 8", "0.0 cm · Σ 24 h", "170 m · −1728 m". */
-.card .val .d::before { content: '· '; }
-.card .val .dir { width: 15px; height: 15px; flex: none; align-self: center; }
-.card .val .rel { margin-left: auto; font-size: 11px; font-weight: 600; }
-/* The heading of the values: the weather symbol and its words, the source behind the "i". */
-.card .vals-head { display: flex; align-items: center; gap: 6px; padding: 8px 0 6px; border-top: 1px solid var(--soft); border-bottom: 1px solid var(--soft); font-size: 14px; }
-.card .vals-head .info-tip, .card .vals-head > :last-child { margin-left: auto; }
-.card .vals-head + .vals { border-top: none; padding-top: 6px; }
-.station-card .beacon { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0;
-  border: 1px solid #0006; }
-.station-card .beacon.live { background: #16a34a; box-shadow: 0 0 0 2px #16a34a33; }
-.station-card .beacon.late { background: #eab308; }
-.station-card .beacon.off { background: #dc2626; }
-.card .val .rel.age { font-weight: 400; color: var(--muted); }
-/* The sun through the day (point card): a bar like the legend's, sunrise and sunset under it, cloud beside it. */
-.card .sun-day { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0 10px; border-top: 1px solid var(--soft); font-size: 11px; }
-.card .sun-day > svg { margin-top: 1px; flex: none; }
-.card .sun-day .track { flex: 1; min-width: 0; }
-.card .sun-day .bar { position: relative; height: 14px; border: var(--bw) solid var(--line); }
-.card .sun-day .now { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px solid var(--fg); transform: translateX(-1px); }
-.card .sun-day .bar::after { content: ''; position: absolute; left: 50%; bottom: 0; height: 4px; border-left: var(--bw) solid var(--line); }
-.card .sun-day .marks { position: relative; height: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.card .sun-day .marks span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
-.card .sun-day .marks .mid { left: 50%; }
-/* Sunrise ends at its mark and sunset starts at its own: on a short day they spread outwards, not into each other. */
-.card .sun-day .marks .rise, .card .sun-day .marks .set { transform: none; width: 0; height: 100%; }
-/* The arrow centred on its time, under the bar; the time beside it, outwards (apart on a short day). */
-.card .sun-day .marks i { position: absolute; top: 0; left: 0; transform: translateX(-50%); font-style: normal; }
-.card .sun-day .marks em { position: absolute; top: 0; font-style: normal; white-space: nowrap; }
-.card .sun-day .marks .rise em { right: 6px; } .card .sun-day .marks .set em { left: 6px; }
-.card .sun-day .light { display: inline-block; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; width: 50px; text-align: right; } .card .sun-day .light b { color: var(--fg); font-size: 13px; }
-.card .sun-day .cover { flex: none; width: 54px; justify-content: flex-end; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--muted); }
-.card h3 { margin: 10px 0 2px; }
-.card .key { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10px; color: var(--muted); }
-.card .key span { display: inline-flex; align-items: center; gap: 4px; }
-
-/* Route card */
-.route-card header .name { width: 100%; min-width: 0; font-weight: 700; font-size: 14px; border: none; border-bottom: 1px dashed var(--soft);
-  background: transparent; padding: 2px 0; }
-.route-card .tools { display: flex; gap: 4px; align-items: center; padding: 6px 0; }
-.route-card .pace { display: inline-flex; align-items: center; gap: 2px; }
-.route-card .pace input { width: 38px; padding: 3px; border: var(--bw) solid var(--line); border-radius: 3px; background: var(--bg); }
-.route-card .stats { gap: 12px; font-size: 16px; padding: 6px 0 2px; } .route-card .stats .u { font-size: 11px; color: var(--muted); }
-.route-card .readout { font-size: 11px; min-height: 30px; padding: 3px 0; border-bottom: 1px solid var(--soft); }
-.legs { display: grid; gap: 1px; margin-top: 6px; font-size: 11px; }
-.leg { display: grid; grid-template-columns: 38px 1fr 44px 44px 36px 40px; gap: 4px; padding: 2px 0; border-top: 1px solid var(--soft); }
-.leg .n { font-weight: 700; } .leg .at { text-align: right; color: var(--muted); }
-.route-pt { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #000; display: grid; place-items: center;
-  font: 700 10px/1 system-ui, sans-serif; color: #000; cursor: default; }
-.route-pt.edit { cursor: grab; }
 
 /* Themes and scale editor (settings) */
 .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
@@ -174,25 +105,6 @@ tr.fc td { color: var(--muted); }
 .stop .u { font-size: 10px; color: var(--muted); }
 
 
-/* Foldable side panel sections: the whole heading is the button. */
-.sec-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; border: none; background: none; cursor: pointer;
-  font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left; }
-.sec-head .chev { margin-left: -2px; flex: none; }
-.sec-head .extra { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; }
-.sec-head:hover { color: var(--fg); }
-.sec-head:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.sec.closed { padding-bottom: 0; }
-/* A section's body unfolds to its height and folds away (ui/Section.tsx). */
-.sec-body { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .18s ease-out, opacity .18s ease-out; }
-.sec-body.shown { grid-template-rows: 1fr; opacity: 1; }
-.sec-body > div { min-height: 0; overflow: hidden; }
-.sec.closed h2 { margin-bottom: 12px; }
-.sec > h2 { display: flex; align-items: center; gap: 4px; }
-/* Sections inside cards and the sheet: tighter, one thin line between them. */
-.card .sec, .footer .sec { border-top: 1px solid var(--soft); padding-bottom: 2px; }
-.card .sec > h2, .footer .sec > h2 { margin: 6px 0 4px; }
-.card .sec.closed > h2, .footer .sec.closed > h2 { margin-bottom: 6px; }
-.card .nearby-obs { border-top: 1px solid var(--soft); margin-top: 0; padding-top: 0; }
 
 
 
@@ -292,64 +204,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .alt-handle:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .alt-unit { font: 700 11px/1 system-ui, sans-serif; color: var(--fg); text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg); }
 
-/* Observations: the nearby list on the point and route cards, and the observation card. */
-.kind-dots { display: inline-flex; gap: 2px; flex: none; }
-.kind-dots i { width: 9px; height: 9px; border-radius: 50%; border: var(--bw) solid var(--line); }
-.nearby-obs { border-top: 1px solid var(--soft); padding-top: 6px; margin-top: 4px; }
-.nearby-obs h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-.nearby-obs ul, .route-aval { list-style: none; margin: 0; padding: 0; }
-.nearby-obs li + li, .route-aval li + li { border-top: 1px solid var(--soft); }
-.nearby-obs button, .route-aval button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; font-size: 12px; }
-.nearby-obs button:hover, .nearby-obs button:focus-visible, .route-aval button:hover, .route-aval button:focus-visible { background: var(--faint); }
-.nearby-obs .what, .route-aval .what { flex: 1; min-width: 0; display: grid; }
-.nearby-obs .what b, .route-aval .what b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nearby-obs .where, .route-aval .where { display: grid; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.route-aval-head { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 12px; }
-.route-aval .sw { flex: none; width: 10px; height: 10px; border: var(--bw) solid var(--line); }
-.route-card .danger-here + .danger-here { margin-top: 6px; }
-.nearby-obs .up, .nearby-obs .down { font-variant-numeric: tabular-nums; }
-.obs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; padding: 4px 0 6px; }
-.obs-head a { color: inherit; display: inline-flex; }
-.obs-part { border-top: 1px solid var(--soft); padding: 6px 0; font-size: 12px; }
-.obs-part h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-.obs-part .plain { list-style: none; margin: 0; padding: 0; }
-.obs-card .free { margin: 2px 0 0; white-space: pre-wrap; font-style: italic; color: var(--muted); font-family: inherit; font-size: 12px; }
-.obs-card .row-rose { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
-.obs-card .lemons { font-weight: 700; }
-.obs-card .insight { margin: 4px 0; }
-.lemon-list { list-style: none; margin: 3px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3px 8px; }
-.lemon-list .yes { font-weight: 700; }
-.lemon-list .no { color: var(--muted); }
-.obs-card .note { margin: 3px 0; }
-.stab { padding: 0 5px; border-radius: 3px; font-size: 11px; font-weight: 700; }
-.test-row .said { flex-basis: 100%; }
-.profile-graph > svg { width: 100%; height: auto; display: block; margin: 4px 0; font-size: 9px; }
-.profile-graph text { fill: var(--fg); }
-.profile-graph .tick line { stroke: var(--soft); }
-.profile-graph .axis { fill: var(--muted); }
-.profile-graph .layer { cursor: pointer; }
-.profile-graph .layer .hit { fill: transparent; }
-.profile-graph .layer .edge { fill: none; stroke: #000; stroke-width: 0.6; }
-.profile-graph .layer.sel .edge { stroke: var(--accent); stroke-width: 2; }
-.profile-graph .layer.sel .hit { fill: var(--hatch); }
-.profile-graph .temp polyline { fill: none; stroke: var(--fg); stroke-width: 1.4; }
-.profile-graph .temp circle { fill: var(--fg); }
-.profile-graph .test line { stroke: var(--fg); stroke-dasharray: 2 2; stroke-width: 0.8; }
-.profile-graph .test circle { stroke: var(--fg); stroke-width: 1; }
-.profile-graph .layer-text { margin: 2px 0 4px; }
-.grain-glyph { fill: none; stroke: var(--fg); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-.grain-glyph .solid { fill: var(--fg); }
-.profile-graph .on-bar .grain-glyph { stroke: #000; }
-.profile-graph .on-bar .solid { fill: #000; }
-.profile-graph .on-dark .grain-glyph { stroke: #fff; }
-.profile-graph .on-dark .solid { fill: #fff; }
-.grain-symbol { vertical-align: -1px; overflow: visible; }
-.grain-legend { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); }
-.test-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 3px 0; }
-.test-row .free { flex-basis: 100%; }
-.test-row .rating { padding: 0 5px; border: var(--bw) solid var(--line); border-radius: 3px; font-size: 11px; }
-.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
-.photos img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 
 /* Weather section: options as one bar of equal parts, the totals strip, then the settings under a divider. */
 .ibar + .seg-row { margin-top: 10px; }
@@ -360,10 +214,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .weather-settings { border-top: var(--bw) solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .weather-settings .row { margin-top: 0; align-self: stretch; }
 
-.station-card .val.old b { color: var(--muted); }
-.station-card .exposure.poor, .station-card .exposure.assumed-poor { color: var(--fg); }
-.station-card .credit { font-size: 10px; margin-top: 6px; }
-.nearby-obs li button > svg { flex: none; }
 .dot.station { background: #7dd3fc; border: 2px solid #000; } .dot.station.old { background: #fff; } .dot.station.none { background: #9aa0a6; }
 
 /* The disclaimer (ui/Disclaimer.tsx): a gate before the app, and a Settings tab. */
@@ -432,15 +282,8 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .rf-slider input[type=range]::-webkit-slider-runnable-track { background: none; }
 .rf-slider input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--fg); outline-offset: 1px; }
 .tfilter svg path[role=button]:focus-visible { outline: 2px solid var(--fg); }
-.filter-here { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 13px; }
-.filter-here .swatch { display: inline-block; width: 12px; height: 12px; border: var(--bw) solid var(--line); }
 .rfield input[type=number]::-webkit-inner-spin-button, .rfield input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* The weather symbol in the terrain row (ui/WeatherIcon.tsx): a glyph at the row's icon size, a small badge on it. */
-.wx { position: relative; display: inline-block; color: var(--fg); }
-.wx > svg { display: block; }
-.wx-badge { position: absolute; display: grid; place-items: center; background: var(--bg); border-radius: 50%; line-height: 0; }
-.wx-badge.tl { top: -4px; left: -5px; } .wx-badge.br { bottom: -3px; right: -5px; }
 
 /* The performance check (perf/PerfPanel.tsx): small, top centre, out of the way of what it measures. */
 .perf { position: fixed; z-index: 30; top: max(8px, var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 16px));

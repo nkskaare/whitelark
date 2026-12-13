@@ -1,0 +1,14 @@
+/* Value cells (ValueCell.tsx): one line each; the details after the unit small and grey. */
+.card .val {
+  display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden;
+  .vi { width: 16px; height: 16px; flex: none; align-self: center; }
+  .swatch { align-self: center; }
+  b { font-size: 15px; }
+  .u, .vt { color: var(--muted); font-size: 11px; }
+  .d { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  /* Each detail after a small dot: "6 m/s · 8", "0.0 cm · Σ 24 h", "170 m · −1728 m". */
+  .d::before { content: '· '; }
+  .dir { width: 15px; height: 15px; flex: none; align-self: center; }
+  .rel { margin-left: auto; font-size: 11px; font-weight: 600; }
+  .rel.age { font-weight: 400; color: var(--muted); }
+}

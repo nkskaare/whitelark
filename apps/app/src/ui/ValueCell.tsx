@@ -13,6 +13,7 @@
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import { TbArrowNarrowUp } from 'react-icons/tb';
+import './ValueCell.css';
 
 const MINUS = '−';
 /** "+120 m" / "−40 m": a height difference, rounded to metres. */

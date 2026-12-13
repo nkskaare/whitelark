@@ -1,0 +1,26 @@
+/* The route card (RouteCard.tsx): the name to edit, tools and pace, the totals, the legs. */
+.route-card {
+  header .name {
+    width: 100%; min-width: 0; font-weight: 700; font-size: 14px; border: none; border-bottom: 1px dashed var(--soft);
+    background: transparent; padding: 2px 0;
+  }
+  .tools { display: flex; gap: 4px; align-items: center; padding: 6px 0; }
+  .pace { display: inline-flex; align-items: center; gap: 2px; }
+  .pace input { width: 38px; padding: 3px; border: var(--bw) solid var(--line); border-radius: 3px; background: var(--bg); }
+  .stats { gap: 12px; font-size: 16px; padding: 6px 0 2px; }
+  .stats .u { font-size: 11px; color: var(--muted); }
+  .readout { font-size: 11px; min-height: 30px; padding: 3px 0; border-bottom: 1px solid var(--soft); }
+  .danger-here + .danger-here { margin-top: 6px; }
+}
+.legs { display: grid; gap: 1px; margin-top: 6px; font-size: 11px; }
+.leg {
+  display: grid; grid-template-columns: 38px 1fr 44px 44px 36px 40px; gap: 4px; padding: 2px 0; border-top: 1px solid var(--soft);
+  .n { font-weight: 700; }
+  .at { text-align: right; color: var(--muted); }
+}
+/* The route's points on the map (map/MapView.tsx draws them as markers). */
+.route-pt {
+  width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #000; display: grid; place-items: center;
+  font: 700 10px/1 system-ui, sans-serif; color: #000; cursor: default;
+  &.edit { cursor: grab; }
+}

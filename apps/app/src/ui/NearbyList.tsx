@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import { Section } from './Section';
+import './NearbyList.css';
 
 /** A distance in words: metres to the nearest 50 under a km, then km. */
 export const km = (m: number) => (m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(m < 9500 ? 1 : 0)} km`);

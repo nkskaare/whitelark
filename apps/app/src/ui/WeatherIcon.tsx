@@ -6,6 +6,7 @@ import {
 } from '@snowy/core';
 import type { IconType } from 'react-icons';
 import { TbCloud, TbCloudFog, TbCloudRain, TbCloudSnow, TbMoon, TbSnowflake, TbSun } from 'react-icons/tb';
+import './WeatherIcon.css';
 
 /** The symbol at a point and time from the forecast grid; undefined outside the forecast (history has daily values). */
 export function symbolAt(grid: WeatherGrid | undefined, lat: number, lon: number, time: number, inCloud?: boolean): WeatherSymbol | undefined {
