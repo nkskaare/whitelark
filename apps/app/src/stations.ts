@@ -70,7 +70,9 @@ export function useStations(on: boolean, offline: boolean, t: number) {
     getStationsAt(t).then((v) => live && setAt(v ? { t, values: v } : undefined), () => undefined);
     return () => { live = false; };
   }, [on, past, t, offline]);
-  return { list, latest, at: past && at?.t === t ? at.values : undefined, past };
+  // While the next hour loads, the last hour's values stay: dragging the time doesn't blank every station (grey, no
+  // label) between hours.
+  return { list, latest, at: past ? at?.values : undefined, past };
 }
 
 /**

@@ -15,11 +15,14 @@ import { compression } from './compression';
 export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
 const CACHE = 'snowy-conditions-v2';
 caches.delete('snowy-conditions-v1').catch(() => {}); // 16-bit tiles (.bin), before JSON tiles
-/** At most this many tiles to a screen; the level is chosen so a screen needs no more (later: the device preset). */
-export const SCREEN_TILES = 16;
+/**
+ * At most this many tiles to a screen; the level is chosen so a screen needs no more (later: the device preset). 36:
+ * the 1 km grid up to about 55 km across on a phone, 80 km on a laptop (16 gave 40 and 57).
+ */
+export const SCREEN_TILES = 36;
 /** Decoded tiles kept in memory: a few screens with their rings (~100 KB a tile per variable as 32-bit floats, so at
  * most ~10 MB for one variable, ~30 MB for wind). */
-const MEMORY_TILES = 100;
+const MEMORY_TILES = 100; // a screen of 36 tiles with its ring: about 64
 
 async function cachedFetch(url: string, immutable: boolean): Promise<Response | undefined> {
   const cache = await caches.open(CACHE);

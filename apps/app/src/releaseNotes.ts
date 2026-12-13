@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.45', date: '2026-12-12', title: 'Finer weather from further out',
+    items: [
+      'The 1 km weather grid now shows from further out: up to about 55 km across on a phone and 80 km on a computer.',
+      'The line on the graphs keeps up when you drag the time.',
+      'Stations no longer blink grey while you drag back through past hours.',
+    ],
+  },
+  {
     id: '0.44', date: '2026-12-12', title: 'Calmer taps',
     items: [
       'On a phone a tap on the map first closes what is open (the menus, or the sheet with a card); the next tap picks a point.',

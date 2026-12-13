@@ -59,7 +59,7 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   the region at the centre.
 - **Weather tiles** of 16 × 16 cells load for what the map shows when it stops moving: only the shown layer's group
   (and wind for arrows, cloud for the sun), for the selected model, at the finest level where a screen needs at most
-  16 tiles, down to the model's own grid: 1.1, 2.2 and 4.4 km (levels 0 to 2) for MET Nordic and ICON-CH, then
+  36 tiles (the 1 km grid up to about 55 km across on a phone, 80 km on a laptop), down to the model's own grid: 1.1, 2.2 and 4.4 km (levels 0 to 2) for MET Nordic and ICON-CH, then
   9 km cells (level 3, `BASE_LEVEL`) for every model, 18 km (4) for a region, 36 km (5) for the country. The builder makes each model's
   finest level ahead over the regions that use it (all groups of a tile in one call) and fits the coarser ones from
   it; the manifest gives each model's `finest`; `/cells` reads it for the point card and routes. A tile is a gzipped JSON
@@ -478,7 +478,8 @@ rain (the day's snow total in cm), snow depth (the snow model's days, which reac
 level against the point's elevation (forecast only). A row without data on one side says so. Same value axes on both
 sides; precipitation as a rate per hour, so equal areas hold equal amounts. Tap or drag on it to
 move the time. Charts are SVG drawn by React, with d3 for the maths (`d3-scale`, `d3-shape`, `d3-time` in
-`apps/app/src/ui/chart.ts`). Each graph draws its data once per input; a time step only moves its cursor line.
+`apps/app/src/ui/chart.ts`). Each graph draws its data once per input; a time step only moves its cursor line,
+which reads the slider's time itself (`ui/TimeCursor.tsx`), so it keeps up with a drag on every frame.
 Weather values are at the model's ground height, not the point's: no elevation correction yet.
 
 ### Avalanche insight

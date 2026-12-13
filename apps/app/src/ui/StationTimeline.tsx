@@ -3,6 +3,7 @@
 // dashed lines and the snow and rain colours; where both cover the same hours (the start of the forecast), both are
 // drawn, so you see how well the model matched. Rows: temperature, wind direction, wind (gusts dotted), precipitation
 // (mm of water per hour, snow and rain alike), snow depth (measured only).
+import { TimeCursor } from './TimeCursor';
 import { SNOW_CM_PER_MM, sampleGrid, type StationElement, type StationSeries, type TimeRange, type WeatherGrid, type WeatherVariable } from '@snowy/core';
 import { useMemo } from 'react';
 import type { IconType } from 'react-icons';
@@ -20,11 +21,10 @@ type Props = {
   series?: StationSeries;
   /** The forecast at the station's spot. */
   grid: WeatherGrid;
-  time: number;
   onTime: (t: number) => void;
 };
 
-export function StationTimeline({ width: W, range, series, grid, time, onTime }: Props) {
+export function StationTimeline({ width: W, range, series, grid, onTime }: Props) {
   const S = useScales();
   const { start, end, now } = range;
   const x = lin(start, end, 0, W);
@@ -160,7 +160,7 @@ export function StationTimeline({ width: W, range, series, grid, time, onTime }:
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="chart flat" role="img" aria-label="Measured at the station, then the forecast there"
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pick(e); }} onPointerMove={(e) => e.buttons && pick(e)}>
       {body}
-      {time >= start && time <= end && <line x1={x(time)} x2={x(time)} y1={0} y2={H} className="cursor" />}
+      <TimeCursor x={x} start={start} end={end} y2={H} />
     </svg>
   );
 }

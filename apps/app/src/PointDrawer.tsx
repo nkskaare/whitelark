@@ -5,13 +5,12 @@ import { PointTimeline } from './ui/PointTimeline';
 import { useWidth } from './ui/useWidth';
 import { useScales } from './scales';
 
-export function PointDrawer({ bundle, grid, range, point, elevation, time, onTime }: {
+export function PointDrawer({ bundle, grid, range, point, elevation, onTime }: {
   bundle: AreaBundle;
   grid: WeatherGrid;
   range: TimeRange;
   point: { lat: number; lon: number };
   elevation?: number;
-  time: number;
   onTime: (t: number) => void;
 }) {
   const S = useScales();
@@ -24,7 +23,7 @@ export function PointDrawer({ bundle, grid, range, point, elevation, time, onTim
       <div ref={ref} className="drawer-chart">
         {width > 0 && (
           <PointTimeline width={width} range={range} grid={grid} others={others}
-            daily={daily} point={point} elevation={elevation} time={time} onTime={onTime} />
+            daily={daily} point={point} elevation={elevation} onTime={onTime} />
         )}
       </div>
       <div className="drawer-side">

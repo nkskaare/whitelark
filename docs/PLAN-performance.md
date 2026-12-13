@@ -250,3 +250,9 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   change. The chart helpers use d3 (`d3-scale`, `d3-shape`, `d3-time`; about 20 KB gzipped). Mac, per hour step:
   graphs 8.0 → 0.34 ms, card 4.8 → 3.6 ms (the values and the sun bar, which do change with the time). The route
   profile is not memoized: its arrival times follow the start time.
+- 2026-12-12: after the user noticed three things. (1) The graph's cursor trailed a drag (it followed the lagged
+  time, 10 a second): `ui/TimeCursor.tsx` reads the exact time, and the graphs no longer take the time at all; 0 px
+  behind on every frame in the browser. (2) Stations in the past blanked (grey, no label) at each new hour until its
+  values came: the last hour's values now stay until then. (3) Finer weather tiles sooner: `SCREEN_TILES` 16 → 36, the
+  1 km grid up to about 55 km across on a phone and 80 km on a laptop (40 and 57 before); the memory budget stays at
+  100 decoded tiles. The route profile's cursor still follows the lagged time.

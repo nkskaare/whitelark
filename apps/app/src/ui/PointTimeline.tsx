@@ -4,6 +4,7 @@
 // hover): temperature, wind direction right above wind speed, precipitation, snow depth (the snow model's days; it has
 // no forecast past them) and the freezing level against this point's elevation (forecast only: no history). Tap or
 // drag to move the time.
+import { TimeCursor } from './TimeCursor';
 import {
   dayStart, rgbaCss, sampleField, sampleGrid, scaleColor,
   type DailyGrid, type DailyVariable, type TimeRange, type WeatherGrid, type WeatherVariable,
@@ -31,11 +32,10 @@ type Props = {
   daily: DailyGrid[];
   point: { lat: number; lon: number };
   elevation?: number;
-  time: number;
   onTime: (t: number) => void;
 };
 
-export function PointTimeline({ width: W, range, grid, others, daily, point, elevation, time, onTime }: Props) {
+export function PointTimeline({ width: W, range, grid, others, daily, point, elevation, onTime }: Props) {
   const S = useScales();
   const { start, end, now, forecastStart } = range;
   const x = lin(start, end, 0, W);
@@ -230,7 +230,7 @@ export function PointTimeline({ width: W, range, grid, others, daily, point, ele
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pick(e); }}
       onPointerMove={(e) => e.buttons && pick(e)}>
       {body}
-      {time >= start && time <= end && <line x1={x(time)} x2={x(time)} y1={0} y2={H} className="cursor" />}
+      <TimeCursor x={x} start={start} end={end} y2={H} />
     </svg>
   );
 }

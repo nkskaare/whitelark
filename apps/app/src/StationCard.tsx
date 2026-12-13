@@ -132,12 +132,11 @@ export function StationCard({ station, latest, time, cloud, demKey, onPoint, onC
   );
 }
 
-export function StationDrawer({ station, series, grid, range, time, onTime }: {
+export function StationDrawer({ station, series, grid, range, onTime }: {
   station: Station;
   series?: StationSeries;
   grid: WeatherGrid;
   range: TimeRange;
-  time: number;
   onTime: (t: number) => void;
 }) {
   const S = useScales();
@@ -145,7 +144,7 @@ export function StationDrawer({ station, series, grid, range, time, onTime }: {
   return (
     <>
       <div ref={ref} className="drawer-chart">
-        {width > 0 && <StationTimeline width={width} range={range} series={series} grid={grid} time={time} onTime={onTime} />}
+        {width > 0 && <StationTimeline width={width} range={range} series={series} grid={grid} onTime={onTime} />}
       </div>
       <div className="drawer-side">
         <div className="muted">

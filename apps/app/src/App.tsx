@@ -856,11 +856,11 @@ export function App() {
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
   const drawer = station && range && (stationTab || (!pointTab && !routeTab))
-    ? <StationDrawer station={station} series={stationSeries} grid={pickCells.grid!} range={range} time={t} onTime={setTimeFromChart} />
+    ? <StationDrawer station={station} series={stationSeries} grid={pickCells.grid!} range={range} onTime={setTimeFromChart} />
     : routeTab || (!pointTab && route)
     ? <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
     : pick
-      ? <PointDrawer bundle={pickCells.bundle!} grid={pickCells.grid!} range={range} point={pick} elevation={terrain?.elevation} time={t} onTime={setTimeFromChart} />
+      ? <PointDrawer bundle={pickCells.bundle!} grid={pickCells.grid!} range={range} point={pick} elevation={terrain?.elevation} onTime={setTimeFromChart} />
       : undefined;
 
   /**
