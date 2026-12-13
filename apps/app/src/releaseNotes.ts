@@ -4,6 +4,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.47', date: '2026-12-13', title: 'Smoother',
+    items: [
+      'Menus and panels slide and fade in and out; folding sections open and close smoothly.',
+      'The wind arrows, barbs and particles fade in and out when you turn them on or off.',
+      'Settings and other dialogs still open at once. With "reduce motion" on in your system, nothing moves.',
+      'The footer has two sizes, small and big. Big: the time track and the graphs across the whole width, the time and its controls under the track, the graphs’ key and the map legend at the foot. The track widens out as it grows.',
+      'G is gone: F (or the arrow) brings up the graphs with the big footer.',
+    ],
+  },
+  {
     id: '0.46', date: '2026-12-13', title: 'A map as sharp as the screen',
     items: [
       'On a sharp screen the base map and slope colours now show one level more detail: paths and contours without zooming in as far.',

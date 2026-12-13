@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TbInfoCircle } from 'react-icons/tb';
+import { useFade } from './useFade';
 
 const WIDTH = 280;
 
@@ -14,6 +15,7 @@ export function InfoTip({ children, label = 'More about this', size = 14 }: { ch
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const open = pinned || hover;
+  const fade = useFade(open, 120);
 
   // Below the icon, or above it near the bottom of the screen; kept inside the screen sideways.
   useLayoutEffect(() => {
@@ -45,8 +47,8 @@ export function InfoTip({ children, label = 'More about this', size = 14 }: { ch
       >
         <TbInfoCircle size={size} />
       </button>
-      {open && pos && createPortal(
-        <div ref={pop} className="info-pop" role="tooltip" style={{ ...pos, width: WIDTH }}>{children}</div>,
+      {fade.mounted && pos && createPortal(
+        <div ref={pop} className={`info-pop ${fade.shown && open ? 'shown' : ''}`} role="tooltip" style={{ ...pos, width: WIDTH }}>{children}</div>,
         document.body,
       )}
     </>

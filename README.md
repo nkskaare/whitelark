@@ -105,15 +105,21 @@ The map fills the screen; two things float over it, leaving the middle free:
   buttons you pinned there, and the settings gear. Closed, the rail floats over the map like the map controls: no frame
   of its own, each button on its own frame. Open, rail and panel are one frame, full height: the rail is its left
   column, the open tab reaches across into the panel, and settings sits at the foot.
+- **Motion:** menus and panels slide and fade in and out (0.18 s): the side panel from the rail, the layers menu from
+  the map buttons (on a phone both are drawers that slide from their edge and back), folding sections open and close
+  to their height, the "i" texts fade in, and a card rises into the phone's sheet. `ui/useFade.ts` keeps an element
+  while it goes. Dialogs (settings, the disclaimer) stay instant. With the system's "reduce motion" on, nothing moves.
 - **Choices that exclude each other** (one weather layer at a time, one of its options) are segmented controls
   (`ui/Segmented.tsx`): the buttons joined in one frame, a filled highlight that slides to the one picked. Tap one, or
   press and slide along the group and let go on the one you want; tap the picked weather layer again to turn it off.
   On the rail, the pinned weather layers next to each other form one such column; map features stay single buttons.
-- **Footer**, edge to edge along the bottom. The time track runs along its top edge (the thumb pokes up over the
-  map); under it the time and play controls, the legend on the right, and below them a drawer with the graphs for the
-  picked point or route (graph | its key, the graph under the time track). Three heights: one thin line (~30 px),
-  normal, with graphs. One button at the right end sizes the whole footer; or drag the footer up or down. Side panel
-  sections fold to their heading (remembered).
+- **Footer**, edge to edge along the bottom (`ui/Footer.tsx`). Two sizes. **Small:** one thin line (~30 px): play,
+  the time, the track, and the legend's colours on the right. **Big:** the time track across the whole width (the thumb
+  pokes up over the map), the time and its controls under it, the graphs for the picked point or route across the
+  whole width under that, and at the foot the graphs' key on the left and the map legend in the right-hand corner. One
+  button at the right end (or F) switches; or drag the footer up or down. The switch slides: the footer's height, and
+  the track widening out to the full width (or back), its marks spreading as it goes. Side panel sections fold to their
+  heading (remembered).
 
 Picking a point or a route shows it in the side panel and its graphs in the drawer. Map controls are top right, from the
 top: the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer and the base
@@ -136,9 +142,8 @@ Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone).
 
 - Everything sits inside the safe area, clear of the status bar, the notch and the home bar; buttons are 40 px with
   20 px icons, with less room between things.
-- The footer is a **bottom sheet**: drag its handle (or tap it) and it follows the finger, then snaps to the slim,
-  normal or graphs height (the graphs stop at about 60 % of the screen). The hour-step buttons, the fold arrow and the
-  graphs button are hidden (the handle does their job), so the time track gets the full width.
+- The footer is a **bottom sheet**: drag its handle (or tap it) and it follows the finger, then snaps to the small
+  or the big size. The hour-step buttons and the fold arrow are hidden (the handle does their job), so the time track gets the full width.
 - The **sidebar is a drawer** from the left, from the top of the screen to the bottom, with the rail as its left
   column and a 48 px strip of map on the right: tap the strip or swipe the drawer left to close it.
 - The **map menu is the same drawer from the right** (`MapMenu` in `map/MapView.tsx`): the map buttons become its rail,
@@ -308,7 +313,7 @@ drifting with the wind (dark on maps, white on imagery). Particles move in map c
 terrain in 3D, at the same screen speed at every zoom, and keep flowing while the map moves. All three are drawn by
 the graphics card from one texture of the hour's wind (`apps/app/src/map/windGl.ts`): arrows and barbs as a MapLibre
 custom layer with an icon atlas from `windGlyph.ts`, particles on their own canvas, moved by the shader each frame.
-Over 3D terrain both stand on ground heights from the elevation tiles.
+Over 3D terrain both stand on ground heights from the elevation tiles. Turned on or off, the wind fades in and out (0.3 s).
 
 **Wind aloft in 3D** (the "3D aloft" toggle under Wind, saved with a view; needs 3D and wind direction on): the
 forecast wind at 1000–6000 m over all of Norway, drawn in the wind direction's style; the ground wind fades to 30 %
@@ -450,7 +455,7 @@ sun strip's day length and cloud cover) sit in fixed-width slots, so nothing bes
 
 Space play/pause · ←/→ an hour (Shift: a day) · N now · 1…6 a weather button, [ ] previous/next · W wind direction ·
 S A D O R slope, aspect, danger, observations, regions (D O R with avalanche insight on) · E terrain filter · B next base map · T 3D · + − zoom · L map layers ·
-P side panel · F footer size · G graphs · ? legend details · , settings · Esc close, then let go of the picked point. One list in
+P side panel · F footer small / big (big: with the graphs) · ? legend details · , settings · Esc close, then let go of the picked point. One list in
 `apps/app/src/ui/hotkeys.ts` drives both the keys and the help. Keys never fire while typing in a field or with
 Ctrl/Cmd/Alt held; MapLibre's own keyboard handling is off (the arrows move time).
 

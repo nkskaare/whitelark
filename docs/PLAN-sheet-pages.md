@@ -85,3 +85,8 @@ On a computer nothing changes. With nothing picked, the sheet stays as it is: th
   and core files are asked for as the app's code loads (`startConditions`), not after the map is made: the manifest
   request moved from 0.9–3.2 s to 0.2 s after load. The bundle is still built three times at start (empty, the area's
   own data, then with the national forecasts): by design, not repeated downloads.
+- 2026-12-13: the footer has two sizes, `min` and `max` (the user: no in-between). On a phone `max` is the old
+  `normal` (the pages); on a computer `max` shows the time track and the graphs across the whole width, the time and
+  its controls under the track, and at the foot the graphs' key (left) and the map legend (right corner). The switch
+  slides: the height (held a couple of frames until the graphs have drawn, then eased), and the track from its old
+  place and width to the new. Saved `normal` and `open` load as `max`. The G key is gone (F does it).

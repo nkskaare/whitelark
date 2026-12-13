@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { TbChevronDown, TbChevronRight } from 'react-icons/tb';
 import { InfoTip } from './InfoTip';
+import { useFade } from './useFade';
 
 const KEY = 'snowy.sections';
 const read = (): Set<string> => {
@@ -38,6 +39,8 @@ export function Section({ id, title, extra, info, children, defaultClosed, class
     localStorage.setItem(KEY, JSON.stringify([...closed]));
     setOpen(!open);
   };
+  // The body unfolds and folds smoothly (its height), and stays while it folds away.
+  const fold = useFade(open, 180, false);
   const Chevron = open ? TbChevronDown : TbChevronRight;
   return (
     <section className={`sec ${open ? '' : 'closed'} ${className ?? ''}`}>
@@ -48,7 +51,7 @@ export function Section({ id, title, extra, info, children, defaultClosed, class
         </button>
         {info && <InfoTip>{info}</InfoTip>}
       </h2>
-      {open && children}
+      {fold.mounted && <div className={`sec-body ${fold.shown && open ? 'shown' : ''}`} inert={!open}><div>{children}</div></div>}
     </section>
   );
 }

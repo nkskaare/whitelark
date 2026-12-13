@@ -23,6 +23,8 @@ const LIFE = 100, SPAWN_AGE = 80;
 /** Screen speed: px per frame per m/s; a streak is the last TRAIL frames of movement. */
 const PX_PER_MS = 0.12, TRAIL = 10;
 const GROUND_N = 256;
+/** The wind fades in and out over this many ms when it is turned on or off. */
+const FADE_MS = 300;
 
 const COMMON = `#version 300 es
 precision highp float;
@@ -322,7 +324,7 @@ class ArrowLayer implements CustomLayerInterface {
     const s = this.s, matrix = opts.defaultProjectionData.mainMatrix as ArrayLike<number>;
     s.camera(matrix);
     const op = s.arrowOpacity();
-    if (!s.wind || !s.box || !s.atlas || op <= 0 || s.style === 'particles' || !s.on) return;
+    if (!s.wind || !s.box || !s.atlas || op <= 0 || s.style === 'particles') return;
     const gl = this.gl!, pr = this.pr!;
     gl.useProgram(pr.p);
     this.tex!.bind(pr, s);
@@ -503,7 +505,8 @@ export class WindGl {
   private groundKey = '';
   private groundAbort?: AbortController;
   private particles: Particles;
-  private fade = { from: 1, to: 1, t0: 0 };
+  private fade = { from: 0, to: 0, t0: 0, ms: FADE_MS };
+  private stopTimer = 0;
 
   constructor(readonly map: MlMap, layerId: string, beforeId?: string) {
     map.addLayer(new ArrowLayer(layerId, this), beforeId);
@@ -537,19 +540,34 @@ export class WindGl {
       this.inkRgb = [c(0), c(1), c(2)];
       this.atlas = { atlas: windAtlas(ink), version: (this.atlas?.version ?? 0) + 1 };
     }
+    // Turned on or off, the wind fades in or out (FADE_MS); stepping back under wind aloft eases slower (0.9 s).
+    const target = on ? opacity : 0, toggled = on !== this.on, ms = toggled ? FADE_MS : 900;
     const now = performance.now(), cur = this.arrowOpacity();
-    if (opacity !== this.fade.to) this.fade = { from: cur, to: opacity, t0: now };
-    this.particles.canvas.style.opacity = String(opacity);
-    const changed = on !== this.on || style !== this.style;
+    if (target !== this.fade.to) this.fade = { from: cur, to: target, t0: now, ms };
+    const changed = toggled || style !== this.style;
     this.on = on;
     this.style = style;
-    this.particles.running = on && style === 'particles' && !!this.wind;
+    const pc = this.particles.canvas.style, run = on && style === 'particles' && !!this.wind;
+    clearTimeout(this.stopTimer);
+    if (run && pc.display === 'none') {
+      // Shown hidden first, so the fade in runs.
+      pc.transition = 'none';
+      pc.opacity = '0';
+      this.particles.running = true;
+      void this.particles.canvas.offsetWidth;
+    }
+    pc.transition = `opacity ${ms / 1000}s`;
+    pc.opacity = String(target);
+    if (run) this.particles.running = true;
+    // Turned off: the particles keep flowing while they fade; another style takes over at once.
+    else if (!on) this.stopTimer = window.setTimeout(() => (this.particles.running = false), FADE_MS);
+    else this.particles.running = false;
     if (changed) this.map.triggerRepaint();
   }
 
-  /** The arrows' opacity now: eases over 0.9 s to a new value, as the symbol layer did. */
+  /** The arrows' opacity now: eases to a new value (see show). */
   arrowOpacity() {
-    const { from, to, t0 } = this.fade, t = Math.min(1, (performance.now() - t0) / 900);
+    const { from, to, t0, ms } = this.fade, t = Math.min(1, (performance.now() - t0) / ms);
     if (t < 1) this.map.triggerRepaint();
     return from + (to - from) * t;
   }
@@ -606,6 +624,7 @@ export class WindGl {
   };
 
   remove() {
+    clearTimeout(this.stopTimer);
     this.groundAbort?.abort();
     this.map.off('resize', this.particles.resize);
     this.map.off('moveend', this.loadGround);

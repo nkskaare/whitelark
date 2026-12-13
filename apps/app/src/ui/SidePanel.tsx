@@ -8,6 +8,7 @@
 // can be swiped away to the left too; a slim tab at the screen's edge brings it back (tap, or swipe right).
 import { Button } from './Button';
 import { useRef, useState, type ReactNode } from 'react';
+import { useFade } from './useFade';
 import type { IconType } from 'react-icons';
 import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbMenu2, TbRoute, TbSettings, TbWindmill } from 'react-icons/tb';
 
@@ -87,6 +88,11 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
   const body = useSwipe(() => onOpen(false));
   const rail = useSwipe(() => { hideRail(true); onOpen(false); }, 30);
   const edge = useRef<number | null>(null);
+  // The body slides and fades in and out (on a phone the drawer slides from the rail); it stays while it goes.
+  const fade = useFade(open, 180, false);
+  // What it showed, kept while it goes, so it doesn't empty as it leaves.
+  const last = useRef<ReactNode>(children);
+  if (open) last.current = children;
 
   return (
     <aside className={`side ${open ? 'open' : 'folded'} ${railHidden ? 'rail-hidden' : ''}`}>
@@ -109,14 +115,12 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
           onPointerUp={(e) => { if (edge.current !== null && e.clientX - edge.current >= 0) hideRail(false); edge.current = null; }}
           onClick={() => hideRail(false)} />
       )}
-      {open && (
-        <>
-          <div className="panel side-body" {...body.handlers}
-            style={body.dx ? { transform: `translateX(${body.dx}px)`, transition: 'none' } : undefined}>{children}</div>
-          {/* Phone: the strip of map beside the drawer; a tap closes the drawer. */}
-          <div className="side-gutter" aria-hidden="true" onClick={() => onOpen(false)} />
-        </>
+      {fade.mounted && (
+        <div className={`panel side-body ${fade.shown && open ? 'shown' : ''}`} {...body.handlers} inert={!open}
+          style={body.dx ? { transform: `translateX(${body.dx}px)`, transition: 'none' } : undefined}>{open ? children : last.current}</div>
       )}
+      {/* Phone: the strip of map beside the drawer; a tap closes the drawer. */}
+      {open && <div className="side-gutter" aria-hidden="true" onClick={() => onOpen(false)} />}
     </aside>
   );
 }

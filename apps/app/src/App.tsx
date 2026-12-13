@@ -59,7 +59,7 @@ import { RouteCard } from './route/RouteCard';
 import { RouteAvalanche } from './route/RouteAvalanche';
 import { RouteDrawer } from './route/RouteDrawer';
 import { useRouteTiming } from './route/timing';
-import { Footer, type FooterMode } from './ui/Footer';
+import { Footer, footerMode, type FooterMode } from './ui/Footer';
 import { useHotkeys } from './ui/hotkeys';
 import { Segmented } from './ui/Segmented';
 import { SidePanel, type SideTab } from './ui/SidePanel';
@@ -157,7 +157,7 @@ export function App() {
   const [tab, setTab] = useState<SideTab>('layers');
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
   const [phoneSide, setPhoneSide] = useState<'layers' | 'wind'>('layers');
-  const [footer, setFooter] = useState<FooterMode>(() => stored<FooterMode>('snowy.footer', 'normal'));
+  const [footer, setFooter] = useState<FooterMode>(() => footerMode(localStorage.getItem('snowy.footer')));
   // Phone: the sheet's page (docs/PLAN-sheet-pages.md). Ids are shared by every kind of pick, so the page stays the
   // same from one pick to the next where the next has it.
   const [sheetPage, setSheetPage] = useState<string>(() => stored<string>('snowy.sheetPage', 'here'));
@@ -219,11 +219,10 @@ export function App() {
       footerBeforeMenu.current = undefined; // the map menu closing must not shrink the sheet back
       setMenuOpen(false);
       setSideOpen(false);
-      setFooter((f) => (f === 'min' ? 'normal' : f));
+      setFooter('max');
       return;
     }
     setSideOpen(true);
-    setFooter((f) => (f === 'min' ? f : 'open'));
   };
   const route = routes.find((r) => r.id === routeId);
   const routeProfile = useRouteProfile(route?.points ?? [], pack?.manifest.id ?? 'online');
@@ -594,8 +593,7 @@ export function App() {
     } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
     else if (k === 'l' || k === 'L') setMenuOpen(!menuOpen);
     else if (k === 'p' || k === 'P') setSideOpen(!sideOpen);
-    else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'normal' : 'min');
-    else if ((k === 'g' || k === 'G') && hasDrawer) setFooter(footer === 'open' ? 'normal' : 'open');
+    else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'max' : 'min');
     else if (k === '?' || k === 'h' || k === 'H') openSettings('help');
     else if (k === ',') openSettings();
     else return false;
@@ -870,7 +868,7 @@ export function App() {
   const phoneCard = (small: boolean) => {
     const sheet = (pages: (SheetPage | false | undefined | null)[]) => (
       <SheetPages pages={pages.filter((p): p is SheetPage => !!p)} page={sheetPage} onPage={setSheetPage}
-        tabsOnly={small} onOpen={() => setFooter('normal')} />
+        tabsOnly={small} onOpen={() => setFooter('max')} />
     );
     const graphs = (word: string, label: string): SheetPage | undefined =>
       drawer ? { id: 'graphs', icon: TbChartLine, word, label, node: <div className="sheet-graphs">{drawer}</div> } : undefined;

@@ -41,6 +41,7 @@ import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
+import { useFade } from '../ui/useFade';
 import type { AloftView } from '../windAloft';
 import type { WindModelResult } from '../windModel';
 import { getScales, scalesVersion, solid } from '../scales';
@@ -495,6 +496,9 @@ export function MapView(p: Props) {
     marker.current.setLngLat([p.pick.lon, p.pick.lat]).addTo(m);
   }, [p.pick]);
 
+  // The layers menu slides and fades in and out; it stays while it goes.
+  const menuFade = useFade(p.layersMenu.open, 180);
+
   return (
     <>
       <div ref={el} style={{ position: 'absolute', inset: 0 }} />
@@ -503,8 +507,9 @@ export function MapView(p: Props) {
           layersIcon={p.layersMenu.icon} layersOpen={p.layersMenu.open} onLayers={p.layersMenu.onToggle}
           terrain3d={p.layers.terrain3d} onToggle3d={p.onToggle3d} />, el.current)}
       {/* Beside the layers button. */}
-      {ctl && p.layersMenu.open && el.current && createPortal(
-        <MapMenu top={layersBtn.current ? layersBtn.current.getBoundingClientRect().top - el.current.getBoundingClientRect().top : 0} onClose={p.layersMenu.onToggle}>{p.layersMenu.content}</MapMenu>, el.current)}
+      {ctl && menuFade.mounted && el.current && createPortal(
+        <MapMenu open={p.layersMenu.open} shown={menuFade.shown && p.layersMenu.open}
+          top={layersBtn.current ? layersBtn.current.getBoundingClientRect().top - el.current.getBoundingClientRect().top : 0} onClose={p.layersMenu.onToggle}>{p.layersMenu.content}</MapMenu>, el.current)}
     </>
   );
 }
@@ -823,12 +828,18 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
  * framed), the left rail slides away (`map-menu-open` on the page), and a strip of map on the left closes it on a tap,
  * as does a swipe to the right.
  */
-function MapMenu({ top, onClose, children }: { top: number; onClose: () => void; children: ReactNode }) {
+function MapMenu({ open, shown, top, onClose, children }: { open: boolean; shown: boolean; top: number; onClose: () => void; children: ReactNode }) {
   const swipe = useSwipe(onClose, 60, 1);
-  useEffect(() => {
+  // What it showed, kept while it goes.
+  const last = useRef<ReactNode>(children);
+  if (open) last.current = children;
+  // Before the first paint, so on a phone it starts off the screen and slides in.
+  useLayoutEffect(() => {
     document.documentElement.classList.add('map-menu-open');
-    return () => document.documentElement.classList.remove('map-menu-open');
+    return () => document.documentElement.classList.remove('map-menu-open', 'map-menu-closing');
   }, []);
+  // As it goes, the rail and the map buttons are back at once (the menu keeps its place while it slides out).
+  useEffect(() => void document.documentElement.classList.toggle('map-menu-closing', !open), [open]);
   const box = useRef<HTMLDivElement>(null);
   const [maxH, setMaxH] = useState<number>();
   useLayoutEffect(() => {
@@ -848,10 +859,11 @@ function MapMenu({ top, onClose, children }: { top: number; onClose: () => void;
   }, [top]);
   return (
     <>
-      <div ref={box} className="map-menu panel" style={{ top, maxHeight: maxH, ...(swipe.dx ? { transform: `translateX(${swipe.dx}px)`, transition: 'none' } : {}) }}
-        {...swipe.handlers}>{children}</div>
+      <div ref={box} className={`map-menu panel ${shown ? 'shown' : ''}`} inert={!open}
+        style={{ top, maxHeight: maxH, ...(swipe.dx ? { transform: `translateX(${swipe.dx}px)`, transition: 'none' } : {}) }}
+        {...swipe.handlers}>{open ? children : last.current}</div>
       {/* Phone: the strip of map beside the drawer; a tap closes it. */}
-      <div className="map-menu-gutter" aria-hidden="true" onClick={onClose} />
+      {open && <div className="map-menu-gutter" aria-hidden="true" onClick={onClose} />}
     </>
   );
 }
