@@ -8,7 +8,8 @@
 // can be swiped away to the left too; a slim tab at the screen's edge brings it back (tap, or swipe right).
 import { Button } from './Button';
 import { useRef, useState, type ReactNode } from 'react';
-import { useFade } from './useFade';
+import { Drawer } from './Drawer';
+import { useSwipe } from './useSwipe';
 import type { IconType } from 'react-icons';
 import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbMenu2, TbRoute, TbSettings, TbWindmill } from 'react-icons/tb';
 
@@ -22,50 +23,6 @@ const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'obs', icon: TbEye, label: 'Observation' },
   { id: 'station', icon: TbBuildingBroadcastTower, label: 'Weather station' },
 ];
-
-/**
- * A horizontal swipe (touch only): follows the finger to the left (`dir` −1, the side panel's drawer) or the right (+1,
- * the map menu's drawer), and says on release whether it went far enough.
- */
-export function useSwipe(onDone: () => void, far = 60, dir: -1 | 1 = -1) {
-  const start = useRef<{ x: number; y: number; on: boolean } | null>(null);
-  // A swipe that started on a button must not also press it (touch keeps the press on the button it began on).
-  const swiped = useRef(false);
-  const [dx, setDx] = useState(0);
-  return {
-    dx,
-    handlers: {
-      onPointerDown: (e: React.PointerEvent) => {
-        swiped.current = false;
-        // Sliders and fields keep their own sideways drags (a range handle pulled right must not close the drawer).
-        if ((e.target as HTMLElement).closest('input, select, textarea')) return;
-        if (e.pointerType === 'touch') start.current = { x: e.clientX, y: e.clientY, on: false };
-      },
-      onClickCapture: (e: React.MouseEvent) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } },
-      onPointerMove: (e: React.PointerEvent) => {
-        const s = start.current;
-        if (!s) return;
-        const x = e.clientX - s.x, y = e.clientY - s.y;
-        // Decide once: a mostly sideways move to the left is a swipe; anything else (scrolling) is left alone.
-        if (!s.on) {
-          if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
-          if (x * dir < 8 || Math.abs(y) > Math.abs(x)) { start.current = null; return; }
-          s.on = true;
-          swiped.current = true;
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-        }
-        setDx(dir < 0 ? Math.min(0, x) : Math.max(0, x));
-      },
-      onPointerUp: (e: React.PointerEvent) => {
-        const s = start.current;
-        start.current = null;
-        if (s?.on && (e.clientX - s.x) * dir > far) onDone();
-        setDx(0);
-      },
-      onPointerCancel: () => { start.current = null; setDx(0); },
-    },
-  };
-}
 
 const RAIL_KEY = 'snowy.rail.hidden';
 
@@ -85,14 +42,8 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
 }) {
   const [railHidden, setRailHidden] = useState(() => localStorage.getItem(RAIL_KEY) === '1');
   const hideRail = (h: boolean) => { setRailHidden(h); localStorage.setItem(RAIL_KEY, h ? '1' : '0'); };
-  const body = useSwipe(() => onOpen(false));
   const rail = useSwipe(() => { hideRail(true); onOpen(false); }, 30);
   const edge = useRef<number | null>(null);
-  // The body slides and fades in and out (on a phone the drawer slides from the rail); it stays while it goes.
-  const fade = useFade(open, 180, false);
-  // What it showed, kept while it goes, so it doesn't empty as it leaves.
-  const last = useRef<ReactNode>(children);
-  if (open) last.current = children;
 
   return (
     <aside className={`side ${open ? 'open' : 'folded'} ${railHidden ? 'rail-hidden' : ''}`}>
@@ -115,12 +66,8 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
           onPointerUp={(e) => { if (edge.current !== null && e.clientX - edge.current >= 0) hideRail(false); edge.current = null; }}
           onClick={() => hideRail(false)} />
       )}
-      {fade.mounted && (
-        <div className={`panel side-body ${fade.shown && open ? 'shown' : ''}`} {...body.handlers} inert={!open}
-          style={body.dx ? { transform: `translateX(${body.dx}px)`, transition: 'none' } : undefined}>{open ? children : last.current}</div>
-      )}
-      {/* Phone: the strip of map beside the drawer; a tap closes the drawer. */}
-      {open && <div className="side-gutter" aria-hidden="true" onClick={() => onOpen(false)} />}
+      {/* The body slides from the rail (on a phone a drawer over the map, ui/Drawer); open at start, it shows at once. */}
+      <Drawer open={open} from="left" appear={false} className="side-body" onClose={() => onOpen(false)}>{children}</Drawer>
     </aside>
   );
 }

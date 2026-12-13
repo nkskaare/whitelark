@@ -753,8 +753,8 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
   /* Over the map controls when it grows past them. */
   .footer { z-index: 5; }
 }
-/* The phone drawer and the hidable rail (ui/SidePanel.tsx). On a computer the gutter and the edge tab don't exist. */
-.side-gutter, .rail-tab { display: none; }
+/* The phone drawer and the hidable rail (ui/SidePanel.tsx, ui/Drawer.tsx). On a computer the gutter and the edge tab don't exist. */
+.drawer-gutter, .rail-tab { display: none; }
 @media (max-width: 720px) {
   :root { --rail-w: calc(var(--tap) + 6px); --ui-l: max(var(--air), var(--safe-l)); }
   .rail { position: relative; z-index: 6; transition: transform .18s ease-out; touch-action: pan-y; }
@@ -764,7 +764,9 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
     width: auto; max-height: none; padding: max(6px, var(--safe-t)) 8px max(8px, var(--safe-b)); border-width: 0 var(--bw) 0 var(--bw);
     border-radius: 0 12px 12px 0; transform: translateX(-100%); opacity: .4; touch-action: pan-y; }
   .side .panel.side-body.shown { transform: none; opacity: 1; }
-  .side-gutter { display: block; position: fixed; z-index: 6; top: 0; bottom: 0; right: 0; width: 48px; }
+  /* The strip of map beside a drawer (ui/Drawer): a tap closes it. */
+  .drawer-gutter { display: block; position: fixed; z-index: 6; top: 0; bottom: 0; width: 48px; }
+  .drawer-gutter.from-left { right: 0; } .drawer-gutter.from-right { left: 0; }
   /* The rail swiped away: off to the left, with a tab at the edge to bring it back. */
   .side.rail-hidden .rail { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
   .side.rail-hidden .panel.side-body { left: 0; padding-left: max(8px, var(--safe-l)); }
@@ -775,7 +777,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 /* The map menu on a phone (MapMenu in map/MapView.tsx): the side panel's drawer, mirrored. The map buttons are its
    rail, full height and framed; the menu slides in from the right next to them, down to just above the (minimised)
    footer; a strip of map on the left closes it. The left rail steps aside meanwhile. */
-.map-menu-gutter { display: none; }
 @media (max-width: 720px) {
   .map-menu-open .map-buttons { top: 0; right: 0; bottom: var(--menu-bottom, 0px); z-index: 7; background: var(--bg);
     border-left: var(--bw) solid var(--line); padding: max(6px, var(--safe-t)) max(6px, var(--safe-r)) 0 6px; }
@@ -783,7 +784,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
     right: calc(var(--tap) + 13px + var(--safe-r)); width: auto; max-height: none !important; border-width: 0 0 var(--bw) var(--bw);
     border-radius: 0 0 0 12px; padding: max(8px, var(--safe-t)) 10px 10px; transform: translateX(100%); opacity: .4; touch-action: pan-y; }
   .map-menu-open .map-menu.shown { transform: none; opacity: 1; }
-  .map-menu-open .map-menu-gutter { display: block; position: fixed; z-index: 6; top: 0; bottom: 0; left: 0; width: 48px; }
   .map-menu-open:not(.map-menu-closing) .side .rail, .map-menu-open:not(.map-menu-closing) .rail-tab { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
 }
 /* Phone map controls: the compass only when the map is turned or tilted (it is the last button, so nothing moves). */

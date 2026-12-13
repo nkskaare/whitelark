@@ -1,7 +1,7 @@
 // The only React component that knows about MapLibre. It takes plain domain data as props.
 // Replacing the map engine means rewriting this folder, not the app.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useSwipe } from '../ui/SidePanel';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Drawer } from '../ui/Drawer';
 import { createPortal } from 'react-dom';
 import { MapButtons } from './MapButtons';
 import { setMapHandle } from './handle';
@@ -41,7 +41,6 @@ import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
-import { useFade } from '../ui/useFade';
 import type { AloftView } from '../windAloft';
 import type { WindModelResult } from '../windModel';
 import { getScales, scalesVersion, solid } from '../scales';
@@ -496,9 +495,6 @@ export function MapView(p: Props) {
     marker.current.setLngLat([p.pick.lon, p.pick.lat]).addTo(m);
   }, [p.pick]);
 
-  // The layers menu slides and fades in and out; it stays while it goes.
-  const menuFade = useFade(p.layersMenu.open, 180);
-
   return (
     <>
       <div ref={el} style={{ position: 'absolute', inset: 0 }} />
@@ -507,8 +503,8 @@ export function MapView(p: Props) {
           layersIcon={p.layersMenu.icon} layersOpen={p.layersMenu.open} onLayers={p.layersMenu.onToggle}
           terrain3d={p.layers.terrain3d} onToggle3d={p.onToggle3d} />, el.current)}
       {/* Beside the layers button. */}
-      {ctl && menuFade.mounted && el.current && createPortal(
-        <MapMenu open={p.layersMenu.open} shown={menuFade.shown && p.layersMenu.open}
+      {ctl && el.current && createPortal(
+        <MapMenu open={p.layersMenu.open}
           top={layersBtn.current ? layersBtn.current.getBoundingClientRect().top - el.current.getBoundingClientRect().top : 0} onClose={p.layersMenu.onToggle}>{p.layersMenu.content}</MapMenu>, el.current)}
     </>
   );
@@ -828,24 +824,14 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
  * framed), the left rail slides away (`map-menu-open` on the page), and a strip of map on the left closes it on a tap,
  * as does a swipe to the right.
  */
-function MapMenu({ open, shown, top, onClose, children }: { open: boolean; shown: boolean; top: number; onClose: () => void; children: ReactNode }) {
-  const swipe = useSwipe(onClose, 60, 1);
-  // What it showed, kept while it goes.
-  const last = useRef<ReactNode>(children);
-  if (open) last.current = children;
-  // Before the first paint, so on a phone it starts off the screen and slides in.
-  useLayoutEffect(() => {
-    document.documentElement.classList.add('map-menu-open');
-    return () => document.documentElement.classList.remove('map-menu-open', 'map-menu-closing');
-  }, []);
-  // As it goes, the rail and the map buttons are back at once (the menu keeps its place while it slides out).
-  useEffect(() => void document.documentElement.classList.toggle('map-menu-closing', !open), [open]);
-  const box = useRef<HTMLDivElement>(null);
+function MapMenu({ open, top, onClose, children }: { open: boolean; top: number; onClose: () => void; children: ReactNode }) {
   const [maxH, setMaxH] = useState<number>();
-  useLayoutEffect(() => {
+  // While it is shown: fit it above the footer, again whenever the footer or the window changes size (a ref callback
+  // with its cleanup: the drawer's box comes and goes with it).
+  const fitTo = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
     const fit = () => {
-      const el = box.current, footer = document.querySelector('footer.footer');
-      if (!el) return;
+      const footer = document.querySelector('footer.footer');
       const bottom = footer ? footer.getBoundingClientRect().top : window.innerHeight;
       setMaxH(Math.max(120, bottom - el.getBoundingClientRect().top - 8));
       document.documentElement.style.setProperty('--menu-bottom', `${Math.round(window.innerHeight - bottom + 8)}px`);
@@ -856,14 +842,10 @@ function MapMenu({ open, shown, top, onClose, children }: { open: boolean; shown
     if (footer) ro.observe(footer);
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
-  }, [top]);
+  }, [top]); // eslint-disable-line react-hooks/exhaustive-deps
+  // `map-menu-open` on the page while shown: on a phone the map buttons become its rail and the left rail steps aside.
   return (
-    <>
-      <div ref={box} className={`map-menu panel ${shown ? 'shown' : ''}`} inert={!open}
-        style={{ top, maxHeight: maxH, ...(swipe.dx ? { transform: `translateX(${swipe.dx}px)`, transition: 'none' } : {}) }}
-        {...swipe.handlers}>{open ? children : last.current}</div>
-      {/* Phone: the strip of map beside the drawer; a tap closes it. */}
-      {open && <div className="map-menu-gutter" aria-hidden="true" onClick={onClose} />}
-    </>
+    <Drawer open={open} from="right" pageClass="map-menu" className="map-menu" onClose={onClose} ref={fitTo}
+      style={{ top, maxHeight: maxH }}>{children}</Drawer>
   );
 }

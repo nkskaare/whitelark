@@ -87,3 +87,11 @@ checked in the browser on the computer and at 375 px before the next.
   browser by swapping the old and new code in place on the same page (same point, same station, same time): the
   station graph's markup is identical, the point graph's is identical but for a plain `<g>` wrapper around each
   day's bars; a tap on the graph still sets the time. No differences found to make the same.
+- 2026-12-13: step 5 built. `ui/Drawer.tsx` is the panel that slides from one side (fade and slide, kept content and
+  `inert` while it goes, swipe to close, the gutter on a phone, and an optional class on the page while shown); the
+  side panel's body and the layers menu use it. `useSwipe` moved to `ui/useSwipe.ts`. One `.drawer-gutter` rule
+  instead of `side-gutter` and `map-menu-gutter`. MapView no longer fades the menu itself, and the menu's fit above the
+  footer is a ref callback with its cleanup (React 19). No differences found to make the same. Checked in the browser:
+  on the computer, both slide in and out with the same classes in the same order (`map-menu-open`, then `-closing`);
+  at 375 px, each gutter sits on the open side and closes its drawer, the left rail steps aside for the menu, and a
+  touch swipe closes the side drawer.
