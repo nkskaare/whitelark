@@ -81,3 +81,9 @@ checked in the browser on the computer and at 375 px before the next.
   the key, given as a list of `{ mark, text }`) carries the point, station and route drawers; the key's swatches and
   line samples are written once. No differences found to make the same. Checked in the browser, big footer: point
   (graph, note, seven key entries), station (Juvvasshøe), Route 1 (readout follows the touch).
+- 2026-12-13: step 1 built. `ui/TimeChart.tsx`: the frame of a graph on the time axis (`TimeChart`: tap or drag sets
+  the time, the cursor) and the pieces both graphs draw with (`ScaleGradient`, `Days`, `NowLine`, `Label`, `Hint`,
+  `RowSymbol`, `Arrow`, `PrecipBar`). PointTimeline 236 → 184 lines, StationTimeline 166 → 132. Checked in the
+  browser by swapping the old and new code in place on the same page (same point, same station, same time): the
+  station graph's markup is identical, the point graph's is identical but for a plain `<g>` wrapper around each
+  day's bars; a tap on the graph still sets the time. No differences found to make the same.
