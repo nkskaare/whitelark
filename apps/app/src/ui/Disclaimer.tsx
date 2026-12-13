@@ -45,11 +45,14 @@ export function DisclaimerGate({ onAccept }: { onAccept: () => void }) {
       <div className="disclaimer" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
         <h1 id="disclaimer-title"><TbAlertTriangle size={22} /> Before you use Snowy</h1>
         <DisclaimerText />
-        <label className="disclaimer-check">
-          <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
-          I have read this and understand that I am responsible for my own decisions.
-        </label>
-        <button className="disclaimer-go" disabled={!read} onClick={() => { accept(); onAccept(); }}>Continue</button>
+        {/* Pinned to the bottom of the screen while the text scrolls, so these are always within reach. */}
+        <div className="disclaimer-act">
+          <label className="disclaimer-check">
+            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
+            I have read this and understand that I am responsible for my own decisions.
+          </label>
+          <button className="disclaimer-go" disabled={!read} onClick={() => { accept(); onAccept(); }}>Continue</button>
+        </div>
       </div>
     </div>
   );

@@ -650,10 +650,20 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .info-pop.shown { opacity: 1; transform: none; }
 
 /* The disclaimer (ui/Disclaimer.tsx): a gate before the app, and a Settings tab. */
-.disclaimer-gate { position: fixed; inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  background: var(--bg); overflow-y: auto; }
-.disclaimer { width: min(520px, 100%); box-sizing: border-box; padding: 20px 22px; display: grid; gap: 14px;
+/* Centred with auto margins, not place-items: a box taller than the screen (a phone, larger text) then starts at the
+   top and scrolls, instead of spilling over the top where no scroll reaches. The checkbox and Continue stay pinned at
+   the bottom of the screen, so they can always be reached. */
+.disclaimer-gate { position: fixed; inset: 0; display: flex; box-sizing: border-box; padding: max(16px, env(safe-area-inset-top)) 16px 0;
+  background: var(--bg); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.disclaimer { width: min(520px, 100%); margin: auto; box-sizing: border-box; padding: 20px 22px 0; display: grid; gap: 14px;
   background: var(--bg); color: var(--fg); border: var(--bw) solid var(--line); border-radius: 12px; }
+.disclaimer-act { position: sticky; bottom: 0; display: grid; gap: 12px; margin: 0 -22px; padding: 12px 22px max(16px, env(safe-area-inset-bottom));
+  background: var(--bg); border-top: var(--bw) solid var(--line); border-radius: 0 0 12px 12px; }
+@media (max-width: 720px) {
+  .disclaimer { padding: 16px 16px 0; gap: 12px; }
+  .disclaimer h1 { font-size: 18px; }
+  .disclaimer-act { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+}
 .disclaimer h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
 .disclaimer-text { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; }
 .disclaimer-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 600; cursor: pointer; }

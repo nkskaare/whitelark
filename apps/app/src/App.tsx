@@ -599,7 +599,6 @@ export function App() {
     else return false;
   });
 
-  if (error) return <div className="panel" style={{ padding: 16 }}>Could not load data: {error}. Run <code>pnpm ingest</code>.</div>;
   // Phone: the picked thing's card sits in the bottom sheet; closing it lets the sheet down again.
   const sheetCard = !!(narrow && ((tab === 'station' && station) || (tab === 'obs' && obs && insight) || (tab === 'route' && route) || (tab === 'point' && pick)));
   const hadCard = useRef(false);
@@ -607,6 +606,9 @@ export function App() {
     if (hadCard.current && !sheetCard) setFooter('min');
     hadCard.current = sheetCard;
   }, [sheetCard]);
+
+  // Every hook above this line: the early returns below would otherwise skip some (React error #300).
+  if (error) return <div className="panel" style={{ padding: 16 }}>Could not load data: {error}. Run <code>pnpm ingest</code>.</div>;
   if (!bundle || !grid || !range) return <div className="panel" style={{ padding: 16 }}>Loading…</div>;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
