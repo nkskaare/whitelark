@@ -1,0 +1,74 @@
+# Plan: split the stylesheet by component
+
+From the user (2026-12-13): the amount of CSS is growing; should we switch to SCSS? Answer: no. Plain CSS already has
+what we would use SCSS for (variables we use as `var(--…)`, and nesting), and the real trouble is that it all sits in
+one file. So: split it, one file per component next to the component, with nesting.
+
+Nothing changes on screen. Each step is checked by comparing every element's computed style before and after.
+
+## What exists
+
+- `apps/app/src/styles.css`, 874 lines, about 45 sections, each with a comment naming its component (buttons, side
+  panel, footer, time bar, legend, scale bars, cards, value cells, sun bar, charts, settings, sections, observations,
+  stations, segmented, info tip, disclaimer, wind model panel, altitude band, terrain filter, map controls, perf panel…).
+- The phone rules (`@media (max-width: 720px)`) are in nine separate blocks, most of them in a long "Phone" part near
+  the end, far from the rules they change. One `(min-width: 721px)` block (the big footer), one `(hover: none)`
+  (tactility), one `prefers-reduced-motion`.
+- 272 uses of CSS variables (`var(--…)`): themes, frame width, button and tap sizes, safe areas. They stay as they are.
+- Vite 8 already minifies CSS with Lightning CSS for its default targets (Chrome 111, Safari and iOS 16.4). Tested:
+  nested rules and `@media` inside a rule come out as plain CSS for Safari 16. In development, Chrome reads nesting
+  as it is.
+
+## Proposal
+
+1. **One CSS file per component**, next to it and imported by it: `ui/Footer.css` with `ui/Footer.tsx`,
+   `map/MapView.css`, `route/RouteCard.css` and so on (about 25 files). Class names stay the same; Vite bundles the
+   files into one stylesheet, as today.
+2. **`styles.css` keeps what is the app's, not a component's:** the themes and their variables, the base (`html`,
+   `body`, frame lines), the page layout (`.ui` grid), motion and reduced motion, tactility on touch screens, and the
+   phone's safe areas and sizes.
+3. **Nesting inside each file**, one level deep, for what belongs to the rule: its parts (`.footer { .track { … } }`),
+   its states (`&.max`, `&.shown`), and its phone rule (`@media (max-width: 720px) { … }`) inside it. So a component's
+   phone look sits next to its computer look.
+4. **Checked by computed styles:** a scratch script records every element's computed style in a set of fixed states
+   (computer and 375 px; start, side panel open, layers menu open, a point picked with the big footer, a route, a
+   station, settings open, the phone sheet's pages), before the split. After each step the same run must give the
+   same styles. Same idea as the graph comparison in `docs/PLAN-consolidate.md`.
+
+## Decisions (to confirm)
+
+- **A. Plain CSS files or CSS Modules?** Modules scope each class name to its component (`styles.footer`), which
+  stops one file's rule from touching another's elements, but every `className` in the app would change. Proposal:
+  plain files with the class names as they are; maybe Modules later, component by component.
+- **B. How much nesting?** Proposal: one level (parts, states, the phone rule); deeper only where it reads better.
+  No `&`-built class names (`&-body`): a class name should be searchable in full.
+- **C. Build target.** The iOS app allows iOS 16.0; Vite's default target is iOS 16.4 (for the JavaScript too).
+  Proposal: set `build.target` to the app's own minimum (`ios16`, `safari16`, and the default desktop browsers), so
+  nothing is built for a newer phone than the app allows.
+- **D. The phone breakpoint.** CSS can't use a variable in `@media`, so 720 px is written out in each file (about 25
+  places, against 9 now). A named `@custom-media --phone` would need Vite's experimental Lightning CSS mode in
+  development too. Proposal: write `720px` out, and keep the note in AGENTS.md that it is the one breakpoint.
+- **E. Steps and commits.** Proposal: in groups, one commit each: (1) the check script and the build target;
+  (2) buttons, segmented, chips; (3) side panel, drawer, map menu and map buttons; (4) footer, time bar, sheet pages,
+  graphs; (5) legend, scale bars, info tip; (6) cards (point, station, observation, route), value cells, sun bar,
+  sections, nearby lists; (7) settings, disclaimer, scale editor, layer panel, wind model, terrain filter, the rest;
+  (8) what is left in `styles.css`, AGENTS.md and README, a check in the iOS simulator.
+
+## Risks
+
+- **Order.** Today a later rule wins over an earlier one of the same weight. Split into files, the order becomes the
+  order the components are imported in. The computed-style check catches any change; the fix is a more specific
+  selector, not relying on order.
+- **Rules that span components** (the phone sheet restyling the cards inside it, `.footer .drawer-side`): they go with
+  the container that changes them (the footer, the sheet), with a comment.
+
+## Status
+
+- 2026-12-13: plan written; A–E confirmed as proposed.
+- 2026-12-13: step 1 done. `build.target` set to Vite's default browsers with iOS and Safari 16.0 (the iOS app's
+  minimum, `IPHONEOS_DEPLOYMENT_TARGET = 16.0`). The style check is a scratch script (not committed): it records the
+  computed style (87 properties) of every element in eight states (start, side panel open, layers menu, settings and
+  its legend tab, a point with the big footer, Route 1, the small footer) at 1280 × 800 and 375 × 812, into IndexedDB,
+  and compares two runs. Two runs of the same code agree once the clock's own movement is set aside (the "now" mark
+  and the day marks on the track, the segmented highlight's brief transition). The station card is not in it: no
+  station data in the session today.
