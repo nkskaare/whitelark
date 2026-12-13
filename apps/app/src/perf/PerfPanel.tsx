@@ -5,6 +5,7 @@ import { TbClipboard, TbPlayerPlayFilled, TbPin, TbX } from 'react-icons/tb';
 import { Button } from '../ui/Button';
 import { ACTIONS, loadBaseline, runAll, saveBaseline, type Result, type Run } from './run';
 import { setPerfOpen } from './open';
+import './PerfPanel.css';
 
 const delta = (now: number, was?: number) => (was == null || was === now ? '' : ` (${now > was ? '+' : '−'}${Math.abs(now - was)})`);
 

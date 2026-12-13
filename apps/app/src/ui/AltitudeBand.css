@@ -1,0 +1,32 @@
+/* Altitude band of the 3D wind (AltitudeBand.tsx): a vertical range on the map's right edge, under the map controls. */
+.fade {
+  opacity: 0; pointer-events: none; transition: opacity .2s ease-out;
+  &.shown { opacity: 1; pointer-events: auto; }
+}
+.alt-band {
+  position: relative; grid-row: 1; grid-column: 2; justify-self: end; align-self: start; margin-top: 280px; z-index: 3;
+  height: min(272px, calc(100% - 280px)); min-height: 110px; box-sizing: border-box; width: 44px;
+  padding: 16px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; touch-action: none;
+  /* Phone: under the map buttons, in the safe area. */
+  @media (max-width: 720px) { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
+}
+/* The line: dashed over the whole height (with a halo of the background, so it reads on any map); the band between
+   the ends is solid on top of it. */
+.alt-track {
+  position: relative; width: 2px; flex: 1; min-height: 60px; max-height: 220px; cursor: pointer;
+  background: repeating-linear-gradient(to bottom, var(--fg) 0 4px, transparent 4px 8px); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg) 80%, transparent);
+  &::before { content: ''; position: absolute; inset: 0 -14px; } /* a wider target for taps */
+}
+.alt-range { position: absolute; left: -1px; right: -1px; background: var(--fg); border-radius: 2px; cursor: grab; box-shadow: 0 0 0 1.5px var(--bg); }
+.alt-dot {
+  position: absolute; left: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; box-sizing: border-box;
+  background: var(--bg); border: 1.5px solid var(--fg); pointer-events: none;
+}
+.alt-handle {
+  position: absolute; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; box-sizing: border-box;
+  background: var(--bg); color: var(--fg); border: 1.5px solid var(--fg); display: grid; place-items: center;
+  font: 700 11px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: ns-resize; user-select: none;
+  &::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; } /* a bigger touch area */
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+}
+.alt-unit { font: 700 11px/1 system-ui, sans-serif; color: var(--fg); text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg); }

@@ -6,6 +6,7 @@
 // outside them, a small dot at every other altitude, and the ends as circles with their altitude in km.
 import { useRef } from 'react';
 import { ALOFT_ALTITUDES } from '../windAloft';
+import './AltitudeBand.css';
 
 const STOPS = ALOFT_ALTITUDES;
 

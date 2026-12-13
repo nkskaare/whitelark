@@ -4,6 +4,7 @@ import {
   DETAIL_LEVELS, atDetail, detailHint, opfsPackStore as store, packBytes, type DetailId, type OpenPack, type PackManifest, type Progress,
 } from './data/packStore';
 import { Section } from './ui/Section';
+import './OfflinePanel.css';
 
 const mb = (b: number) => `${(b / 1e6).toFixed(0)} MB`;
 

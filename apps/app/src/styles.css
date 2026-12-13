@@ -42,8 +42,6 @@ h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: v
   display: flex; align-items: center; gap: 6px; }
 h3 { font-size: 12px; margin: 10px 0 4px; }
 section { border-bottom: 1px solid var(--soft); padding-bottom: 10px; }
-.stamp { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
-.stamp.stale { color: var(--fg); font-weight: 700; }
 .muted { color: var(--muted); font-size: 11px; } .hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
 
 /* Button sizes (ui/Button.css); phones: the finger size, below. */
@@ -54,10 +52,6 @@ select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background:
 .btn { padding: 4px 10px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 5px; }
 
-/* Base maps, layers, views */
-.row.name input { flex: 1; min-width: 0; padding: 4px 6px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
-.row.name { margin-top: 0; flex: 1 1 100%; }
-
 /* Avalanche forecast */
 details { border-top: 1px solid var(--soft); padding: 6px 0; }
 summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
@@ -65,179 +59,16 @@ summary::-webkit-details-marker { display: none; }
 /* The danger level: always a square, never squeezed by the row it sits in. */
 .level { display: inline-grid; place-items: center; box-sizing: border-box; flex: none; width: 24px; height: 24px; aspect-ratio: 1;
   border: var(--bw) solid var(--line); font-weight: 800; line-height: 1; color: #000; }
-.problem { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
 
 table { width: 100%; border-collapse: collapse; font-size: 11px; } th, td { text-align: right; padding: 2px 3px; }
 th { font-weight: 600; color: var(--muted); border-bottom: var(--bw) solid var(--line); }
 th:first-child, td:first-child { text-align: left; } tr.sel { background: var(--fg); color: var(--bg); }
 tr.fc td { color: var(--muted); }
 
-.obs { list-style: none; padding: 0; margin: 0; } .obs li { padding: 5px 0; border-top: 1px solid var(--soft); cursor: pointer; }
+/* A small round mark (observation kinds in the legend and settings). */
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: var(--bw) solid var(--line); margin-right: 5px; vertical-align: -1px; }
-.modal { position: absolute; right: 60px; top: 10px; width: 360px; max-height: 70vh; overflow: auto; padding: 12px 14px; cursor: pointer; z-index: 5; }
-.modal pre { white-space: pre-wrap; font: inherit; font-size: 12px; }
 
-/* Offline packs */
-.pack { padding: 6px 0; display: grid; gap: 4px; }
-.badge { margin-left: 6px; font-size: 10px; border: var(--bw) solid var(--line); padding: 0 5px; border-radius: 2px; text-transform: uppercase; letter-spacing: .05em; }
-.detail { display: block; font-size: 12px; margin: 2px 0; }
-
-/* Conditions data parts */
-.data-parts summary .u { margin-left: auto; font-weight: 400; color: var(--muted); }
-.part { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 5px 0 7px;
-  border-top: 1px solid var(--soft); cursor: pointer; }
-.part input { margin: 2px 0 0; accent-color: var(--fg); }
-.part input:disabled + .what { color: var(--muted); }
-.part .what { display: grid; } .part .size { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; }
-.part .sizebar { position: absolute; left: 0; bottom: 2px; height: 2px; background: var(--fg); }
-
-
-/* Themes and scale editor (settings) */
-.themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.tile.theme { min-width: 0; }
-.swatch2 { display: grid; place-items: center; width: 34px; height: 22px; border: 1px solid; border-radius: 2px; font: 700 12px/1 system-ui; font-style: normal; }
-.scale-editor { display: grid; gap: 6px; }
-.stops { display: grid; gap: 3px; }
-.stop { display: grid; grid-template-columns: 62px 24px 34px 1fr 28px; gap: 4px; align-items: center; }
-.stop input[type=number] { width: 100%; box-sizing: border-box; padding: 3px; border: var(--bw) solid var(--line); border-radius: 3px; background: var(--bg); }
-.stop input[type=color] { width: 34px; height: 24px; padding: 0; border: var(--bw) solid var(--line); background: none; }
-.stop input[type=range] { accent-color: var(--fg); min-width: 0; }
-.stop .u { font-size: 10px; color: var(--muted); }
-
-
-
-
-
-/* Legend details and help: a popup over the map, left of the map buttons. */
-.help .legend-now { padding: 0; max-height: none; overflow: visible; }
-.help ul { margin: 4px 0 8px; padding-left: 18px; } .help li { margin: 2px 0; }
-.hotkeys { margin: 0; display: grid; gap: 4px; font-size: 12px; }
-.hotkeys div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; }
-.hotkeys dt { display: flex; gap: 3px; flex-wrap: wrap; } .hotkeys dd { margin: 0; }
-kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line); border-radius: 3px; padding: 2px 4px; min-width: 10px; text-align: center; }
-
-/* Settings: a dialog over the map. Tabs on the left (a row of icons on a phone), the content scrolls. */
-.settings-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, .25); }
-.settings { position: relative; display: grid; grid-template-columns: 190px minmax(0, 1fr); width: min(760px, calc(100vw - 20px));
-  height: min(640px, calc(100vh - 20px)); overflow: hidden; }
-.settings-nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-right: var(--bw) solid var(--line); }
-.settings-nav h2 { margin: 0 6px 10px; font-size: 15px; }
-.settings-nav button { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: none; background: none; color: inherit;
-  font: inherit; text-align: left; border-radius: 3px; cursor: pointer; }
-.settings-nav button:hover { background: var(--faint); }
-.settings-nav button.on { background: var(--fg); color: var(--bg); }
-.settings-body { overflow-y: auto; padding: 0 18px 18px; }
-.settings-body > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
-  background: var(--bg); padding: 12px 0 8px; border-bottom: var(--bw) solid var(--line); margin-bottom: 10px; }
-.settings-body h3 { margin: 0; font-size: 15px; }
-.settings-body h4 { margin: 18px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
-.settings-body h4 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 11px; }
-.settings-body p { margin: 4px 0; }
-.settings-body .hint { color: var(--muted); font-size: 12px; }
-.entry { padding: 8px 0 10px; border-top: 1px solid var(--soft); display: grid; gap: 6px; }
-.entry-head { display: flex; align-items: center; gap: 8px; }
-.scale-row { display: flex; align-items: center; gap: 8px; } .scale-row > :first-child { flex: 1; min-width: 0; }
-.scale-row .u { font-size: 11px; color: var(--muted); }
-.scale-tools { display: flex; align-items: center; gap: 8px; }
-.choice-list { display: grid; gap: 4px; }
-.choice { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: var(--bw) solid var(--line); border-radius: 3px;
-  background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.choice span { display: grid; gap: 2px; }
-.choice.on { background: var(--fg); color: var(--bg); }
-.swatch2 { position: relative; }
-.swatch2 .acc { position: absolute; right: 2px; bottom: 2px; border: 5px solid transparent; border-top-width: 6px; }
-.sym-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
-.sym-list li { display: flex; align-items: center; gap: 8px; }
-.mark { display: inline-block; flex: none; width: 22px; height: 12px; }
-.mark.hatch { border-top: var(--bw) solid var(--line); background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
-.mark.now { width: 0; margin: 0 11px; border-left: 2px dashed var(--fg); }
-.mark.thumb { width: 0; height: 0; margin: 0 4px; border: 7px solid transparent; border-top-color: var(--accent); }
-.mark.win { height: 8px; background: var(--fg); opacity: .18; }
-.notes section { border-top: 1px solid var(--soft); }
-.notes ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 3px; }
-@media (max-width: 720px) {
-  .settings { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); width: 100vw; height: 100dvh; border: none; border-radius: 0; }
-  /* Clear of the status bar and the camera island: the tabs start under the safe area. */
-  .settings-nav { flex-direction: row; border-right: none; border-bottom: var(--bw) solid var(--line); overflow-x: auto;
-    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left)); }
-  .settings-nav h2, .settings-nav button span { display: none; }
-  .settings-body { padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-}
 .check { display: flex; gap: 8px; align-items: flex-start; } .check input { margin-top: 3px; }
-
-/* Local wind model panel */
-.wind-model .tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
-.wind-model .row { display: grid; grid-template-columns: 48px 1fr 56px; align-items: center; gap: 8px; font-size: 12px; margin: 4px 0; }
-.wind-model .row b { text-align: right; }
-.wind-model h4 { margin: 12px 0 4px; font-size: 12px; }
-.wind-model .wind-in { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; }
-.wind-model .check { font-size: 12px; margin: 3px 0; }
-.wind-model .wind-out { border-top: 1px solid var(--soft); margin-top: 10px; padding-top: 8px; font-size: 12px; display: grid; gap: 3px; }
-.wind-profile { width: 100%; max-width: 320px; display: block; margin: 2px 0 4px; }
-.wind-profile .terrain { fill: var(--soft); }
-.wind-profile .lid { stroke: var(--fg); stroke-dasharray: 3 2; stroke-width: 1; }
-.wind-profile .axis { stroke: var(--line); stroke-width: 1; }
-.wind-profile .lbl { font-size: 9px; fill: var(--muted); }
-.wind-profile .speed { fill: none; stroke: var(--fg); stroke-width: 1.5; }
-.wind-profile .dot { fill: var(--fg); }
-.wind-profile .arrow { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.wind-profile .above { opacity: .35; }
-
-/* Altitude band of the 3D wind: a vertical range on the map's right edge, under the map controls. */
-.fade { opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
-.fade.shown { opacity: 1; pointer-events: auto; }
-.alt-band { position: relative; grid-row: 1; grid-column: 2; justify-self: end; align-self: start; margin-top: 280px; z-index: 3;
-  height: min(272px, calc(100% - 280px)); min-height: 110px; box-sizing: border-box; width: 44px;
-  padding: 16px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; touch-action: none; }
-/* The line: dashed over the whole height (with a halo of the background, so it reads on any map); the band between
-   the ends is solid on top of it. */
-.alt-track { position: relative; width: 2px; flex: 1; min-height: 60px; max-height: 220px; cursor: pointer;
-  background: repeating-linear-gradient(to bottom, var(--fg) 0 4px, transparent 4px 8px); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg) 80%, transparent); }
-.alt-track::before { content: ''; position: absolute; inset: 0 -14px; } /* a wider target for taps */
-.alt-range { position: absolute; left: -1px; right: -1px; background: var(--fg); border-radius: 2px; cursor: grab; box-shadow: 0 0 0 1.5px var(--bg); }
-.alt-dot { position: absolute; left: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; box-sizing: border-box;
-  background: var(--bg); border: 1.5px solid var(--fg); pointer-events: none; }
-.alt-handle { position: absolute; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; box-sizing: border-box;
-  background: var(--bg); color: var(--fg); border: 1.5px solid var(--fg); display: grid; place-items: center;
-  font: 700 11px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: ns-resize; user-select: none; }
-.alt-handle::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; } /* a bigger touch area */
-.alt-handle:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.alt-unit { font: 700 11px/1 system-ui, sans-serif; color: var(--fg); text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg); }
-
-
-/* Weather section: options as one bar of equal parts, the totals strip, then the settings under a divider. */
-.ibar + .seg-row { margin-top: 10px; }
-.seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
-.seg-row > .btn-group:last-child:not(:first-child) { flex: 0 0 auto; }
-.seg-label { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
-.seg-cap { margin: 4px 0 10px; font-size: 11px; color: var(--muted); }
-.weather-settings { border-top: var(--bw) solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.weather-settings .row { margin-top: 0; align-self: stretch; }
-
-.dot.station { background: #7dd3fc; border: 2px solid #000; } .dot.station.old { background: #fff; } .dot.station.none { background: #9aa0a6; }
-
-/* The disclaimer (ui/Disclaimer.tsx): a gate before the app, and a Settings tab. */
-/* Centred with auto margins, not place-items: a box taller than the screen (a phone, larger text) then starts at the
-   top and scrolls, instead of spilling over the top where no scroll reaches. The checkbox and Continue stay pinned at
-   the bottom of the screen, so they can always be reached. */
-.disclaimer-gate { position: fixed; inset: 0; display: flex; box-sizing: border-box; padding: max(16px, env(safe-area-inset-top)) 16px 0;
-  background: var(--bg); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.disclaimer { width: min(520px, 100%); margin: auto; box-sizing: border-box; padding: 20px 22px 0; display: grid; gap: 14px;
-  background: var(--bg); color: var(--fg); border: var(--bw) solid var(--line); border-radius: 12px; }
-.disclaimer-act { position: sticky; bottom: 0; display: grid; gap: 12px; margin: 0 -22px; padding: 12px 22px max(16px, env(safe-area-inset-bottom));
-  background: var(--bg); border-top: var(--bw) solid var(--line); border-radius: 0 0 12px 12px; }
-@media (max-width: 720px) {
-  .disclaimer { padding: 16px 16px 0; gap: 12px; }
-  .disclaimer h1 { font-size: 18px; }
-  .disclaimer-act { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
-}
-.disclaimer h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
-.disclaimer-text { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; }
-.disclaimer-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 600; cursor: pointer; }
-.disclaimer-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--fg); }
-.disclaimer-go { justify-self: end; font: inherit; font-weight: 700; font-size: 15px; padding: 10px 22px; border-radius: 8px;
-  border: 1.5px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
-.disclaimer-go:disabled { background: transparent; color: var(--muted); border-color: var(--line); cursor: not-allowed; }
 
 /* ── Phone (docs/PLAN-mobile.md): below 720 px. The map gets the screen; everything sits inside the safe area (clear
    of the status bar, the notch, the rounded corners and the home bar), with bigger buttons and less air. Tune the
@@ -252,47 +83,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 @media (max-width: 720px) {
   :root { --rail-w: calc(var(--tap) + 6px); --ui-l: max(var(--air), var(--safe-l)); }
 }
-@media (max-width: 720px) {
-  .alt-band { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
-}
-
-/* Terrain filter editor (ui/TerrainFilter.tsx). */
-.tfilter .hint { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
-.tfilter .swatch { display: inline-block; width: 14px; height: 14px; border: var(--bw) solid var(--line); flex: none; }
-.tfilter-rule { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-top: 1px solid var(--soft); }
-.tfilter-head { display: flex; gap: 4px; align-items: center; }
-.tfilter-head input[type=color] { width: 22px; height: 20px; padding: 0; border: var(--bw) solid var(--line); background: none; flex: none; cursor: pointer; }
-.tfilter-name { flex: 1; min-width: 0; font: inherit; font-weight: 600; padding: 1px 3px; border: 1px solid transparent; background: transparent; color: var(--fg); }
-.tfilter-name:hover, .tfilter-name:focus { border-color: var(--line); }
-.tfilter-body { display: flex; flex-direction: column; gap: 6px; }
-.tfilter-aspect { display: grid; grid-template-columns: 3.4em auto 1fr; align-items: center; gap: 6px; font-size: 12px; }
-.tfilter-rule.off .tfilter-body, .tfilter-rule.off .tfilter-name, .tfilter-rule.off input[type=color] { opacity: .4; }
-.tfilter-fields { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; font-size: 12px; }
-.tfilter-mix { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; padding: 4px 0; border-top: 1px solid var(--soft); }
-.tfilter-mix .muted { margin-right: auto; }
-/* A range: number, two-handled slider, number, unit (RangeField). */
-.rfield { display: grid; grid-template-columns: 3.4em 3.4em 1fr 3.4em 1.2em; align-items: center; gap: 6px; }
-.rfield input[type=number] { -moz-appearance: textfield; appearance: textfield; text-align: right; width: 100%; box-sizing: border-box; font: inherit; padding: 1px 3px; border: var(--bw) solid var(--line); background: var(--bg); color: var(--fg); }
-.rf-slider { position: relative; height: 18px; }
-.rf-slider::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--soft); }
-.rf-slider::after { content: ''; position: absolute; left: var(--a); right: calc(100% - var(--b)); top: 7px; height: 4px; background: var(--fg); }
-.rf-slider input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; z-index: 1; }
-.rf-slider input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: pointer; }
-.rf-slider input[type=range]::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: pointer; }
-.rf-slider input[type=range]::-webkit-slider-runnable-track { background: none; }
-.rf-slider input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--fg); outline-offset: 1px; }
-.tfilter svg path[role=button]:focus-visible { outline: 2px solid var(--fg); }
-.rfield input[type=number]::-webkit-inner-spin-button, .rfield input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-
-
-/* The performance check (perf/PerfPanel.tsx): small, top centre, out of the way of what it measures. */
-.perf { position: fixed; z-index: 30; top: max(8px, var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 16px));
-  box-sizing: border-box; padding: 8px 10px; font-size: 12px; }
-.perf header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.perf table { width: 100%; border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
-.perf th, .perf td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--soft); }
-.perf th { font-weight: 600; color: var(--muted); }
-
 
 /* Less motion when the system asks for it: changes stay, without the movement. */
 @media (prefers-reduced-motion: reduce) {

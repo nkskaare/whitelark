@@ -100,3 +100,11 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   has a style-only comparison that leaves out sizes and places (they follow the data). Same styles at both sizes,
   apart from data (danger levels, swatch colours) and the footer folding while the side panel is open (a change in
   `App.tsx` from other work).
+- 2026-12-13: step 7 done: `ui/Settings.css` (with help, hotkeys and `kbd`, the themes, the legend tab's marks and the
+  release notes), `ui/ScaleEditor.css`, `ui/WindModelPanel.css`, `ui/AltitudeBand.css` (with `.fade`),
+  `ui/TerrainFilter.css`, `ui/Disclaimer.css`, `perf/PerfPanel.css`, `OfflinePanel.css`, `DataPanel.css`,
+  `ViewsPanel.css`, and `App.css` for `App.tsx`'s own parts (imported in `main.tsx`, right after `App`). The station
+  dot went to `ui/Legend.css`. Shared bits stay in the base: `details`/`summary`, the danger `.level`, tables, `.dot`,
+  `.check`. Dropped as unused: `.modal`, `.obs`. Same styles at both sizes, apart from data; the footer's inline
+  `overflow: hidden` (set by script while it changes height) is not CSS. The wind model, terrain filter, offline and
+  data panels are not among the check's states: their rules moved as they were, with no order change against other files.

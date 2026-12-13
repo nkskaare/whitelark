@@ -23,6 +23,7 @@ import { AspectKey, LegendNow, RadarKey, ScaleKey, SunKey, ThresholdKey, type Le
 import { ScaleEditor } from './ScaleEditor';
 import { DisclaimerSettings } from './Disclaimer';
 import { FIELD_SYMBOLS, isGridField, MAP_FEATURES, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type WeatherLayerId } from './symbols';
+import './Settings.css';
 
 export type SettingsTab = 'help' | 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'sources' | 'notes' | 'disclaimer';
 

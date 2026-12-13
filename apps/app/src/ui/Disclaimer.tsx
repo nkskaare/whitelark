@@ -3,6 +3,7 @@
 // text: raise DISCLAIMER_VERSION when the text changes in a way that matters, and everyone is asked again.
 import { useState } from 'react';
 import { TbAlertTriangle } from 'react-icons/tb';
+import './Disclaimer.css';
 
 export const DISCLAIMER_VERSION = 1;
 const KEY = 'snowy.disclaimer';

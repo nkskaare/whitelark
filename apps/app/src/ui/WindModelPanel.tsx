@@ -5,6 +5,7 @@ import { Button, Chip } from './Button';
 import { TbCurrentLocation, TbMapPin, TbTrash, TbWindmill } from 'react-icons/tb';
 import type { WindLevel, WindModelResult } from '../windModel';
 import { InfoTip } from './InfoTip';
+import './WindModelPanel.css';
 
 export type WindSetup = {
   lat: number; lon: number;

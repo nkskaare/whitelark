@@ -1,0 +1,39 @@
+/* Terrain filter editor (TerrainFilter.tsx): a rule per colour, with ranges and aspects. */
+.tfilter {
+  .hint { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+  .swatch { display: inline-block; width: 14px; height: 14px; border: var(--bw) solid var(--line); flex: none; }
+  svg path[role=button]:focus-visible { outline: 2px solid var(--fg); }
+}
+.tfilter-rule { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-top: 1px solid var(--soft); }
+.tfilter-head {
+  display: flex; gap: 4px; align-items: center;
+  input[type=color] { width: 22px; height: 20px; padding: 0; border: var(--bw) solid var(--line); background: none; flex: none; cursor: pointer; }
+}
+.tfilter-name {
+  flex: 1; min-width: 0; font: inherit; font-weight: 600; padding: 1px 3px; border: 1px solid transparent; background: transparent; color: var(--fg);
+  &:hover, &:focus { border-color: var(--line); }
+}
+.tfilter-body { display: flex; flex-direction: column; gap: 6px; }
+.tfilter-aspect { display: grid; grid-template-columns: 3.4em auto 1fr; align-items: center; gap: 6px; font-size: 12px; }
+.tfilter-rule.off .tfilter-body, .tfilter-rule.off .tfilter-name, .tfilter-rule.off input[type=color] { opacity: .4; }
+.tfilter-fields { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; font-size: 12px; }
+.tfilter-mix {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; padding: 4px 0; border-top: 1px solid var(--soft);
+  .muted { margin-right: auto; }
+}
+/* A range: number, two-handled slider, number, unit (RangeField). */
+.rfield {
+  display: grid; grid-template-columns: 3.4em 3.4em 1fr 3.4em 1.2em; align-items: center; gap: 6px;
+  input[type=number] { -moz-appearance: textfield; appearance: textfield; text-align: right; width: 100%; box-sizing: border-box; font: inherit; padding: 1px 3px; border: var(--bw) solid var(--line); background: var(--bg); color: var(--fg); }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+}
+.rf-slider {
+  position: relative; height: 18px;
+  &::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--soft); }
+  &::after { content: ''; position: absolute; left: var(--a); right: calc(100% - var(--b)); top: 7px; height: 4px; background: var(--fg); }
+  input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; z-index: 1; }
+  input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { background: none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--fg); outline-offset: 1px; }
+}

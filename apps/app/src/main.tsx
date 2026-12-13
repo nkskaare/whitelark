@@ -5,6 +5,7 @@ import './styles.css';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import './App.css';
 import { DisclaimerGate, disclaimerAccepted } from './ui/Disclaimer';
 import { installHaptics } from './ui/haptics';
 import './touch.css';

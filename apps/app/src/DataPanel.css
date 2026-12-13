@@ -1,0 +1,11 @@
+/* The conditions data's parts (DataPanel.tsx): a row each, to keep offline or not, its size as a bar. */
+.data-parts summary .u { margin-left: auto; font-weight: 400; color: var(--muted); }
+.part {
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 5px 0 7px;
+  border-top: 1px solid var(--soft); cursor: pointer;
+  input { margin: 2px 0 0; accent-color: var(--fg); }
+  input:disabled + .what { color: var(--muted); }
+  .what { display: grid; }
+  .size { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; }
+  .sizebar { position: absolute; left: 0; bottom: 2px; height: 2px; background: var(--fg); }
+}

@@ -3,6 +3,7 @@ import { TbAdjustmentsHorizontal, TbCheck, TbDatabase } from 'react-icons/tb';
 import type { BundleIndex } from '@snowy/core';
 import { canSkip } from './data/bundleStore';
 import { Section } from './ui/Section';
+import './DataPanel.css';
 
 const kb = (b: number) => (b < 1e6 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1e6).toFixed(1)} MB`);
 

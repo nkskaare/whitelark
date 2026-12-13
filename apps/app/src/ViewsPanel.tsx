@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { TbBookmark, TbCheck, TbDeviceFloppy, TbFileExport, TbFileImport, TbPlus, TbTrash, TbX } from 'react-icons/tb';
 import { BUILTIN_VIEWS, exportViews, importViews, sameLook, type SavedView, type ViewState } from './views';
 import { Section } from './ui/Section';
+import './ViewsPanel.css';
 
 export function ViewsPanel({ state, views, onViews, onApply, current }: {
   state: ViewState;

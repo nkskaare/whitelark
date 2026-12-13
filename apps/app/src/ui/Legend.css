@@ -64,3 +64,9 @@
   .bar { position: relative; height: 10px; border: var(--bw) solid var(--line); }
   .ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
 }
+/* Weather stations' mark in the legend: fresh, old, no measurement. */
+.dot.station {
+  background: #7dd3fc; border: 2px solid #000;
+  &.old { background: #fff; }
+  &.none { background: #9aa0a6; }
+}

@@ -6,6 +6,7 @@ import { TbPlus, TbRestore, TbTrash } from 'react-icons/tb';
 import type { Scale, ScaleId } from '@snowy/core';
 import { isEdited, resetScale, setScale, useScales } from '../scales';
 import { ScaleKey } from './Legend';
+import './ScaleEditor.css';
 
 const NAMES: Record<ScaleId, string> = {
   wind: 'Wind and gusts', temperature: 'Temperature', snow: 'New snow', rain: 'Rain', snowRate: 'Snow per hour', rainRate: 'Rain per hour', snowDepth: 'Snow depth',

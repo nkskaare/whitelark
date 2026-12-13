@@ -8,6 +8,7 @@ import {
 import { TbEye, TbEyeOff, TbPlus, TbX } from 'react-icons/tb';
 import { AspectRose } from './AspectRose';
 import { InfoTip } from './InfoTip';
+import './TerrainFilter.css';
 
 const NEW_RULE: TerrainRule = { slope: [30, 60], aspects: [] };
 
