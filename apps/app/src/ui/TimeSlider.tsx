@@ -7,6 +7,7 @@ import type { TimeRange } from '@snowy/core';
 import { useWidth } from './useWidth';
 import type { SunSeries } from '../sunHours';
 import { useTime } from '../time';
+import './TimeSlider.css';
 
 const HOUR = 3600e3;
 

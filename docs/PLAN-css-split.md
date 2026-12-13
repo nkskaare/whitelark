@@ -25,8 +25,9 @@ Nothing changes on screen. Each step is checked by comparing every element's com
    `map/MapView.css`, `route/RouteCard.css` and so on (about 25 files). Class names stay the same; Vite bundles the
    files into one stylesheet, as today.
 2. **`styles.css` keeps what is the app's, not a component's:** the themes and their variables, the base (`html`,
-   `body`, frame lines), the page layout (`.ui` grid), motion and reduced motion, tactility on touch screens, and the
-   phone's safe areas and sizes.
+   `body`, frame lines, `.panel`), the page layout (`.ui` grid), reduced motion, and the phone's safe areas and
+   sizes. It loads before the components (`main.tsx`), so a component's rule wins over the base at the same weight.
+   Tactility on touch screens, which overrides the components on purpose, is `touch.css`, loaded last.
 3. **Nesting inside each file**, one level deep, for what belongs to the rule: its parts (`.footer { .track { … } }`),
    its states (`&.max`, `&.shown`), and its phone rule (`@media (max-width: 720px) { … }`) inside it. So a component's
    phone look sits next to its computer look.
@@ -56,9 +57,10 @@ Nothing changes on screen. Each step is checked by comparing every element's com
 
 ## Risks
 
-- **Order.** Today a later rule wins over an earlier one of the same weight. Split into files, the order becomes the
-  order the components are imported in. The computed-style check catches any change; the fix is a more specific
-  selector, not relying on order.
+- **Order.** A later rule wins over an earlier one of the same weight. Split into files, the order becomes: MapLibre's
+  CSS, `styles.css`, the components in the order they are imported, `touch.css`. Inside a file the rules keep their
+  old order. The computed-style check catches any change; between components the fix is a more specific selector,
+  not relying on import order.
 - **Rules that span components** (the phone sheet restyling the cards inside it, `.footer .drawer-side`): they go with
   the container that changes them (the footer, the sheet), with a comment.
 
@@ -81,3 +83,8 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   the same weight). The check caught two order changes, both fixed: the side panel's empty part would have caught taps
   meant for the map (`.ui > .side`), and the open drawer's corners on a phone. Three unused rules dropped
   (`.layers-ctrl`, `.snowy-ctrl`, `.wind-style`).
+- 2026-12-13: step 4 done: `ui/Footer.css`, `ui/TimeSlider.css`, `ui/SheetPages.css`, `ui/GraphDrawer.css` (and the
+  key's marks), `ui/chart.css` (imported by `chart.ts`). The footer lost its own frame to `.panel` from `styles.css`,
+  which loaded after it: so `styles.css` now loads first, before every component, and the touch tactility moved to
+  `touch.css`, loaded last. The side panel's `.ui > .side` from step 3 is back to plain `.side`. Same computed styles
+  at both sizes (on the computer one route statistic was missing from the run: data, not style).

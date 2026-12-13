@@ -1,0 +1,37 @@
+/* Graphs (chart.ts, TimeChart.tsx, the route profile): thin lines in the text colour, the scales' colours only where
+   they carry data. */
+.chart {
+  width: 100%; height: auto; display: block; cursor: crosshair; touch-action: none; user-select: none;
+  &.flat { width: auto; max-width: 100%; }
+  .ax { font-size: 8.5px; fill: var(--muted); }
+  .ax.today { fill: var(--fg); font-weight: 700; }
+  .grid { stroke: var(--soft); stroke-width: 1; }
+  .base { stroke: var(--fg); stroke-width: .6; }
+  .zero { stroke: var(--fg); stroke-width: .6; stroke-dasharray: 2 2; }
+  .main { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linejoin: round; }
+  .main.thin { stroke-width: 1.1; }
+  .ghost { fill: none; stroke: var(--muted); stroke-width: .7; opacity: .7; }
+  .dots { fill: none; stroke: var(--fg); stroke-width: 1; stroke-dasharray: 1 2; }
+  .arrow { fill: none; stroke: var(--fg); stroke-linecap: round; stroke-linejoin: round; }
+  .frozen { fill: #1d4ed833; }
+  .here { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 4 2; }
+  .cursor { stroke: var(--fg); stroke-width: 1.5; }
+  .coarse { fill: var(--hatch); }
+  .selday { fill: var(--soft); }
+  .terrain { fill: var(--soft); opacity: .9; }
+  .fl { fill: none; stroke: #1d4ed8; stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .leg { stroke: var(--muted); stroke-width: .6; stroke-dasharray: 2 2; }
+  .frame { fill: none; stroke: var(--fg); stroke-width: .6; }
+  .ax.strong { fill: var(--fg); font-weight: 700; }
+  .ax.halo { fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  .past { fill: var(--hatch); }
+  .grid.strong { stroke: var(--muted); }
+  .row-sym rect { fill: var(--bg); stroke: var(--soft); stroke-width: .6; }
+  .row-sym svg { color: var(--fg); }
+  .ax.nodata { fill: var(--muted); font-style: italic; }
+  .nowline { stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  /* Stations: forecast lines dashed against the measured ones; measured precipitation dark. */
+  .fc { stroke-dasharray: 4 2; }
+  .main.fc { stroke-width: 1.2; }
+  .measured-bar { fill: var(--fg); opacity: .55; }
+}

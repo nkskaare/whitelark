@@ -1,0 +1,36 @@
+/* The graphs under the time track (GraphDrawer.tsx): the graph in the track's column, its key and readout beside it.
+   The footer (Footer.css) and the phone sheet (SheetPages.css) place them. */
+.drawer-chart {
+  grid-column: 1; min-width: 0; margin-top: 8px; border-top: var(--bw) solid var(--line); max-height: 40vh; overflow-y: auto;
+}
+/* width 0 + min-width 100%: the graphs' side panel fills the legend and tools columns without widening them (its
+   long lines would otherwise push the buttons away from the right edge). */
+.drawer-side {
+  grid-column: 2 / -1; width: 0; min-width: 100%; box-sizing: border-box; margin-top: 8px; border-top: var(--bw) solid var(--line); border-left: var(--bw) solid var(--line);
+  padding: 6px 0 0 10px; margin-left: -2px; display: grid; gap: 8px; align-content: start;
+  font-size: 11px; max-height: 40vh; overflow-y: auto;
+  .key { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
+  .key span { display: inline-flex; align-items: center; gap: 5px; }
+  .readout { font-size: 12px; min-height: 48px; }
+}
+@media (max-width: 720px) {
+  .drawer-chart, .drawer-side { grid-column: 1 / -1; }
+  .drawer-side {
+    border-left: none; padding-left: 0;
+    /* The graph's key runs across on a phone: one wrapping line, as little height as possible. */
+    .key { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 10px; }
+  }
+  /* The graphs: the sheet stays within about 60 % of the screen. */
+  .drawer-chart { max-height: 30dvh; }
+  .drawer-side { max-height: 12dvh; }
+}
+/* The key's marks: a line (solid, dotted, faint, dashed for a forecast) or a patch. */
+.key {
+  .sw { width: 10px; height: 8px; }
+  .sw.frozen { background: #1d4ed84d; }
+  .sw.measured { background: var(--fg); opacity: .55; }
+  .ln { display: inline-block; width: 14px; height: 0; border-top: 1.5px solid var(--fg); }
+  .ln.dots { border-top-style: dotted; }
+  .ln.ghost { border-top-color: var(--muted); border-top-width: 1px; }
+  .ln.fc { border-top-style: dashed; }
+}

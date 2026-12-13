@@ -3,14 +3,12 @@
    rail and body are one frame, the rail its left column, the open tab reaching across to the body like a tab,
    settings at the foot. On a phone the body is a drawer over the map (Drawer.tsx) and the rail can be swiped away. */
 .side {
-  grid-row: 1; grid-column: 1; display: flex; gap: 6px; align-items: flex-start; min-height: 0; max-height: 100%;
+  grid-row: 1; grid-column: 1; display: flex; gap: 6px; align-items: flex-start; min-height: 0; max-height: 100%; pointer-events: none;
   > * { pointer-events: auto; }
   .panel { position: relative; }
   @media (max-width: 720px) { gap: var(--air); }
 }
 .side.open { gap: 0; }
-/* Its empty part lets taps through to the map (over `.ui > *` in styles.css). */
-.ui > .side { pointer-events: none; }
 
 .rail {
   display: flex; flex-direction: column; gap: 4px; padding: 5px; max-height: 100%; overflow-y: auto;

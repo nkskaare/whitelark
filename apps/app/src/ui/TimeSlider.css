@@ -1,0 +1,49 @@
+/* Time bar (TimeSlider.tsx). The track comes first and sits on the footer's top edge (margin −1 px: its line covers
+   the border). */
+.timebar {
+  padding: 0 0 2px;
+  .top { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
+  .when { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-block; min-width: 9.8em; white-space: nowrap; }
+  .rel { color: var(--muted); font-size: 12px; }
+  .src { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+}
+.track {
+  position: relative; height: 26px; margin-top: -1px; cursor: pointer; touch-action: none; user-select: none; border-top: var(--bw) solid var(--line);
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .past { position: absolute; top: 0; bottom: 12px; background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
+  .sunstrip { position: absolute; top: 0; height: 5px; image-rendering: auto; pointer-events: auto; }
+  .tick { position: absolute; top: 0; height: 10px; border-left: 1px solid var(--soft); }
+  .tick.major { border-left-color: var(--line); }
+  .daylbl { position: absolute; bottom: 0; font-size: 10px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+  .now { position: absolute; top: -6px; height: 20px; border-left: 2px dashed var(--fg); }
+  .win { position: absolute; top: 2px; height: 10px; background: var(--fg); opacity: .18; }
+  .thumb { position: absolute; top: -8px; width: 2px; height: 22px; background: var(--accent); transform: translateX(-1px); }
+  .thumb::after { content: ''; position: absolute; top: -2px; left: -6px; border: 7px solid transparent; border-top-color: var(--accent); }
+}
+/* One row when minimised: play and time, the track (still on the top edge), the data source. */
+.timebar.compact {
+  display: flex; align-items: flex-start; gap: 6px; padding: 0;
+  > :not(.track) { margin-top: 3px; }
+  .track { flex: 1; min-width: 60px; height: 25px; }
+  .when { font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 22px; min-width: 5.8em; }
+  .src { margin-left: 0; height: 22px; }
+  .daylbl { font-size: 9px; bottom: 1px; }
+}
+@media (max-width: 720px) {
+  .footer .track { touch-action: none; }
+  /* Small footer: the track gets the full width on top; play, time and source on a row under it. */
+  .timebar.compact {
+    flex-wrap: wrap; row-gap: 0;
+    .track { order: -1; flex: 1 0 100%; }
+    > :not(.track) { margin-top: 0; }
+  }
+  /* A fatter time marker, easier to see and to catch. */
+  .track .thumb { width: 4px; height: 26px; top: -10px; transform: translateX(-2px); }
+  .track .thumb::after { top: -4px; left: -7px; border-width: 9px; }
+  .timebar {
+    .top { margin: 2px 0 0; gap: var(--air); }
+    .when { font-size: 14px; }
+    /* Hour steps: on a phone the track is dragged or tapped; the room goes to the time. */
+    .step { display: none; }
+  }
+}

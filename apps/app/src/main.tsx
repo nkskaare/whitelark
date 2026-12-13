@@ -1,12 +1,13 @@
-// CSS order: MapLibre's first, then each component's own (imported by the component), then styles.css (themes, the
-// base, and what overrides on purpose: tactility, reduced motion). docs/PLAN-css-split.md.
+// CSS order (docs/PLAN-css-split.md): MapLibre's, then styles.css (themes, the base, the layout), then each
+// component's own (imported by the component, so after this), and last touch.css, which overrides on purpose.
 import 'maplibre-gl/dist/maplibre-gl.css';
+import './styles.css';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { DisclaimerGate, disclaimerAccepted } from './ui/Disclaimer';
 import { installHaptics } from './ui/haptics';
-import './styles.css';
+import './touch.css';
 
 /** The disclaimer first: nothing of the app runs (no map, no fetching) until it is accepted on this device. */
 function Root() {

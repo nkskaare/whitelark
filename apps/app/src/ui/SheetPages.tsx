@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import type { IconType } from 'react-icons';
 import { Button } from './Button';
 import { tick } from './haptics';
+import './SheetPages.css';
 
 export type SheetPage = {
   id: string;

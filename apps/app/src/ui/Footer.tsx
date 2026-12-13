@@ -8,6 +8,7 @@
 import { Button } from './Button';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { TbChevronDown, TbChevronUp } from 'react-icons/tb';
+import './Footer.css';
 
 export type FooterMode = 'min' | 'max';
 

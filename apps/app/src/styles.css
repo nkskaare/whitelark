@@ -48,7 +48,6 @@ section { border-bottom: 1px solid var(--soft); padding-bottom: 10px; }
 
 /* Button sizes (ui/Button.css); phones: the finger size, below. */
 :root { --btn: 34px; --btn-s: 28px; --btn-icon: 19px; --btn-s-icon: 16px; }
-.track:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 /* Buttons, groups, chips and tiles: ui/Button.css; the segmented control: ui/Segmented.css. */
 .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
@@ -146,9 +145,6 @@ tr.fc td { color: var(--muted); }
 .card h3 { margin: 10px 0 2px; }
 .card .key { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10px; color: var(--muted); }
 .card .key span { display: inline-flex; align-items: center; gap: 4px; }
-.key .sw { width: 10px; height: 8px; } .key .sw.frozen { background: #1d4ed84d; }
-.key .ln { display: inline-block; width: 14px; height: 0; border-top: 1.5px solid var(--fg); }
-.key .ln.dots { border-top-style: dotted; } .key .ln.ghost { border-top-color: var(--muted); border-top-width: 1px; }
 
 /* Route card */
 .route-card header .name { width: 100%; min-width: 0; font-weight: 700; font-size: 14px; border: none; border-bottom: 1px dashed var(--soft);
@@ -164,117 +160,6 @@ tr.fc td { color: var(--muted); }
 .route-pt { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #000; display: grid; place-items: center;
   font: 700 10px/1 system-ui, sans-serif; color: #000; cursor: default; }
 .route-pt.edit { cursor: grab; }
-
-/* Charts */
-.chart { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: none; user-select: none; }
-.chart .ax { font-size: 8.5px; fill: var(--muted); } .chart .ax.today { fill: var(--fg); font-weight: 700; }
-.chart .grid { stroke: var(--soft); stroke-width: 1; }
-.chart .base { stroke: var(--fg); stroke-width: .6; }
-.chart .zero { stroke: var(--fg); stroke-width: .6; stroke-dasharray: 2 2; }
-.chart .main { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linejoin: round; }
-.chart .main.thin { stroke-width: 1.1; }
-.chart .ghost { fill: none; stroke: var(--muted); stroke-width: .7; opacity: .7; }
-.chart .dots { fill: none; stroke: var(--fg); stroke-width: 1; stroke-dasharray: 1 2; }
-.chart .arrow { fill: none; stroke: var(--fg); stroke-linecap: round; stroke-linejoin: round; }
-.chart .frozen { fill: #1d4ed833; }
-.chart .here { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 4 2; }
-.chart .cursor { stroke: var(--fg); stroke-width: 1.5; }
-.chart .coarse { fill: var(--hatch); }
-.chart .selday { fill: var(--soft); }
-.chart .terrain { fill: var(--soft); opacity: .9; }
-.chart .fl { fill: none; stroke: #1d4ed8; stroke-width: 1.2; stroke-dasharray: 3 2; }
-.chart .leg { stroke: var(--muted); stroke-width: .6; stroke-dasharray: 2 2; }
-.chart .frame { fill: none; stroke: var(--fg); stroke-width: .6; }
-.chart .ax.strong { fill: var(--fg); font-weight: 700; }
-.chart.flat { width: auto; max-width: 100%; }
-.chart .ax.halo { fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
-.chart .past { fill: var(--hatch); }
-.chart .grid.strong { stroke: var(--muted); }
-.chart .row-sym rect { fill: var(--bg); stroke: var(--soft); stroke-width: .6; }
-.chart .row-sym svg { color: var(--fg); }
-.chart .ax.nodata { fill: var(--muted); font-style: italic; }
-.chart .nowline { stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 3 3; }
-
-/* Footer: edge to edge along the bottom. The time track runs along its top edge (the track's line is the footer's
-   border; the thumb pokes up over the map), the legend is the right-hand section, one size button at the right end.
-   The drawer below keeps the columns (graph | its key), so the graph lines up with the track. */
-.footer { position: relative; grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 260px auto;
-  column-gap: 12px; padding: 0 max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  margin: 0 -10px -10px; border-width: var(--bw) 0 0; border-radius: 0; touch-action: pan-x; }
-.footer-time { min-width: 0; align-self: start; }
-/* The bottom sheet's handle: shown on a phone (drag or tap it); on a computer the footer's background drags. */
-.sheet-handle { display: none; }
-.footer.dragging { user-select: none; }
-.footer-legend { border-left: var(--bw) solid var(--line); padding: 6px 0 0 10px; margin-left: -2px; min-width: 0; align-self: stretch; }
-.footer-legend .legend-box { padding: 0; max-height: 30vh; }
-.footer-tools { display: flex; gap: 4px; align-self: start; padding-top: 5px; }
-.drawer-chart { grid-column: 1; min-width: 0; margin-top: 8px; border-top: var(--bw) solid var(--line); max-height: 40vh; overflow-y: auto; }
-/* width 0 + min-width 100%: the graphs' side panel fills the legend and tools columns without widening them (its
-   long lines would otherwise push the buttons away from the right edge). */
-.drawer-side { grid-column: 2 / -1; width: 0; min-width: 100%; box-sizing: border-box; margin-top: 8px; border-top: var(--bw) solid var(--line); border-left: var(--bw) solid var(--line);
-  padding: 6px 0 0 10px; margin-left: -2px; display: grid; gap: 8px; align-content: start;
-  font-size: 11px; max-height: 40vh; overflow-y: auto; }
-.drawer-side .key { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
-.drawer-side .key span { display: inline-flex; align-items: center; gap: 5px; }
-.drawer-side .readout { font-size: 12px; min-height: 48px; }
-
-/* Big, on a computer: the time track across the whole width, the time and its controls under it, the graphs across
-   the whole width, and at the foot the graphs' key on the left and the map legend in the right-hand corner. The size
-   button sits at the right end of the controls' row. */
-@media (min-width: 721px) {
-  .footer.max { grid-template-columns: minmax(0, 1fr) 260px; }
-  .footer.max .footer-time { grid-column: 1 / -1; grid-row: 1; }
-  .footer.max .footer-tools { grid-column: 2; grid-row: 1; justify-self: end; align-self: end; padding: 0 0 3px; }
-  .footer.max .timebar .top { padding-right: 36px; }
-  .footer.max .drawer-chart { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }
-  .footer.max .drawer-side { grid-column: 1; grid-row: 3; width: auto; min-width: 0; border-left: none; margin: 0; padding: 6px 0 0;
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-height: none; overflow: visible; }
-  .footer.max .drawer-side .key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-  .footer.max .footer-legend { grid-column: 2; grid-row: 3; margin-top: 0; }
-  .footer.max.with-graphs .footer-legend { border-top: var(--bw) solid var(--line); }
-}
-
-/* Minimised: one thin line. Smaller buttons, a shorter track, the legend's colours and the ruler side by side. */
-.footer.min { padding-bottom: max(3px, env(safe-area-inset-bottom)); }
-.footer.min .footer-tools { padding-top: 3px; }
-.footer.min .footer-legend { padding-top: 4px; }
-.footer.min .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
-.footer.min .legend-box.minimal .item, .footer.min .legend-box.minimal .sbar { flex: 1; min-width: 0; }
-
-@media (max-width: 720px) {
-  .footer { grid-template-columns: minmax(0, 1fr) auto; }
-  .footer-time { grid-column: 1; }
-  .footer-tools { grid-column: 2; grid-row: 1; }
-  .footer-legend { grid-column: 1 / -1; grid-row: 2; border-left: none; padding: 4px 0 6px; margin: 4px 0 0; border-top: 1px solid var(--soft); }
-  .drawer-chart, .drawer-side { grid-column: 1 / -1; }
-  .drawer-side { border-left: none; padding-left: 0; }
-  /* The graph's legend runs across on a phone: one wrapping line, as little height as possible. */
-  .drawer-side .key { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 10px; }
-  .footer.min .footer-legend { margin-top: 2px; padding: 2px 0 0; border-top: none; }
-}
-
-/* Time bar. The track comes first and sits on the footer's top edge (margin −1 px: its line covers the border). */
-.timebar { padding: 0 0 2px; }
-.timebar .top { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
-.timebar .when { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-block; min-width: 9.8em; white-space: nowrap; } .timebar .rel { color: var(--muted); font-size: 12px; }
-.timebar .src { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
-.track { position: relative; height: 26px; margin-top: -1px; cursor: pointer; touch-action: none; user-select: none; border-top: var(--bw) solid var(--line); }
-.track .past { position: absolute; top: 0; bottom: 12px; background: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
-.track .sunstrip { position: absolute; top: 0; height: 5px; image-rendering: auto; pointer-events: auto; }
-.track .tick { position: absolute; top: 0; height: 10px; border-left: 1px solid var(--soft); }
-.track .tick.major { border-left-color: var(--line); }
-.track .daylbl { position: absolute; bottom: 0; font-size: 10px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
-.track .now { position: absolute; top: -6px; height: 20px; border-left: 2px dashed var(--fg); }
-.track .win { position: absolute; top: 2px; height: 10px; background: var(--fg); opacity: .18; }
-.track .thumb { position: absolute; top: -8px; width: 2px; height: 22px; background: var(--accent); transform: translateX(-1px); }
-.track .thumb::after { content: ''; position: absolute; top: -2px; left: -6px; border: 7px solid transparent; border-top-color: var(--accent); }
-/* One row when minimised: play and time, the track (still on the top edge), the data source. */
-.timebar.compact { display: flex; align-items: flex-start; gap: 6px; padding: 0; }
-.timebar.compact > :not(.track) { margin-top: 3px; }
-.timebar.compact .track { flex: 1; min-width: 60px; height: 25px; }
-.timebar.compact .when { font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 22px; min-width: 5.8em; }
-.timebar.compact .src { margin-left: 0; height: 22px; }
-.timebar.compact .daylbl { font-size: 9px; bottom: 1px; }
 
 /* Legend */
 .legend-box { padding: 8px 10px; display: grid; gap: 8px; max-height: 60vh; overflow: auto; }
@@ -304,7 +189,6 @@ tr.fc td { color: var(--muted); }
 .sbar .sb-bar .grad:first-child { border-left: var(--bw) solid var(--line); } .sbar .sb-bar .grad:last-child { border-right: var(--bw) solid var(--line); margin-right: 0; }
 .sbar .sb-bar .box { border: var(--bw) solid var(--line); text-align: center; font-size: 10px; line-height: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .sbar .sb-ticks { grid-column: 3; display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
-.footer.min .sbar .sb-bar { height: 10px; } .footer.min .sbar .sb-bar .box { line-height: 8px; font-size: 0; }
 .bar { display: flex; height: 10px; border: var(--bw) solid var(--line); }
 .bar span { flex: 1; }
 .ticks { display: flex; font-size: 10px; } .ticks span { flex: 1; text-align: left; }
@@ -528,12 +412,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .weather-settings { border-top: var(--bw) solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .weather-settings .row { margin-top: 0; align-self: stretch; }
 
-/* Weather stations: forecast lines dashed against the measured ones; measured precipitation dark */
-.chart .fc { stroke-dasharray: 4 2; }
-.chart .main.fc { stroke-width: 1.2; }
-.chart .measured-bar { fill: var(--fg); opacity: .55; }
-.key .ln.fc { border-top-style: dashed; }
-.key .sw.measured { background: var(--fg); opacity: .55; }
 .station-card .val.old b { color: var(--muted); }
 .station-card .exposure.poor, .station-card .exposure.assumed-poor { color: var(--fg); }
 .station-card .credit { font-size: 10px; margin-top: 6px; }
@@ -584,71 +462,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
   h2 { margin: 8px 0 4px; } section { padding-bottom: 6px; }
 }
 @media (max-width: 720px) {
-  /* The footer is the bottom sheet: a handle on top, then the time row, the legend, and the graphs. */
-  .footer { margin: 0 calc(-1 * max(var(--air), var(--safe-r))) 0 calc(-1 * max(var(--air), var(--safe-l)));
-    padding: 0 max(6px, var(--safe-r)) max(4px, var(--safe-b)) max(6px, var(--safe-l)); column-gap: 6px;
-    border-radius: 12px 12px 0 0; border-width: var(--bw) 0 0; touch-action: none; }
-  .sheet-handle { display: grid; place-items: center; grid-column: 1 / -1; grid-row: 1; height: 16px; cursor: grab; touch-action: none; }
-  .sheet-handle i { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .6; }
-  /* No size buttons: the sheet's handle sizes the footer, graphs included; the time row gets the full width. */
-  .footer-time { grid-column: 1 / -1; grid-row: 2; }
-  .footer-tools { display: none; }
-  /* From the top: time track, the picked thing's pages (tabs, then the pages side by side), and the legend on one line
-     at the foot (docs/PLAN-sheet-pages.md). */
-  .footer-card { grid-column: 1 / -1; grid-row: 3; min-width: 0; margin-top: 4px; animation: rise-in .18s ease-out; }
-  .footer-legend { grid-row: 4; }
-  /* One thin line: the page's name on the left, a dot per page on the right (the one in view filled). Each dot's tap
-     area is wider than the dot. */
-  .sheet-nav { display: flex; align-items: center; justify-content: space-between; height: 28px; }
-  .sheet-name { all: unset; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-  .sheet-dots { display: flex; }
-  .sheet-dots > .ib.page-dot { width: 22px; height: 28px; min-width: 0; padding: 0; border: none; background: transparent !important;
-    display: grid; place-items: center; transform: none !important; }
-  .sheet-dots > .ib.page-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box;
-    border: var(--bw) solid var(--fg); transition: background .15s; }
-  .sheet-dots > .ib.page-dot.on::before, .sheet-dots > .ib.page-dot:active::before { background: var(--fg); }
-  /* One height for every page, so nothing jumps while swiping; a longer page scrolls inside itself. */
-  .sheet-row { display: flex; height: 36dvh; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; border-top: 1px solid var(--soft); }
-  .sheet-row::-webkit-scrollbar { display: none; }
-  .sheet-page { flex: 0 0 100%; min-width: 0; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always;
-    overflow-y: auto; overscroll-behavior-y: contain; padding: 0 2px; }
-  .sheet-page > .hint { margin: 10px 0; }
-  .sheet-page .danger-here { margin-top: 8px; }
-  .sheet-graphs .drawer-chart { max-height: none; margin-top: 4px; border-top: none; }
-  .sheet-graphs .drawer-side { width: auto; min-width: 0; max-height: none; border-left: none; margin-top: 4px; padding: 4px 0 0; }
-  /* The legend: one line at the foot whatever the sheet's size; a tap opens Help with the details. */
-  .footer-legend { border-top: 1px solid var(--soft); margin-top: 4px; padding: 4px 0 0; }
-  .footer .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
-  .footer .legend-box.minimal .item, .footer .legend-box.minimal .sbar { flex: 1; min-width: 0; }
-  .footer .sbar .sb-bar { height: 10px; } .footer .sbar .sb-bar .box { line-height: 8px; font-size: 0; }
-  .footer-card .card header { padding-top: 4px; }
-  /* In the sheet the card needs no × : the sheet itself is pulled down, and the next tap picks anew. */
-  .footer-card .card header button[title="Close"] { display: none; }
-  .footer .drawer-chart { grid-row: 4; }
-  .footer .drawer-side { grid-row: 6; max-height: none; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--soft); }
-  /* Explainer lines stay off the phone screen (Help in settings has the explanations). */
-  .footer .drawer-side > .muted { display: none; }
-  .footer .track { touch-action: none; }
-  /* The handle's grab area is taller than it looks and ends before the track, so pulling the sheet never moves time. */
-  .sheet-handle { height: 22px; margin-bottom: 4px; }
-  /* Small footer: the track gets the full width on top; play, time and source on a row under it. */
-  .timebar.compact { flex-wrap: wrap; row-gap: 0; }
-  .timebar.compact .track { order: -1; flex: 1 0 100%; }
-  .timebar.compact > :not(.track) { margin-top: 0; }
-  /* A fatter time marker, easier to see and to catch. */
-  .track .thumb { width: 4px; height: 26px; top: -10px; transform: translateX(-2px); }
-  .track .thumb::after { top: -4px; left: -7px; border-width: 9px; }
-  .timebar .top { margin: 2px 0 0; gap: var(--air); }
-  .timebar .when { font-size: 14px; }
-  /* Hour steps: on a phone the track is dragged or tapped; the room goes to the time. */
-  .timebar .step { display: none; }
-  /* The graphs: the sheet stays within about 60 % of the screen. */
-  .drawer-chart { max-height: 30dvh; } .drawer-side { max-height: 12dvh; }
-  /* Over the map controls when it grows past them. */
-  .footer { z-index: 5; }
-}
-@media (max-width: 720px) {
   :root { --rail-w: calc(var(--tap) + 6px); --ui-l: max(var(--air), var(--safe-l)); }
 }
 @media (max-width: 720px) {
@@ -685,15 +498,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .filter-here .swatch { display: inline-block; width: 12px; height: 12px; border: var(--bw) solid var(--line); }
 .rfield input[type=number]::-webkit-inner-spin-button, .rfield input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* Tactility on touch screens (docs/PLAN-phone-sheet.md, D): every button answers the finger at once, inverted while
-   pressed and a little smaller; no grey flash from the browser. The iOS app adds a light haptic tick (ui/haptics.ts). */
-@media (hover: none) {
-  button, [role="button"], [role="radio"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .ib:active, .chip:active, .tile:active, .choice:active, .segmented > .ib:active, .settings-nav button:active { background: var(--fg) !important; color: var(--bg) !important; transform: scale(.94); }
-  /* MapLibre's buttons draw dark icons as images: a grey press keeps them visible. */
-  .ib, .chip, .tile, .choice, .segmented > .ib { transition: transform .06s ease-out; }
-}
-
 /* The weather symbol in the terrain row (ui/WeatherIcon.tsx): a glyph at the row's icon size, a small badge on it. */
 .wx { position: relative; display: inline-block; color: var(--fg); }
 .wx > svg { display: block; }
@@ -708,8 +512,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .perf th, .perf td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--soft); }
 .perf th { font-weight: 600; color: var(--muted); }
 
-/* Something new that appears in place (the card in the phone sheet): a short rise and fade. */
-@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* Less motion when the system asks for it: changes stay, without the movement. */
 @media (prefers-reduced-motion: reduce) {

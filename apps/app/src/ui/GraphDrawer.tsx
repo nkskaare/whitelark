@@ -3,6 +3,7 @@
 // drawers give only their graph, their words and their key.
 import type { ReactNode } from 'react';
 import { useWidth } from './useWidth';
+import './GraphDrawer.css';
 
 /** One entry of a graph's key: a sample of how it is drawn, and what that means. */
 export type KeyItem = {
