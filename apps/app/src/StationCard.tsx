@@ -2,7 +2,7 @@
 // under the timeline (measured, then the forecast at its spot), and the list of stations near a point or a route.
 import { CardHead } from './ui/CardHead';
 import { Button } from './ui/Button';
-import { Section } from './ui/Section';
+import { NearbyList } from './ui/NearbyList';
 import { useEffect, useMemo, useState } from 'react';
 import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin } from 'react-icons/tb';
 import type { IconType } from 'react-icons';
@@ -25,7 +25,6 @@ import { useTerrain } from './PointCard';
 
 const HOUR = 3600e3;
 const ago = (ms: number) => { const h = ms / HOUR; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; };
-const km = (m: number) => (m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(m < 9500 ? 1 : 0)} km`);
 
 /**
  * The values, laid out as on the point card: the layer's icon, a swatch in its colour scale, value and unit. Wind
@@ -173,34 +172,15 @@ export function NearbyStations({ stations, latest, target, elevation, onOpen }: 
   const key = route ? target.map((p) => `${p.lat},${p.lon}`).join(';') : `${target.lat},${target.lon}`;
   const near = useMemo(() => nearbyStations(stations, target, { radiusM: route ? 10000 : 15000 }), [stations, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Section id="near-stations" className="nearby-obs nearby-stations" title={<><TbBuildingBroadcastTower size={14} /> Stations nearby</>} extra={near.length || undefined}>
-      {!near.length ? <p className="hint">None within {route ? '10 km of the route' : '15 km'}.</p> : (
-        <ul>
-          {near.map(({ station: s, distanceM, alongM }) => {
-            const l = latest?.[s.id];
-            const now = [l?.temperature && stationText('temperature', l.temperature.v), l?.windSpeed && `${stationText('windSpeed', l.windSpeed.v)}${l?.windGust ? `–${stationText('windGust', l.windGust.v)}` : ''} m/s`].filter(Boolean).join(' · ');
-            return (
-              <li key={s.id}>
-                <button onClick={() => onOpen(s)} title={`${s.name}: open`}>
-                  <TbBuildingBroadcastTower size={14} />
-                  <span className="what">
-                    <b>{s.name}</b>
-                    <span className="muted">
-                      {Number.isFinite(s.elevation) && (elevation != null
-                        ? <>{Math.round(s.elevation)} m <span className={s.elevation >= elevation ? 'up' : 'down'}>({s.elevation >= elevation ? '+' : '−'}{Math.abs(Math.round(s.elevation - elevation))})</span></>
-                        : <>{Math.round(s.elevation)} m</>)}
-                    </span>
-                  </span>
-                  <span className="where">
-                    <b>{alongM != null ? `km ${(alongM / 1000).toFixed(1)}` : km(distanceM)}</b>
-                    <span className="muted">{alongM != null ? `${km(distanceM)} off` : now || 'no recent values'}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Section>
+    <NearbyList id="near-stations" className="nearby-stations" icon={TbBuildingBroadcastTower} title="Stations nearby" here={elevation}
+      empty={`None within ${route ? '10 km of the route' : '15 km'}.`}
+      rows={near.map(({ station: s, distanceM, alongM }) => {
+        const l = latest?.[s.id];
+        const now = [l?.temperature && stationText('temperature', l.temperature.v), l?.windSpeed && `${stationText('windSpeed', l.windSpeed.v)}${l?.windGust ? `–${stationText('windGust', l.windGust.v)}` : ''} m/s`].filter(Boolean).join(' · ');
+        return {
+          key: s.id, mark: <TbBuildingBroadcastTower size={14} />, name: s.name, elevation: s.elevation,
+          distanceM, alongM, note: now || 'no recent values', onOpen: () => onOpen(s),
+        };
+      })} />
   );
 }

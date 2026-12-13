@@ -636,7 +636,7 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .station-card .val.old b { color: var(--muted); }
 .station-card .exposure.poor, .station-card .exposure.assumed-poor { color: var(--fg); }
 .station-card .credit { font-size: 10px; margin-top: 6px; }
-.nearby-stations li button > svg { flex: none; }
+.nearby-obs li button > svg { flex: none; }
 .dot.station { background: #7dd3fc; border: 2px solid #000; } .dot.station.old { background: #fff; } .dot.station.none { background: #9aa0a6; }
 .sleet-key { margin: 4px 0 2px; }
 .sleet-key .bar { position: relative; height: 10px; border: var(--bw) solid var(--line); }

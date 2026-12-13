@@ -72,3 +72,8 @@ checked in the browser on the computer and at 375 px before the next.
   observation card's Back already was; long station names now end in "…" like observation titles. Checked in the
   browser: point, station (Juvvasshøe), route (rename field full width) and a point opened from a route. The
   observation card was not opened (no observations on the map today).
+- 2026-12-13: step 4 built. `ui/NearbyList.tsx` (the folding section, rows with mark, name, elevation and its
+  difference, distance or place along the route, one note line; `km` for distances) carries both "Observations
+  nearby" and "Stations nearby"; one `km` helper instead of two. Made the same on the way: along a route, station rows
+  now show their latest values after "… off", as observation rows show their age. Checked in the browser: a point
+  near Juvflye (four stations, +218 m and so on), Route 1 (stations along it, observations empty).
