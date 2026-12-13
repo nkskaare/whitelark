@@ -150,7 +150,9 @@ export function TimeSlider(props: {
       {days.map((d, i) => (
         <div key={d}>
           <div className={`tick ${new Date(d).getDay() === 1 ? 'major' : ''}`} style={{ left: pct(d) }} />
-          {i % labelEvery === 0 && d + 12 * HOUR <= end && (
+          {/* Centred on its noon: only a day that is all on the track, so the last one doesn't stick out past the
+              edge (on a phone that widens the page). */}
+          {i % labelEvery === 0 && d + 24 * HOUR <= end && (
             <div className="daylbl" style={{ left: pct(d + 12 * HOUR) }}>
               {new Date(d).toLocaleDateString('en-GB', { weekday: 'narrow', day: 'numeric' })}
             </div>
