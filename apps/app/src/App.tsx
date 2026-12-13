@@ -837,6 +837,19 @@ export function App() {
   const routeAvalanche = insight && routeProfile && timing.along
     ? <RouteAvalanche profile={routeProfile} along={timing.along} start={timing.start} onCursor={setCursor} />
     : undefined;
+  // The point and route cards, built once: stacked in the side panel on a computer, or handing their parts to the
+  // phone's sheet pages (`pages`, below).
+  const routeCard = (r: NonNullable<typeof route>, pages?: React.ComponentProps<typeof RouteCard>['pages']) => (
+    <RouteCard route={r} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
+      observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(r.points)}
+      avalanche={routeAvalanche} onDelete={() => { setRoutes(routes.filter((x) => x.id !== r.id)); closeRoute(); }} onClose={closeRoute} pages={pages} />
+  );
+  const pointCard = (p: NonNullable<typeof pick>, pages?: React.ComponentProps<typeof PointCard>['pages']) => (
+    <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={p} time={t}
+      windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
+      observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(p, terrain?.elevation)}
+      terrainFilter={look.layers.filter ? look.terrainFilter : undefined} pages={pages} />
+  );
   const body = stationTab
     ? <StationCard station={station} latest={st.latest?.[station.id]} time={t} cloud={pickCells.grid} demKey={pack?.manifest.id ?? 'online'} onPoint={() => setTab('point')} onClose={closeStation} />
     : tab === 'obs' && obs && insight
@@ -844,14 +857,9 @@ export function App() {
     : tab === 'wind'
     ? windPanel
     : routeTab
-    ? <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
-        observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(route.points)}
-        avalanche={routeAvalanche} onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute} />
+    ? routeCard(route)
     : pointTab
-      ? <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
-          windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
-          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(pick, terrain?.elevation)}
-          terrainFilter={look.layers.filter ? look.terrainFilter : undefined} />
+      ? pointCard(pick)
       : layersBody;
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
@@ -883,34 +891,24 @@ export function App() {
         nearby(nearStations(station.position, station.elevation), 'Stations nearby'),
       ]);
     }
+    // The avalanche page, with avalanche insight on: the forecast here, or why there is none.
+    const avalanche = (node: React.ReactNode, label: string, none: string): SheetPage | false =>
+      insight && { id: 'avalanche', icon: DangerIcon, word: 'Avalanche', label, node: node ?? <p className="hint">{none}</p> };
     if (routeTab) {
-      return (
-        <RouteCard route={route} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
-          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(route.points)}
-          avalanche={routeAvalanche} onDelete={() => { setRoutes(routes.filter((r) => r.id !== route.id)); closeRoute(); }} onClose={closeRoute}
-          pages={(p) => sheet([
-            { id: 'here', icon: TbRoute, word: 'Route', label: 'The route: distance, climb, timing, legs', node: p.route },
-            graphs('Profile', 'The profile along the route, at the hour you pass'),
-            insight && { id: 'avalanche', icon: DangerIcon, word: 'Avalanche', label: 'The avalanche forecast along the route',
-              node: p.avalanche ?? <p className="hint">Add two points or more to see the forecast along the route.</p> },
-            nearby(p.nearby, 'Observations and stations along the route'),
-          ])} />
-      );
+      return routeCard(route, (p) => sheet([
+        { id: 'here', icon: TbRoute, word: 'Route', label: 'The route: distance, climb, timing, legs', node: p.route },
+        graphs('Profile', 'The profile along the route, at the hour you pass'),
+        avalanche(p.avalanche, 'The avalanche forecast along the route', 'Add two points or more to see the forecast along the route.'),
+        nearby(p.nearby, 'Observations and stations along the route'),
+      ]));
     }
     if (pointTab) {
-      return (
-        <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={pick} time={t}
-          windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
-          observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(pick, terrain?.elevation)}
-          terrainFilter={look.layers.filter ? look.terrainFilter : undefined}
-          pages={(p) => sheet([
-            { id: 'here', icon: TbMapPin, word: 'Here', label: 'Here: the ground and the weather at this hour', node: p.here },
-            graphs('Graphs', 'The weather here over time'),
-            insight && { id: 'avalanche', icon: DangerIcon, word: 'Avalanche', label: 'The avalanche forecast for this slope',
-              node: p.avalanche ?? <p className="hint">No avalanche forecast covers this point.</p> },
-            nearby(p.nearby, 'Observations and stations nearby'),
-          ])} />
-      );
+      return pointCard(pick, (p) => sheet([
+        { id: 'here', icon: TbMapPin, word: 'Here', label: 'Here: the ground and the weather at this hour', node: p.here },
+        graphs('Graphs', 'The weather here over time'),
+        avalanche(p.avalanche, 'The avalanche forecast for this slope', 'No avalanche forecast covers this point.'),
+        nearby(p.nearby, 'Observations and stations nearby'),
+      ]));
     }
     return sheet([{ id: 'here', icon: TbMapPin, word: '', label: '', node: body }]);
   };

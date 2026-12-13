@@ -95,3 +95,9 @@ checked in the browser on the computer and at 375 px before the next.
   on the computer, both slide in and out with the same classes in the same order (`map-menu-open`, then `-closing`);
   at 375 px, each gutter sits on the open side and closes its drawer, the left rail steps aside for the menu, and a
   touch swipe closes the side drawer.
+- 2026-12-13: step 7 built, smaller than planned. The cards already hold their parts and either stack them (computer)
+  or hand them to the sheet's pages (phone, their `pages` prop); what App repeated was each card's long list of props,
+  written once for the side panel and again for the phone. App now builds each card in one place (`pointCard`,
+  `routeCard`), with the phone passing its pages, and the avalanche page is made by one helper. Checked in the
+  browser: at 375 px a point (Here, Graphs, Avalanche, Nearby) and Route 1 (Route, Profile, Avalanche, Nearby; the
+  kept page carried over); on the computer the route card and a point opened from it.
