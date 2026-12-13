@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.50', date: '2026-12-13', title: 'Styles in order',
+    items: [
+      'Behind the scenes: each part of the app now keeps its own styles next to it. It looks and works as before.',
+    ],
+  },
+  {
     id: '0.48', date: '2026-12-13', title: 'Tidier inside',
     items: [
       'The app now builds its menus, cards, lists and graphs from fewer shared parts. It looks and works as before, with a few small things made the same everywhere:',

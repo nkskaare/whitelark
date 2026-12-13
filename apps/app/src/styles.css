@@ -1,3 +1,8 @@
+/* The base: what is the app's, not one component's. Themes and their variables, the page, frames (.panel), the
+   layout grid (.ui), elements and a few small parts many components use, the phone's sizes, reduced motion.
+   Each component's own rules sit in a CSS file next to it, imported by it (docs/PLAN-css-split.md). Load order
+   (main.tsx): MapLibre's CSS, this file, the components, then touch.css last. 720 px is the one phone breakpoint. */
+
 /* Readability outdoors first: black, white, a few greys, thin lines. Colour only where it carries data.
    Themes are just variable sets; add one by adding a [data-theme] block. --accent: the one highlight (the time
    arrow), apart from the text colour and from every data scale. */
@@ -46,13 +51,13 @@ section { border-bottom: 1px solid var(--soft); padding-bottom: 10px; }
 
 /* Button sizes (ui/Button.css); phones: the finger size, below. */
 :root { --btn: 34px; --btn-s: 28px; --btn-icon: 19px; --btn-s-icon: 16px; }
-/* Buttons, groups, chips and tiles: ui/Button.css; the segmented control: ui/Segmented.css. */
+/* Rows of controls, selects and plain buttons, used everywhere. */
 .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
 .btn { padding: 4px 10px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 5px; }
 
-/* Avalanche forecast */
+/* Folding details (the avalanche forecast, the data's parts) and the danger level, used in several places. */
 details { border-top: 1px solid var(--soft); padding: 6px 0; }
 summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
 summary::-webkit-details-marker { display: none; }
@@ -79,8 +84,6 @@ tr.fc td { color: var(--muted); }
   :root { --tap: 40px; --tap-icon: 20px; --air: 4px; --btn: var(--tap); --btn-s: var(--tap); --btn-icon: var(--tap-icon); --btn-s-icon: var(--tap-icon); }
   .ui { padding: max(var(--air), var(--safe-t)) max(var(--air), var(--safe-r)) 0 max(var(--air), var(--safe-l)); gap: var(--air); }
   h2 { margin: 8px 0 4px; } section { padding-bottom: 6px; }
-}
-@media (max-width: 720px) {
   :root { --rail-w: calc(var(--tap) + 6px); --ui-l: max(var(--air), var(--safe-l)); }
 }
 

@@ -108,3 +108,9 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   `.check`. Dropped as unused: `.modal`, `.obs`. Same styles at both sizes, apart from data; the footer's inline
   `overflow: hidden` (set by script while it changes height) is not CSS. The wind model, terrain filter, offline and
   data panels are not among the check's states: their rules moved as they were, with no order change against other files.
+- 2026-12-13: step 8 done. `styles.css` is the base only (93 lines, from 874): themes and variables, the page, `.panel`,
+  the `.ui` grid, elements, a few small parts many components share (`.row`, `select`, `.btn`, `details`, `.level`,
+  tables, `.dot`, `.check`), the phone sizes in one block, reduced motion. README and release notes 0.50. The
+  production CSS has no `&` left. Checked in the iOS simulator (iPhone 18 Pro, iOS 27.2): the map, rail, sheet and its
+  pages, legend and settings look as before. Still to do: a note in AGENTS.md (one CSS file per component, the load
+  order, 720 px as the one breakpoint), which this session was not allowed to edit.

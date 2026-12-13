@@ -144,6 +144,10 @@ the point, station, observation and route cards), `ui/NearbyList.tsx` (observati
 `ui/GraphDrawer.tsx` (a graph under the time track with its key) and `ui/TimeChart.tsx` (the frame and pieces of the
 graphs on the time axis).
 
+**Styles** (`docs/PLAN-css-split.md`): each component has its own CSS file next to it (`ui/Footer.css` with
+`ui/Footer.tsx`), plain CSS with nesting; `styles.css` holds only the base: themes, variables, layout and the phone
+sizes. The build turns the nesting into plain rules for iOS 16.
+
 **On a phone** (below 720 px wide, `docs/PLAN-mobile.md`; the sizes are CSS variables in the phone block of
 `styles.css`):
 
