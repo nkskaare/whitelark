@@ -76,3 +76,8 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   The button sizes (`--btn`…) stay in `styles.css` with the phone's finger sizes. Same computed styles at both sizes.
   Found on the way: the last day label on the time track could stick out past the screen's edge, and the phone page
   zoomed out to fit it (fixed in its own commit). The check now waits for the map to load.
+- 2026-12-13: step 3 done: `ui/SidePanel.css`, `ui/Drawer.css`, `map/MapButtons.css`, `map/MapView.css` (the layers
+  menu), `ui/LayerPanel.css`. MapLibre's CSS is now imported first, in `main.tsx` (our rules override some of its own at
+  the same weight). The check caught two order changes, both fixed: the side panel's empty part would have caught taps
+  meant for the map (`.ui > .side`), and the open drawer's corners on a phone. Three unused rules dropped
+  (`.layers-ctrl`, `.snowy-ctrl`, `.wind-style`).

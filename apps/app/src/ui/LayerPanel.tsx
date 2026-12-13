@@ -14,6 +14,7 @@ import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
 import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
+import './LayerPanel.css';
 
 const KIND_ICON: Record<BasemapKind, IconType> = { topo: TbMap, grey: TbMap, winter: TbSnowflake, satellite: TbSatellite };
 export const WIND_STYLES: { id: WindStyle; icon: IconType; label: string }[] = [

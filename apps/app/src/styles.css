@@ -37,21 +37,6 @@ button, select, input { font: inherit; color: inherit; }
   gap: 8px; padding: 10px; pointer-events: none; }
 .ui > * { pointer-events: auto; }
 
-/* Side panel: rail + body */
-.side { grid-row: 1; grid-column: 1; display: flex; gap: 6px; align-items: flex-start; min-height: 0; max-height: 100%; pointer-events: none; }
-.side > * { pointer-events: auto; }
-.side .panel { position: relative; }
-.rail { display: flex; flex-direction: column; gap: 4px; padding: 5px; max-height: 100%; overflow-y: auto; }
-.rail hr { border: none; border-top: 1px solid var(--soft); margin: 2px 0; width: 100%; }
-.side-body { width: 320px; max-height: 100%; overflow-y: auto; padding: 0 12px 12px; box-sizing: border-box; align-self: stretch; }
-/* Menus and panels slide and fade in and out (ui/useFade.ts keeps them while they go); dialogs (settings, the
-   disclaimer) stay instant. */
-.side-body, .map-menu { opacity: 0; transition: opacity .18s ease-out, transform .18s ease-out; }
-.side-body { transform: translateX(-8px); } .map-menu { transform: translateX(8px); }
-.side-body.shown, .map-menu.shown { opacity: 1; transform: none; }
-.side-body > header { position: sticky; top: 0; background: var(--bg); padding: 10px 0 8px; border-bottom: var(--bw) solid var(--line); z-index: 1;
-  display: flex; align-items: center; gap: 8px; }
-.side-body > header .title { flex: 1; }
 h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; } h1 small { font-weight: 400; color: var(--muted); font-size: 12px; }
 h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; font-weight: 600;
   display: flex; align-items: center; gap: 6px; }
@@ -71,12 +56,6 @@ select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background:
   display: inline-flex; align-items: center; gap: 5px; }
 
 /* Base maps, layers, views */
-.basemaps { margin-bottom: 8px; }
-.layers { display: grid; gap: 3px; }
-.layer { display: grid; grid-template-columns: 28px 1fr 96px; gap: 8px; align-items: center; font-size: 12px; }
-.layer .static { border-color: var(--soft); cursor: default; }
-.layer input[type=range] { width: 96px; accent-color: var(--fg); }
-.layer input[type=range]:disabled { opacity: .3; }
 .row.name input { flex: 1; min-width: 0; padding: 4px 6px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
 .row.name { margin-top: 0; flex: 1 1 100%; }
 
@@ -271,7 +250,6 @@ tr.fc td { color: var(--muted); }
   .drawer-side { border-left: none; padding-left: 0; }
   /* The graph's legend runs across on a phone: one wrapping line, as little height as possible. */
   .drawer-side .key { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 10px; }
-  .side-body { width: min(320px, calc(100vw - 70px)); }
   .footer.min .footer-legend { margin-top: 2px; padding: 2px 0 0; border-top: none; }
 }
 
@@ -342,18 +320,6 @@ tr.fc td { color: var(--muted); }
 .sw { display: inline-block; width: 18px; height: 10px; border: var(--bw) solid var(--line); }
 .syms { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; } .syms span { display: inline-flex; align-items: center; gap: 4px; }
 
-/* Map controls: our buttons in MapLibre's groups, and the layers menu that opens beside the stack button. */
-.layers-ctrl button.snowy-ctrl { display: grid; place-items: center; }
-.layers-ctrl button.snowy-ctrl svg { pointer-events: none; }
-.map-menu { position: absolute; right: 48px; width: 300px; box-sizing: border-box; padding: 10px; display: grid; gap: 8px;
-  max-height: calc(100vh - 220px); overflow-y: auto; overscroll-behavior: contain; cursor: default; text-align: left; font-size: 12px; z-index: 4; }
-.map-menu .basemaps { margin: 0; }
-.fold-head { display: flex; align-items: center; gap: 4px; border: none; background: none; padding: 4px 0 0; cursor: pointer;
-  font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; border-top: 1px solid var(--soft); }
-.layer { grid-template-columns: 18px 1fr 110px; }
-.layer input[type=range] { width: 110px; }
-.btn.small { font-size: 11px; padding: 2px 8px; justify-self: start; }
-.wind-style { margin-top: 0; } .wind-style .chip { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Themes and scale editor (settings) */
 .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
@@ -367,19 +333,6 @@ tr.fc td { color: var(--muted); }
 .stop input[type=range] { accent-color: var(--fg); min-width: 0; }
 .stop .u { font-size: 10px; color: var(--muted); }
 
-/* The map's buttons (map/MapButtons.tsx): the app's Button in a column, top right. MapLibre's own controls stay
-   hidden (its location control works behind our button). */
-.maplibregl-ctrl-top-right { display: none; }
-.map-buttons { position: absolute; z-index: 3; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.map-buttons > .ib.half { box-shadow: inset 0 0 0 2px var(--fg); }
-.map-buttons > .ib.waiting > svg { animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .3; } }
-.map-buttons .compass > svg { width: calc(var(--btn-icon) + 4px); height: calc(var(--btn-icon) + 4px); transition: transform .1s linear; }
-.map-info { position: relative; display: flex; justify-content: flex-end; width: var(--btn); }
-.map-info-text { position: absolute; right: calc(100% + 6px); top: 0; width: max-content; max-width: min(320px, 70vw); padding: 6px 8px;
-  font-size: 11px; line-height: 1.35; }
-.map-info-text .maplibregl-ctrl-attrib { background: none; padding: 0; margin: 0; }
-.map-info-text a { color: var(--fg); }
 
 /* Foldable side panel sections: the whole heading is the button. */
 .sec-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; border: none; background: none; cursor: pointer;
@@ -401,9 +354,6 @@ tr.fc td { color: var(--muted); }
 .card .sec.closed > h2, .footer .sec.closed > h2 { margin-bottom: 6px; }
 .card .nearby-obs { border-top: 1px solid var(--soft); margin-top: 0; padding-top: 0; }
 
-/* Layer groups */
-.menu-h { margin: 2px 0 -2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
-.ibar .group { width: 100%; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 
 /* The lean legend in the footer opens the details on click. */
 .legend-box.lean { cursor: pointer; position: relative; gap: 5px; }
@@ -631,12 +581,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 @media (max-width: 720px) {
   :root { --tap: 40px; --tap-icon: 20px; --air: 4px; --btn: var(--tap); --btn-s: var(--tap); --btn-icon: var(--tap-icon); --btn-s-icon: var(--tap-icon); }
   .ui { padding: max(var(--air), var(--safe-t)) max(var(--air), var(--safe-r)) 0 max(var(--air), var(--safe-l)); gap: var(--air); }
-  .side { gap: var(--air); }
-  .rail { gap: 2px; padding: 2px; }
-  .rail hr { margin: 1px 0; }
-  .map-buttons { top: max(6px, var(--safe-t)); right: max(6px, var(--safe-r)); gap: 6px; }
-  .side-body { padding: 0 8px 8px; }
-  .side-body > header { padding: 6px 0 4px; }
   h2 { margin: 8px 0 4px; } section { padding-bottom: 6px; }
 }
 @media (max-width: 720px) {
@@ -704,63 +648,11 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
   /* Over the map controls when it grows past them. */
   .footer { z-index: 5; }
 }
-/* The phone drawer and the hidable rail (ui/SidePanel.tsx, ui/Drawer.tsx). On a computer the gutter and the edge tab don't exist. */
-.drawer-gutter, .rail-tab { display: none; }
 @media (max-width: 720px) {
   :root { --rail-w: calc(var(--tap) + 6px); --ui-l: max(var(--air), var(--safe-l)); }
-  .rail { position: relative; z-index: 6; transition: transform .18s ease-out; touch-action: pan-y; }
-  /* The layers menu between the rail and the map buttons, as the side panel's drawer, so the rail never covers it. */
-  .map-menu { width: auto; left: calc(var(--ui-l) + var(--rail-w) + var(--air)); }
-  .side .panel.side-body { position: fixed; z-index: 6; top: 0; bottom: 0; left: calc(var(--ui-l) + var(--rail-w) + var(--air)); right: 48px;
-    width: auto; max-height: none; padding: max(6px, var(--safe-t)) 8px max(8px, var(--safe-b)); border-width: 0 var(--bw) 0 var(--bw);
-    border-radius: 0 12px 12px 0; transform: translateX(-100%); opacity: .4; touch-action: pan-y; }
-  .side .panel.side-body.shown { transform: none; opacity: 1; }
-  /* The strip of map beside a drawer (ui/Drawer): a tap closes it. */
-  .drawer-gutter { display: block; position: fixed; z-index: 6; top: 0; bottom: 0; width: 48px; }
-  .drawer-gutter.from-left { right: 0; } .drawer-gutter.from-right { left: 0; }
-  /* The rail swiped away: off to the left, with a tab at the edge to bring it back. */
-  .side.rail-hidden .rail { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
-  .side.rail-hidden .panel.side-body { left: 0; padding-left: max(8px, var(--safe-l)); }
-  .rail-tab { display: block; position: fixed; z-index: 6; left: 0; top: 38%; width: 14px; height: 76px; padding: 0;
-    border: var(--bw) solid var(--line); border-left: none; border-radius: 0 8px 8px 0; background: var(--bg); cursor: pointer; }
-  .rail-tab::after { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--muted); opacity: .6; }
 }
-/* The map menu on a phone (MapMenu in map/MapView.tsx): the side panel's drawer, mirrored. The map buttons are its
-   rail, full height and framed; the menu slides in from the right next to them, down to just above the (minimised)
-   footer; a strip of map on the left closes it. The left rail steps aside meanwhile. */
 @media (max-width: 720px) {
-  .map-menu-open .map-buttons { top: 0; right: 0; bottom: var(--menu-bottom, 0px); z-index: 7; background: var(--bg);
-    border-left: var(--bw) solid var(--line); padding: max(6px, var(--safe-t)) max(6px, var(--safe-r)) 0 6px; }
-  .map-menu-open .map-menu { position: fixed; z-index: 6; top: 0 !important; bottom: var(--menu-bottom, 0px); left: 48px;
-    right: calc(var(--tap) + 13px + var(--safe-r)); width: auto; max-height: none !important; border-width: 0 0 var(--bw) var(--bw);
-    border-radius: 0 0 0 12px; padding: max(8px, var(--safe-t)) 10px 10px; transform: translateX(100%); opacity: .4; touch-action: pan-y; }
-  .map-menu-open .map-menu.shown { transform: none; opacity: 1; }
-  .map-menu-open:not(.map-menu-closing) .side .rail, .map-menu-open:not(.map-menu-closing) .rail-tab { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
-}
-/* Phone map controls: the compass only when the map is turned or tilted (it is the last button, so nothing moves). */
-@media (max-width: 720px) {
-  .map-buttons .compass:not(.turned) { display: none; }
   .alt-band { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
-}
-/* The sidebar (ui/SidePanel.tsx, docs/PLAN-sidebar.md). Closed: the rail floats like the map controls, no frame of its
-   own, each button on its own frame, the groups apart by a gap. Open: rail and panel are one frame, the rail its left
-   column, the open tab reaching across to the panel like a tab, settings at the foot. */
-.side.folded .rail.panel { background: transparent; border: none; box-shadow: none; padding: 0; gap: 6px; border-radius: 0; }
-.side.folded .rail hr { border: none; margin: 2px 0; }
-.rail > .ib:not(.on) { background: var(--bg); }
-.rail .ib, .rail .btn-group { flex-shrink: 0; }
-.side.open { gap: 0; }
-.side.open .rail.panel { align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding: 5px 0 5px 5px; }
-.side.open .rail > .ib, .side.open .rail > .btn-group { margin-right: 5px; }
-/* The open tab stays a square like every pressed button (stretched to join the panel, it lost its shape). */
-.side.open .rail .settings-btn { margin-top: auto; }
-.side.open .rail hr:last-of-type { display: none; }
-.side.open .side-body { border-radius: 0 3px 3px 0; }
-@media (max-width: 720px) {
-  /* Open on a phone: the rail is the drawer's left column, from the top of the screen to the bottom. */
-  .side.open .rail.panel { position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; border-width: 0; border-radius: 0;
-    padding: max(6px, var(--safe-t)) 0 max(6px, var(--safe-b)) var(--ui-l); }
-  .side.open:not(.rail-hidden) .panel.side-body { left: calc(var(--ui-l) + var(--tap) + 5px); }
 }
 
 /* Terrain filter editor (ui/TerrainFilter.tsx). */

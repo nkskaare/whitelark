@@ -6,6 +6,7 @@ import type { GeolocateControl, GeolocateControlEventType, Map as MlMap } from '
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TbCurrentLocation, TbInfoCircle } from 'react-icons/tb';
 import { Button } from '../ui/Button';
+import './MapButtons.css';
 
 type Geo = 'off' | 'waiting' | 'active' | 'background' | 'error';
 

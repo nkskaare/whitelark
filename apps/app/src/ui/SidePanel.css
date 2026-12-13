@@ -1,0 +1,76 @@
+/* The side panel (SidePanel.tsx, docs/PLAN-sidebar.md): the rail of tabs and the body beside it. Closed: the rail
+   floats like the map controls, no frame of its own, each button on its own frame, the groups apart by a gap. Open:
+   rail and body are one frame, the rail its left column, the open tab reaching across to the body like a tab,
+   settings at the foot. On a phone the body is a drawer over the map (Drawer.tsx) and the rail can be swiped away. */
+.side {
+  grid-row: 1; grid-column: 1; display: flex; gap: 6px; align-items: flex-start; min-height: 0; max-height: 100%;
+  > * { pointer-events: auto; }
+  .panel { position: relative; }
+  @media (max-width: 720px) { gap: var(--air); }
+}
+.side.open { gap: 0; }
+/* Its empty part lets taps through to the map (over `.ui > *` in styles.css). */
+.ui > .side { pointer-events: none; }
+
+.rail {
+  display: flex; flex-direction: column; gap: 4px; padding: 5px; max-height: 100%; overflow-y: auto;
+  hr { border: none; border-top: 1px solid var(--soft); margin: 2px 0; width: 100%; }
+  > .ib:not(.on) { background: var(--bg); }
+  .ib, .btn-group { flex-shrink: 0; }
+  @media (max-width: 720px) {
+    gap: 2px; padding: 2px; position: relative; z-index: 6; transition: transform .18s ease-out; touch-action: pan-y;
+    hr { margin: 1px 0; }
+  }
+}
+.side.folded .rail.panel { background: transparent; border: none; box-shadow: none; padding: 0; gap: 6px; border-radius: 0; }
+.side.folded .rail hr { border: none; margin: 2px 0; }
+.side.open .rail.panel {
+  align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding: 5px 0 5px 5px;
+  /* Open on a phone: the rail is the drawer's left column, from the top of the screen to the bottom. */
+  @media (max-width: 720px) {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; border-width: 0; border-radius: 0;
+    padding: max(6px, var(--safe-t)) 0 max(6px, var(--safe-b)) var(--ui-l);
+  }
+}
+.side.open .rail > .ib, .side.open .rail > .btn-group { margin-right: 5px; }
+/* The open tab stays a square like every pressed button (stretched to join the panel, it lost its shape). */
+.side.open .rail .settings-btn { margin-top: auto; }
+.side.open .rail hr:last-of-type { display: none; }
+
+/* The body. It slides and fades in and out (Drawer keeps it while it goes). */
+.side-body {
+  width: 320px; max-height: 100%; overflow-y: auto; padding: 0 12px 12px; box-sizing: border-box; align-self: stretch;
+  opacity: 0; transition: opacity .18s ease-out, transform .18s ease-out; transform: translateX(-8px);
+  &.shown { opacity: 1; transform: none; }
+  > header {
+    position: sticky; top: 0; background: var(--bg); padding: 10px 0 8px; border-bottom: var(--bw) solid var(--line); z-index: 1;
+    display: flex; align-items: center; gap: 8px;
+    .title { flex: 1; }
+    @media (max-width: 720px) { padding: 6px 0 4px; }
+  }
+  @media (max-width: 720px) { width: min(320px, calc(100vw - 70px)); padding: 0 8px 8px; }
+}
+@media (max-width: 720px) {
+  .side .panel.side-body {
+    position: fixed; z-index: 6; top: 0; bottom: 0; left: calc(var(--ui-l) + var(--rail-w) + var(--air)); right: 48px;
+    width: auto; max-height: none; padding: max(6px, var(--safe-t)) 8px max(8px, var(--safe-b)); border-width: 0 var(--bw) 0 var(--bw);
+    border-radius: 0 12px 12px 0; transform: translateX(-100%); opacity: .4; touch-action: pan-y;
+    &.shown { transform: none; opacity: 1; }
+  }
+  /* The rail swiped away: off to the left, with a tab at the edge to bring it back. */
+  .side.rail-hidden .rail { transform: translateX(calc(-100% - var(--ui-l) - 2px)); pointer-events: none; }
+  .side.rail-hidden .panel.side-body { left: 0; padding-left: max(8px, var(--safe-l)); }
+  .side.open:not(.rail-hidden) .panel.side-body { left: calc(var(--ui-l) + var(--tap) + 5px); }
+}
+/* After the phone's rules: open, the body keeps its square corners on a phone too. */
+.side.open .side-body { border-radius: 0 3px 3px 0; }
+
+/* The tab at the screen's edge that brings a swiped-away rail back: phones only. */
+.rail-tab {
+  display: none;
+  @media (max-width: 720px) {
+    display: block; position: fixed; z-index: 6; left: 0; top: 38%; width: 14px; height: 76px; padding: 0;
+    border: var(--bw) solid var(--line); border-left: none; border-radius: 0 8px 8px 0; background: var(--bg); cursor: pointer;
+    &::after { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--muted); opacity: .6; }
+  }
+}

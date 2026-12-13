@@ -1,0 +1,19 @@
+/* The layers menu's content (LayerPanel.tsx): base maps, map features, the terrain filter, and opacity and colour
+   under a fold. */
+.basemaps { margin-bottom: 8px; }
+.menu-h { margin: 2px 0 -2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+/* A group's name across a bar of buttons. */
+.ibar .group { width: 100%; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+/* A fold's heading (here and in Settings): a small grey title over a line, the whole of it the button. */
+.fold-head {
+  display: flex; align-items: center; gap: 4px; border: none; background: none; padding: 4px 0 0; cursor: pointer;
+  font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; border-top: 1px solid var(--soft);
+}
+.layers { display: grid; gap: 3px; }
+.layer {
+  display: grid; grid-template-columns: 18px 1fr 110px; gap: 8px; align-items: center; font-size: 12px;
+  .static { border-color: var(--soft); cursor: default; }
+  input[type=range] { width: 110px; accent-color: var(--fg); }
+  input[type=range]:disabled { opacity: .3; }
+}
+.btn.small { font-size: 11px; padding: 2px 8px; justify-self: start; }

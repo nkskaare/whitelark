@@ -1,0 +1,9 @@
+/* The strip of map beside a drawer on a phone (Drawer.tsx): a tap closes it. On a computer it doesn't exist. */
+.drawer-gutter {
+  display: none;
+  @media (max-width: 720px) {
+    display: block; position: fixed; z-index: 6; top: 0; bottom: 0; width: 48px;
+    &.from-left { right: 0; }
+    &.from-right { left: 0; }
+  }
+}

@@ -1,3 +1,6 @@
+// CSS order: MapLibre's first, then each component's own (imported by the component), then styles.css (themes, the
+// base, and what overrides on purpose: tactility, reduced motion). docs/PLAN-css-split.md.
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

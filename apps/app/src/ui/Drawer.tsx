@@ -8,6 +8,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { useFade } from './useFade';
 import { useSwipe } from './useSwipe';
+import './Drawer.css';
 
 export function Drawer({ open, from, onClose, appear = true, pageClass, className, style, ref, children }: {
   open: boolean;

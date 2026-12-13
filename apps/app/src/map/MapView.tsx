@@ -4,11 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Drawer } from '../ui/Drawer';
 import { createPortal } from 'react-dom';
 import { MapButtons } from './MapButtons';
+import './MapView.css';
 import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 // MapLibre 6 finds its worker next to its own module, but only for http(s) pages. In the iOS app the page is
 // capacitor://localhost, so we embed the worker source and start it from a blob: URL instead (works everywhere).

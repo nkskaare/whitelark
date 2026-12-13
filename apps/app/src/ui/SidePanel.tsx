@@ -12,6 +12,7 @@ import { Drawer } from './Drawer';
 import { useSwipe } from './useSwipe';
 import type { IconType } from 'react-icons';
 import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbMenu2, TbRoute, TbSettings, TbWindmill } from 'react-icons/tb';
+import './SidePanel.css';
 
 export type SideTab = 'layers' | 'point' | 'route' | 'wind' | 'obs' | 'station';
 
