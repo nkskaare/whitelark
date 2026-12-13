@@ -88,3 +88,8 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   which loaded after it: so `styles.css` now loads first, before every component, and the touch tactility moved to
   `touch.css`, loaded last. The side panel's `.ui > .side` from step 3 is back to plain `.side`. Same computed styles
   at both sizes (on the computer one route statistic was missing from the run: data, not style).
+- 2026-12-13: step 5 done: `ui/Legend.css` (the legend, the lean legend, the map scale, keys and swatches, the sleet
+  key), `ui/ScaleBar.css`, `ui/InfoTip.css`. Help, the hotkeys list and `kbd` are drawn by Settings, so they go in
+  step 7. A fresh baseline (`b5`) from step 4's commit: the forecast had moved on since the first one, and data-set
+  values (swatch colours, wind arrows, the sun bar) showed as differences. Same computed styles at both sizes, apart
+  from data and the fade caught mid-way.

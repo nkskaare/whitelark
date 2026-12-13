@@ -161,50 +161,6 @@ tr.fc td { color: var(--muted); }
   font: 700 10px/1 system-ui, sans-serif; color: #000; cursor: default; }
 .route-pt.edit { cursor: grab; }
 
-/* Legend */
-.legend-box { padding: 8px 10px; display: grid; gap: 8px; max-height: 60vh; overflow: auto; }
-.legend-box .item { display: grid; gap: 3px; }
-.legend-box .row1 { display: flex; align-items: center; gap: 6px; }
-.legend-box .head { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; }
-.legend-box .head .u, .legend-box .row1 .u { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 11px; }
-.legend-box .note { font-size: 10px; color: var(--muted); }
-.legend-box .details { border-top: 1px solid var(--soft); padding-top: 6px; }
-.mapline { display: flex; align-items: center; gap: 8px; }
-.mapline .ratio { font-size: 11px; font-weight: 600; }
-.scale-slot .maplibregl-ctrl-scale { margin: 0; background: transparent; border: 1.5px solid var(--fg); border-top: none;
-  color: var(--fg); font-size: 10px; line-height: 1.2; padding: 0 3px; box-sizing: border-box; }
-/* ScaleBar (ui/ScaleBar.tsx): icon | start | bar | end | unit | info. In a .scalebars box the slots are shared
-   columns, so every bar starts and ends at the same place; an empty slot takes no room. */
-.sbar { display: grid; grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto; align-items: center; font-size: 10px; min-width: 0; }
-.scalebars { display: grid; grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto; }
-.scalebars > .sbar { grid-column: 1 / -1; grid-template-columns: subgrid; }
-.scalebars > :not(.sbar) { grid-column: 1 / -1; }
-.sbar .sb-icon { display: inline-flex; } .sbar .sb-icon:not(:empty) { padding-right: 6px; }
-.sbar .sb-start { text-align: right; white-space: nowrap; } .sbar .sb-start:not(:empty) { padding-right: 4px; }
-.sbar .sb-end { white-space: nowrap; } .sbar .sb-end:not(:empty) { padding-left: 4px; }
-.sbar .sb-unit { color: var(--muted); font-size: 11px; white-space: nowrap; } .sbar .sb-unit:not(:empty) { padding-left: 6px; }
-.sbar .sb-info { display: inline-flex; } .sbar .sb-info:not(:empty) { padding-left: 4px; }
-.sbar .sb-bar { grid-column: 3; display: flex; gap: 2px; height: 16px; min-width: 0; }
-.sbar .sb-bar .grad { border-top: var(--bw) solid var(--line); border-bottom: var(--bw) solid var(--line); margin-right: -2px; min-width: 0; }
-.sbar .sb-bar .grad:first-child { border-left: var(--bw) solid var(--line); } .sbar .sb-bar .grad:last-child { border-right: var(--bw) solid var(--line); margin-right: 0; }
-.sbar .sb-bar .box { border: var(--bw) solid var(--line); text-align: center; font-size: 10px; line-height: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
-.sbar .sb-ticks { grid-column: 3; display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
-.bar { display: flex; height: 10px; border: var(--bw) solid var(--line); }
-.bar span { flex: 1; }
-.ticks { display: flex; font-size: 10px; } .ticks span { flex: 1; text-align: left; }
-.sunkey { display: grid; gap: 2px 3px; font-size: 10px; flex: 1; align-items: center; }
-.sunkey .col { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sunkey .rowlabel, .sunkey .corner { color: var(--muted); white-space: nowrap; display: inline-flex; }
-.sunkey i { display: block; height: 10px; border: var(--bw) solid var(--line); }
-.sunkey.compact { display: flex; min-width: 110px; } .sunkey.compact i { height: 8px; flex: 1; } .sunkey.compact i:last-child { flex: 2; }
-.thr-key { display: grid; gap: 3px; font-size: 11px; } .thr-key span, .thr { display: inline-flex; align-items: center; gap: 6px; }
-.thr-key b { margin-left: auto; }
-.thr { font-size: 11px; font-weight: 600; flex: 1; }
-.line { display: inline-block; width: 18px; height: 2px; }
-.sw { display: inline-block; width: 18px; height: 10px; border: var(--bw) solid var(--line); }
-.syms { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; } .syms span { display: inline-flex; align-items: center; gap: 4px; }
-
-
 /* Themes and scale editor (settings) */
 .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .tile.theme { min-width: 0; }
@@ -239,14 +195,6 @@ tr.fc td { color: var(--muted); }
 .card .nearby-obs { border-top: 1px solid var(--soft); margin-top: 0; padding-top: 0; }
 
 
-/* The lean legend in the footer opens the details on click. */
-.legend-box.lean { cursor: pointer; position: relative; gap: 5px; }
-.legend-box.lean .more { position: absolute; top: 0; right: 0; color: var(--muted); }
-.legend-box.lean:hover .more { color: var(--fg); }
-.legend-box.lean.scalebars { row-gap: 5px; column-gap: 0; grid-template-columns: auto auto minmax(80px, 1fr) auto auto 18px; }
-/* The legend's "more" mark sits in the info column (kept 18px wide here), so it never covers a unit. */
-.legend-box.lean.scalebars > .more { grid-column: auto; }
-.legend-box.lean:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 /* Legend details and help: a popup over the map, left of the map buttons. */
 .help .legend-now { padding: 0; max-height: none; overflow: visible; }
@@ -417,16 +365,6 @@ kbd { font: 11px/1 ui-monospace, monospace; border: var(--bw) solid var(--line);
 .station-card .credit { font-size: 10px; margin-top: 6px; }
 .nearby-obs li button > svg { flex: none; }
 .dot.station { background: #7dd3fc; border: 2px solid #000; } .dot.station.old { background: #fff; } .dot.station.none { background: #9aa0a6; }
-.sleet-key { margin: 4px 0 2px; }
-.sleet-key .bar { position: relative; height: 10px; border: var(--bw) solid var(--line); }
-.sleet-key .ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
-/* The "i" helper: longer explanations one tap away */
-.info-tip { display: inline-flex; vertical-align: -2px; padding: 0 1px; border: none; background: none; color: var(--muted); cursor: pointer; }
-.info-tip:hover, .info-tip.on { color: var(--fg); }
-.info-pop { position: fixed; z-index: 1000; padding: 8px 10px; background: var(--bg, #fff); color: var(--fg); border: var(--bw) solid var(--line);
-  border-radius: 6px; box-shadow: 0 4px 16px #0003; font-size: 12px; line-height: 1.4; font-weight: normal; text-transform: none; }
-.info-pop { opacity: 0; transform: translateY(3px); transition: opacity .12s ease-out, transform .12s ease-out; }
-.info-pop.shown { opacity: 1; transform: none; }
 
 /* The disclaimer (ui/Disclaimer.tsx): a gate before the app, and a Settings tab. */
 /* Centred with auto margins, not place-items: a box taller than the screen (a phone, larger text) then starts at the

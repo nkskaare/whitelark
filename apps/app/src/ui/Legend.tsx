@@ -12,6 +12,7 @@ import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } fro
 import { InfoTip } from './InfoTip';
 import { ScaleBar } from './ScaleBar';
 import type { IconType } from 'react-icons';
+import './Legend.css';
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}k` : String(v));
 

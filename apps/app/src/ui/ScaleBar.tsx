@@ -10,6 +10,7 @@
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import { InfoTip } from './InfoTip';
+import './ScaleBar.css';
 
 export type BarPart =
   | { color: string; label?: ReactNode; weight?: number; title?: string }

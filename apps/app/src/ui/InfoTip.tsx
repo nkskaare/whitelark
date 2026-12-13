@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { TbInfoCircle } from 'react-icons/tb';
 import { useFade } from './useFade';
+import './InfoTip.css';
 
 const WIDTH = 280;
 

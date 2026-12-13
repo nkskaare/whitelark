@@ -1,0 +1,11 @@
+/* The "i" helper (InfoTip.tsx): longer explanations one tap away, in a small popup that fades in. */
+.info-tip {
+  display: inline-flex; vertical-align: -2px; padding: 0 1px; border: none; background: none; color: var(--muted); cursor: pointer;
+  &:hover, &.on { color: var(--fg); }
+}
+.info-pop {
+  position: fixed; z-index: 1000; padding: 8px 10px; background: var(--bg, #fff); color: var(--fg); border: var(--bw) solid var(--line);
+  border-radius: 6px; box-shadow: 0 4px 16px #0003; font-size: 12px; line-height: 1.4; font-weight: normal; text-transform: none;
+  opacity: 0; transform: translateY(3px); transition: opacity .12s ease-out, transform .12s ease-out;
+  &.shown { opacity: 1; transform: none; }
+}

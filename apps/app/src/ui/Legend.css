@@ -1,0 +1,66 @@
+/* Legend (Legend.tsx): what the map shows, one item per layer, the map's scale at the foot. */
+.legend-box {
+  padding: 8px 10px; display: grid; gap: 8px; max-height: 60vh; overflow: auto;
+  .item { display: grid; gap: 3px; }
+  .row1 { display: flex; align-items: center; gap: 6px; }
+  .head { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; }
+  .head .u, .row1 .u { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .note { font-size: 10px; color: var(--muted); }
+  .details { border-top: 1px solid var(--soft); padding-top: 6px; }
+}
+.mapline {
+  display: flex; align-items: center; gap: 8px;
+  .ratio { font-size: 11px; font-weight: 600; }
+}
+.scale-slot .maplibregl-ctrl-scale {
+  margin: 0; background: transparent; border: 1.5px solid var(--fg); border-top: none;
+  color: var(--fg); font-size: 10px; line-height: 1.2; padding: 0 3px; box-sizing: border-box;
+}
+/* A plain colour bar and its ticks, the sun's key, the thresholds, a line and a swatch, symbols. */
+.bar {
+  display: flex; height: 10px; border: var(--bw) solid var(--line);
+  span { flex: 1; }
+}
+.ticks {
+  display: flex; font-size: 10px;
+  span { flex: 1; text-align: left; }
+}
+.sunkey {
+  display: grid; gap: 2px 3px; font-size: 10px; flex: 1; align-items: center;
+  .col { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rowlabel, .corner { color: var(--muted); white-space: nowrap; display: inline-flex; }
+  i { display: block; height: 10px; border: var(--bw) solid var(--line); }
+  &.compact { display: flex; min-width: 110px; }
+  &.compact i { height: 8px; flex: 1; }
+  &.compact i:last-child { flex: 2; }
+}
+.thr-key {
+  display: grid; gap: 3px; font-size: 11px;
+  span { display: inline-flex; align-items: center; gap: 6px; }
+  b { margin-left: auto; }
+}
+.thr { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; flex: 1; }
+.line { display: inline-block; width: 18px; height: 2px; }
+.sw { display: inline-block; width: 18px; height: 10px; border: var(--bw) solid var(--line); }
+.syms {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px;
+  span { display: inline-flex; align-items: center; gap: 4px; }
+}
+
+/* The lean legend in the footer opens the details on click. */
+.legend-box.lean {
+  cursor: pointer; position: relative; gap: 5px;
+  .more { position: absolute; top: 0; right: 0; color: var(--muted); }
+  &:hover .more { color: var(--fg); }
+  &.scalebars { row-gap: 5px; column-gap: 0; grid-template-columns: auto auto minmax(80px, 1fr) auto auto 18px; }
+  /* The legend's "more" mark sits in the info column (kept 18px wide here), so it never covers a unit. */
+  &.scalebars > .more { grid-column: auto; }
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+}
+
+/* Snow or rain by temperature: a bar with its ticks spread out. */
+.sleet-key {
+  margin: 4px 0 2px;
+  .bar { position: relative; height: 10px; border: var(--bw) solid var(--line); }
+  .ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+}
