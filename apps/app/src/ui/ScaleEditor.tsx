@@ -1,6 +1,6 @@
 // Edit a colour scale: which colour means which amount. Values stay absolute, so the map, legend and graphs keep
 // meaning the same thing everywhere; the edit applies to all of them at once.
-import { Button } from './Button';
+import { Button, Chip } from './Button';
 import { useState } from 'react';
 import { TbPlus, TbRestore, TbTrash } from 'react-icons/tb';
 import type { Scale, ScaleId } from '@snowy/core';
@@ -35,8 +35,8 @@ export function ScaleEditor({ fixed }: { fixed?: ScaleId } = {}) {
       {!fixed && <ScaleKey scale={s} />}
       <div className="chips">
         {(['continuous', 'classes'] as const).map((m) => (
-          <button key={m} className={`chip ${s.mode === m ? 'on' : ''}`} onClick={() => put(s.stops, m)}
-            title={m === 'continuous' ? 'Blend between the stops' : 'Each colour from its value up to the next'}>{m}</button>
+          <Chip key={m} on={s.mode === m} onClick={() => put(s.stops, m)}
+            title={m === 'continuous' ? 'Blend between the stops' : 'Each colour from its value up to the next'}>{m}</Chip>
         ))}
       </div>
       <div className="stops">

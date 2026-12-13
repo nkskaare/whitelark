@@ -1,5 +1,5 @@
 // Saved map + layer combinations: built-ins and the user's own. Apply with one tap; save, delete, export, import.
-import { Button } from './ui/Button';
+import { Button, Chip } from './ui/Button';
 import { useRef, useState } from 'react';
 import { TbBookmark, TbCheck, TbDeviceFloppy, TbFileExport, TbFileImport, TbPlus, TbTrash, TbX } from 'react-icons/tb';
 import { BUILTIN_VIEWS, exportViews, importViews, sameLook, type SavedView, type ViewState } from './views';
@@ -35,11 +35,11 @@ export function ViewsPanel({ state, views, onViews, onApply, current }: {
     <Section id="views" title={<><TbBookmark size={14} /> Views</>}>
       <div className="chips">
         {all.map((v) => (
-          <button key={v.id} className={`chip ${selected?.id === v.id ? (edited ? 'edited' : 'on') : ''}`}
+          <Chip key={v.id} on={selected?.id === v.id && !edited} className={selected?.id === v.id && edited ? 'edited' : ''}
             onClick={() => { setSelectedId(v.id); onApply(v); }}
             title={v.builtin ? 'Built-in view' : v.state.camera ? 'Your view, with its place on the map' : 'Your view'}>
             {v.name}{selected?.id === v.id && edited && ' •'}
-          </button>
+          </Chip>
         ))}
         {naming === undefined
           ? <Button small icon={TbPlus} label="Save the current map and layers as a view" onClick={() => setNaming('')} />

@@ -2,7 +2,7 @@
 // appearance (theme, how wind is drawn), the full legend (every layer and symbol explained, colours editable),
 // the rail, hotkeys, and release notes. Open from the gear on the rail, or with ",".
 import { setPerfOpen } from '../perf/open';
-import { Button } from './Button';
+import { Button, Chip, Tile } from './Button';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
@@ -113,9 +113,9 @@ function Help({ legend, onTab }: { legend?: LegendProps; onTab: (t: SettingsTab)
 
       <h4>More</h4>
       <div className="chips">
-        <button className="chip" onClick={() => onTab('legend')}>Every layer explained, and its colours</button>
-        <button className="chip" onClick={() => onTab('hotkeys')}>Hotkeys</button>
-        <button className="chip" onClick={() => onTab('disclaimer')}>Disclaimer</button>
+        <Chip onClick={() => onTab('legend')}>Every layer explained, and its colours</Chip>
+        <Chip onClick={() => onTab('hotkeys')}>Hotkeys</Chip>
+        <Chip onClick={() => onTab('disclaimer')}>Disclaimer</Chip>
       </div>
     </div>
   );
@@ -127,10 +127,10 @@ function Appearance(p: { theme: ThemeId; onTheme: (t: ThemeId) => void; windStyl
       <h4>Theme</h4>
       <div className="themes">
         {THEMES.map((t) => (
-          <button key={t.id} className={`tile theme ${p.theme === t.id ? 'on' : ''}`} title={t.note} aria-pressed={p.theme === t.id} onClick={() => p.onTheme(t.id)}>
+          <Tile key={t.id} className="theme" on={p.theme === t.id} title={t.note} onClick={() => p.onTheme(t.id)}>
             <i className="swatch2" style={{ background: t.bg, color: t.fg, borderColor: t.fg }}>Aa<b className="acc" style={{ borderTopColor: t.accent }} /></i>
             <span>{t.name}</span>
-          </button>
+          </Tile>
         ))}
       </div>
       <p className="hint">{THEMES.find((t) => t.id === p.theme)?.note}. The arrow over the time track is the theme’s accent.</p>
@@ -176,7 +176,7 @@ function ScaleRow({ id, scales }: { id: ScaleId; scales: Record<ScaleId, Scale> 
       </div>
       <div className="scale-tools">
         <button className="fold-head" aria-expanded={open} onClick={() => setOpen(!open)}><Fold size={14} /> Edit colours{shared ? ` (shared: ${shared.join(', ')})` : ''}</button>
-        {isEdited(id) && <button className="chip" onClick={() => resetScale(id)} title="Back to the default colours"><TbRestore size={13} /> default</button>}
+        {isEdited(id) && <Chip onClick={() => resetScale(id)} title="Back to the default colours"><TbRestore size={13} /> default</Chip>}
       </div>
       {open && <ScaleEditor fixed={id} />}
     </>

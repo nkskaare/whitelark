@@ -1,0 +1,68 @@
+# Plan: gather components that do the same job
+
+From the user (2026-12-13): go through the front end and find components doing double duty that could become one
+shared component.
+
+Nothing changes on screen: the same looks and behaviour, with less code and one place to fix each thing. Each step is
+checked in the browser on the computer and at 375 px before the next.
+
+## What exists (the overlaps found)
+
+1. **The two time graphs.** `ui/PointTimeline.tsx` (236 lines) and `ui/StationTimeline.tsx` (166) are drawn on the
+   time track's own axis and repeat the same frame: the `svg` with tap and drag to set the time, the cursor
+   (`TimeCursor`), the "now" line, the day lines, the row symbols at the left edge with their tooltips (`sym`), the
+   value labels (`label`), the "no data" hints (`hint`), and the stacked snow and rain bars. Only the rows' data differ.
+   `route/RouteProfile.tsx` is on a distance axis and stays apart.
+2. **The three graph drawers.** `PointDrawer.tsx`, `route/RouteDrawer.tsx` and the station's drawer inside
+   `StationCard.tsx` each build the same thing: a chart at the measured width (`useWidth`), and beside it a note or
+   readout and a key of swatches and line samples (`<span><i className="sw …" />snow</span>`), written out by hand
+   three times.
+3. **The cards' heads.** Point, station, observation and route cards each write their own `<header>`: an icon or a
+   Back button, a title, extra buttons, Close. Same layout, four copies.
+4. **Nearby lists.** `ui/NearbyObservations.tsx` and `NearbyStations` (in `StationCard.tsx`) are both a folding
+   section of rows sorted by distance, with a count, opening the row on a tap.
+5. **The sliding drawers.** The side panel's body (`ui/SidePanel.tsx`) and the layers menu (`MapMenu` in
+   `map/MapView.tsx`) both: fade and slide with `useFade`, keep their last content while leaving, set `inert`, follow
+   a swipe (`useSwipe`, which lives in `SidePanel.tsx`), and on a phone have a strip of map beside them that closes
+   them (`side-gutter`, `map-menu-gutter`, two copies of the same CSS).
+6. **Chips.** `<button className="chip">` is written by hand in seven files (App, ViewsPanel, Settings, LayerPanel,
+   ScaleEditor, WindModelPanel, TerrainFilter); some set `aria-pressed`, some don't. Tiles the same, in two.
+7. **A pick's parts in `App.tsx`** (1004 lines). For each kind of pick (point, station, route), App lays out its parts
+   twice: once as the side-panel card on a computer, once as the phone's sheet pages (here, graphs, avalanche,
+   nearby).
+
+## Proposal
+
+1. `ui/TimeChart.tsx`: the frame for graphs on the time axis (svg, tap and drag, cursor, now line, day lines) and the
+   row helpers (row symbol, label, hint, snow and rain bars). PointTimeline and StationTimeline keep only their rows.
+2. `ui/GraphDrawer.tsx`: chart at full width plus the side column, taking `chart(width)`, a note or readout, and the
+   key as a list (`{ swatch | line, text }`). The three drawers become short calls.
+3. `ui/CardHead.tsx`: icon or Back, title, actions, Close.
+4. `ui/NearbyList.tsx`: the folding section of nearby rows; observations and stations give their rows.
+5. `ui/Drawer.tsx`: one sliding drawer (left or right) with the fade, kept content, `inert`, swipe and gutter;
+   `useSwipe` moves to `ui/useSwipe.ts`. The side panel and the layers menu use it; one gutter rule in the CSS.
+6. `Chip` (and `Tile`) beside `Button` in `ui/Button.tsx`, with `on` giving `aria-pressed` everywhere; AGENTS.md says
+   to use them.
+7. A pick describes its parts once (`here`, `graphs`, `avalanche`, `nearby`, with their words and labels); the side
+   panel stacks them on a computer and `SheetPages` pages them on a phone.
+
+## Decisions (to confirm)
+
+- **A. Which steps.** All seven, or some? Proposal: 1–6. Step 7 touches App's wiring the most; do it last and only if
+  the others went smoothly.
+- **B. Order.** Proposal: low risk first: 6 (chips), 3 (card heads), 4 (nearby), 2 (drawers), 1 (time graphs),
+  5 (sliding drawers), then 7.
+- **C. Commits.** One commit per step (easy to undo one), or one at the end?
+- **D. Behaviour fixes on the way.** Where the copies differ by accident (a missing `aria-pressed`, a tooltip on one
+  graph's row symbols but not the other's), make them the same. Proposal: yes, and list each one here.
+- **E. The route profile** (distance axis) stays out of TimeChart. Proposal: yes; it shares only the label helper.
+
+## Status
+
+- 2026-12-13: overlaps surveyed, plan written; waiting for A–E.
+- 2026-12-13: A–E confirmed as proposed (all seven steps, 7 last; one commit per step; accidental differences made
+  the same and listed here).
+- 2026-12-13: step 6 built. `Chip` and `Tile` in `ui/Button.tsx` replace 15 hand-made buttons in nine files; AGENTS.md
+  names them. Made the same on the way: every chip or tile that is a choice now tells screen readers whether it is
+  picked (`aria-pressed`): the view chips, route chips and the scale editor's mode chips did not. Checked in the
+  browser: the layers menu (map tiles, source chips, filter chips) and the theme tiles, same look, same states.

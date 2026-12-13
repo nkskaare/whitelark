@@ -62,8 +62,8 @@ Single package: `pnpm --filter @snowy/core test`, `cd apps/app && npx tsc --noEm
 7. Minimal overlays: the middle of the map stays free.
 
 Buttons: always `Button` / `ButtonGroup` from `ui/Button.tsx` (icon or word, `label`, `on`, `small`), never a raw
-`<button className="ib">`; one choice of several is `Segmented`. Chips (`.chip`) and tiles (`.tile`) are separate
-text controls.
+`<button className="ib">`; one choice of several is `Segmented`. Text controls are `Chip` (a word, a small action or
+choice) and `Tile` (a picture over its name), also from `ui/Button.tsx`, never a raw `<button className="chip">`.
 
 Writing style in the UI and docs: plain, short sentences, the user's words, no jargon without an explanation.
 

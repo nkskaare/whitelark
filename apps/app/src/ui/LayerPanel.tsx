@@ -1,7 +1,7 @@
 // The map-layers menu (stack button under 3D): the map itself. Base map, map features (terrain and the season's
 // state: slope, aspect, danger, observations, regions) and, folded away, opacity per layer and the base map's colour.
 // Weather layers, which move with the time slider, are in the side panel.
-import { Button } from './Button';
+import { Button, Chip, Tile } from './Button';
 import { useState } from 'react';
 import type { IconType } from 'react-icons';
 import {
@@ -71,20 +71,20 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
               {kinds.map((k) => {
                 const Icon = KIND_ICON[k.id], on = current.kind === k.id;
                 return (
-                  <button key={k.id} className={`tile ${on ? 'on' : ''} ${k.id}`} disabled={packMode} aria-pressed={on} title={k.note}
+                  <Tile key={k.id} className={k.id} on={on} disabled={packMode} title={k.note}
                     onClick={() => !on && onChange({ basemap: maps.find((p) => p.kind === k.id)!.id })}>
                     <Icon size={18} /><span>{k.name}</span>
-                  </button>
+                  </Tile>
                 );
               })}
             </div>
             {sources.length > 1 && (
               <div className="chips" role="group" aria-label="Map source">
                 {sources.map((p) => (
-                  <button key={p.id} className={`chip ${p.id === current.id ? 'on' : ''}`} disabled={packMode} aria-pressed={p.id === current.id}
+                  <Chip key={p.id} on={p.id === current.id} disabled={packMode}
                     title={[p.name, p.note, p.attribution].filter(Boolean).join('\n')} onClick={() => onChange({ basemap: p.id })}>
                     {p.label}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             )}

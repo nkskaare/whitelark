@@ -7,6 +7,10 @@
 // ButtonGroup: buttons joined in one frame, across or stacked. The buttons keep their own frame and overlap by one
 // line, so a group is exactly as wide (stacked) or tall (across) as a single button and lines up with them.
 // Segmented (one choice of several) is a ButtonGroup with a sliding highlight.
+//
+// Chip: a small text control (a word, maybe a small icon before it): an action, or one of a few choices. Tile: a
+// larger choice with a picture over its name (a theme, a kind of map). Both take `on` like Button (filled, and
+// aria-pressed for screen readers) and a `title` for the tooltip; their words are their name.
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from 'react';
 import type { IconType } from 'react-icons';
 
@@ -50,3 +54,24 @@ export function ButtonGroup({ vertical, label, role = 'group', className = '', c
     </div>
   );
 }
+
+type TextControlProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'> & {
+  /** Filled: the picked one, or a toggle that is on. Sets aria-pressed. Leave out for a plain action. */
+  on?: boolean;
+  /** Tooltip: more than the words say. */
+  title?: string;
+  children: ReactNode;
+};
+
+function textControl(kind: 'chip' | 'tile') {
+  return function TextControl({ on, className = '', children, ...rest }: TextControlProps) {
+    return (
+      <button type="button" aria-pressed={on} className={`${kind} ${on ? 'on' : ''} ${className}`} {...rest}>
+        {children}
+      </button>
+    );
+  };
+}
+
+export const Chip = textControl('chip');
+export const Tile = textControl('tile');

@@ -77,7 +77,7 @@ import { AspectRose } from './ui/AspectRose';
 import { Legend, type LegendProps } from './ui/Legend';
 import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, WEATHER_GROUPS, layerGroup, isAvalancheFeature, isGridField, type WeatherGroup, type WeatherLayerId } from './ui/symbols';
 import { Section } from './ui/Section';
-import { Button, ButtonGroup } from './ui/Button';
+import { Button, ButtonGroup, Chip } from './ui/Button';
 import { usePerfOpen } from './perf/open';
 import { byTime, getTime, setTime, useTimeLagged, useTimePaced } from './time';
 const PerfPanel = lazy(() => import('./perf/PerfPanel'));
@@ -781,9 +781,9 @@ export function App() {
             : 'Radar covers the last 2 hours only: move the time slider to now.'}</p>
         )}
         <div className="weather-settings">
-          <button className={`chip ${layers.arrows ? 'on' : ''}`} aria-pressed={layers.arrows}
+          <Chip on={layers.arrows}
             title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
-            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</button>
+            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</Chip>
           <div className="row">
             <TbCloudComputing size={18} title="Forecast model" />
             <select value={look.modelId === AUTO_MODEL ? AUTO_MODEL : modelId} onChange={(e) => setModelId(e.target.value)}

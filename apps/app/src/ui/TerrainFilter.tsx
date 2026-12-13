@@ -1,7 +1,7 @@
 // The terrain filter's editor (docs/PLAN-terrain-filter.md): rules of steepness, aspect and height, any of which may
 // match, each with its own name, colour and on/off. "From the forecast" copies the forecast's problems at the map centre into
 // rules (the danger layer is that filter, ready-made); after that the two are independent.
-import { Button } from './Button';
+import { Button, Chip } from './Button';
 import {
   ASPECTS, MAX_TERRAIN_RULES, RULE_COLORS, ruleColor, ruleName, rulesFromProblems, type Aspect, type AvalancheProblem, type TerrainRule,
 } from '@snowy/core';
@@ -112,17 +112,17 @@ export function TerrainFilterEditor({ rules, onChange, forecast, mix, onMix }: {
       {rules.filter((r) => !r.off).length > 1 && (
         <div className="tfilter-mix" role="group" aria-label="Where rules overlap">
           <span className="muted">Where rules overlap</span>
-          <button className={`chip ${!mix ? 'on' : ''}`} aria-pressed={!mix} title="The higher rule's colour" onClick={() => onMix(false)}>Top rule</button>
-          <button className={`chip ${mix ? 'on' : ''}`} aria-pressed={mix} title="The colours of every matching rule, mixed" onClick={() => onMix(true)}>Mix colours</button>
+          <Chip on={!mix} title="The higher rule's colour" onClick={() => onMix(false)}>Top rule</Chip>
+          <Chip on={mix} title="The colours of every matching rule, mixed" onClick={() => onMix(true)}>Mix colours</Chip>
         </div>
       )}
       <div className="chips">
         {rules.length < MAX_TERRAIN_RULES && (
-          <button className="chip" onClick={() => onChange([...rules, { ...NEW_RULE, color: RULE_COLORS.find((c) => !rules.some((r, i) => ruleColor(r, i) === c)) }])}><TbPlus /> Rule</button>
+          <Chip onClick={() => onChange([...rules, { ...NEW_RULE, color: RULE_COLORS.find((c) => !rules.some((r, i) => ruleColor(r, i) === c)) }])}><TbPlus /> Rule</Chip>
         )}
         {forecast && forecast.problems.length > 0 && (
-          <button className="chip" title={`The avalanche problems of ${forecast.region} as rules (slopes 30–60°). Replaces the rules above.`}
-            onClick={() => onChange(rulesFromProblems(forecast.problems))}>From the forecast ({forecast.region})</button>
+          <Chip title={`The avalanche problems of ${forecast.region} as rules (slopes 30–60°). Replaces the rules above.`}
+            onClick={() => onChange(rulesFromProblems(forecast.problems))}>From the forecast ({forecast.region})</Chip>
         )}
       </div>
     </div>
