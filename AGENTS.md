@@ -66,6 +66,13 @@ Buttons: always `Button` / `ButtonGroup` from `ui/Button.tsx` (icon or word, `la
 `<button className="ib">`; one choice of several is `Segmented`. Text controls are `Chip` (a word, a small action or
 choice) and `Tile` (a picture over its name), also from `ui/Button.tsx`, never a raw `<button className="chip">`.
 
+Styles: one plain CSS file per component, next to it and imported by it (`ui/Footer.tsx` → `ui/Footer.css`), with
+one level of nesting (parts, states such as `&.on`, and the phone rule inside its rule). No `&`-built class names, so
+every class can be found in full. `styles.css` is only the base (themes, variables, layout, elements, phone sizes).
+Load order: MapLibre's CSS, `styles.css`, the components, `touch.css` last (it overrides on purpose). Between
+components, win with a more specific selector, not with import order. The phone breakpoint is `720px`, written out
+(CSS can't use a variable in `@media`), and it is the only one.
+
 Writing style in the UI and docs: plain, short sentences, the user's words, no jargon without an explanation.
 
 ## Domain notes worth knowing
