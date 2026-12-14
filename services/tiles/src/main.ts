@@ -4,7 +4,7 @@
 //
 //   PORT                 where it listens (5203)
 //   PER_PROVIDER         requests at once to one provider's server (8; AWS's S3, built for many, 64); more wait in line
-//   CONTACT_URL          a page about the project, sent in the User-Agent (optional)
+//   CONTACT_URL          a page about the project, sent in the User-Agent (default https://whitelark.app)
 //   TILE_KEY_<NAME>      an API key for a source whose URL has {key} (NAME: its cache name, upper case, _ for -)
 import { createServer, type ServerResponse } from 'node:http';
 import { cachedTileSources, providerTileUrl, type TileSource } from '@whitelark/core';
@@ -13,7 +13,8 @@ const PORT = Number(process.env.PORT ?? 5203);
 const PER_PROVIDER = Number(process.env.PER_PROVIDER ?? 8);
 /** Servers built for many requests at once: a map server's own limit would only make our users wait. */
 const PER_HOST: Record<string, number> = { 's3.amazonaws.com': 64 };
-const USER_AGENT = `Whitelark-tile-cache/1.0 (open-source ski touring map${process.env.CONTACT_URL ? `; +${process.env.CONTACT_URL}` : ''})`;
+const CONTACT_URL = process.env.CONTACT_URL ?? 'https://whitelark.app';
+const USER_AGENT = `Whitelark-tile-cache/1.0 (open-source ski touring map${CONTACT_URL ? `; +${CONTACT_URL}` : ''})`;
 const YEAR = 365 * 24 * 3600;
 
 const sources = cachedTileSources();

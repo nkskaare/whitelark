@@ -64,7 +64,7 @@ services:
     build: { context: .., dockerfile: services/tiles/Dockerfile }
     image: whitelark-tiles
     environment:
-      CONTACT_URL: ${TILES_CONTACT_URL:-}
+      CONTACT_URL: ${TILES_CONTACT_URL:-https://whitelark.app}
     restart: unless-stopped
 
   tiles:

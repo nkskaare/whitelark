@@ -45,12 +45,13 @@ The offline packs in OPFS sit in a folder called `packs`, without the name, so t
    their packs and settings.
 4. **Conditions stack:** renamed in full (project, image, bucket, keys, volumes). It starts empty: Open-Meteo syncs
    its models again and the builder fills the bucket.
-5. **User agent:** `whitelark/0.1 (local prototype)`, still without contact details until there is a site.
+5. **User agent:** `whitelark/0.1 (+https://whitelark.app)`, the project's domain (bought 2026-12-14) as the contact;
+   the tile cache names it too (`CONTACT_URL`).
 6. **Icon:** new. A shore lark (fjellerke) in flight, white on black, drawn by hand in Figma (file "Whitelark") (`apps/app/icon.svg`; the logo with the name in `docs/logo/whitelark-logo.svg`). One 1024 px iOS icon, the web favicon and the splash from the same drawing.
 7. **Repository folder:** local only, renamed by hand (`~/Documents/Projects/snowy` → `whitelark`) after this
    lands, outside a Claude session (the session and its worktree live inside it; Claude's memory for the project
    is keyed by the path and moves with it).
-8. **Not here:** domains, handles, the App Store name and the trademark search.
+8. **Domain:** whitelark.app (bought 2026-12-14). **Not here:** the other domains, handles, the App Store name and the trademark search.
 
 ## Steps
 
