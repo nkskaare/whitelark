@@ -1,7 +1,7 @@
 // The route's avalanche page (docs/PLAN-sheet-pages.md): the forecast for each region the route passes through, on
 // the day you get there, and the stretches where a slope of 30° or more meets a problem's aspects and heights (the ⚠
 // row of the profile, as a list). A tap on a stretch puts the profile's cursor there, on the map too.
-import { aspectSector, type AvalancheForecast } from '@snowy/core';
+import { aspectSector, type AvalancheForecast } from '@whitelark/core';
 import { useMemo } from 'react';
 import type { Along } from './along';
 import type { RouteProfilePoint } from './profile';

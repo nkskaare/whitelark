@@ -1,5 +1,5 @@
 {
-  "name": "@snowy/adapters",
+  "name": "@whitelark/adapters",
   "private": true,
   "type": "module",
   "main": "src/index.ts",
@@ -9,7 +9,7 @@
     "test": "tsx --test test/*/*.test.ts"
   },
   "dependencies": {
-    "@snowy/core": "workspace:*"
+    "@whitelark/core": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.23.15"

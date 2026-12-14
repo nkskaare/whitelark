@@ -12,21 +12,21 @@
 #   docker compose -f infra/docker-compose.yml --profile sync up -d     # with Norway's data on disk
 #
 # The app's dev server proxies /api/conditions to http://localhost:5201 and /api/tiles to http://localhost:5202.
-name: snowy
+name: whitelark
 
 include:
   - open-meteo/docker-compose.yml
 
 x-conditions: &conditions
   build: { context: .., dockerfile: services/conditions/Dockerfile }
-  image: snowy-conditions
+  image: whitelark-conditions
   environment: &env
     OPEN_METEO_URL: http://open-meteo:8080/v1/forecast
     STORE: s3
     S3_ENDPOINT: http://storage:8333
-    S3_BUCKET: snowy
-    S3_ACCESS_KEY_ID: snowy
-    S3_SECRET_ACCESS_KEY: snowy-local-only
+    S3_BUCKET: whitelark
+    S3_ACCESS_KEY_ID: whitelark
+    S3_SECRET_ACCESS_KEY: whitelark-local-only
     CACHE_DIR: /tmp/conditions
     # Weather stations: keys in infra/.env (FROST_CLIENT_ID, NVE_API_KEY, VEGVESEN_USER and _PASSWORD; not committed). Each empty: that network off.
     FROST_CLIENT_ID: ${FROST_CLIENT_ID:-}
@@ -62,7 +62,7 @@ services:
   # The tile cache (docs/PLAN-tile-cache.md): the origin fetches from the providers, nginx keeps what it fetched.
   tiles-origin:
     build: { context: .., dockerfile: services/tiles/Dockerfile }
-    image: snowy-tiles
+    image: whitelark-tiles
     environment:
       CONTACT_URL: ${TILES_CONTACT_URL:-}
     restart: unless-stopped

@@ -8,9 +8,9 @@ import {
   BASE_LEVEL, TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
   ALOFT_LEVELS, type TileGroup, type TileId, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
   unpackSync,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { asBuffer, compression } from '../shared/compression';
-import { RateLimited } from '@snowy/adapters';
+import { RateLimited } from '@whitelark/adapters';
 import { BudgetExceeded, type Budget } from '../shared/budget';
 import type { LandMask } from './mask';
 import type { ObjectStore } from '../shared/store';

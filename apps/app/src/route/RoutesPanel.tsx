@@ -1,7 +1,7 @@
 // Routes in the side panel: saved routes as chips, a new one, or one from a GPX file.
 import { Button, Chip } from '../ui/Button';
 import { useRef, useState } from 'react';
-import { MUNTER_SKI, parseGpx, type Route } from '@snowy/core';
+import { MUNTER_SKI, parseGpx, type Route } from '@whitelark/core';
 import { TbFileImport, TbPlus, TbRoute } from 'react-icons/tb';
 import { newRoute } from './store';
 import { Section } from '../ui/Section';

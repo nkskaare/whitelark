@@ -1,6 +1,6 @@
 // Advanced offline settings for conditions data: which parts to download and keep, with their sizes.
 import { TbAdjustmentsHorizontal, TbCheck, TbDatabase } from 'react-icons/tb';
-import type { BundleIndex } from '@snowy/core';
+import type { BundleIndex } from '@whitelark/core';
 import { canSkip } from './data/bundleStore';
 import { Section } from './ui/Section';
 import './DataPanel.css';

@@ -2,10 +2,10 @@
 // and the small JSON state in the store (the manifest, kept places).
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { OpenMeteoAdapter, stationSources as makeStations } from '@snowy/adapters';
-import type { StationSource } from '@snowy/core';
+import { OpenMeteoAdapter, stationSources as makeStations } from '@whitelark/adapters';
+import type { StationSource } from '@whitelark/core';
 import { PointsPool } from './pointsPool';
-import { BASE_LEVEL, finestLevel, sourceInfo, type BBox, type ConditionsManifest } from '@snowy/core';
+import { BASE_LEVEL, finestLevel, sourceInfo, type BBox, type ConditionsManifest } from '@whitelark/core';
 import { buildPlan, config, publicApi } from './config';
 import { Budget } from './budget';
 import { LandMask } from '../products/mask';

@@ -8,7 +8,7 @@ import {
   TbArrowNarrowUp, TbBrightnessHalf, TbChevronDown, TbChevronRight, TbColorFilter, TbMap, TbMountain, TbPalette, TbPhoto,
   TbSatellite, TbSnowflake, TbSparkles, TbWind,
 } from 'react-icons/tb';
-import { BASEMAP_KINDS, basemap, basemapsFor, type AvalancheProblem, type BBox, type BasemapKind } from '@snowy/core';
+import { BASEMAP_KINDS, basemap, basemapsFor, type AvalancheProblem, type BBox, type BasemapKind } from '@whitelark/core';
 import { TerrainFilterEditor } from './TerrainFilter';
 import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
@@ -36,7 +36,7 @@ const SLIDERS: Slider[] = [
   { key: 'filter', ...OVERLAY_SYMBOLS.filter, label: 'Terrain filter', min: 0, max: 1, enabled: (s) => s.layers.filter },
 ];
 
-const ADV_KEY = 'snowy.menu.advanced';
+const ADV_KEY = 'whitelark.menu.advanced';
 
 export function LayerPanel({ area, state, onChange, packMode, forecast }: {
   area: BBox;

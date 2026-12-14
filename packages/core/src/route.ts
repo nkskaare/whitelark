@@ -163,7 +163,7 @@ export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: numbe
       '\n  </trkseg></trk>\n'
     : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Snowy" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Whitelark" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${esc(route.name)}</name></metadata>
   <rte><name>${esc(route.name)}</name>
 ${rte}

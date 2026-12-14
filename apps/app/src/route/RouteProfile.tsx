@@ -1,7 +1,7 @@
 // Elevation profile with everything that changes along the way, on one distance axis: arrival times, freezing level at
 // those times, slope classes, slopes matching the day's avalanche problems, and the weather when you get there.
 import { useRef } from 'react';
-import { rgbaCss, scaleColor } from '@snowy/core';
+import { rgbaCss, scaleColor } from '@whitelark/core';
 import { solid, useScales } from '../scales';
 import { areaPath, finite, lin, linePath, niceCeil, scaleStops } from '../ui/chart';
 import type { Along } from './along';

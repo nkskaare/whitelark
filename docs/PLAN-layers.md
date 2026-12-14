@@ -114,7 +114,7 @@ The idea: run estimators over past forecasts and score them against what was see
 
 ## Reminder (not part of this plan)
 
-- A disclaimer everyone must accept before using Snowy: each person is responsible for their own decisions in the
+- A disclaimer everyone must accept before using Whitelark: each person is responsible for their own decisions in the
   mountains; the app shows data and estimates, not advice. Raised 2026-12-09; built 2026-12-10 (`docs/PLAN-disclaimer.md`).
 
 ## Status

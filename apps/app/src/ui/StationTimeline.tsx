@@ -4,7 +4,7 @@
 // drawn, so you see how well the model matched. Rows: temperature, wind direction, wind (gusts dotted), precipitation
 // (mm of water per hour, snow and rain alike), snow depth (measured only).
 import { Arrow, arrowWeight, Days, Label, LX, NowLine, PrecipBar, RowSymbol, ScaleGradient, TimeChart } from './TimeChart';
-import { SNOW_CM_PER_MM, sampleGrid, type StationElement, type StationSeries, type TimeRange, type WeatherGrid, type WeatherVariable } from '@snowy/core';
+import { SNOW_CM_PER_MM, sampleGrid, type StationElement, type StationSeries, type TimeRange, type WeatherGrid, type WeatherVariable } from '@whitelark/core';
 import { useMemo } from 'react';
 import { useScales, solid } from '../scales';
 import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './symbols';

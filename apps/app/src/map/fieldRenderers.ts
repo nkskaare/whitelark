@@ -1,7 +1,7 @@
 // How each field layer is drawn on the map. Core only knows fields as values per grid cell (with a scale and unit);
 // what a value *means* for drawing lives here, in the map adapter. Most fields are a colour per amount. Some are
 // heights: those are compared with the terrain under every pixel instead.
-import type { FieldLayerId } from '@snowy/core';
+import type { FieldLayerId } from '@whitelark/core';
 
 /** Default: the field's colour scale, as one smooth image over the area. */
 export type ColourRenderer = { kind: 'colour' };
@@ -27,7 +27,7 @@ export type TerrainPhaseRenderer = { kind: 'terrain-phase' };
 
 export type FieldRenderer = ColourRenderer | TerrainThresholdRenderer | TerrainPhaseRenderer;
 
-/** Renderers that draw per pixel against the terrain (the snowy-field tiles), not as one image. */
+/** Renderers that draw per pixel against the terrain (the whitelark-field tiles), not as one image. */
 export const onTerrain = (r: FieldRenderer | undefined) => r?.kind === 'terrain-threshold' || r?.kind === 'terrain-phase';
 
 const COLOUR: ColourRenderer = { kind: 'colour' };

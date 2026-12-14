@@ -3,7 +3,7 @@
 import { Button } from './Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
-import type { TimeRange } from '@snowy/core';
+import type { TimeRange } from '@whitelark/core';
 import { useWidth } from './useWidth';
 import type { SunSeries } from '../sunHours';
 import { useTime } from '../time';

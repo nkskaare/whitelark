@@ -1,5 +1,5 @@
 {
-  "name": "@snowy/tiles",
+  "name": "@whitelark/tiles",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "dev": "tsx watch src/main.ts"
   },
   "dependencies": {
-    "@snowy/core": "workspace:*"
+    "@whitelark/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24",

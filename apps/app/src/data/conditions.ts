@@ -7,14 +7,13 @@ import {
   sampleField, tileGeometry, unpack, tileKey, tilePath, tilePoints, tilesFor,
   type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
   type TileHeader, type TileId, type TileVariable, type WeatherGrid,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
 
 /** The service, through the dev server's proxy (vite.config.ts) or the native app's data host. */
 export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
-const CACHE = 'snowy-conditions-v2';
-caches.delete('snowy-conditions-v1').catch(() => {}); // 16-bit tiles (.bin), before JSON tiles
+const CACHE = 'whitelark-conditions-v2';
 /**
  * At most this many tiles to a screen; the level is chosen so a screen needs no more (later: the device preset). 36:
  * the 1 km grid up to about 55 km across on a phone, 80 km on a laptop (16 gave 40 and 57).

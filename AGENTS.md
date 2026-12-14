@@ -5,7 +5,7 @@ Read [README.md](README.md) for what the app does and where each feature lives, 
 
 ## The project
 
-Snowy is a POC map app for ski touring and mountain trips in Jotunheimen – Hemsedal (Norway): terrain, weather,
+Whitelark is a POC map app for ski touring and mountain trips in Jotunheimen – Hemsedal (Norway): terrain, weather,
 avalanche forecast and field observations on one map, offline-first, for the web and iOS (Capacitor).
 
 pnpm monorepo, TypeScript everywhere, React 19, MapLibre GL JS 6, Vite.
@@ -18,7 +18,7 @@ pnpm monorepo, TypeScript everywhere, React 19, MapLibre GL JS 6, Vite.
 | `services/ingest` | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`. |
 | `services/wind` | HTTP service for the wind model (port 5200). |
 | `services/conditions` | Weather tiles, daily products, stations and a core file per region (Norway, Sweden, Switzerland), built ahead by the builder and served by the API (port 5201, `pnpm conditions`). See `docs/PLAN-norway.md` and `docs/PLAN-regions.md`. |
-| `services/tiles` | The tile cache's origin: map and terrain tiles by cache name, from `@snowy/core` (`docs/PLAN-tile-cache.md`), behind nginx on port 5202 (HTTP) and 5204 (HTTPS with HTTP/2, `infra/tiles/make-cert.sh`). |
+| `services/tiles` | The tile cache's origin: map and terrain tiles by cache name, from `@whitelark/core` (`docs/PLAN-tile-cache.md`), behind nginx on port 5202 (HTTP) and 5204 (HTTPS with HTTP/2, `infra/tiles/make-cert.sh`). |
 | `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the API (`infra/README.md`). |
 | `apps/app` | The UI. All MapLibre code in `src/map/`; storage in `src/data/`. |
 | `pipeline/packs` | Python (uv) offline pack builder. |
@@ -34,7 +34,7 @@ pnpm typecheck   # every package
 docker compose -f infra/docker-compose.yml --profile sync up -d --build   # conditions stack, API on :5201
 ```
 
-Single package: `pnpm --filter @snowy/core test`, `cd apps/app && npx tsc --noEmit -p .`.
+Single package: `pnpm --filter @whitelark/core test`, `cd apps/app && npx tsc --noEmit -p .`.
 
 ## Working agreements
 
@@ -43,7 +43,7 @@ Single package: `pnpm --filter @snowy/core test`, `cd apps/app && npx tsc --noEm
 - **Ask, then build in steps.** For a big feature, write a plan in `docs/PLAN-<feature>.md` first, with a Decisions
   section the user confirms; keep its Status section current.
 - **Verify in the browser** (the dev server, built-in browser) before calling UI work done. Debug hook:
-  `window.snowyMap` (the MapLibre map). Simulate a tap with
+  `window.whitelarkMap` (the MapLibre map). Simulate a tap with
   `m.fire('click', { lngLat, point: m.project(lngLat), originalEvent: {} })`. GeoJSON source data sits at
   `m.getSource(id)._data.geojson`.
 - **Keep docs in step:** the README section for the feature, the release notes (`apps/app/src/releaseNotes.ts`, newest

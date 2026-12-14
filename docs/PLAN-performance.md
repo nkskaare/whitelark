@@ -157,7 +157,7 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   one from a protocol), so no PNG is encoded or decoded. Offline packs: the worker asks the main thread for elevation
   bytes (it holds the pack). Point queries (terrain at a point, the horizon, wind model terrain) stay on the main
   thread with their own cache. Where there is no worker with OffscreenCanvas, the same code runs on the main thread.
-  Same pictures: `snowyTiles.compareTile(kind, url)` (dev console) draws a tile in both and compares every pixel;
+  Same pictures: `whitelarkTiles.compareTile(kind, url)` (dev console) draws a tile in both and compares every pixel;
   slope, aspect, danger, field (with and without an upper layer), rain or snow on terrain, filter (first match and
   mix) and sun (light, cast shadows on the CPU, and on the GPU inside the worker) all came out identical (difference 0).
   Simulator, blocked ms against step 1's baseline: layer switch 636 → 303, time drag 3958 → 2019, hour steps 1761 →
@@ -175,7 +175,7 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   `sampleFieldCubic` with the same bilinear fallback by missing nodes, and the rain/snow pair in the same shader.
   No CPU fallback (confirmed 2026-12-12): MapLibre 6 itself needs WebGL2, so without it there is no map at all.
   `fieldPixels` (the old CPU code) stays only as the reference for the check. No PNG.
-  Same picture: `snowyWeather.compare()` (dev console) draws both and compares: at most 1 of 255 per channel
+  Same picture: `whitelarkWeather.compare()` (dev console) draws both and compares: at most 1 of 255 per channel
   (rounding), none off by more, at 504×632 for wind and temperature. Mac: about 16 ms on the GPU including reading the
   pixels back, against 83 ms on the CPU.
   Simulator, 2 runs, blocked ms against step 4a: hour steps 1292 → 860–1110, time drag 2019 → about 1650, layer switch
@@ -213,7 +213,7 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   estimator's GLSL, new `PhaseEstimator.glsl` in core) and sun (twilight, light, cast shadows marched per pixel at full
   resolution). The numbers come from `renderTileGl` in `terrainTiles.ts`: scale stops, rules, each forecast's problems
   with the forecast of each 8 × 8 block, the cloud contrast row per 16 pixels, the sun table. The CPU `renderTile` stays
-  as the reference for `snowyTiles.compareTile`, which now counts differing pixels. WebGPU is gone (`gpuSun.ts`,
+  as the reference for `whitelarkTiles.compareTile`, which now counts differing pixels. WebGPU is gone (`gpuSun.ts`,
   `gpu.ts`, the "cast shadows on the GPU" setting, the `g=` tile flag); the sun moves in 10-minute steps on every device.
   Checked against the CPU in the browser, tiles at zoom 9–13 over Jotunheimen: slope, danger, field (real and a made-up
   field with lines) and filter (first match) identical; filter mix within 1 of 255; aspect 1 pixel; sun light 4–6 pixels
@@ -238,7 +238,7 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
   24-hour snapshot with differences: no gain. Brotli would be 10–20 % smaller than gzip, so compression is now one
   interface (`packages/core/src/compression.ts`) with gzip behind it, chosen in one place in the service, the app and
   ingest. Tiles are `.json`; the manifest records each model's and product's tile `format`, and the builder builds runs
-  in an older format again. The app's tile cache is `snowy-conditions-v2` (the 16-bit tiles dropped).
+  in an older format again. The app's tile cache is `whitelark-conditions-v2` (the 16-bit tiles dropped).
 - 2026-12-12: JSON tiles committed (eb731d3).
 - 2026-12-12: step 7 dropped after measuring. Per hour step with a point picked and its graphs open (Mac, React
   Profiler): the card 4.8 ms, of which 0.24 ms working out values; the graphs 8.0 ms, of which 0.28 ms sampling series.

@@ -3,7 +3,7 @@
 // the latter, one request per theme for a tile's points.
 import type {
   DailyConditionsSource, DailyGrid, DailyPointSeries, DailyPointsRequest, DailyRequest, DailyVariable, TileableDailySource,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { HttpError, USER_AGENT, getJson } from '../common/http';
 import { addDays, gridPoints, isoDay, mapLimit, toUtm33 } from '../common/grid';
 

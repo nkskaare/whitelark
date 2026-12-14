@@ -4,7 +4,7 @@
 // Each graph keeps only its rows and what they show.
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
-import type { Scale, TimeRange } from '@snowy/core';
+import type { Scale, TimeRange } from '@whitelark/core';
 import { TimeCursor } from './TimeCursor';
 import { lin, midnights, scaleStops } from './chart';
 

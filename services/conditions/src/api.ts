@@ -15,7 +15,7 @@
 //   GET    /status
 //   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { MAX_LEVEL, MIN_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup } from '@snowy/core';
+import { MAX_LEVEL, MIN_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup } from '@whitelark/core';
 import { config } from './shared/config';
 import { BudgetExceeded } from './shared/budget';
 import { IMMUTABLE } from './products/tiles';

@@ -1,5 +1,5 @@
 // The tile cache's origin (docs/PLAN-tile-cache.md): `/tiles/<name>/{z}/{x}/{y}` → the provider's tile, for the
-// sources with a cache name in @snowy/core (cachedTileSources). It keeps nothing itself: the cache in front of it
+// sources with a cache name in @whitelark/core (cachedTileSources). It keeps nothing itself: the cache in front of it
 // (nginx in infra/tiles here, a CDN in the cloud) keeps each tile a year, so a provider sees each tile about once.
 //
 //   PORT                 where it listens (5203)
@@ -7,13 +7,13 @@
 //   CONTACT_URL          a page about the project, sent in the User-Agent (optional)
 //   TILE_KEY_<NAME>      an API key for a source whose URL has {key} (NAME: its cache name, upper case, _ for -)
 import { createServer, type ServerResponse } from 'node:http';
-import { cachedTileSources, providerTileUrl, type TileSource } from '@snowy/core';
+import { cachedTileSources, providerTileUrl, type TileSource } from '@whitelark/core';
 
 const PORT = Number(process.env.PORT ?? 5203);
 const PER_PROVIDER = Number(process.env.PER_PROVIDER ?? 8);
 /** Servers built for many requests at once: a map server's own limit would only make our users wait. */
 const PER_HOST: Record<string, number> = { 's3.amazonaws.com': 64 };
-const USER_AGENT = `Snowy-tile-cache/1.0 (open-source ski touring map${process.env.CONTACT_URL ? `; +${process.env.CONTACT_URL}` : ''})`;
+const USER_AGENT = `Whitelark-tile-cache/1.0 (open-source ski touring map${process.env.CONTACT_URL ? `; +${process.env.CONTACT_URL}` : ''})`;
 const YEAR = 365 * 24 * 3600;
 
 const sources = cachedTileSources();

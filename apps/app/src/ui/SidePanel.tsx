@@ -25,7 +25,7 @@ const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'station', icon: TbBuildingBroadcastTower, label: 'Weather station' },
 ];
 
-const RAIL_KEY = 'snowy.rail.hidden';
+const RAIL_KEY = 'whitelark.rail.hidden';
 
 export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSettings, news, children }: {
   open: boolean;

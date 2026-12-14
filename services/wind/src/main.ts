@@ -1,4 +1,4 @@
-// The wind service: runs the local wind model (@snowy/windmodel) for a box the app asks for. Terrain from the
+// The wind service: runs the local wind model (@whitelark/windmodel) for a box the app asks for. Terrain from the
 // elevation tiles, the inflow wind by height from the forecast (Open-Meteo) at the box centre and hour, solved on
 // the CPU here rather than on the phone.
 //
@@ -6,9 +6,9 @@
 //
 // from/speed: wind set by hand (10 m above ground) instead of the forecast. Answers are cached by their inputs.
 import { createServer } from 'node:http';
-import { windProfile } from '@snowy/adapters';
-import type { WindProfile } from '@snowy/core';
-import { boxCorners, meanWind, solveBox, streamlines, uniformInflow, type Inflow } from '@snowy/windmodel';
+import { windProfile } from '@whitelark/adapters';
+import type { WindProfile } from '@whitelark/core';
+import { boxCorners, meanWind, solveBox, streamlines, uniformInflow, type Inflow } from '@whitelark/windmodel';
 import { elevationSampler } from './dem';
 
 const PORT = Number(process.env.PORT ?? 5200);

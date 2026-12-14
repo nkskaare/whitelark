@@ -3,8 +3,8 @@
 // at about 10 answers a second, while our own Open-Meteo gives 60 (measured 2026-12-10). The pool sends each call to the
 // least busy worker; everything else (models, cost, runs) stays on the main thread.
 import { Worker } from 'node:worker_threads';
-import type { PointSeries, PointsRequest, TileableWeatherSource } from '@snowy/core';
-import { OpenMeteoAdapter, RateLimited } from '@snowy/adapters';
+import type { PointSeries, PointsRequest, TileableWeatherSource } from '@whitelark/core';
+import { OpenMeteoAdapter, RateLimited } from '@whitelark/adapters';
 
 type Pending = { resolve: (r: PointSeries) => void; reject: (e: Error) => void };
 

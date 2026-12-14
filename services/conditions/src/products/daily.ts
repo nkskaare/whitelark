@@ -6,8 +6,8 @@ import { asBuffer, compression } from '../shared/compression';
 import {
   BASE_LEVEL, MAX_LEVEL, aggregateTile, dailyPath, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
   type BBox, type DailyVariable, type ManifestDaily, type TileGrid, type TileId, type TileableDailySource,
-} from '@snowy/core';
-import { OpenMeteoDailyAdapter, SeNorgeAdapter, dailySources } from '@snowy/adapters';
+} from '@whitelark/core';
+import { OpenMeteoDailyAdapter, SeNorgeAdapter, dailySources } from '@whitelark/adapters';
 import { config, publicApi } from '../shared/config';
 import { getJsonObject, putJsonObject } from '../shared/store';
 import { IMMUTABLE } from './tiles';

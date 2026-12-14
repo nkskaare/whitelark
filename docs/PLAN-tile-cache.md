@@ -2,7 +2,7 @@
 
 From the user (2026-12-13): cache the maps ourselves. It is the same handful of maps for everyone, so a cache in front
 of them takes load off the map servers and makes the app faster. Simulate it in our Docker Compose first, as the
-conditions stack is. Snowy is planned as an open-source project funded by sponsoring, not a commercial app; where a
+conditions stack is. Whitelark is planned as an open-source project funded by sponsoring, not a commercial app; where a
 licence doesn't allow caching, we don't cache that source.
 
 ## What exists
@@ -33,7 +33,7 @@ licence doesn't allow caching, we don't cache that source.
 3. **How long tiles are kept: a year, maps and terrain alike.** Maps change little. When a provider's map changes a
    lot, a version in that source's path (`/tiles/opentopomap/v2/…`) makes every cache fetch it anew.
 4. **Polite to the providers:** one cache for everyone means far fewer requests to them. Requests carry a
-   `User-Agent` naming Snowy and the project's page (no personal address), and a cap on requests at once per
+   `User-Agent` naming Whitelark and the project's page (no personal address), and a cap on requests at once per
    provider, so a burst of users doesn't become a burst at their servers. Errors are not cached for long (a minute),
    so a provider's hiccup doesn't stick.
 5. **In the cloud: the CDN is the cache, with no bucket of ours.** A CDN (Cloudflare or CloudFront) with these same
@@ -95,7 +95,7 @@ licence doesn't allow caching isn't cached. The licences, read 2026-12-13 (`kart
   licence doesn't allow it. Licences read: OpenTopoMap, swisstopo and the AWS terrain go through the cache; Kartverket
   waits for its permission; EOX and Esri stay direct.
 - 2026-12-13: steps 1–3 done, with two changes from the proposal. (1) The list of sources is not written into nginx:
-  it comes from `@snowy/core` (`cachedTileSources()`: every `TileSource` with a `cache` name), served by a small origin,
+  it comes from `@whitelark/core` (`cachedTileSources()`: every `TileSource` with a `cache` name), served by a small origin,
   `services/tiles`, behind nginx. Adding a provider is a `cache` name on its tiles. (2) The app uses the cache by
   default (`${DATA_BASE}/api/tiles`, as for the conditions API); `VITE_TILES_URL=` empty turns it off. Checked: a tile
   twice (MISS, then HIT in 5 ms), the app's map through it (terrain, OpenTopoMap, swisstopo in Switzerland), and with

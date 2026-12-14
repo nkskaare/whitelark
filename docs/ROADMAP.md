@@ -96,7 +96,7 @@ by the library's own lines once their source has an adapter.
 
 ### Accounts and device sync (later)
 
-A small account in Snowy: the user's routes, points, saved views and kept places follow them between devices
+A small account in Whitelark: the user's routes, points, saved views and kept places follow them between devices
 (phone and web). The same account holds linked services, such as the Strava sign-in above (its tokens stay on our
 server, never in the app). Offline first as now: everything works without signing in, and changes sync when online.
 

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import {
   GRAIN_COLORS, STABILITY_COLORS, grainText, isPersistentGrain, layerText, testStability,
   type SnowLayer, type SnowProfile, type StabilityTest,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { GrainGlyph, GrainLegend, GrainSymbol } from './GrainSymbol';
 import './SnowProfileGraph.css';
 

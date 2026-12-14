@@ -5,7 +5,7 @@
 // one grid (a few hundred KB) and draws, instead of 1–4 million bicubic samples and a PNG on the CPU.
 //
 // It draws into a canvas that MapLibre shows as a canvas source, draped on the 3D terrain like the image was.
-import type { GridGeometry, Scale } from '@snowy/core';
+import type { GridGeometry, Scale } from '@whitelark/core';
 
 const MAX_STOPS = 16;
 /** Missing cells: NaN is not reliable in shaders. */

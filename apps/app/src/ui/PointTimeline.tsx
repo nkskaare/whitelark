@@ -8,7 +8,7 @@ import { Arrow, arrowWeight, Days, Hint, Label, LX, NowLine, PrecipBar, RowSymbo
 import {
   dayStart, rgbaCss, sampleField, sampleGrid, scaleColor,
   type DailyGrid, type DailyVariable, type TimeRange, type WeatherGrid, type WeatherVariable,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { useMemo } from 'react';
 import { useScales, solid } from '../scales';
 import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './symbols';

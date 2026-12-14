@@ -3,7 +3,7 @@
 import { Button, Chip } from './Button';
 import { useState } from 'react';
 import { TbPlus, TbRestore, TbTrash } from 'react-icons/tb';
-import type { Scale, ScaleId } from '@snowy/core';
+import type { Scale, ScaleId } from '@whitelark/core';
 import { isEdited, resetScale, setScale, useScales } from '../scales';
 import { ScaleKey } from './Legend';
 import './ScaleEditor.css';

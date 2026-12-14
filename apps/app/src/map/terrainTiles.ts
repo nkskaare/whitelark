@@ -6,11 +6,11 @@
 //   field    a height field (e.g. freezing level) or a layer of air (cloud) against the terrain (fieldContext)
 //   filter   the terrain filter's rules (filterContext)
 //   sun      sun or shade on the terrain at a time: facing the sun, cast shadows, clouds (sunContext)
-// The analysis itself lives in @snowy/core (pure functions). No DOM and no MapLibre here: the same code runs on the
+// The analysis itself lives in @whitelark/core (pure functions). No DOM and no MapLibre here: the same code runs on the
 // main thread (point queries, and tiles where there is no worker) and in the worker, each with its own caches and
 // its own copy of the contexts.
 // The map's tiles are drawn by the graphics card (renderTileGl, terrainGl.ts, at the end of this file). renderTile
-// draws the same pictures on the CPU: kept as the reference to check the shaders against (snowyTiles.compareTile).
+// draws the same pictures on the CPU: kept as the reference to check the shaders against (whitelarkTiles.compareTile).
 import { aspectBits, gridUniforms, MAX_FORECASTS, MAX_PROBLEMS, TerrainGl, type TilePlace } from './terrainGl';
 import {
   analyseTerrain,
@@ -43,7 +43,7 @@ import {
   DEFAULT_SCALES,
   type ScaleId,
   TERRAIN_TILES,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { fetchTile } from './tileFetch';
 
 export const DEM_URL = TERRAIN_TILES.url;
@@ -59,7 +59,7 @@ export type DemProvider = {
 
 /**
  * Elevation tiles, downloaded once on the main thread. The 3D terrain, the relief shading (two map sources, through
- * `snowy-dem://`) and the terrain layers' worker (which asks this thread) all read the same tiles: requests at the
+ * `whitelark-dem://`) and the terrain layers' worker (which asks this thread) all read the same tiles: requests at the
  * same time share one download, and the last DEM_KEEP tiles stay. A download is cancelled once everyone waiting for it
  * has given up. Each caller gets its own copy of the bytes (about 100 kB), free to hand on.
  */
@@ -558,7 +558,7 @@ const boxOf = (r: ForecastRegion) => {
 
 export type TileKind = 'slope' | 'danger' | 'aspect' | 'field' | 'filter' | 'sun';
 
-/** The pixels of one overlay tile (RGBA, 256 × 256), from its URL (`snowy-<kind>://z/x/y?…`). */
+/** The pixels of one overlay tile (RGBA, 256 × 256), from its URL (`whitelark-<kind>://z/x/y?…`). */
 export function renderTile(kind: TileKind, url: string, signal: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
   return RENDER[kind](url, signal);
 }

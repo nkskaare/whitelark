@@ -1,5 +1,5 @@
 // Shared HTTP helper. MET and NVE ask clients to identify themselves.
-export const USER_AGENT = 'snowy-poc/0.1 (local prototype)';
+export const USER_AGENT = 'whitelark-poc/0.1 (local prototype)';
 
 export class HttpError extends Error {
   constructor(message: string, readonly status: number, readonly body: string) {

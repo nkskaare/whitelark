@@ -3,7 +3,7 @@
 // Tap the map to add points while editing; drag them; double-click removes one.
 import { CardHead } from '../ui/CardHead';
 import { Button } from '../ui/Button';
-import { toGpx, type Observation, type Route } from '@snowy/core';
+import { toGpx, type Observation, type Route } from '@whitelark/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp, TbArrowDownRight, TbArrowUpRight, TbArrowsExchange, TbClock, TbFileExport, TbPencil, TbRoute, TbRuler, TbSun, TbTrash,

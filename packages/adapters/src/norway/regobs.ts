@@ -6,7 +6,7 @@ import {
   parseFracture, parseGrain, parseHardness, parseTest, parseWetness,
   type AvalancheProblem, type BBox, type Observation, type ObservationDetail, type ObservationSource, type SnowLayer,
   type SnowProfile, type StabilityTest, type Wetness,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { getJson } from '../common/http';
 import { nveAspects, nveBand } from './nve';
 

@@ -7,8 +7,8 @@
 // about 150 with the read-back), and its straight colours came out as if premultiplied (too bright).
 //
 // The rules (scales, filter rules, forecast problems, sun bands) come in as numbers: terrainTiles.ts prepares them
-// and keeps the CPU version of each overlay as the reference to check against (snowyTiles.compareTile).
-import { ASPECTS, FILTER_FLAT_DEG, hexToRgba, SUN_BANDS, type GridGeometry, type Scale } from '@snowy/core';
+// and keeps the CPU version of each overlay as the reference to check against (whitelarkTiles.compareTile).
+import { ASPECTS, FILTER_FLAT_DEG, hexToRgba, SUN_BANDS, type GridGeometry, type Scale } from '@whitelark/core';
 
 const SIZE = 256;
 /** Elevation tiles kept on the graphics card: 96 × 256 KB = 24 MB. A sun tile needs its own and up to 25 around it. */

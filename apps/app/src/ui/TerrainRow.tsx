@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { TbAngle, TbMountain } from 'react-icons/tb';
 // memo: the card around it redraws on every time step; the ground doesn't change.
-import { aspectSector, rgbaCss, scaleColor, type TerrainCell } from '@snowy/core';
+import { aspectSector, rgbaCss, scaleColor, type TerrainCell } from '@whitelark/core';
 import { AspectRose } from './AspectRose';
 import { useScales } from '../scales';
 

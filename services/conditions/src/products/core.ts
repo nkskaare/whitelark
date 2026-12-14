@@ -3,8 +3,8 @@
 // December), so every device gets all of it. Each version gets its own path (core/<region>/<time>/core.json.gz), so
 // caches may keep it; the manifest points to the latest of each region.
 import { asBuffer, compression } from '../shared/compression';
-import { regionAt, type CorePart, type Region } from '@snowy/core';
-import { avalancheSources, observationSources } from '@snowy/adapters';
+import { regionAt, type CorePart, type Region } from '@whitelark/core';
+import { avalancheSources, observationSources } from '@whitelark/adapters';
 import type { ObjectStore } from '../shared/store';
 import { IMMUTABLE } from './tiles';
 

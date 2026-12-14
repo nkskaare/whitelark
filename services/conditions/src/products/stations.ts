@@ -8,7 +8,7 @@ import { asBuffer, compression } from '../shared/compression';
 import {
   STATION_ELEMENTS, latestValues, mergeStations, unpack,
   type BBox, type Station, type StationHours, type StationSeries, type StationSource, type StationValues,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { config } from '../shared/config';
 import { getJsonObject, putJsonObject, type ObjectStore } from '../shared/store';
 

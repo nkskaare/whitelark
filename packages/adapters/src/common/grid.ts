@@ -1,5 +1,5 @@
 // Shared helpers for adapters that sample a regular lat/lon grid point by point.
-import type { BBox } from '@snowy/core';
+import type { BBox } from '@whitelark/core';
 
 export type GridPoints = { nx: number; ny: number; points: { lat: number; lon: number }[]; bbox: BBox };
 

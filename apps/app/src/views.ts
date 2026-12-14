@@ -1,5 +1,5 @@
 // Saved views: a map + layer combination the user can come back to. Stored locally, exportable as JSON.
-import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type TerrainRule } from '@snowy/core';
+import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type TerrainRule } from '@whitelark/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import type { ThemeId } from './themes';
@@ -88,7 +88,7 @@ export const BUILTIN_VIEWS: SavedView[] = [
   },
 ];
 
-const VIEWS_KEY = 'snowy.views', CURRENT_KEY = 'snowy.current';
+const VIEWS_KEY = 'whitelark.views', CURRENT_KEY = 'whitelark.current';
 
 const read = <T,>(key: string, fallback: T): T => {
   try {
@@ -121,8 +121,8 @@ export const sameLook = (a: ViewState, b: ViewState) => {
 };
 
 export function exportViews(views: SavedView[]) {
-  const blob = new Blob([JSON.stringify({ app: 'snowy', kind: 'views', version: 1, views }, null, 2)], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'snowy-views.json' });
+  const blob = new Blob([JSON.stringify({ app: 'whitelark', kind: 'views', version: 1, views }, null, 2)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'whitelark-views.json' });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

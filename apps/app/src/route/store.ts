@@ -1,7 +1,7 @@
 // Saved routes: localStorage for the POC (like views). GPX import/export lives in core.
-import { MUNTER_SKI, type Route } from '@snowy/core';
+import { MUNTER_SKI, type Route } from '@whitelark/core';
 
-const KEY = 'snowy.routes';
+const KEY = 'whitelark.routes';
 
 export const loadRoutes = (): Route[] => {
   try {

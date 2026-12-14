@@ -5,7 +5,7 @@
 import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
 import { timeDay } from 'd3-time';
-import { rgbaCss, scaleColor, type Scale } from '@snowy/core';
+import { rgbaCss, scaleColor, type Scale } from '@whitelark/core';
 import './chart.css';
 
 /** A linear scale from [d0, d1] to [r0, r1] (d3's scaleLinear); a domain of one value maps to r0. */

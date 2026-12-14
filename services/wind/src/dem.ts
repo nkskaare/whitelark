@@ -3,7 +3,7 @@
 import { inflateSync } from 'node:zlib';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { USER_AGENT } from '@snowy/adapters';
+import { USER_AGENT } from '@whitelark/adapters';
 
 const URL_T = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const SIZE = 256;

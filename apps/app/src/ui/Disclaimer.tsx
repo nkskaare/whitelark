@@ -1,4 +1,4 @@
-// The disclaimer everyone accepts before using Snowy (docs/PLAN-disclaimer.md): the app shows data and estimates, not
+// The disclaimer everyone accepts before using Whitelark (docs/PLAN-disclaimer.md): the app shows data and estimates, not
 // advice, and each person is responsible for their own decisions. Accepted once per device and per version of the
 // text: raise DISCLAIMER_VERSION when the text changes in a way that matters, and everyone is asked again.
 import { useState } from 'react';
@@ -6,7 +6,7 @@ import { TbAlertTriangle } from 'react-icons/tb';
 import './Disclaimer.css';
 
 export const DISCLAIMER_VERSION = 1;
-const KEY = 'snowy.disclaimer';
+const KEY = 'whitelark.disclaimer';
 
 /** When this device accepted the current text (ms), if it has. */
 export function disclaimerAccepted(): number | undefined {
@@ -24,7 +24,7 @@ function accept() {
 export function DisclaimerText() {
   return (
     <ul className="disclaimer-text">
-      <li><b>Data and estimates, not advice.</b> Snowy shows weather forecasts, avalanche forecasts, other people’s
+      <li><b>Data and estimates, not advice.</b> Whitelark shows weather forecasts, avalanche forecasts, other people’s
         observations, measurements from stations and its own calculations (sun, wind, the snow line). It never tells you
         whether a slope or a trip is safe.</li>
       <li><b>It can be wrong.</b> Forecasts and models miss, data can be late or missing, and maps and data saved for
@@ -32,7 +32,7 @@ export function DisclaimerText() {
       <li><b>You decide.</b> You are responsible for your own decisions in the mountains and for those you bring along.
         Read the official avalanche forecast at varsom.no, look at the conditions where you are, and turn back when in
         doubt.</li>
-      <li><b>A test version.</b> Snowy is a proof of concept, made to try ideas out. Use it alongside your own judgement
+      <li><b>A test version.</b> Whitelark is a proof of concept, made to try ideas out. Use it alongside your own judgement
         and other sources, never instead of them.</li>
     </ul>
   );
@@ -44,7 +44,7 @@ export function DisclaimerGate({ onAccept }: { onAccept: () => void }) {
   return (
     <div className="disclaimer-gate">
       <div className="disclaimer" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
-        <h1 id="disclaimer-title"><TbAlertTriangle size={22} /> Before you use Snowy</h1>
+        <h1 id="disclaimer-title"><TbAlertTriangle size={22} /> Before you use Whitelark</h1>
         <DisclaimerText />
         {/* Pinned to the bottom of the screen while the text scrolls, so these are always within reach. */}
         <div className="disclaimer-act">

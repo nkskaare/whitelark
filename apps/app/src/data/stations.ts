@@ -1,10 +1,10 @@
 // Weather stations from the conditions service: the list (daily), the latest values (every few minutes), all stations
 // at one past hour (the map at the slider's time), and one station's hours (the station card). The list and the latest
 // values are kept in the Cache API, so the last copy shows offline.
-import type { Station, StationLatest, StationSeries, StationValues } from '@snowy/core';
+import type { Station, StationLatest, StationSeries, StationValues } from '@whitelark/core';
 import { CONDITIONS_API } from './conditions';
 
-const CACHE = 'snowy-stations-v1';
+const CACHE = 'whitelark-stations-v1';
 
 async function getJson<T>(path: string, keep: boolean): Promise<T | undefined> {
   const url = `${CONDITIONS_API}/stations${path}`;

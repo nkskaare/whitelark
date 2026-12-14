@@ -1,7 +1,7 @@
 // Radar frames for the map: fetched when the radar layer is on, refreshed every 5 minutes while it stays on.
 import { useEffect, useState } from 'react';
-import { RainViewerAdapter } from '@snowy/adapters';
-import type { RadarFrame, RadarSource } from '@snowy/core';
+import { RainViewerAdapter } from '@whitelark/adapters';
+import type { RadarFrame, RadarSource } from '@whitelark/core';
 
 const source: RadarSource = new RainViewerAdapter();
 

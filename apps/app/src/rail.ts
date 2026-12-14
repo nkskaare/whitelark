@@ -7,7 +7,7 @@ export const DEFAULT_RAIL: RailItem[] = [
   'field:wind', 'field:temperature', 'field:snow', 'field:freezingLevel', 'overlay:slope', 'overlay:danger', 'overlay:arrows',
 ];
 
-const KEY = 'snowy.rail';
+const KEY = 'whitelark.rail';
 export const loadRail = (): RailItem[] => {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');

@@ -82,7 +82,7 @@ Nothing changes on screen. Each step is checked by comparing every element's com
   menu), `ui/LayerPanel.css`. MapLibre's CSS is now imported first, in `main.tsx` (our rules override some of its own at
   the same weight). The check caught two order changes, both fixed: the side panel's empty part would have caught taps
   meant for the map (`.ui > .side`), and the open drawer's corners on a phone. Three unused rules dropped
-  (`.layers-ctrl`, `.snowy-ctrl`, `.wind-style`).
+  (`.layers-ctrl`, `.whitelark-ctrl`, `.wind-style`).
 - 2026-12-13: step 4 done: `ui/Footer.css`, `ui/TimeSlider.css`, `ui/SheetPages.css`, `ui/GraphDrawer.css` (and the
   key's marks), `ui/chart.css` (imported by `chart.ts`). The footer lost its own frame to `.panel` from `styles.css`,
   which loaded after it: so `styles.css` now loads first, before every component, and the touch tactility moved to

@@ -1,6 +1,6 @@
 // Sun at one point through time, for the timeline: the point's horizon (terrain all around, 15 km) against the
 // sun's path, the slope's own facing, and cloud cover. The same bands and colours as the sun layer on the map.
-import { sunPosition, sunValue, sunContrast, sunColor, twilightValue, type Rgba, type Scale } from '@snowy/core';
+import { sunPosition, sunValue, sunContrast, sunColor, twilightValue, type Rgba, type Scale } from '@whitelark/core';
 import { useEffect, useState } from 'react';
 import { HORIZON_STEPS, pointHorizon } from './map/analysisProtocol';
 

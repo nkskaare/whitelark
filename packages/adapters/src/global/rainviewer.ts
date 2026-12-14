@@ -1,6 +1,6 @@
 // Adapter: RainViewer → RadarSource. Composite precipitation radar, the last 2 hours in 10-minute frames, as map
 // tiles. The free tiles come in one colour scheme and only to zoom 7 (the map stretches them beyond that).
-import type { RadarFrame, RadarSource } from '@snowy/core';
+import type { RadarFrame, RadarSource } from '@whitelark/core';
 import { getJson } from '../common/http';
 
 type Maps = { host: string; radar: { past: { time: number; path: string }[]; nowcast: { time: number; path: string }[] } };

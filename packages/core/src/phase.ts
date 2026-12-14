@@ -54,7 +54,7 @@ export function freezingLevelMargin(marginM = SNOW_LINE_MARGIN_M): PhaseEstimato
     name: `Freezing level − ${marginM} m`,
     short: `snow above the freezing level − ${marginM} m (an estimate)`,
     note:
-      `An estimate made by Snowy, not by the forecasters: snow where the terrain is higher than the snow line, rain ` +
+      `An estimate made by Whitelark, not by the forecasters: snow where the terrain is higher than the snow line, rain ` +
       `below it. Snow line = the model’s freezing level minus ${marginM} m (a rule of thumb; in reality 100–500 m), ` +
       `compared with the terrain height under each point. The freezing level is smoothed over the model’s grid. Near ` +
       `the line expect sleet or either; trust what you see on the day.`,
@@ -87,7 +87,7 @@ export function freezingLevelBand(marginM = SNOW_LINE_MARGIN_M, bandM = SLEET_BA
     name: `Freezing level − ${marginM} m, ${bandM} m band`,
     short: `snow above the freezing level − ${marginM} m, sleet ±${bandM / 2} m (an estimate)`,
     note:
-      `An estimate made by Snowy, not by the forecasters: the snow line is the model’s freezing level minus ${marginM} m ` +
+      `An estimate made by Whitelark, not by the forecasters: the snow line is the model’s freezing level minus ${marginM} m ` +
       `(a rule of thumb; in reality 100–500 m), compared with the terrain height under each point. Rain below the ` +
       `snow line, snow above, and a mix over the ${bandM} m around it (about ±1 °C), drawn as colours blending from ` +
       `rain to snow. The band is where to expect sleet, wet snow or either, and ` +

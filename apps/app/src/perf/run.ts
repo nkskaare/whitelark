@@ -151,7 +151,7 @@ export async function runAll(only?: ActionId[], onStep?: (id: ActionId) => void)
   };
 }
 
-const BASE = 'snowy.perf.baseline';
+const BASE = 'whitelark.perf.baseline';
 export const saveBaseline = (r: Run) => localStorage.setItem(BASE, JSON.stringify(r));
 export const loadBaseline = (): Run | undefined => {
   try { return JSON.parse(localStorage.getItem(BASE) ?? 'null') ?? undefined; } catch { return undefined; }

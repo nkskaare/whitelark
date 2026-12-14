@@ -3,7 +3,7 @@
 // change and asks for tiles, and gets each back as an ImageBitmap that MapLibre draws as it is (no PNG either way).
 // Elevation is asked of the main thread, which holds the offline pack and the one download of each online tile (shared
 // with the map's 3D terrain and relief shading).
-import { phaseEstimator, type Scale, type ScaleId } from '@snowy/core';
+import { phaseEstimator, type Scale, type ScaleId } from '@whitelark/core';
 import {
   dangerContext, fieldContext, filterContext, renderTileGl, setDemProvider, setTileScales, sunContext, type TileKind,
 } from './terrainTiles';

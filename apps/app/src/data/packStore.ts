@@ -2,7 +2,7 @@
 // Browser implementation: Origin Private File System (OPFS).
 // On phones a Capacitor Filesystem implementation replaces it behind the same interface.
 import { FileSource, PMTiles } from 'pmtiles';
-import type { BBox } from '@snowy/core';
+import type { BBox } from '@whitelark/core';
 import { DATA_BASE } from './base';
 
 export type PackKind = 'topo' | 'dem';

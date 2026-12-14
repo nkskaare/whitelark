@@ -7,7 +7,7 @@ import {
   type BBox,
   type ElevationBand,
   type ForecastRegion,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { getJson } from '../common/http';
 import { nveAspects, nveBand } from './nve';
 

@@ -1,6 +1,6 @@
 // What each layer shows, in a sentence or two: for the full legend in the settings. Kept next to the symbols so a new
 // layer gets its explanation in the same place.
-import { phaseEstimator, type ScaleId } from '@snowy/core';
+import { phaseEstimator, type ScaleId } from '@whitelark/core';
 import type { OverlayId, WeatherLayerId } from './symbols';
 
 export type LayerInfo = { text: string; scale?: ScaleId };

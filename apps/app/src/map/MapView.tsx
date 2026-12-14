@@ -34,7 +34,7 @@ import {
   type PhaseEstimator,
   type TerrainRule,
   type WeatherVariable,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { fetchTile, viaCache } from './tileFetch';
 import { dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
@@ -171,7 +171,7 @@ const DANGER_FILL = ['#999', '#4fb446', '#f8d225', '#f47a1f', '#dc1e1e', '#300']
 
 /**
  * The field as a picture over its box, bicubic between the grid's nodes, on the CPU: only to check the GPU's picture
- * against (weatherGl.ts draws it; dev console `snowyWeather.compare()`). Rows are spaced as the map draws them (Web
+ * against (weatherGl.ts draws it; dev console `whitelarkWeather.compare()`). Rows are spaced as the map draws them (Web
  * Mercator), so a box spanning all of Norway lines up with the coast at every latitude.
  */
 export function fieldPixels({ grid: g, values, scale, second }: WeatherPicture): ImageData {
@@ -205,7 +205,7 @@ function weatherPainter(m: MlMap) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     weatherPainters.set(m, (w = { canvas, gl: WeatherGl.create(canvas) }));
-    if (import.meta.env.DEV) (window as unknown as { snowyWeather: unknown }).snowyWeather = { compare: () => compareWeather(m) };
+    if (import.meta.env.DEV) (window as unknown as { whitelarkWeather: unknown }).whitelarkWeather = { compare: () => compareWeather(m) };
   }
   return w;
 }
@@ -282,9 +282,9 @@ export function MapView(p: Props) {
         version: 8,
         sources: {
           // Two sources (MapLibre draws 3D terrain and relief shading best from separate ones), one download per tile:
-          // snowy-dem:// (below).
-          dem: { type: 'raster-dem', tiles: ['snowy-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: TERRAIN_TILES.attribution },
-          hillshadeDem: { type: 'raster-dem', tiles: ['snowy-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+          // whitelark-dem:// (below).
+          dem: { type: 'raster-dem', tiles: ['whitelark-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: TERRAIN_TILES.attribution },
+          hillshadeDem: { type: 'raster-dem', tiles: ['whitelark-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
         },
         layers: [
           { id: 'background', type: 'background', paint: { 'background-color': '#ffffff' } },
@@ -302,7 +302,7 @@ export function MapView(p: Props) {
     attribution.remove();
     setCtl({ geo, attribution });
     setMapHandle(m); // for the performance check (perf/)
-    if (import.meta.env.DEV) (window as unknown as { snowyMap: MlMap }).snowyMap = m; // for debugging from the console
+    if (import.meta.env.DEV) (window as unknown as { whitelarkMap: MlMap }).whitelarkMap = m; // for debugging from the console
     // Not added as a control: its element is moved into the legend (scaleSlot).
     scaleEl.current = new maplibregl.ScaleControl({ maxWidth: 90 }).onAdd(m);
     scaleEl.current.remove();
@@ -416,7 +416,7 @@ export function MapView(p: Props) {
     });
     map.current = m;
     if (props.current.cameraRef) props.current.cameraRef.current = camera;
-    if (import.meta.env.DEV) (window as unknown as { __snowyMap: MlMap }).__snowyMap = m; // debugging
+    if (import.meta.env.DEV) (window as unknown as { __whitelarkMap: MlMap }).__whitelarkMap = m; // debugging
     return () => {
       windGl.current?.remove();
       windGl.current = null;
@@ -570,7 +570,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
   if (m.getLayer('radar')) m.setLayoutProperty('radar', 'visibility', vis(!!p.radar));
   if (p.sun && changed('sun', p.sun.key)) {
     Object.assign(sunContext, { time: p.sun.time, model: p.sun.model, cloud: p.sun.cloud, version: sunContext.version + 1 });
-    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
   }
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
   m.setLayoutProperty('filter', 'visibility', vis(p.layers.filter && p.terrainFilter.some((r) => !r.off)));
@@ -578,7 +578,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     filterContext.rules = p.terrainFilter;
     filterContext.mix = p.filterMix;
     filterContext.version++;
-    (m.getSource('filter') as maplibregl.RasterTileSource).setTiles([`snowy-filter://{z}/{x}/{y}?v=${filterContext.version}`]);
+    (m.getSource('filter') as maplibregl.RasterTileSource).setTiles([`whitelark-filter://{z}/{x}/{y}?v=${filterContext.version}`]);
   }
   m.setLayoutProperty('field-terrain', 'visibility', vis(onTerrain(renderer)));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
@@ -603,12 +603,12 @@ function sync(m: MlMap, p: Props, first: boolean) {
   }
   // Edited colour scales: redraw the terrain overlays (they read the scales when a tile is made).
   if (changed('scales', String(scalesVersion())) && !first) {
-    (m.getSource('slope') as maplibregl.RasterTileSource).setTiles([`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`]);
-    (m.getSource('aspect') as maplibregl.RasterTileSource).setTiles([`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`]);
+    (m.getSource('slope') as maplibregl.RasterTileSource).setTiles([`whitelark-slope://{z}/{x}/{y}?s=${scalesVersion()}`]);
+    (m.getSource('aspect') as maplibregl.RasterTileSource).setTiles([`whitelark-aspect://{z}/{x}/{y}?s=${scalesVersion()}`]);
     sunContext.version++;
-    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
     dangerContext.version++;
-    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
+    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
     delete keys.route;
   }
   if (p.camera && changed('camera', p.camera.key) && !first) {
@@ -636,7 +636,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     dangerContext.regions = p.bundle.regions;
     dangerContext.forecasts = p.forecasts;
     dangerContext.version++;
-    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
+    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
     (m.getSource('regions') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: p.bundle.regions.map((r) => {
@@ -667,7 +667,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
       const ph = p.field.phase, style = renderer.kind === 'terrain-threshold' ? renderer : undefined;
       const phase = ph && renderer.kind === 'terrain-phase' ? { ...ph, snow: p.field.scale } : undefined;
       Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, upper: p.field.upper, style, phase, version: fieldContext.version + 1 });
-      (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
+      (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`whitelark-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
     }
   }
   const r = p.route;
@@ -777,7 +777,7 @@ function steadyCentre(m: MlMap) {
 
 /**
  * A map underneath only shows where the maps above it are empty, so its tiles that a map above fills wholly are
- * skipped: `snowy-tile://<layer>/{z}/{x}/{y}` answers those with an empty tile at once, without a download, and
+ * skipped: `whitelark-tile://<layer>/{z}/{x}/{y}` answers those with an empty tile at once, without a download, and
  * fetches the rest. "Fills": Kartverket's maps Norway's land (its outline, with a margin for the outline's
  * coarseness), swisstopo's its box. On a first load in Norway this halves the base map's downloads.
  */
@@ -811,15 +811,15 @@ function mercatorBox(z: number, x: number, y: number): BBox {
 maplibregl.setMaxParallelImageRequests(64);
 /** The online elevation tiles for the 3D terrain and the relief shading, from the one download per tile that the terrain
  *  layers share (onlineDem in terrainTiles.ts). */
-maplibregl.addProtocol('snowy-dem', async (params, abort) => {
-  const [z, x, y] = params.url.slice('snowy-dem://'.length).split('/').map(Number);
+maplibregl.addProtocol('whitelark-dem', async (params, abort) => {
+  const [z, x, y] = params.url.slice('whitelark-dem://'.length).split('/').map(Number);
   const data = await onlineDem.tile(z, x, y, abort.signal);
   if (!data) throw new Error(`No elevation tile ${z}/${x}/${y}`);
   return { data };
 });
 /** Base map tiles that go through our tile cache (tileFetch.ts) or are skipped under a map that fills them. */
-maplibregl.addProtocol('snowy-tile', async (params, abort) => {
-  const [id, z, x, y] = params.url.slice('snowy-tile://'.length).split('/');
+maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
+  const [id, z, x, y] = params.url.slice('whitelark-tile://'.length).split('/');
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
   if (r.filled?.(mercatorBox(+z, +x, +y))) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
@@ -854,7 +854,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
     const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);
     const filled = fillTest(above), own = !!filled || viaCache(p.tiles);
     if (own) rasters.set(id, { tiles: p.tiles, filled });
-    m.addSource(id, { type: 'raster', tiles: [own ? `snowy-tile://${id}/{z}/{x}/{y}` : url], tileSize: tileSize / detail, minzoom, maxzoom,
+    m.addSource(id, { type: 'raster', tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url], tileSize: tileSize / detail, minzoom, maxzoom,
       attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
     m.addLayer({ id, type: 'raster', source: id }, before);
   };
@@ -896,12 +896,12 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
     setDemProvider(onlineDem);
   }
 
-  m.addSource('slope', { type: 'raster', tiles: [`snowy-slope://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
-  m.addSource('danger', { type: 'raster', tiles: [`snowy-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: size, ...analysis });
-  m.addSource('filter', { type: 'raster', tiles: [`snowy-filter://{z}/{x}/{y}?v=${filterContext.version}`], tileSize: size, ...analysis });
-  m.addSource('field-terrain', { type: 'raster', tiles: [`snowy-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: size, ...analysis });
-  m.addSource('aspect', { type: 'raster', tiles: [`snowy-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
-  m.addSource('sun', { type: 'raster', tiles: [`snowy-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`], tileSize: size, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
+  m.addSource('slope', { type: 'raster', tiles: [`whitelark-slope://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
+  m.addSource('danger', { type: 'raster', tiles: [`whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: size, ...analysis });
+  m.addSource('filter', { type: 'raster', tiles: [`whitelark-filter://{z}/{x}/{y}?v=${filterContext.version}`], tileSize: size, ...analysis });
+  m.addSource('field-terrain', { type: 'raster', tiles: [`whitelark-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: size, ...analysis });
+  m.addSource('aspect', { type: 'raster', tiles: [`whitelark-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
+  m.addSource('sun', { type: 'raster', tiles: [`whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`], tileSize: size, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
   m.addLayer({ id: 'sun', type: 'raster', source: 'sun', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'field-terrain', type: 'raster', source: 'field-terrain', paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
   m.addLayer({ id: 'aspect', type: 'raster', source: 'aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');

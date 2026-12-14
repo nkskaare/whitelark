@@ -1,7 +1,7 @@
 // The IACS 2009 symbols for the main grain classes, drawn as strokes so they stay crisp at any size: + new snow,
 // / decomposing, ● rounded, □ facets, ∧ depth hoar, ∨ surface hoar, ○ melt forms, — ice, ⊙ machine made. Always shown
 // with their name: as a tooltip, and in words wherever there is room.
-import { GRAIN_FORMS, type GrainClass, type GrainForm, grainInfo } from '@snowy/core';
+import { GRAIN_FORMS, type GrainClass, type GrainForm, grainInfo } from '@whitelark/core';
 import './GrainSymbol.css';
 
 const nameOf = (cls: GrainClass) => GRAIN_FORMS.find((g) => g.code === cls)?.en ?? cls;

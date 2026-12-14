@@ -13,7 +13,7 @@
 //   camera, about 1.6 px wide at any distance.
 import * as maplibregl from 'maplibre-gl';
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from 'maplibre-gl';
-import { sampleField, scaleColor, type Scale } from '@snowy/core';
+import { sampleField, scaleColor, type Scale } from '@whitelark/core';
 import { BARB_STAFF_PX, HALO_PX, KNOTS, arrowGlyph, arrowLengthPx, barbGlyph, haloColor, rgbOf, type Tri } from './windGlyph';
 import { ALOFT_CLEAR, type AloftField, type AloftSymbol } from '../windAloft';
 

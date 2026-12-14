@@ -3,7 +3,7 @@
 // screen pixels, so a short arrow is as crisp as a long one. Shapes are triangles in px: x along the symbol (arrows:
 // tail 0 → tip; barbs: the point 0 → up the staff towards where the wind comes from), y to the right of x.
 import type { Map as MlMap } from 'maplibre-gl';
-import { scaleColor, type Scale } from '@snowy/core';
+import { scaleColor, type Scale } from '@whitelark/core';
 
 export type Tri = [number, number][];
 

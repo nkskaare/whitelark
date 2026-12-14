@@ -8,7 +8,7 @@
 // Semicolon-separated CSV. Times are UTC, "dd.mm.yyyy HH:MM", and an hour's value is labelled with the hour's end
 // (the 19:00 row is in at 19:28 and doesn't change: 18–19 UTC). One file per station, so a round is one call per
 // station (about 160), all small static files. Older days than the last one are not filled in.
-import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@snowy/core';
+import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@whitelark/core';
 import { HttpError, getText } from '../common/http';
 
 const BASE = 'https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn';

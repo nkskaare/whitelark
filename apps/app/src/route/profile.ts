@@ -1,7 +1,7 @@
 // Elevation profile along a route: samples every ~25 m, each with terrain from the elevation tiles
 // (online or the offline pack). Recomputed when the route or the elevation source changes.
 import { useEffect, useState } from 'react';
-import { densify, type LatLon, type ProfilePoint } from '@snowy/core';
+import { densify, type LatLon, type ProfilePoint } from '@whitelark/core';
 import { terrainAt } from '../map/analysisProtocol';
 
 export type RouteProfilePoint = ProfilePoint & { slopeDeg: number; aspectDeg: number };

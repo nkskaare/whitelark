@@ -26,11 +26,11 @@ The app's dev server proxies `/api/conditions` to the API on http://localhost:52
 `docs/PLAN-tile-cache.md`. The same few maps go to everyone, so one cache in front of them saves the providers' servers
 and our users' time. The app asks `/api/tiles/<name>/{z}/{x}/{y}` (the dev server proxies it to port 5202); nginx
 answers from its disk, or asks the origin, which fetches the provider's tile once (8 at a time per provider, a
-`User-Agent` naming Snowy) and gives it a year's `Cache-Control`. Requests for the same missing tile wait for one
+`User-Agent` naming Whitelark) and gives it a year's `Cache-Control`. Requests for the same missing tile wait for one
 fetch. `X-Cache-Status` says HIT or MISS. A tile the provider has none of is a 404, kept a day; a provider's error, a
 minute. Without the cache (stopped, or `VITE_TILES_URL=` empty) the app fetches from the providers itself.
 
-Which sources go through it is in `@snowy/core`: a source whose tiles have a `cache` name (`basemaps.ts`, and the
+Which sources go through it is in `@whitelark/core`: a source whose tiles have a `cache` name (`basemaps.ts`, and the
 terrain in `tileSources.ts`). To add one: give it a `cache` name, after checking that its licence allows a shared
 cache. A source whose URL has `{key}` is served only when `TILE_KEY_<NAME>` is set in `infra/.env`. Today:
 OpenTopoMap, swisstopo (five layers) and the AWS terrain. Kartverket waits for its permission; Esri and EOX stay
@@ -56,7 +56,7 @@ echo 'VITE_TILES_URL=https://localhost:5204/tiles' > apps/app/.env.local   # the
 ```
 
 The second line asks for your password: it tells this Mac to trust the certificate (for localhost only; it can't sign
-anything else). `security delete-certificate -c "Snowy local tile cache" ~/Library/Keychains/login.keychain-db` takes
+anything else). `security delete-certificate -c "Whitelark local tile cache" ~/Library/Keychains/login.keychain-db` takes
 it away. Without these steps the cache works as before, over HTTP through the dev server.
 
 **The iOS simulator** reaches the Mac's localhost, so the native build uses the same address. Each simulator has its

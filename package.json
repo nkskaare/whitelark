@@ -1,15 +1,15 @@
 {
-  "name": "snowy",
+  "name": "whitelark",
   "private": true,
   "type": "module",
   "scripts": {
-    "ingest": "pnpm --filter @snowy/ingest start",
-    "dev": "pnpm --filter @snowy/app dev",
+    "ingest": "pnpm --filter @whitelark/ingest start",
+    "dev": "pnpm --filter @whitelark/app dev",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
-    "wind": "pnpm --filter @snowy/wind dev",
-    "conditions": "pnpm --filter @snowy/conditions dev",
-    "tiles": "pnpm --filter @snowy/tiles dev"
+    "wind": "pnpm --filter @whitelark/wind dev",
+    "conditions": "pnpm --filter @whitelark/conditions dev",
+    "tiles": "pnpm --filter @whitelark/tiles dev"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

@@ -1,6 +1,6 @@
 # Plan: the disclaimer
 
-Everyone must accept, before using Snowy, that they are responsible for their own decisions in the mountains: the app
+Everyone must accept, before using Whitelark, that they are responsible for their own decisions in the mountains: the app
 shows data and estimates, not advice. Raised 2026-12-09 (PLAN-layers.md, reminder).
 
 ## Decisions (confirmed 2026-12-10)

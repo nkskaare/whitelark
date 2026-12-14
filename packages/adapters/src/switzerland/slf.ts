@@ -9,7 +9,7 @@
 //   https://regions.avalanches.org/micro-regions/CH_micro-regions.geojson.json
 //
 // matched by id (CH-1232). Texts are SLF's own, in the language asked for; never translated here.
-import type { AvalancheForecast, AvalancheForecastSource, AvalancheProblem, Aspect, BBox, ElevationBand, ForecastRegion } from '@snowy/core';
+import type { AvalancheForecast, AvalancheForecastSource, AvalancheProblem, Aspect, BBox, ElevationBand, ForecastRegion } from '@whitelark/core';
 import { getJson } from '../common/http';
 
 const BULLETIN = 'https://aws.slf.ch/api/bulletin/caaml';

@@ -1,7 +1,7 @@
 // Settings, all from the environment, so the same service runs on localhost now and hosted later.
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REGIONS, sourcesFor, type BBox, type Region } from '@snowy/core';
+import { REGIONS, sourcesFor, type BBox, type Region } from '@whitelark/core';
 
 const num = (name: string, fallback: number) => {
   const v = Number(process.env[name]);
@@ -36,7 +36,7 @@ export const config = {
   s3: {
     endpoint: process.env.S3_ENDPOINT || undefined,
     region: process.env.S3_REGION ?? 'us-east-1',
-    bucket: process.env.S3_BUCKET ?? 'snowy',
+    bucket: process.env.S3_BUCKET ?? 'whitelark',
     accessKeyId: process.env.S3_ACCESS_KEY_ID,
     secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
     forcePathStyle: (process.env.S3_FORCE_PATH_STYLE ?? (process.env.S3_ENDPOINT ? 'true' : 'false')) === 'true',

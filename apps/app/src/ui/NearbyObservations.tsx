@@ -3,7 +3,7 @@
 import { NearbyList } from './NearbyList';
 import { useMemo } from 'react';
 import { TbEye } from 'react-icons/tb';
-import { nearbyObservations, type LatLon, type Observation } from '@snowy/core';
+import { nearbyObservations, type LatLon, type Observation } from '@whitelark/core';
 import { OBSERVATION_KINDS } from './symbols';
 import './NearbyList.css';
 

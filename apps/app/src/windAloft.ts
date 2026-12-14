@@ -5,7 +5,7 @@
 // - the field particles drift in: the wind per altitude and cell, and the ground, so a particle that comes within
 //   CLEAR of the terrain starts again elsewhere.
 import { useEffect, useMemo, useState } from 'react';
-import { gridCellCoord, windAloftAt, type AloftArrow, type BBox, type GridGeometry, type WeatherGrid } from '@snowy/core';
+import { gridCellCoord, windAloftAt, type AloftArrow, type BBox, type GridGeometry, type WeatherGrid } from '@whitelark/core';
 import { elevationSampler } from './map/analysisProtocol';
 
 /** Altitudes drawn (m above sea level). */

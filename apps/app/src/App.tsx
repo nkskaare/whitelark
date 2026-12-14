@@ -31,7 +31,7 @@ import {
   type WeatherVariable,
   pick as pickSource,
   sourceInfo,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { TbBuildingBroadcastTower, TbChartLine, TbCloudComputing, TbCube3dSphere, TbMapPin, TbMapPins, TbPointFilled, TbRoute, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
@@ -154,15 +154,15 @@ export function App() {
   // How rain or snow is told apart on the terrain (core/phase.ts): one estimator today, swappable later.
   const estimator = phaseEstimator();
   const dangerBg = (level: number) => scales.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
-  const [sideOpen, setSideOpen] = useState(() => stored('snowy.side', 'open') === 'open');
+  const [sideOpen, setSideOpen] = useState(() => stored('whitelark.side', 'open') === 'open');
   const [tab, setTab] = useState<SideTab>('layers');
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
   const [phoneSide, setPhoneSide] = useState<'layers' | 'wind'>('layers');
-  const [footer, setFooter] = useState<FooterMode>(() => footerMode(localStorage.getItem('snowy.footer')));
+  const [footer, setFooter] = useState<FooterMode>(() => footerMode(localStorage.getItem('whitelark.footer')));
   // Phone: the sheet's page (docs/PLAN-sheet-pages.md). Ids are shared by every kind of pick, so the page stays the
   // same from one pick to the next where the next has it.
-  const [sheetPage, setSheetPage] = useState<string>(() => stored<string>('snowy.sheetPage', 'here'));
-  useEffect(() => localStorage.setItem('snowy.sheetPage', sheetPage), [sheetPage]);
+  const [sheetPage, setSheetPage] = useState<string>(() => stored<string>('whitelark.sheetPage', 'here'));
+  useEffect(() => localStorage.setItem('whitelark.sheetPage', sheetPage), [sheetPage]);
   const [rail, setRail] = useState<RailItem[]>(loadRail);
   const [menuOpen, setMenuOpen] = useState(false);
   const [details, setDetails] = useState(false);
@@ -208,8 +208,8 @@ export function App() {
   useEffect(() => saveCurrent(look), [look]);
   useEffect(() => saveViews(views), [views]);
   useEffect(() => saveRoutes(routes), [routes]);
-  useEffect(() => localStorage.setItem('snowy.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
-  useEffect(() => localStorage.setItem('snowy.footer', footer), [footer]);
+  useEffect(() => localStorage.setItem('whitelark.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
+  useEffect(() => localStorage.setItem('whitelark.footer', footer), [footer]);
   useEffect(() => saveRail(rail), [rail]);
   /**
    * Show a picked point or route: in the side panel, and its graphs under the timeline. On a phone the card goes into
@@ -709,7 +709,7 @@ export function App() {
     <>
       <header>
         <div className="title">
-          <h1>Snowy <small title="The avalanche region at the map centre">{placeInView ?? bundle.area.name}</small></h1>
+          <h1>Whitelark <small title="The avalanche region at the map centre">{placeInView ?? bundle.area.name}</small></h1>
           <div className={stale ? 'stamp stale' : 'stamp'}>
             {loaded!.from === 'offline-copy' && <TbWifiOff title="Offline copy" />}
             data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
@@ -792,7 +792,7 @@ export function App() {
           <p className="hint">Snow or rain as the model splits it <InfoTip>Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain. “On terrain” splits it on the real terrain.</InfoTip></p>
         )}
         {field === 'precipTerrain' && (
-          <p className="hint">Snowy’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip></p>
+          <p className="hint">Whitelark’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip></p>
         )}
         {field === 'uv' && (
           <p className="hint">Higher on snow and high up <InfoTip>The model’s UV index (NOAA GFS, about 25 km) at its own ground, without snow. Snow reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be well above what the map shows. Nothing is drawn under 1.</InfoTip></p>

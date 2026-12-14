@@ -1,12 +1,12 @@
 // A section that folds to its heading: in the side panel, and in the cards (the bottom sheet on a phone). Which ones
-// are folded is remembered (snowy.sections).
+// are folded is remembered (whitelark.sections).
 import { useState, type ReactNode } from 'react';
 import { TbChevronDown, TbChevronRight } from 'react-icons/tb';
 import { InfoTip } from './InfoTip';
 import { useFade } from './useFade';
 import './Section.css';
 
-const KEY = 'snowy.sections';
+const KEY = 'whitelark.sections';
 const read = (): Set<string> => {
   try {
     return new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]'));

@@ -1,9 +1,9 @@
 // The colour scales in use: core's defaults, with the user's edits on top. Absolute scales stay absolute; the user
 // only changes which colour means which amount, once, for every map layer, legend and chart.
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_SCALES, type Scale, type ScaleId } from '@snowy/core';
+import { DEFAULT_SCALES, type Scale, type ScaleId } from '@whitelark/core';
 
-const KEY = 'snowy.scales';
+const KEY = 'whitelark.scales';
 
 type Scales = Record<ScaleId, Scale>;
 

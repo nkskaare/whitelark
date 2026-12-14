@@ -1,7 +1,7 @@
 // Where to fetch weather: cells that touch a built region, by the same border as everything else (regionAt: the
 // country's Natural Earth outline and NEAR_KM around it, so skerries and coastal towns are in and open sea is not).
 // Sea and land outside the built regions cost calls and show nothing the app uses, so they stay empty.
-import { BASE_LEVEL, cellCentre, cellOf, cellSize, regionAt, tileBBox, type TileId } from '@snowy/core';
+import { BASE_LEVEL, cellCentre, cellOf, cellSize, regionAt, tileBBox, type TileId } from '@whitelark/core';
 
 export class LandMask {
   constructor(private regions: Set<string>) {}

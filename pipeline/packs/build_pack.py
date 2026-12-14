@@ -40,7 +40,7 @@ from rasterio.merge import merge
 from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject
 
-UA = {"User-Agent": "snowy-poc/0.1 (local prototype)"}
+UA = {"User-Agent": "whitelark-poc/0.1 (local prototype)"}
 TOPO_URL = "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png"
 TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 WCS_URL = (

@@ -13,7 +13,7 @@ forecast's problems and then be changed. Uses:
 ## What exists
 
 - `apps/app/src/map/analysisProtocol.ts`: each terrain tile is analysed once (elevation, slope, aspect per pixel,
-  `analyse`), online or from an offline pack. The danger layer (`snowy-danger://`) matches each pixel against the
+  `analyse`), online or from an offline pack. The danger layer (`whitelark-danger://`) matches each pixel against the
   forecast's problems with `matchingProblems` (core, `terrain.ts`), per forecast region.
 - Map features are toggles in the view state (`layers`), with opacity sliders; views save the whole state and
   `complete()` gives new fields their default.
@@ -54,7 +54,7 @@ forecast's problems and then be changed. Uses:
 ## Steps
 
 1. Core: the rule type, `matchesFilter(cell, rules)` with tests (edges: sector borders, open height ends, flat ground).
-2. Overlay: `snowy-filter://` in `analysisProtocol.ts`, re-rendered when the rules change (a version in the URL, like
+2. Overlay: `whitelark-filter://` in `analysisProtocol.ts`, re-rendered when the rules change (a version in the URL, like
    danger); the layer, toggle, opacity and hotkey.
 3. Editor in the side panel; "From the forecast".
 4. View field, default in `complete()`.
@@ -67,7 +67,7 @@ forecast's problems and then be changed. Uses:
   a shortcut, the forecast's own filter; "From the forecast" turns it into rules to edit.
 - 2026-12-11: built. Core: `TerrainRule`, `matchesRule`, `matchingRule`, `rulesFromProblems` with tests, one of them
   checking "From the forecast" against the danger layer's `matchingProblems` over 37 200 cells (same result up to 60°;
-  the danger layer has no upper slope limit). Overlay `snowy-filter://`, the toggle (E), opacity slider, legend entry,
+  the danger layer has no upper slope limit). Overlay `whitelark-filter://`, the toggle (E), opacity slider, legend entry,
   point card line, view field `terrainFilter` (default empty in `complete()`). The editor went into the map-layers
   menu under its toggle instead of the side panel: nearer the toggle. Turned on with no rules, it starts with one
   (30–60°, any aspect). Checked in the browser: the rose and height fields narrow the highlight (north, above 1 400 m),

@@ -1,6 +1,6 @@
 // Map and terrain tiles, through our tile cache where the source has a cache name (docs/PLAN-tile-cache.md), else from
 // the provider. The map never depends on the cache: a tile it can't give comes from the provider.
-import { providerTileUrl, type TileSource } from '@snowy/core';
+import { providerTileUrl, type TileSource } from '@whitelark/core';
 import { DATA_BASE } from '../data/base';
 
 /** Where the tile cache is. VITE_TILES_URL overrides it; set empty, every tile comes from its provider. */

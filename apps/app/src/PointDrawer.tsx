@@ -1,6 +1,6 @@
 // Under the timeline: the point's conditions on the slider's own time axis, and the key beside it (ui/GraphDrawer).
 import { useMemo } from 'react';
-import type { AreaBundle, TimeRange, WeatherGrid } from '@snowy/core';
+import type { AreaBundle, TimeRange, WeatherGrid } from '@whitelark/core';
 import { PointTimeline } from './ui/PointTimeline';
 import { GraphDrawer } from './ui/GraphDrawer';
 import { useScales } from './scales';

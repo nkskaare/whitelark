@@ -8,7 +8,7 @@ import type { IconType } from 'react-icons';
 import {
   TbBook2, TbChevronDown, TbHelp, TbCpu, TbChevronRight, TbDatabase, TbKeyboard, TbNews, TbAlertTriangle, TbPalette, TbPinned, TbRestore, TbX,
 } from 'react-icons/tb';
-import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@snowy/core';
+import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@whitelark/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
@@ -321,7 +321,7 @@ function Sources() {
   const maps = BASEMAPS.filter((b) => b.tiles && !b.needsKey);
   return (
     <div className="notes">
-      <p className="hint">Snowy shows data from these sources. Each one's licence asks for the credit given here.</p>
+      <p className="hint">Whitelark shows data from these sources. Each one's licence asks for the credit given here.</p>
       <section>
         <h4>Weather, avalanches, stations, observations</h4>
         <ul>

@@ -1,5 +1,5 @@
 {
-  "name": "@snowy/wind",
+  "name": "@whitelark/wind",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,9 +8,9 @@
     "dev": "tsx watch src/main.ts"
   },
   "dependencies": {
-    "@snowy/core": "workspace:*",
-    "@snowy/adapters": "workspace:*",
-    "@snowy/windmodel": "workspace:*"
+    "@whitelark/core": "workspace:*",
+    "@whitelark/adapters": "workspace:*",
+    "@whitelark/windmodel": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4",

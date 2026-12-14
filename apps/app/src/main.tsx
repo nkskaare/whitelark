@@ -1,3 +1,4 @@
+import './nameMigration'; // first: moves storage saved under the old name (docs/PLAN-rename.md)
 // CSS order (docs/PLAN-css-split.md): MapLibre's, then styles.css (themes, the base, the layout), then each
 // component's own (imported by the component, so after this), and last touch.css, which overrides on purpose.
 import 'maplibre-gl/dist/maplibre-gl.css';

@@ -1,6 +1,6 @@
-# Plan: Snowy on a phone
+# Plan: Whitelark on a phone
 
-On a phone today Snowy uses the desktop layout: the side panel covers most of the screen, the rail and the map
+On a phone today Whitelark uses the desktop layout: the side panel covers most of the screen, the rail and the map
 controls sit under the status bar and the notch, icons are small for a thumb, and there is room between things that a
 phone can't spare. The goal: **as much map as possible**, everything else out of the way until asked for.
 

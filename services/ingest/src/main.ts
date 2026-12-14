@@ -16,8 +16,8 @@ import {
   type ObservationSource,
   type WeatherModelSource,
   type WeatherVariable,
-} from '@snowy/core';
-import { OpenMeteoAdapter, avalancheSources, dailySources as makeDaily, observationSources } from '@snowy/adapters';
+} from '@whitelark/core';
+import { OpenMeteoAdapter, avalancheSources, dailySources as makeDaily, observationSources } from '@whitelark/adapters';
 
 // Wiring: the sources come from the registry (packages/core/src/sources.ts); add a source there, not here.
 const avalanche: AvalancheForecastSource = avalancheSources()[0];

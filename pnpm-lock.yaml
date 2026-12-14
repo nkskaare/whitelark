@@ -23,10 +23,10 @@ importers:
       '@capacitor/ios':
         specifier: ^9.1.1
         version: 9.1.1(@capacitor/core@9.1.1)
-      '@snowy/adapters':
+      '@whitelark/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@snowy/core':
+      '@whitelark/core':
         specifier: workspace:*
         version: link:../../packages/core
       d3-scale:
@@ -87,7 +87,7 @@ importers:
 
   packages/adapters:
     dependencies:
-      '@snowy/core':
+      '@whitelark/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -108,10 +108,10 @@ importers:
       '@aws-sdk/client-s3':
         specifier: 3.1185.0
         version: 3.1185.0
-      '@snowy/adapters':
+      '@whitelark/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@snowy/core':
+      '@whitelark/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -124,10 +124,10 @@ importers:
 
   services/ingest:
     dependencies:
-      '@snowy/adapters':
+      '@whitelark/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@snowy/core':
+      '@whitelark/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -140,7 +140,7 @@ importers:
 
   services/tiles:
     dependencies:
-      '@snowy/core':
+      '@whitelark/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -153,13 +153,13 @@ importers:
 
   services/wind:
     dependencies:
-      '@snowy/adapters':
+      '@whitelark/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@snowy/core':
+      '@whitelark/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@snowy/windmodel':
+      '@whitelark/windmodel':
         specifier: workspace:*
         version: link:../../packages/windmodel
     devDependencies:

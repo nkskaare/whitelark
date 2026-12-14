@@ -2,7 +2,7 @@
 // sends is packed with `compression`, so another algorithm is one change here (and its reader in the app).
 import { promisify } from 'node:util';
 import { gunzip, gunzipSync, gzip, gzipSync } from 'node:zlib';
-import { streamGzip, type SyncCompression } from '@snowy/core';
+import { streamGzip, type SyncCompression } from '@whitelark/core';
 
 const gzipAsync = promisify(gzip), gunzipAsync = promisify(gunzip);
 

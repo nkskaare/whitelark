@@ -10,7 +10,7 @@ import { TbArrowLeft, TbExternalLink, TbEye } from 'react-icons/tb';
 import {
   INSIGHT_NOTE, LEMON_WORDS, STABILITY_COLORS, STABILITY_WORDS, profileInsight, testText,
   type ElevationBand, type Lemons, type Observation, type Stability, type StabilityTest,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { SnowProfileGraph } from './SnowProfileGraph';
 import { AspectRose } from './AspectRose';
 import { KindDots } from './NearbyObservations';

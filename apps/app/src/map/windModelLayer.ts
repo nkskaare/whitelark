@@ -1,7 +1,7 @@
 // The local wind model on the map: its box (dashed, the upwind edge solid), the wind just above the ground coloured by
 // speed (the wind scale, so it reads like the forecast's wind layer), and streamlines with arrows where it goes.
 import type { GeoJSONSource, ImageSource, Map as MlMap } from 'maplibre-gl';
-import { scaleColor, type Scale } from '@snowy/core';
+import { scaleColor, type Scale } from '@whitelark/core';
 import type { WindModelResult } from '../windModel';
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };

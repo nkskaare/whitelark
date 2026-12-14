@@ -4,7 +4,7 @@
 // from them, and then points the manifest at the new run and deletes runs
 // older than the few it keeps. Each model builds on its own (a long MET Nordic run doesn't hold up ECMWF); requests to
 // the source share one limit (SOURCE_REQUESTS). Each hour it also makes a new core file.
-import { MAX_LEVEL, PREBUILT_GROUPS, TILE_FORMAT, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@snowy/core';
+import { MAX_LEVEL, PREBUILT_GROUPS, TILE_FORMAT, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@whitelark/core';
 import { around, boxesUsing, buildPlan, config } from './shared/config';
 import { finestOf } from './shared/context';
 import { BudgetExceeded } from './shared/budget';

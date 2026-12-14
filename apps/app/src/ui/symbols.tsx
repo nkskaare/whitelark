@@ -9,7 +9,7 @@ import {
   TbAlertTriangle, TbAngle, TbBuildingBroadcastTower, TbCloud, TbCloudSnow, TbDroplets, TbMountain, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbFilter, TbNavigation,
   TbPolygon, TbRadar2, TbRuler2, TbSnowflake, TbSun, TbTemperature, TbTemperatureMinus, TbUvIndex, TbWind, TbWindsock,
 } from 'react-icons/tb';
-import type { FieldLayerId } from '@snowy/core';
+import type { FieldLayerId } from '@whitelark/core';
 
 export type OverlayId = 'slope' | 'aspect' | 'danger' | 'filter' | 'arrows' | 'observations' | 'stations' | 'regions' | 'terrain3d';
 

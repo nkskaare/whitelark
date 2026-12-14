@@ -10,7 +10,7 @@
 #
 # Optional, `--profile sync`: also keep a full copy of the regions' data on disk (the Nordic box and the Alps),
 # refreshed every 10 minutes, so the API no longer depends on S3 for it. See README.md for the size.
-name: snowy
+name: whitelark
 
 x-image: &image
   # The same image as ghcr.io/open-meteo/open-meteo, from Open-Meteo's mirror on AWS.
@@ -105,4 +105,4 @@ services:
 volumes:
   data:
     # A fixed name: the same volume whether this file runs alone or included in infra/docker-compose.yml.
-    name: snowy-open-meteo_data
+    name: whitelark-open-meteo_data

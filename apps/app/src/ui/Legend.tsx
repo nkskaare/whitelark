@@ -2,7 +2,7 @@
 // In the footer it stays lean: one line per layer on screen (minimised: the weather layer's colours and the ruler).
 // Clicking it opens the details for what is on the map; the settings have the full legend, colours and hotkeys.
 import type { ReactNode } from 'react';
-import { SNOW_CM_PER_MM, rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type PhaseEstimator, type RadarFrame, type Scale } from '@snowy/core';
+import { SNOW_CM_PER_MM, rgbaCss, scaleColor, SUN_BANDS, sunColor, sunContrast, sunPosition, type FieldLayerId, type FieldResult, type PhaseEstimator, type RadarFrame, type Scale } from '@whitelark/core';
 import { TbCloud, TbInfoCircle, TbWindmill, TbX } from 'react-icons/tb';
 import type { FieldRenderer } from '../map/fieldRenderers';
 import type { Camera } from '../map/MapView';

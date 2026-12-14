@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, weatherSymbolText, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type TerrainRule, type WeatherGrid,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute } from 'react-icons/tb';
 import { useSky } from './sunHours';
 import { SunDay } from './ui/SunDay';

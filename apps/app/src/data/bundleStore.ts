@@ -1,7 +1,7 @@
 // Client-side port for condition bundles: network first, the kept copy when offline.
 // A bundle comes in parts (core + one per weather model + one per daily product); the user picks which parts to
 // download and keep. POC uses the browser Cache API; on phones this becomes SQLite behind the same interface.
-import { unpack, type AreaBundle, type BundleIndex, type BundlePart, type CorePart, type DailyGrid, type WeatherGrid } from '@snowy/core';
+import { unpack, type AreaBundle, type BundleIndex, type BundlePart, type CorePart, type DailyGrid, type WeatherGrid } from '@whitelark/core';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
 
@@ -17,9 +17,8 @@ export interface BundleStore {
   load(areaId: string, skip: ReadonlySet<string>): Promise<LoadedBundle>;
 }
 
-const CACHE = 'snowy-bundles-v3';
-const SKIP_KEY = 'snowy.parts.skip';
-caches.delete('snowy-bundles-v2').catch(() => {}); // single-file bundles, before parts
+const CACHE = 'whitelark-bundles-v3';
+const SKIP_KEY = 'whitelark.parts.skip';
 
 /** Parts the user chose not to keep. Stored as the skipped ids, so parts added later default to on. */
 export const loadSkipped = (): Set<string> => {

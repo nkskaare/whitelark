@@ -2,8 +2,8 @@
 import type {
   DailyConditionsSource, DailyGrid, DailyPointSeries, DailyPointsRequest, DailyRequest, DailyVariable, GridRequest, ModelRun, PointSeries, PointsRequest,
   TileableDailySource, TileableWeatherSource, WeatherGrid, WeatherModel, WeatherVariable, WindProfile,
-} from '@snowy/core';
-import { aloftVar, bilinear, cloudLayer, freezingLevel, type Level } from '@snowy/core';
+} from '@whitelark/core';
+import { aloftVar, bilinear, cloudLayer, freezingLevel, type Level } from '@whitelark/core';
 import { getJson } from '../common/http';
 import { addDays, gridPoints, isoDay } from '../common/grid';
 

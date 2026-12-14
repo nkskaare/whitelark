@@ -4,7 +4,7 @@
 import { Button, Chip } from './Button';
 import {
   ASPECTS, MAX_TERRAIN_RULES, RULE_COLORS, ruleColor, ruleName, rulesFromProblems, type Aspect, type AvalancheProblem, type TerrainRule,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { TbEye, TbEyeOff, TbPlus, TbX } from 'react-icons/tb';
 import { AspectRose } from './AspectRose';
 import { InfoTip } from './InfoTip';

@@ -1,7 +1,7 @@
 // Munter timing and the conditions along a route, from the time slider's time. Shared by the route card (stats,
 // legs) and the profile under the timeline.
 import { useMemo } from 'react';
-import { legStats, munterHours, routeStats, type AreaBundle, type Route, type WeatherGrid } from '@snowy/core';
+import { legStats, munterHours, routeStats, type AreaBundle, type Route, type WeatherGrid } from '@whitelark/core';
 import { conditionsAlong } from './along';
 import type { RouteProfilePoint } from './profile';
 

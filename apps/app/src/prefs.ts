@@ -1,5 +1,5 @@
 // Device preferences: how this device should work, not how a view looks (so not saved with views).
-// Stored in localStorage (snowy.prefs); components subscribe with usePrefs.
+// Stored in localStorage (whitelark.prefs); components subscribe with usePrefs.
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -21,7 +21,7 @@ export type MapDetailPref = 'screen' | 'standard';
 
 export type Prefs = { sunModel: SunModelPref; mapDetail: MapDetailPref };
 const DEFAULTS: Prefs = { sunModel: 'auto', mapDetail: 'screen' };
-const KEY = 'snowy.prefs';
+const KEY = 'whitelark.prefs';
 
 let prefs: Prefs = (() => {
   try {

@@ -9,7 +9,7 @@
 //   map moves: the canvas takes the map's camera each time the map draws.
 // Over 3D terrain both stand on the ground: heights under the view come from the elevation tiles (as wind aloft).
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from 'maplibre-gl';
-import type { BBox, GridGeometry } from '@snowy/core';
+import type { BBox, GridGeometry } from '@whitelark/core';
 import { elevationSampler } from './analysisProtocol';
 import { groundZoom } from '../windAloft';
 import { ARROW_MAX, BARB_MAX, KNOTS, windAtlas, type WindAtlas } from './windGlyph';

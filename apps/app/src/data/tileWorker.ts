@@ -1,6 +1,6 @@
 // Decodes weather tiles off the main thread: unpack when the browser didn't (no Content-Encoding), then the JSON
 // into Float32Arrays (core's decodeTile). The map stays smooth while a screen of tiles comes in.
-import { decodeTile, unpack } from '@snowy/core';
+import { decodeTile, unpack } from '@whitelark/core';
 import { compression } from './compression';
 
 type Request = { id: number; bytes: ArrayBuffer };

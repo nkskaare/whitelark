@@ -1,8 +1,8 @@
 {
-  "name": "@snowy/ingest",
+  "name": "@whitelark/ingest",
   "private": true,
   "type": "module",
   "scripts": { "start": "tsx src/main.ts", "typecheck": "tsc -p ." },
-  "dependencies": { "@snowy/core": "workspace:*", "@snowy/adapters": "workspace:*" },
+  "dependencies": { "@whitelark/core": "workspace:*", "@whitelark/adapters": "workspace:*" },
   "devDependencies": { "tsx": "^4", "@types/node": "^24" }
 }

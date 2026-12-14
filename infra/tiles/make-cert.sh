@@ -6,14 +6,14 @@
 #   security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db infra/tiles/certs/localhost.crt
 #
 # and restart the cache (docker compose -f infra/docker-compose.yml up -d tiles). To take the trust away again:
-#   security delete-certificate -c "Snowy local tile cache" ~/Library/Keychains/login.keychain-db
+#   security delete-certificate -c "Whitelark local tile cache" ~/Library/Keychains/login.keychain-db
 set -e
 dir="$(dirname "$0")/certs"
 mkdir -p "$dir"
 if [ -f "$dir/localhost.crt" ]; then echo "$dir/localhost.crt exists already"; exit 0; fi
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 397 \
   -keyout "$dir/localhost.key" -out "$dir/localhost.crt" \
-  -subj "/CN=Snowy local tile cache" \
+  -subj "/CN=Whitelark local tile cache" \
   -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1" \
   -addext "basicConstraints=critical,CA:FALSE" \
   -addext "keyUsage=critical,digitalSignature" \

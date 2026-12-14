@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   scaleColor,
   type Scale, type ScaleId, type Station, type StationElement, type StationLatest, type StationValues,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { getStations, getStationsAt, getStationsLatest } from './data/stations';
 import type { StationLayer, StationPoint } from './map/MapView';
 import type { WeatherLayerId } from './ui/symbols';

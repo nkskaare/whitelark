@@ -1,6 +1,6 @@
 # Plan: new regions (Sweden, Switzerland) and a source registry
 
-Snowy is a POC for Norway. The ports and adapters keep the upstream formats out of the core, but **which** source
+Whitelark is a POC for Norway. The ports and adapters keep the upstream formats out of the core, but **which** source
 fills each port is decided in the code, once, for Norway:
 
 - `services/ingest/src/main.ts` and `services/conditions/src/shared/context.ts` and `core.ts` create the adapters by hand

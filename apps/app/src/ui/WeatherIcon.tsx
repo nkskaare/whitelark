@@ -3,7 +3,7 @@
 // where it helps, a small badge (sun or moon behind a cloud, a snowflake for sleet); heavy precipitation draws bolder.
 import {
   sampleField, sunPosition, timeIndex, weatherSymbol, weatherSymbolText, type WeatherGrid, type WeatherSymbol,
-} from '@snowy/core';
+} from '@whitelark/core';
 import type { IconType } from 'react-icons';
 import { TbCloud, TbCloudFog, TbCloudRain, TbCloudSnow, TbMoon, TbSnowflake, TbSun } from 'react-icons/tb';
 import './WeatherIcon.css';

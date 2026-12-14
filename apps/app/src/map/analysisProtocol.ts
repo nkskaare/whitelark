@@ -1,10 +1,10 @@
 // Terrain overlays as MapLibre tile protocols:
-//   snowy-slope://{z}/{x}/{y}           slope-angle classes
-//   snowy-danger://{z}/{x}/{y}?v=N      slopes matching today's avalanche problems
-//   snowy-aspect://{z}/{x}/{y}          the way slopes face, 8 sectors (slopes of 10° and more)
-//   snowy-field://{z}/{x}/{y}?v=N       a height field (e.g. freezing level) or a layer of air (cloud) against the terrain
-//   snowy-filter://{z}/{x}/{y}?v=N      the terrain filter's rules
-//   snowy-sun://{z}/{x}/{y}?v=N         sun or shade on the terrain at a time: facing the sun, cast shadows, clouds
+//   whitelark-slope://{z}/{x}/{y}           slope-angle classes
+//   whitelark-danger://{z}/{x}/{y}?v=N      slopes matching today's avalanche problems
+//   whitelark-aspect://{z}/{x}/{y}          the way slopes face, 8 sectors (slopes of 10° and more)
+//   whitelark-field://{z}/{x}/{y}?v=N       a height field (e.g. freezing level) or a layer of air (cloud) against the terrain
+//   whitelark-filter://{z}/{x}/{y}?v=N      the terrain filter's rules
+//   whitelark-sun://{z}/{x}/{y}?v=N         sun or shade on the terrain at a time: facing the sun, cast shadows, clouds
 // The pixels come from terrainTiles.ts, worked out in a worker (terrainWorker.ts) and handed over as ImageBitmaps,
 // so the main thread neither computes nor encodes a tile (docs/PLAN-performance.md, step 4a). Where there is no
 // worker with OffscreenCanvas, the same code runs here. This file is the only part to rewrite for another map engine.
@@ -104,9 +104,9 @@ async function reference(kind: TileKind, url: string, signal: AbortSignal): Prom
 
 export function registerAnalysisProtocols() {
   worker ??= startWorker();
-  if (import.meta.env.DEV) (window as unknown as { snowyTiles: unknown }).snowyTiles = { compareTile, worker: () => !!worker, contexts: { field: fieldContext, sun: sunContext, filter: filterContext, danger: dangerContext } }; // for the console
+  if (import.meta.env.DEV) (window as unknown as { whitelarkTiles: unknown }).whitelarkTiles = { compareTile, worker: () => !!worker, contexts: { field: fieldContext, sun: sunContext, filter: filterContext, danger: dangerContext } }; // for the console
   for (const kind of KINDS)
-    maplibregl.addProtocol(`snowy-${kind}`, async (params, abort) => ({
+    maplibregl.addProtocol(`whitelark-${kind}`, async (params, abort) => ({
       data: await (worker ? inWorker(worker, kind, params.url, abort.signal) : here(kind, params.url, abort.signal)),
     }));
 }

@@ -4,7 +4,7 @@
 import {
   sourcesFor,
   type AvalancheForecastSource, type DailyConditionsSource, type ObservationSource, type Port, type StationSource, type TileableDailySource,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { FrostAdapter } from './norway/frost';
 import { HydApiAdapter } from './norway/hydapi';
 import { OpenMeteoDailyAdapter } from './global/openmeteo';

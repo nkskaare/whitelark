@@ -1,4 +1,4 @@
-# Snowy — architecture (v0 proposal)
+# Whitelark — architecture (v0 proposal)
 
 Goal: one map that fuses terrain, weather, avalanche forecast and field observations for
 ski touring in Norway, usable offline on a phone. First areas: **Jotunheimen** and **Hemsedal**.

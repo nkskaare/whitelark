@@ -493,7 +493,7 @@ wheels = [
 ]
 
 [[package]]
-name = "snowy-packs"
+name = "whitelark-packs"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

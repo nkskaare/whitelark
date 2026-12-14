@@ -1,6 +1,6 @@
 // Eight aspect sectors, the ones given filled: avalanche problems' aspects, or one slope's. With `onToggle`, each sector
 // is a button (the terrain filter's rules).
-import { ASPECTS, type Aspect } from '@snowy/core';
+import { ASPECTS, type Aspect } from '@whitelark/core';
 
 export function AspectRose({ aspects, size = 48, onToggle, fill = 'var(--fg)' }: {
   aspects: readonly Aspect[]; size?: number; onToggle?: (a: Aspect) => void; fill?: string;

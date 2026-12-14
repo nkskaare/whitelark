@@ -1,8 +1,16 @@
 // What changed, newest first, for the settings' release notes. The newest id is remembered as seen
-// (snowy.notes.seen): until then the settings button carries a dot.
+// (whitelark.notes.seen): until then the settings button carries a dot.
 export type Release = { id: string; date: string; title: string; items: string[] };
 
 export const RELEASES: Release[] = [
+  {
+    id: '0.53', date: '2026-12-14', title: 'Snowy is now Whitelark',
+    items: [
+      'A new name for a weather and mountain app for the whole year: ski touring, paragliding, hiking. The lark lives high up; white is the light and the sky.',
+      'A new icon: a white songbird in flight on black, its wing and tail blurring into the dark.',
+      'Your saved views, routes and settings move over by themselves. Downloaded conditions load again from the network once.',
+    ],
+  },
   {
     id: '0.52', date: '2026-12-14', title: 'A slimmer sheet on the phone',
     items: [
@@ -20,7 +28,7 @@ export const RELEASES: Release[] = [
     items: [
       'In Norway the app no longer downloads the world map that lies hidden under Kartverket’s: about half as many map downloads when you zoom in.',
       'More map pieces load at once.',
-      'Map and terrain pieces come through Snowy’s own cache when it runs: a place someone has looked at before loads in about half the time, and the map servers see each piece about once. Without it the app fetches from the map servers as before.',
+      'Map and terrain pieces come through Whitelark’s own cache when it runs: a place someone has looked at before loads in about half the time, and the map servers see each piece about once. Without it the app fetches from the map servers as before.',
       'Each terrain tile is downloaded once, not up to three times (for the 3D terrain, the relief shading and the slope colours).',
       'Turning the wind direction off or on no longer shows the coarse arrows for a moment.',
       'On a phone, opening the side panel shrinks the bottom sheet, as the map layers menu does; it comes back when you close it.',
@@ -258,7 +266,7 @@ export const RELEASES: Release[] = [
   {
     id: '0.22', date: '2026-12-10', title: 'A disclaimer before you start',
     items: [
-      'On first start, Snowy asks you to read and accept that it shows data and estimates, not advice, and that you are responsible for your own decisions in the mountains. Read it again any time in Settings → Disclaimer.',
+      'On first start, Whitelark asks you to read and accept that it shows data and estimates, not advice, and that you are responsible for your own decisions in the mountains. Read it again any time in Settings → Disclaimer.',
     ],
   },
   {
@@ -405,6 +413,6 @@ export const RELEASES: Release[] = [
   { id: '0.1', date: '2026-12-07', title: 'First version', items: ['Map, conditions along a time slider, avalanche forecast and observations, offline packs, and the iOS app.'] },
 ];
 
-const SEEN = 'snowy.notes.seen';
+const SEEN = 'whitelark.notes.seen';
 export const hasUnseenNotes = () => localStorage.getItem(SEEN) !== RELEASES[0].id;
 export const markNotesSeen = () => localStorage.setItem(SEEN, RELEASES[0].id);

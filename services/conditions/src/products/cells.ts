@@ -5,7 +5,7 @@ import { compression } from '../shared/compression';
 import {
   BASE_LEVEL, TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile, unpackSync,
   type BBox, type ConditionsManifest, type DailyGrid, type TileGrid, type TileGroup, type TileId, type TileVariable, type WeatherGrid,
-} from '@snowy/core';
+} from '@whitelark/core';
 import type { Context } from '../shared/context';
 
 const GROUPS = PREBUILT_GROUPS; // the aloft group is made when asked for

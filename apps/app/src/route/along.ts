@@ -3,7 +3,7 @@
 import {
   dayOf, matchingProblems, pointInRing, sampleAt,
   type AreaBundle, type AvalancheForecast, type AvalancheProblem, type WeatherGrid,
-} from '@snowy/core';
+} from '@whitelark/core';
 import type { RouteProfilePoint } from './profile';
 
 export type Along = {

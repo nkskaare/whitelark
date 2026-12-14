@@ -9,7 +9,7 @@ import type { IconType } from 'react-icons';
 import {
   EXPOSURE_TEXT, nearbyStations, rgbaCss, scaleColor,
   type LatLon, type ScaleId, type Station, type StationElement, type StationLatest, type StationSeries, type TimeRange, type WeatherGrid,
-} from '@snowy/core';
+} from '@whitelark/core';
 import { getStationSeries } from './data/stations';
 import { STALE_H, stationText } from './stations';
 import { StationTimeline } from './ui/StationTimeline';

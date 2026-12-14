@@ -3,7 +3,7 @@
 // layer does). A mark at the slider's time, sunrise and sunset under it, the cloud cover beside it.
 import { useMemo } from 'react';
 import { TbCloud, TbSun } from 'react-icons/tb';
-import { rgbaCss, sampleField, sunPosition, type Scale, type WeatherGrid } from '@snowy/core';
+import { rgbaCss, sampleField, sunPosition, type Scale, type WeatherGrid } from '@whitelark/core';
 import { dayStart, fmtHours, sunHours, sunSeries, type PointSky } from '../sunHours';
 import './SunDay.css';
 

@@ -1,5 +1,5 @@
 // Codes shared by NVE's services (Varsom forecasts and Regobs observations).
-import { ASPECTS, type Aspect, type ElevationBand } from '@snowy/core';
+import { ASPECTS, type Aspect, type ElevationBand } from '@whitelark/core';
 
 /** '01111000' (N..NW, clockwise) → the aspects marked 1. */
 export const nveAspects = (bits: string | null | undefined): Aspect[] => ASPECTS.filter((_, i) => bits?.[i] === '1');

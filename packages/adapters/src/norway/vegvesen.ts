@@ -8,7 +8,7 @@
 // The feed has only "now": the service keeps what it fetches. A value measured at 11:50 counts for the hour ending at
 // 12:00 (the latest wins, so the hour holds its last 10 minutes); precipitation intensity (mm/h) stands for the hour's
 // amount.
-import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@snowy/core';
+import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@whitelark/core';
 import { getText } from '../common/http';
 import { child, findAll, numberOf, parseXml, textOf, type XmlNode } from '../common/xml';
 

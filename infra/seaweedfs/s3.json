@@ -1,8 +1,8 @@
 {
   "identities": [
     {
-      "name": "snowy",
-      "credentials": [{ "accessKey": "snowy", "secretKey": "snowy-local-only" }],
+      "name": "whitelark",
+      "credentials": [{ "accessKey": "whitelark", "secretKey": "whitelark-local-only" }],
       "actions": ["Admin", "Read", "List", "Write", "Tagging"]
     },
     {

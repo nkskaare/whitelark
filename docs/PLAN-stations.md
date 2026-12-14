@@ -136,7 +136,7 @@ history blending into the forecast.
 - **Merging**: Frost first, then NVE, then Statens vegvesen; a later network's station within 300 m of one listed is
   left out. The list is made again when a network is added or removed.
 - **Later: clubs register their own stations** (Holfuy and others): a station owner adds their station and its key in
-  Snowy, safely (the key stays on the server, the owner can withdraw it, and we show Holfuy's credit and link as their
+  Whitelark, safely (the key stays on the server, the owner can withdraw it, and we show Holfuy's credit and link as their
   terms ask). Needs accounts and a small admin flow; its own plan.
 
 ## Status

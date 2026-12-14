@@ -1,5 +1,5 @@
 {
-  "name": "@snowy/app",
+  "name": "@whitelark/app",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,8 +13,8 @@
     "@capacitor/core": "^9.1.1",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.1.1",
-    "@snowy/adapters": "workspace:*",
-    "@snowy/core": "workspace:*",
+    "@whitelark/adapters": "workspace:*",
+    "@whitelark/core": "workspace:*",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
     "d3-time": "^3.1.1",

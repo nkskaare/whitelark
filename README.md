@@ -1,4 +1,4 @@
-# Snowy
+# Whitelark
 
 Local POC: terrain, weather, avalanche forecast and observations on one map. Area: Jotunheimen – Hemsedal.
 
@@ -162,7 +162,7 @@ sizes. The build turns the nesting into plain rules for iOS 16.
   full height; the left rail steps aside; it ends just above the footer, which it minimises (and gives back on close).
   Tap the strip of map on the left or swipe right to close it; swipes that start on a slider or field stay with it.
   One menu at a time: the side panel and the map menu close each other.
-- **The rail swipes away** to the left; a slim tab at the left edge brings it back (`snowy.rail.hidden`).
+- **The rail swipes away** to the left; a slim tab at the left edge brings it back (`whitelark.rail.hidden`).
 - The compass shows only while the map is turned or tilted.
 - Frame lines are 1.5 px (`--bw`), on a computer too, so they hold up outdoors and look the same everywhere.
 - In the small footer the time track takes the full width, with play and the time on a row under it; the time marker
@@ -178,7 +178,7 @@ sizes. The build turns the nesting into plain rules for iOS 16.
   (insight on), Nearby (observations and stations). A station: Station, Graphs, Nearby. A route: Route, Profile,
   Avalanche (insight on), Nearby. Every page has the same height (about a third of the screen) and scrolls inside itself; a sideways drag on
   a graph moves the time, so there you swipe on the key or tap a dot. Page ids are shared, so the page stays the same
-  from one pick to the next (`snowy.sheetPage`). The pages are in the big sheet only. The map legend is one line at
+  from one pick to the next (`whitelark.sheetPage`). The pages are in the big sheet only. The map legend is one line at
   the big sheet's foot; in the small sheet it shares the row under the track with play and the time, so the small
   sheet is the track and that one row, with or without a pick (the pin on the map shows what is picked). With a point
   picked and avalanche insight on, the row also shows the point's danger level, as on the computer's small footer.
@@ -246,7 +246,7 @@ the higher rule's colour, or the colours of all matching rules mixed. The editor
 turned on with no rules it starts with 30–60°, any aspect. **From the forecast** (avalanche insight on) puts the
 forecast's problems at the map centre in as rules named after the problems, one per height band, slopes 30–60°: the danger layer is that
 filter ready-made, and a test checks the two match the same cells. After that the two are independent. Drawn by
-`snowy-filter://` from the same terrain tiles as slope and danger, so it works from offline packs; saved in views
+`whitelark-filter://` from the same terrain tiles as slope and danger, so it works from offline packs; saved in views
 (`terrainFilter`, `filterMix`); the legend shows the rules that are on as a bar of colour boxes, like the other
 scales (names on hover and in the legend's details), and the point card says which rule the point matches. The "i" says the terrain model is coarser than
 real slopes and that the colour is never an assessment of a slope.
@@ -283,7 +283,7 @@ each row (as the CPU reference does), the colour comes from the band × contrast
 is on; play waits for the map to draw each step before the next (a 1.5 s fallback), so the shadows sweep across the
 valleys as fast as the device can draw them. Weather layers keep reading the hour.
 
-Two models (settings → Advanced, kept per device in `snowy.prefs`, `apps/app/src/prefs.ts`): **cast shadows** (the
+Two models (settings → Advanced, kept per device in `whitelark.prefs`, `apps/app/src/prefs.ts`): **cast shadows** (the
 above) and **light**: which way slopes face, whether the sun is up, and cloud cover, with no ray march (a north face
 under a ridge can show as sunny; in December, when the sun stays low, that is a big difference). **Auto** picks light
 on touch-first devices with 4 cores or fewer.
@@ -313,13 +313,13 @@ Slope, aspect, danger on matching slopes, the terrain filter, heights against th
 or snow on the terrain and sun or shade are map tiles drawn by WebGL2 in a worker (`map/terrainGl.ts`, driven from
 `map/terrainTiles.ts` in `map/terrainWorker.ts`). Each elevation tile is downloaded once, on the main thread
 (`onlineDem`: downloads at the same moment are shared, the last 300 tiles kept): the worker asks for it there, and the
-map's 3D terrain and relief shading (two sources, `snowy-dem://`) read the same bytes. The elevation tiles go up once into a texture array (96 tiles, least
+map's 3D terrain and relief shading (two sources, `whitelark-dem://`) read the same bytes. The elevation tiles go up once into a texture array (96 tiles, least
 recently used out); each tile is one fragment shader draw, read back in the worker and handed to MapLibre as an
 ImageBitmap, draped on the terrain. (The canvas's own bitmap would skip the read-back, but uploading it stalled the
 main thread on iOS.) The rules go in as numbers: the scales' stops, the filter's rules,
 each forecast's problems (aspects as bits, height bands) with the forecast region of each 8 × 8 block worked out in JS,
 the rain/snow estimator as a line of GLSL next to its JS in core (`PhaseEstimator.glsl`). The CPU versions in
-`terrainTiles.ts` (`renderTile`) stay as the reference: `snowyTiles.compareTile(kind, url)` (dev console) draws a tile
+`terrainTiles.ts` (`renderTile`) stay as the reference: `whitelarkTiles.compareTile(kind, url)` (dev console) draws a tile
 both ways and counts the pixels that differ. WebGL2 is required; there is no CPU fallback.
 
 ### Wind on the map
@@ -392,10 +392,10 @@ or separation: it shows speed-up over crests, channelling and convergence, not t
 
 ### Disclaimer
 
-Before anything else runs, a card asks everyone to accept that Snowy shows data and estimates, not advice, and that
+Before anything else runs, a card asks everyone to accept that Whitelark shows data and estimates, not advice, and that
 they are responsible for their own decisions (`apps/app/src/ui/Disclaimer.tsx`, gated in `main.tsx`; the map does not
 load until then). Continue is enabled only after ticking "I have read this and understand…". Accepted once per device
-and per version of the text (`snowy.disclaimer` in localStorage); raising `DISCLAIMER_VERSION` asks everyone again.
+and per version of the text (`whitelark.disclaimer` in localStorage); raising `DISCLAIMER_VERSION` asks everyone again.
 Settings → Disclaimer shows the text and when it was accepted. Plan: `docs/PLAN-disclaimer.md`.
 
 ### Settings
@@ -424,14 +424,14 @@ A dialog over the map (gear at the foot of the rail, or `,`), so the panels stay
 - **Hotkeys**.
 - **Release notes** (`apps/app/src/releaseNotes.ts`): a dot on the gear until the newest has been read.
 
-Stored in localStorage (`snowy.scales`, `snowy.rail`, `snowy.notes.seen`). On a phone the dialog fills the screen.
+Stored in localStorage (`whitelark.scales`, `whitelark.rail`, `whitelark.notes.seen`). On a phone the dialog fills the screen.
 
 ### Base maps, layers and views
 
 Map and terrain tiles with a `cache` name (`TileSource` in `packages/core/src/tileSources.ts`) come through our tile
 cache (`infra/`, `docs/PLAN-tile-cache.md`): `map/tileFetch.ts` asks `/api/tiles/<name>/{z}/{x}/{y}`, and fetches
 from the provider when the cache can't answer. Base map layers that go through it, or are skipped under a map that
-fills them, use the `snowy-tile://` protocol in `map/MapView.tsx`.
+fills them, use the `whitelark-tile://` protocol in `map/MapView.tsx`.
 
 Base maps are a provider list in `packages/core/src/basemaps.ts` (`BasemapProvider`: tiles, coverage, attribution,
 whether to draw our relief shading, packable). **Topo** and **Topo grey** (the defaults) are each country's own map
@@ -439,7 +439,7 @@ where it has one, stacked (`under`, bottom first): OpenTopoMap everywhere, calme
 grey map), swisstopo over Switzerland's box (its tiles reach into Bavaria and Tyrol, so its edge would run through
 Innsbruck), Kartverket on top (its tiles are empty outside Norway). So the map is Kartverket in Norway, swisstopo in
 Switzerland and OpenTopoMap elsewhere, with no choice to make. A map underneath is not downloaded where a map above fills the whole tile
-(`fills` on the provider, a region whose land it covers, or its `bounds`): such tiles go through the `snowy-under://`
+(`fills` on the provider, a region whose land it covers, or its `bounds`): such tiles go through the `whitelark-under://`
 protocol in `map/MapView.tsx`, which answers them with an empty tile (`boxInRegion` in `packages/core/src/sources.ts`,
 with a 3 km margin for the outline). MapLibre loads up to 64 tiles at once (its default is 16). A single map can still be picked by name where it
 covers: Kartverket, Kartverket grey, swisstopo, swisstopo grey, OpenTopoMap, Esri satellite (sharp; development use
@@ -459,7 +459,7 @@ opacities + wind style + 3D wind + avalanche insight + weather field + window + 
 camera. Views double as activities: built-in Touring, Trail running (avalanche insight off), Wind loading, Snow, New
 snow (`apps/app/src/views.ts`); each bakes in its whole configuration. Your own views are
 saved with "+", updated or deleted when selected, and exported/imported as JSON. The current look is restored on start.
-All in localStorage (`snowy.views`, `snowy.current`).
+All in localStorage (`whitelark.views`, `whitelark.current`).
 
 ### Map controls and legend
 
@@ -490,10 +490,10 @@ The freezing level is drawn against the terrain, not as colours: the freezing-le
 elevation under every pixel (from the same elevation tiles as slope and danger, so it works from offline packs too). Terrain above
 it (below 0 °C) is shaded, and a black line with a white halo marks where the terrain crosses it. Core only knows a
 height per grid cell. How it is drawn is the map adapter's choice (`apps/app/src/map/fieldRenderers.ts`: `colour` for
-most fields, `terrain-threshold` for heights); the pixel work is the `field` shader in `terrainGl.ts` (CPU reference `fieldTile` in `terrainTiles.ts`), served as `snowy-field://` (`analysisProtocol.ts`).
+most fields, `terrain-threshold` for heights); the pixel work is the `field` shader in `terrainGl.ts` (CPU reference `fieldTile` in `terrainTiles.ts`), served as `whitelark-field://` (`analysisProtocol.ts`).
 The `colour` fields are drawn by the graphics card (`map/weatherGl.ts`, WebGL2) into a canvas MapLibre drapes on the
 terrain, bicubic and through the same absolute scales. WebGL2 is required (MapLibre needs it anyway); `fieldPixels` in
-`MapView.tsx` draws the same on the CPU only to check against (`snowyWeather.compare()` in the dev console).
+`MapView.tsx` draws the same on the CPU only to check against (`whitelarkWeather.compare()` in the dev console).
 Open-Meteo gives the freezing level for ICON, GFS and ICON-CH. For MET Nordic and ECMWF it is worked out from a column
 (`packages/core/src/atmosphere.ts`): the place's own 2 m temperature at its ground height, then the pressure levels
 (1000–500 hPa) above that ground at their heights; the freezing level is the highest height where it goes from above
@@ -618,30 +618,30 @@ The profile, under the time slider at full width, shows on one distance axis: ar
 colour), and temperature, wind (with direction) and precipitation at arrival. Touch it for the numbers; a dot follows on
 the map. Legs list distance, climb, descent, time and arrival. GPX export has the route points plus a timed track with
 elevations. Core: `packages/core/src/route.ts` (densify, Munter, stats, simplify, GPX) and `sampleAt` (place + time).
-Routes are stored in localStorage (`snowy.routes`).
+Routes are stored in localStorage (`whitelark.routes`).
 
 ### iOS (Capacitor)
 
 ```bash
 pnpm dev                              # keep running: the app downloads data and packs from it
-pnpm --filter @snowy/app ios          # build the web app, sync to ios/, run in the simulator
+pnpm --filter @whitelark/app ios          # build the web app, sync to ios/, run in the simulator
 ```
 
 The app shell is bundled into the iOS app, so it starts without network. Data and packs come from
 `VITE_DATA_BASE` (`apps/app/.env.native`, default `http://localhost:5199`, which the simulator reaches directly; use
-the Mac's LAN IP for a real phone). `pnpm --filter @snowy/app exec cap open ios` opens the project in Xcode. The
+the Mac's LAN IP for a real phone). `pnpm --filter @whitelark/app exec cap open ios` opens the project in Xcode. The
 simulator can also use the tile cache over HTTP/2 (`infra/README.md`, "The tile cache").
 
 **On a real iPhone** (free Apple ID, the install lasts 7 days):
 1. Put the Mac's Wi-Fi address in `apps/app/.env.native.local` (git ignores it): `VITE_DATA_BASE=http://<ip>:5199`
    and `VITE_WIND_URL=http://<ip>:5199/api/wind` (`ipconfig getifaddr en0`). Keep `pnpm dev` running; the phone
    and the Mac on the same Wi-Fi. Allow node incoming connections if macOS asks.
-2. `pnpm --filter @snowy/app build:native`, then `cap open ios`.
+2. `pnpm --filter @whitelark/app build:native`, then `cap open ios`.
 3. Connect the phone by cable, trust the Mac, turn on Developer Mode (Settings → Privacy & Security), and restart it.
 4. In Xcode: App target → Signing & Capabilities → Team: your Personal Team (add your Apple ID under Xcode →
-   Settings → Accounts). If the bundle id is taken, change it (e.g. `no.snowy.poc.<you>`).
+   Settings → Accounts). If the bundle id is taken, change it (e.g. `app.whitelark.<you>`).
 5. Pick the phone as the run destination and press Run. The first time, trust the developer on the phone
-   (Settings → General → VPN & Device Management). Allow Snowy to find devices on the local network when asked.
+   (Settings → General → VPN & Device Management). Allow Whitelark to find devices on the local network when asked.
 
 Checked on the iOS 27.2 simulator: map, 3D terrain, weather, danger overlay; pack download and pack mode (OPFS works in
 WKWebView, so no native file plugin is needed); cold start with the dev server stopped (bundle from the saved copy,

@@ -9,7 +9,7 @@
 // humidity and wind there; wind stations (WIND) stand on ridges and summits, for the wind that moves the snow. Values
 // carry the end of their period (the 15:30 row is 15:00–15:30). Units are ours already: cm, °C, %, m/s, degrees, mm.
 // A round is two calls for all stations (3–4 MB).
-import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@snowy/core';
+import type { BBox, Station, StationElement, StationHours, StationSource, StationValues } from '@whitelark/core';
 import { getJson } from '../common/http';
 
 const BASE = 'https://measurement-api.slf.ch/public/api/imis';
