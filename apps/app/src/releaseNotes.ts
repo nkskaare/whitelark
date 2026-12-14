@@ -11,6 +11,7 @@ export const RELEASES: Release[] = [
       'With a point picked, the small footer shows its avalanche danger level next to the time (avalanche insight on).',
       'Tap the time to go back to now. The “now” button is gone; the time’s tooltip says how far from now it is.',
       'Play is lighter in the small footer: no frame, the same place to tap.',
+      'In 3D, playing the time now updates the weather over the whole screen. Before, part of it could keep an older hour.',
     ],
   },
   {

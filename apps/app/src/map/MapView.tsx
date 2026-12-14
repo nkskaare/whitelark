@@ -236,6 +236,11 @@ function paintWeather(m: MlMap, f: FieldLayer) {
   // Not animated: one upload of the canvas now (play, then pause, which uploads it), and a repaint.
   src.play();
   src.pause();
+  // In 3D the weather is drawn into each terrain tile's picture, which MapLibre keeps until told otherwise. For an
+  // image source it redraws them all on a change, but for a canvas source only those under the one web map tile that
+  // holds the picture's centre (MapLibre 6.21, map.ts `_handleTerrainDataEvent`); where the view sits at that tile's
+  // corner, the rest kept the old hour while playing. So redraw them all, as for an image.
+  m.terrain?.tileManager.releaseAllRTT();
 }
 
 function corners(g: GridGeometry): [[number, number], [number, number], [number, number], [number, number]] {
