@@ -90,3 +90,6 @@ On a computer nothing changes. With nothing picked, the sheet stays as it is: th
   its controls under the track, and at the foot the graphs' key (left) and the map legend (right corner). The switch
   slides: the height (held a couple of frames until the graphs have drawn, then eased), and the track from its old
   place and width to the new. Saved `normal` and `open` load as `max`. The G key is gone (F does it).
+- 2026-12-14: the small sheet on a phone is the time track and one row: play, the time and the legend. The line of
+  page name and dots is gone from it (the user: hide it); the pin on the map shows what is picked, and the pages are
+  in the big sheet. `SheetPages` lost its tabs-only mode.

@@ -18,13 +18,10 @@ export type SheetPage = {
   node: ReactNode;
 };
 
-export function SheetPages({ pages, page, onPage, tabsOnly, onOpen }: {
+export function SheetPages({ pages, page, onPage }: {
   pages: SheetPage[];
   page: string;
   onPage: (id: string) => void;
-  /** The sheet is small: only the line of name and dots; a dot opens the sheet on its page. */
-  tabsOnly?: boolean;
-  onOpen?: () => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const at = Math.max(0, pages.findIndex((p) => p.id === page));
@@ -50,13 +47,12 @@ export function SheetPages({ pages, page, onPage, tabsOnly, onOpen }: {
       el.scrollTo({ left, behavior: smooth.current ? 'smooth' : 'instant' });
     }
     smooth.current = false;
-  }, [at, ids, tabsOnly]);
+  }, [at, ids]);
   useEffect(() => () => { clearTimeout(settle.current); if (jump.current) clearTimeout(jump.current.timer); }, []);
 
   const go = (id: string) => {
     smooth.current = true;
     onPage(id);
-    if (tabsOnly) onOpen?.();
   };
 
   return (
@@ -65,11 +61,8 @@ export function SheetPages({ pages, page, onPage, tabsOnly, onOpen }: {
         const cur = pages[shown] ?? pages[0];
         return (
           <div className="sheet-nav">
-            {/* The name says what the page is (UI principle 2: no symbol without its words); a tap on it, in the small
-                sheet, opens the sheet there. */}
-            <button type="button" className="sheet-name" onClick={() => tabsOnly && onOpen?.()} aria-live="polite">
-              <cur.icon size={15} /><b>{cur.word}</b>
-            </button>
+            {/* The name says what the page is (UI principle 2: no symbol without its words). */}
+            <span className="sheet-name" aria-live="polite"><cur.icon size={15} /><b>{cur.word}</b></span>
             <div className="sheet-dots" role="tablist" aria-label="Pages">
               {pages.map((p, k) => (
                 <Button key={p.id} role="tab" aria-selected={k === shown} label={p.label} className={`page-dot ${k === shown ? 'on' : ''}`}
@@ -79,27 +72,25 @@ export function SheetPages({ pages, page, onPage, tabsOnly, onOpen }: {
           </div>
         );
       })()}
-      {!tabsOnly && (
-        <div ref={row} className="sheet-row"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            if (jump.current) {
-              if (Math.abs(el.scrollLeft - jump.current.left) > 1) return;
-              clearTimeout(jump.current.timer);
-              jump.current = null;
-              return;
-            }
-            const k = Math.min(pages.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)));
-            setShown(k);
-            clearTimeout(settle.current);
-            settle.current = setTimeout(() => {
-              const id = pages[k]?.id;
-              if (id && id !== pages[at]?.id) { tick(); onPage(id); }
-            }, 120);
-          }}>
-          {pages.map((p) => <section key={p.id} className="sheet-page" aria-label={p.label}>{p.node}</section>)}
-        </div>
-      )}
+      <div ref={row} className="sheet-row"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (jump.current) {
+            if (Math.abs(el.scrollLeft - jump.current.left) > 1) return;
+            clearTimeout(jump.current.timer);
+            jump.current = null;
+            return;
+          }
+          const k = Math.min(pages.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)));
+          setShown(k);
+          clearTimeout(settle.current);
+          settle.current = setTimeout(() => {
+            const id = pages[k]?.id;
+            if (id && id !== pages[at]?.id) { tick(); onPage(id); }
+          }, 120);
+        }}>
+        {pages.map((p) => <section key={p.id} className="sheet-page" aria-label={p.label}>{p.node}</section>)}
+      </div>
     </div>
   );
 }

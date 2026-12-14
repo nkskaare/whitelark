@@ -33,11 +33,12 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
   /** The graphs, when a point or route is picked: [chart, side column (its key)]. */
   drawer?: ReactNode;
   /**
-   * Phone only: the picked thing's pages (point, station, observation, route; ui/SheetPages), under the time track,
-   * given whether the sheet is small (then only their tabs). The sheet reads from the top: time track, pages, and the
-   * legend on one line at its foot. Its graphs are one of the pages, so there is no drawer then.
+   * Phone only: the picked thing's pages (point, station, observation, route; ui/SheetPages), under the time track, in
+   * the big sheet only (the small one is the track and one row: play, the time, the legend). The big sheet reads from
+   * the top: time track, pages, and the legend on one line at its foot. Its graphs are one of the pages, so there is
+   * no drawer then.
    */
-  card?: (small: boolean) => ReactNode;
+  card?: () => ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; h: number; moved: boolean; handle: boolean } | null>(null);
@@ -148,7 +149,7 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
       onPointerCancel={() => { drag.current = null; setLive(null); }}>
       <div className="sheet-handle" title="Drag up or down, or tap, to size the footer" aria-hidden="true"><i /></div>
       <div className="footer-time">{slider(content === 'min')}</div>
-      {card && <div className={`footer-card ${content}`}>{card(content === 'min')}</div>}
+      {card && content === 'max' && <div className="footer-card">{card()}</div>}
       {content === 'max' && drawer}
       <div className="footer-legend">{legend}</div>
       <div className="footer-tools">

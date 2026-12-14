@@ -886,12 +886,11 @@ export function App() {
 
   /**
    * Phone: the picked thing as pages in the bottom sheet (ui/SheetPages): what is here, its graphs, the avalanche
-   * forecast (insight on), and what is nearby. `small`: the sheet is down, only the tabs show.
+   * forecast (insight on), and what is nearby. Only in the big sheet: the small one is the time and the legend.
    */
-  const phoneCard = (small: boolean) => {
+  const phoneCard = () => {
     const sheet = (pages: (SheetPage | false | undefined | null)[]) => (
-      <SheetPages pages={pages.filter((p): p is SheetPage => !!p)} page={sheetPage} onPage={setSheetPage}
-        tabsOnly={small} onOpen={() => setFooter('max')} />
+      <SheetPages pages={pages.filter((p): p is SheetPage => !!p)} page={sheetPage} onPage={setSheetPage} />
     );
     const graphs = (word: string, label: string): SheetPage | undefined =>
       drawer ? { id: 'graphs', icon: TbChartLine, word, label, node: <div className="sheet-graphs">{drawer}</div> } : undefined;

@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.52', date: '2026-12-14', title: 'A slimmer sheet on the phone',
+    items: [
+      'On a phone, the small bottom sheet puts play, the time and the legend on one row under the time track, so it takes less of the map.',
+      'The small sheet no longer shows the picked place’s page name and dots: the pin on the map shows what is picked, and pulling the sheet up shows its pages.',
+    ],
+  },
+  {
     id: '0.51', date: '2026-12-13', title: 'Quicker to the fine map',
     items: [
       'In Norway the app no longer downloads the world map that lies hidden under Kartverket’s: about half as many map downloads when you zoom in.',

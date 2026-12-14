@@ -177,10 +177,12 @@ sizes. The build turns the nesting into plain rules for iOS 16.
   (insight on), Nearby (observations and stations). A station: Station, Graphs, Nearby. A route: Route, Profile,
   Avalanche (insight on), Nearby. Every page has the same height (about a third of the screen) and scrolls inside itself; a sideways drag on
   a graph moves the time, so there you swipe on the key or tap a dot. Page ids are shared, so the page stays the same
-  from one pick to the next (`snowy.sheetPage`). The small sheet shows only the name and dots; a dot opens the sheet on
-  its page. The map legend is one line at the sheet's foot at every size; a tap opens Help with the details.
+  from one pick to the next (`snowy.sheetPage`). The pages are in the big sheet only. The map legend is one line at
+  the big sheet's foot; in the small sheet it shares the row under the track with play and the time, so the small
+  sheet is the track and that one row, with or without a pick (the pin on the map shows what is picked). A tap on the
+  legend opens Help with the details.
 - **Calm taps on a phone:** a tap on the map first closes what is open over it, as a tap outside a menu does: the side
-  panel, the map menu, or the sheet with a card (down to its line of name and dots). The next tap picks a point.
+  panel, the map menu, or the sheet with a card (down to the small sheet). The next tap picks a point.
   Drawing a route and placing the wind model keep their taps; a tap on a route's line (a finger's width around it), a
   station or an observation opens it at once. On a computer a click picks as before.
 - **Avalanche along a route** (`route/RouteAvalanche.tsx`, insight on): the forecast for each region the route
