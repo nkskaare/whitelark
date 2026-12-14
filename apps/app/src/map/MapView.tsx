@@ -767,6 +767,12 @@ function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox) => boolean) |
   });
   return tests.length ? (b) => tests.some((t) => t(b)) : undefined;
 }
+/** The box around a map's coverage; none when it reaches round the world. */
+function coverageBox(c: BBox[]): BBox | undefined {
+  const b = { south: Math.min(...c.map((x) => x.south)), north: Math.max(...c.map((x) => x.north)),
+    west: Math.min(...c.map((x) => x.west)), east: Math.max(...c.map((x) => x.east)) };
+  return b.east - b.west >= 359 ? undefined : b;
+}
 /** A web map tile's box in degrees. */
 function mercatorBox(z: number, x: number, y: number): BBox {
   const n = 2 ** z, lat = (t: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * t) / n))) * 180) / Math.PI;
@@ -818,7 +824,9 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
   const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = []) => {
     if (!p.tiles) return;
-    const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds;
+    // Tiles only where the map has data: its bounds, else the box around its coverage (Kartverket: Norway and Svalbard,
+    // not asked for over Switzerland). A map for the whole world has none.
+    const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);
     const filled = fillTest(above), own = !!filled || viaCache(p.tiles);
     if (own) rasters.set(id, { tiles: p.tiles, filled });
     m.addSource(id, { type: 'raster', tiles: [own ? `snowy-tile://${id}/{z}/{x}/{y}` : url], tileSize: tileSize / detail, minzoom, maxzoom,

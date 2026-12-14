@@ -71,8 +71,12 @@ services:
     image: nginx:1.29-alpine
     volumes:
       - ./tiles/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./tiles:/etc/nginx/tiles:ro
+      - ./tiles/https.sh:/docker-entrypoint.d/40-https.sh:ro
+      - ./tiles/certs:/etc/nginx/certs:ro
       - tiles:/var/cache/tiles
-    ports: ["${TILES_PORT:-5202}:8080"]
+    # 5202: HTTP. 5204: HTTPS with HTTP/2, once infra/tiles/make-cert.sh has made a certificate.
+    ports: ["${TILES_PORT:-5202}:8080", "${TILES_HTTPS_PORT:-5204}:8443"]
     depends_on: [tiles-origin]
     restart: unless-stopped
 

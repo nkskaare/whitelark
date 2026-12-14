@@ -175,6 +175,12 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     instead of 6), and `<link rel="preconnect">` to the tile servers at start (about 0.5 s each).
   - **Warm starts:** keep tiles between visits in the Cache API (as the conditions bundle is), so a second start
     needs few downloads.
+- **Weather tiles on the CDN too** (asked 2026-12-13): the conditions API's tiles go through the same CDN as the maps
+  and terrain, so most requests never reach our API or bucket. They already suit it: a tile named by its run
+  (`/tiles/<model>/<run>/…`) never changes and is sent as immutable, so the CDN can keep it until the run is pruned;
+  the latest run (`/tile/…`) and the manifest are kept a minute. To work out: whether the app should always ask by
+  run (from the manifest) so nearly every request is a hit, purging a pruned run's tiles, and whether `/cells` (cut
+  per request) is worth caching. Locally, the nginx cache in `infra/tiles` could stand in for it, as for the maps.
 
 ## Documentation
 

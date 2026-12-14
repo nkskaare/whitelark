@@ -3,7 +3,7 @@
 // (nginx in infra/tiles here, a CDN in the cloud) keeps each tile a year, so a provider sees each tile about once.
 //
 //   PORT                 where it listens (5203)
-//   PER_PROVIDER         requests at once to one provider's server (8); more wait in line
+//   PER_PROVIDER         requests at once to one provider's server (8; AWS's S3, built for many, 64); more wait in line
 //   CONTACT_URL          a page about the project, sent in the User-Agent (optional)
 //   TILE_KEY_<NAME>      an API key for a source whose URL has {key} (NAME: its cache name, upper case, _ for -)
 import { createServer, type ServerResponse } from 'node:http';
@@ -11,6 +11,8 @@ import { cachedTileSources, providerTileUrl, type TileSource } from '@snowy/core
 
 const PORT = Number(process.env.PORT ?? 5203);
 const PER_PROVIDER = Number(process.env.PER_PROVIDER ?? 8);
+/** Servers built for many requests at once: a map server's own limit would only make our users wait. */
+const PER_HOST: Record<string, number> = { 's3.amazonaws.com': 64 };
 const USER_AGENT = `Snowy-tile-cache/1.0 (open-source ski touring map${process.env.CONTACT_URL ? `; +${process.env.CONTACT_URL}` : ''})`;
 const YEAR = 365 * 24 * 3600;
 
@@ -23,7 +25,7 @@ async function inLine<T>(host: string, work: () => Promise<T>): Promise<T> {
   let l = lines.get(host);
   if (!l) lines.set(host, (l = { running: 0, waiting: [] }));
   const line = l;
-  if (line.running >= PER_PROVIDER) await new Promise<void>((go) => line.waiting.push(go));
+  if (line.running >= (PER_HOST[host] ?? PER_PROVIDER)) await new Promise<void>((go) => line.waiting.push(go));
   line.running++;
   try {
     return await work();

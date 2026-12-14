@@ -10,3 +10,6 @@ apps/app/public/packs/
 
 # Per-machine settings (e.g. apps/app/.env.native.local: the Mac's Wi-Fi address for a real phone)
 *.local
+
+# The local tile cache's certificate and key (infra/tiles/make-cert.sh)
+infra/tiles/certs/

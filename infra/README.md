@@ -43,6 +43,26 @@ instead (no flight), filled cache, browser cache bypassed: all 98 tiles in after
 The cache answers a tile in ~5 ms; most of a tile's ~95 ms is waiting in the browser's line of 6 HTTP/1.1 connections to
 the dev server (Vite's proxy), and the last ~200 ms is drawing the slope colours. A CDN over HTTP/2 removes the line.
 
+**Over HTTPS with HTTP/2, as a CDN would be.** Over plain HTTP a browser opens at most 6 connections to one server
+and sends one request at a time on each; a tile the cache must first fetch from AWS holds its connection for a second,
+and every other tile waits behind it. Browsers speak HTTP/2, which sends every request at once over one connection,
+only over HTTPS. So the cache also listens on port 5204 with HTTPS and HTTP/2, once this machine has a certificate:
+
+```bash
+infra/tiles/make-cert.sh     # a certificate for localhost only, in infra/tiles/certs/ (git-ignored)
+security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db infra/tiles/certs/localhost.crt
+docker compose -f infra/docker-compose.yml up -d tiles
+echo 'VITE_TILES_URL=https://localhost:5204/tiles' > apps/app/.env.development.local
+```
+
+The second line asks for your password: it tells this Mac to trust the certificate (for localhost only; it can't sign
+anything else). `security delete-certificate -c "Snowy local tile cache" ~/Library/Keychains/login.keychain-db` takes
+it away. Without these steps the cache works as before, over HTTP through the dev server.
+
+Measured (2026-12-14, a tilted view at zoom 14 in Switzerland that the cache didn't have yet): over HTTP/1.1 through
+the dev server 5.3–5.8 s until the terrain, slope and swisstopo map were in; over HTTP/2 2.5 s (terrain 1.8 s). What's
+left is the cache fetching each tile from its provider the first time, 8 at a time per map server.
+
 ## How data flows
 
 1. `open-meteo-sync` and `open-meteo-sync-alps` copy the Nordic box (Norway and Sweden) and the Alps from

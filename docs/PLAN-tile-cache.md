@@ -105,3 +105,11 @@ licence doesn't allow caching isn't cached. The licences, read 2026-12-13 (`kart
   connections to the dev server, then drawing). The terrain's credit now names
   Kartverket, Copernicus and USGS. Not yet: a real CDN (HTTP/2 near the user), packs through the cache (D),
   Lantmäteriet (F), the letters to OpenTopoMap and Kartverket (E).
+- 2026-12-13: over Switzerland the swisstopo map came slowly in Topo (Auto) while the cache was empty: through the dev
+  server every cached tile shared the browser's 6 HTTP/1.1 connections, and terrain tiles fetched from AWS held them
+  for a second each. Fixed in three ways: a national map (Kartverket) is no longer asked for outside its coverage; the
+  origin sends up to 64 requests at once to AWS's S3 (8 to map servers); and the cache also listens over HTTPS with
+  HTTP/2 on port 5204, as a CDN would (`infra/tiles/make-cert.sh`, a certificate for localhost that this Mac trusts;
+  `VITE_TILES_URL` in `apps/app/.env.development.local`). Without the certificate nothing changes.
+- 2026-12-14: HTTP/2 checked in the browser (every tile `h2`). A new Swiss view, tilted at zoom 14: 2.5 s instead of
+  5.3–5.8 s over HTTP/1.1.
