@@ -625,7 +625,8 @@ pnpm --filter @snowy/app ios          # build the web app, sync to ios/, run in 
 
 The app shell is bundled into the iOS app, so it starts without network. Data and packs come from
 `VITE_DATA_BASE` (`apps/app/.env.native`, default `http://localhost:5199`, which the simulator reaches directly; use
-the Mac's LAN IP for a real phone). `pnpm --filter @snowy/app exec cap open ios` opens the project in Xcode.
+the Mac's LAN IP for a real phone). `pnpm --filter @snowy/app exec cap open ios` opens the project in Xcode. The
+simulator can also use the tile cache over HTTP/2 (`infra/README.md`, "The tile cache").
 
 **On a real iPhone** (free Apple ID, the install lasts 7 days):
 1. Put the Mac's Wi-Fi address in `apps/app/.env.native.local` (git ignores it): `VITE_DATA_BASE=http://<ip>:5199`

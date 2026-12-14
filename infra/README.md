@@ -52,12 +52,22 @@ only over HTTPS. So the cache also listens on port 5204 with HTTPS and HTTP/2, o
 infra/tiles/make-cert.sh     # a certificate for localhost only, in infra/tiles/certs/ (git-ignored)
 security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db infra/tiles/certs/localhost.crt
 docker compose -f infra/docker-compose.yml up -d tiles
-echo 'VITE_TILES_URL=https://localhost:5204/tiles' > apps/app/.env.development.local
+echo 'VITE_TILES_URL=https://localhost:5204/tiles' > apps/app/.env.local   # the web app and the native build
 ```
 
 The second line asks for your password: it tells this Mac to trust the certificate (for localhost only; it can't sign
 anything else). `security delete-certificate -c "Snowy local tile cache" ~/Library/Keychains/login.keychain-db` takes
 it away. Without these steps the cache works as before, over HTTP through the dev server.
+
+**The iOS simulator** reaches the Mac's localhost, so the native build uses the same address. Each simulator has its
+own list of trusted certificates; add it once per simulator (it must be booted), then build and run as usual:
+
+```bash
+xcrun simctl keychain booted add-root-cert infra/tiles/certs/localhost.crt
+```
+
+A real phone can't reach the Mac's localhost: its tiles fall back to the providers (or set `VITE_TILES_URL=` empty in
+`apps/app/.env.native.local` for a phone build).
 
 Measured (2026-12-14, a tilted view at zoom 14 in Switzerland that the cache didn't have yet): over HTTP/1.1 through
 the dev server 5.3–5.8 s until the terrain, slope and swisstopo map were in; over HTTP/2 2.5 s (terrain 1.8 s). What's

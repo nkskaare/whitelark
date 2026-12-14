@@ -110,6 +110,9 @@ licence doesn't allow caching isn't cached. The licences, read 2026-12-13 (`kart
   for a second each. Fixed in three ways: a national map (Kartverket) is no longer asked for outside its coverage; the
   origin sends up to 64 requests at once to AWS's S3 (8 to map servers); and the cache also listens over HTTPS with
   HTTP/2 on port 5204, as a CDN would (`infra/tiles/make-cert.sh`, a certificate for localhost that this Mac trusts;
-  `VITE_TILES_URL` in `apps/app/.env.development.local`). Without the certificate nothing changes.
+  `VITE_TILES_URL` in `apps/app/.env.local`). Without the certificate nothing changes.
 - 2026-12-14: HTTP/2 checked in the browser (every tile `h2`). A new Swiss view, tilted at zoom 14: 2.5 s instead of
   5.3–5.8 s over HTTP/1.1.
+- 2026-12-14: the iOS simulator too: the certificate added to the simulator (`xcrun simctl keychain … add-root-cert`),
+  and the setting moved to `apps/app/.env.local` so the native build has it. Checked on the iPhone 18 Pro simulator:
+  every tile it asked for came over HTTP/2.
