@@ -41,7 +41,16 @@ export const config = {
     secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
     forcePathStyle: (process.env.S3_FORCE_PATH_STYLE ?? (process.env.S3_ENDPOINT ? 'true' : 'false')) === 'true',
   },
-  /** Where the app should fetch tiles and files from, if not from this service (a CDN in front of the bucket). */
+  /**
+   * How weather and daily tiles sit in the store (shared/tileStorage.ts). pmtiles: one PMTiles archive per model run
+   * and group (per product and day for daily tiles), read by byte range, plus single files for tiles made on request.
+   * files: one object per tile, as before 2026-12-14.
+   */
+  tileStorage: (process.env.TILE_STORAGE ?? 'pmtiles') as 'pmtiles' | 'files',
+  /**
+   * Where the app should fetch tiles and files from, if not from this service: something that answers the API's own
+   * paths (a CDN in front of it, or the Worker in front of the bucket), not the bucket itself (its layout differs).
+   */
   publicBase: process.env.PUBLIC_BASE || undefined,
   /**
    * The builder: which regions it builds ahead (BUILD_REGIONS, default all in the source registry), each with the

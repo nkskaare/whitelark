@@ -1,5 +1,5 @@
-// Weather tiles at six levels of detail, 0 (finest) to 5 (coarsest). One fixed lattice, anchored a little outside
-// Norway but reaching everywhere: level 0 cells are 0.01° × 0.01875° (about 1.1 km), each level up doubles the cell
+// Weather tiles at six levels of detail, 0 (finest) to 5 (coarsest). One fixed lattice over the whole globe, from its
+// south-west corner (90 °S, 180 °W): level 0 cells are 0.01° × 0.01875° (about 1.1 km), each level up doubles the cell
 // (2.2, 4.4, 9, 18, 36 km), and every tile is 16 × 16 cells at any level. Level 3 (9 km) is the finest every model
 // has; the 1 km models go down to 0. So a screen needs about the same number of tiles whether it shows a valley or the
 // whole country: zoomed out, the app asks for a coarser level, and the amount of data stays about the same. All of
@@ -17,9 +17,13 @@ export type TileVariable = WeatherVariable | DailyVariable | AloftVariable;
  */
 export type TileGrid = Omit<WeatherGrid, 'values'> & { values: Partial<Record<TileVariable, number[][]>> };
 
-/** South-west corner of the lattice, a little outside mainland Norway (57.9–71.2 °N, 4.5–31.2 °E). */
+/**
+ * South-west corner of the lattice: the globe's (since 2026-12-14; before, 57.6 °N, 4.2 °E, a little outside Norway).
+ * Tile x and y are never negative. The old corner is a whole number of level 0 cells from this one (14 760 × 9 824),
+ * so cells up to level 3 sit where they did; tiles and the coarser cells moved (TILE_FORMAT 'json-global').
+ */
 // Level 0's cell, written as level 3's (9 km) over 8: the same numbers to the last bit as when the 9 km level was 0.
-export const LATTICE = { lat0: 57.6, lon0: 4.2, dLat: 0.08 / 8, dLon: 0.15 / 8 } as const;
+export const LATTICE = { lat0: -90, lon0: -180, dLat: 0.08 / 8, dLon: 0.15 / 8 } as const;
 /** Mainland Norway's extent (Svalbard is outside the lattice's useful range but the lattice extends to it). */
 export const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 /** Cells per tile side, at every level. */
@@ -388,8 +392,11 @@ export const TILE_STEP: Record<TileVariable, number> = {
   ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, v.startsWith('aloftZ') ? 1 : 0.1])) as Record<AloftVariable, number>,
 };
 
-/** The tile file's format, kept in the manifest per model and product: a build in another format is built again. */
-export const TILE_FORMAT = 'json';
+/**
+ * The tile file's format and lattice, kept in the manifest per model and product: a build in another format is built
+ * again. 'json': JSON on the lattice from 57.6 °N, 4.2 °E; 'json-global': the same JSON on the global lattice.
+ */
+export const TILE_FORMAT = 'json-global';
 
 export type TileHeader = {
   tile: TileId;

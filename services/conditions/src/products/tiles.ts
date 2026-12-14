@@ -1,5 +1,5 @@
-// Weather tiles, one file per model run, group and tile, in the shared store. A tile never changes once written: a
-// new run gets new paths. Making a tile: read it from the store; else fit it from the finer tiles under it (no calls to
+// Weather tiles, one per model run, group and tile, in the shared store (how they sit there: shared/tileStorage.ts). A
+// tile never changes once written: a new run gets new addresses. Making a tile: read it from the store; else fit it from the finer tiles under it (no calls to
 // the source); else fetch the tile's cells over land from the source. Each model has a finest level (its grid's size:
 // level 0 for 1 km models, 3 for the others). The builder fetches that level, all groups in one call per tile, and
 // fits every coarser level from it. Asked for a tile it didn't build, the service fetches at the level asked (never
@@ -13,7 +13,7 @@ import { asBuffer, compression } from '../shared/compression';
 import { RateLimited } from '@whitelark/adapters';
 import { BudgetExceeded, type Budget } from '../shared/budget';
 import type { LandMask } from './mask';
-import type { ObjectStore } from '../shared/store';
+import type { TileSet, TileSetWriter, TileStorage } from '../shared/tileStorage';
 import type { FitPool } from '../shared/fitPool';
 
 const newStats = () => ({ fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 });
@@ -43,11 +43,13 @@ class Slots {
 export const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 export class TileStore {
-  /** Packed files, newest last, within `memoryMB`; unpacked grids are kept apart, a few hundred. */
+  /** Packed files by the tile's address (tilePath), newest last, within `memoryMB`; unpacked grids apart, a few hundred. */
   private memory = new Map<string, Buffer>();
   private memoryBytes = 0;
   private grids = new Map<string, { grid: WeatherGrid; empty: boolean }>();
   private inFlight = new Map<string, Promise<Tile>>();
+  /** Sets the builder is writing now, by model and run: their tiles go to the set, not one by one to the store. */
+  private writing = new Map<string, Map<TileGroup, TileSetWriter>>();
   private requests: Slots;
   stats = newStats();
   /** The same counts per model: models build at the same time, so the builder reports each from its own. */
@@ -60,7 +62,7 @@ export class TileStore {
   }
 
   constructor(
-    private store: ObjectStore,
+    private storage: TileStorage,
     private source: TileableWeatherSource,
     private budget: Budget,
     private mask: () => LandMask,
@@ -99,7 +101,33 @@ export class TileStore {
     return { file, get grid() { return unpacked().grid; }, get empty() { return unpacked().empty; } };
   }
 
-  /** A tile's file, from memory or the store. */
+  private writer = (model: string, run: string, group: TileGroup) => this.writing.get(`${model} ${run}`)?.get(group);
+  private set = (model: string, run: string, group: TileGroup): TileSet => ({ kind: 'tiles', model, run, group });
+
+  /** The builder starts a run: its tiles are written as whole sets (one per group), readable once committed. */
+  beginRun(model: string, run: string, groups: TileGroup[]) {
+    this.writing.set(`${model} ${run}`, new Map(groups.map((g) => [g, this.storage.begin(this.set(model, run, g))])));
+  }
+
+  /** The run's sets made readable for everyone; `ok` false: dropped (a failed build). */
+  async endRun(model: string, run: string, ok: boolean) {
+    const sets = this.writing.get(`${model} ${run}`);
+    if (!sets) return { tiles: 0, bytes: 0 };
+    const total = { tiles: 0, bytes: 0 };
+    try {
+      for (const w of sets.values()) {
+        if (!ok) { await w.abort(); continue; }
+        const r = await w.commit();
+        total.tiles += r.tiles;
+        total.bytes += r.bytes;
+      }
+    } finally {
+      this.writing.delete(`${model} ${run}`);
+    }
+    return total;
+  }
+
+  /** A tile's file, from memory, the set being written, or the store. */
   private async file(model: string, run: string, group: TileGroup, id: TileId): Promise<Buffer | undefined> {
     const path = tilePath(model, run, group, id);
     const hit = this.memory.get(path);
@@ -107,7 +135,7 @@ export class TileStore {
       this.remember(path, hit);
       return hit;
     }
-    const got = await this.store.get(path);
+    const got = (await this.writer(model, run, group)?.get(id)) ?? (await this.storage.get(this.set(model, run, group), id));
     if (!got) return undefined;
     const file = got;
     this.count(model, 'read');
@@ -122,11 +150,14 @@ export class TileStore {
   }
 
   private async save(model: string, run: string, group: TileGroup, id: TileId, grid: WeatherGrid): Promise<Tile> {
-    return this.saveFile(tilePath(model, run, group, id), asBuffer(await compression.compress(encodeTile(id, grid, { run }))));
+    return this.saveFile(model, run, group, id, asBuffer(await compression.compress(encodeTile(id, grid, { run }))));
   }
 
-  private async saveFile(path: string, file: Buffer): Promise<Tile> {
-    await this.store.put(path, file, { contentType: 'application/json', encoding: compression.encoding, cacheControl: IMMUTABLE });
+  private async saveFile(model: string, run: string, group: TileGroup, id: TileId, file: Buffer): Promise<Tile> {
+    const w = this.writer(model, run, group);
+    if (w) await w.put(id, file);
+    else await this.storage.put(this.set(model, run, group), id, file);
+    const path = tilePath(model, run, group, id);
     this.remember(path, file);
     this.grids.delete(path);
     return this.tile(path, file);
@@ -149,11 +180,10 @@ export class TileStore {
       const f = this.memory.get(tilePath(model, run, group, n));
       if (f) input.push({ id: n, file: new Uint8Array(f) });
     }
-    const path = tilePath(model, run, group, id);
     const out = input.length ? await this.fitter.fit({ parent: id, run, files: input }) : undefined;
     if (!out) return this.save(model, run, group, id, this.emptyGrid(model, id));
     this.count(model, 'fitted');
-    return this.saveFile(path, Buffer.from(out.buffer, out.byteOffset, out.byteLength));
+    return this.saveFile(model, run, group, id, Buffer.from(out.buffer, out.byteOffset, out.byteLength));
   }
 
   private emptyGrid(model: string, id: TileId): WeatherGrid {

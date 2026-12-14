@@ -36,26 +36,31 @@ const unique = (ids: TileId[]) => [...new Map(ids.map((t) => [tileKey(t), t])).v
 
 async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[]) {
   const t0 = Date.now(), before = { ...ctx.tiles.byModel.get(model) ?? { fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 } }, finest = finestOf(model);
-  // The finest level: every group of a tile in one fetch; tiles without land are left out.
-  let level: TileId[] = unique(boxes.flatMap((b) => tilesFor(b, finest)));
-  await pool(level, config.build.concurrency, (id) => ctx.tiles.makeFinest(model, run, GROUPS, id));
-  const tFinest = Date.now();
-  // Every coarser level, fitted from the one below.
-  for (let l = finest + 1; l <= MAX_LEVEL; l++) {
-    level = unique(level.map(parentOf));
-    const jobs = level.flatMap((id) => GROUPS.map((group) => ({ id, group })));
-    await pool(jobs, config.build.concurrency, ({ id, group }) => ctx.tiles.makeFitted(model, run, group, id));
-  }
-  const s = ctx.tiles.byModel.get(model) ?? before;
-  console.log(`  ✓ ${model} ${runKey(run)} (finest level ${finest}): ${s.fetched - before.fetched} fetched, ` +
-    `${s.fitted - before.fitted} fitted, ${s.empty - before.empty} empty, ${s.calls - before.calls} calls, ` +
-    `${((tFinest - t0) / 1000).toFixed(0)} s + ${((Date.now() - tFinest) / 1000).toFixed(0)} s`);
-}
-
-async function pruneRuns(ctx: Context, model: string, keep: string[]) {
-  const keys = new Set(keep.map(runKey));
-  for (const k of await ctx.store.children(`tiles/${model}/`)) {
-    if (!keys.has(k)) console.log(`  − ${model} ${k}: ${await ctx.store.deletePrefix(`tiles/${model}/${k}/`)} files deleted`);
+  // The run's tiles are written as whole sets (shared/tileStorage.ts), readable for everyone once all are made.
+  ctx.tiles.beginRun(model, run, GROUPS);
+  let ok = false, tFinest = t0, tFitted = t0;
+  try {
+    // The finest level: every group of a tile in one fetch; tiles without land are left out.
+    let level: TileId[] = unique(boxes.flatMap((b) => tilesFor(b, finest)));
+    await pool(level, config.build.concurrency, (id) => ctx.tiles.makeFinest(model, run, GROUPS, id));
+    tFinest = Date.now();
+    // Every coarser level, fitted from the one below.
+    for (let l = finest + 1; l <= MAX_LEVEL; l++) {
+      level = unique(level.map(parentOf));
+      const jobs = level.flatMap((id) => GROUPS.map((group) => ({ id, group })));
+      await pool(jobs, config.build.concurrency, ({ id, group }) => ctx.tiles.makeFitted(model, run, group, id));
+    }
+    tFitted = Date.now();
+    ok = true;
+  } finally {
+    const w = await ctx.tiles.endRun(model, run, ok);
+    if (ok) {
+      const s = ctx.tiles.byModel.get(model) ?? before;
+      console.log(`  ✓ ${model} ${runKey(run)} (finest level ${finest}): ${s.fetched - before.fetched} fetched, ` +
+        `${s.fitted - before.fitted} fitted, ${s.empty - before.empty} empty, ${s.calls - before.calls} calls, ` +
+        `${((tFinest - t0) / 1000).toFixed(0)} s + ${((tFitted - tFinest) / 1000).toFixed(0)} s, ` +
+        `written ${w.tiles} tiles, ${(w.bytes / 1e6).toFixed(0)} MB (${ctx.tileStorage.kind}) in ${((Date.now() - tFitted) / 1000).toFixed(0)} s`);
+    }
   }
 }
 
@@ -90,7 +95,7 @@ async function buildModel(ctx: Context, model: string, run: string, latest: { av
         built: ahead[0], builtAll: ahead.length ? ahead : undefined, builtAt: new Date().toISOString(), finest: finestOf(model), format: TILE_FORMAT,
       };
     });
-    await pruneRuns(ctx, model, runs);
+    await ctx.tileStorage.prune('tiles', model, runs);
   } catch (e) {
     console.warn(`  … ${model} ${runKey(run)} stopped: ${(e as Error).message}; tried again next time`);
   } finally {

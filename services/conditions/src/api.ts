@@ -103,14 +103,14 @@ export function startApi(ctx: Context) {
       }
       if (req.method === 'GET' && parts[0] === 'daily' && parts.length === 6) {
         // Built once a day by the builder; nothing is made on request.
-        const file = await ctx.store.get(url.pathname.slice(1));
+        const [, product, key, l, x, y] = parts;
+        const d = m?.daily?.[product], day = d?.days.find((dd) => dayKey(dd) === key);
+        const id = { level: Number(l), x: Number(x), y: Number(y.replace(/\.json$/, '')) };
+        if (!d || !day || ![id.level, id.x, id.y].every(Number.isInteger) || id.level < MIN_LEVEL || id.level > MAX_LEVEL) return send(res, 404, { error: 'no such daily tile' });
+        const file = await ctx.tileStorage.get({ kind: 'daily', product, day }, id);
         if (!file) {
           // A tile over the sea or abroad has no file; for a day that was built, answer with an empty tile (cached like
           // the others) rather than a 404 the app would ask again for.
-          const [, product, key, l, x, y] = parts;
-          const d = m?.daily?.[product];
-          if (!d?.days.some((day) => dayKey(day) === key)) return send(res, 404, { error: 'no such daily tile' });
-          const id = { level: Number(l), x: Number(x), y: Number(y.replace(/\.json$/, '')) };
           const empty = encodeTile(id, { model: { id: product, name: d.name, provider: '', resolutionKm: 0 }, source: product, fetchedAt: d.builtAt, ...tileGeometry(id), times: [], values: {} });
           return sendFile(res, asBuffer(await compression.compress(empty)), 'application/json', IMMUTABLE);
         }

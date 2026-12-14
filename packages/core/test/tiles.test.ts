@@ -34,8 +34,8 @@ test('a tile contains its own points, and its box', () => {
   assert.equal(tilePoints(id).length, N);
 });
 
-test('levels: all of Norway in 3 × 3 tiles at the coarsest level, an area at the finest', () => {
-  assert.equal(tilesFor(NORWAY, 5).length, 9);
+test('levels: all of Norway in 4 × 4 tiles at the coarsest level, an area at the finest', () => {
+  assert.equal(tilesFor(NORWAY, 5).length, 16); // the global lattice isn't cut to Norway (3 × 3 before 2026-12-14)
   assert.equal(levelFor(NORWAY), 5);
   assert.equal(levelFor(NORWAY, 4), 5); // never coarser than the coarsest level
   assert.equal(levelFor(AREAS[0].bbox), 3);
@@ -82,15 +82,20 @@ test('the fit keeps a curve that a plain mean would flatten', () => {
 });
 
 test('stitched tiles sample like one grid, with gaps as NaN', () => {
-  const ids = [{ level: 3, x: 1, y: 2 }, { level: 3, x: 2, y: 2 }, { level: 3, x: 2, y: 3 }];
+  // Three tiles of a 2 × 2 block in Jotunheimen: south-west, south-east and north-east; the north-west one missing.
+  const sw = tileOf(61.0, 7.0, 3), at = (dx: number, dy: number) => ({ level: 3, x: sw.x + dx, y: sw.y + dy });
+  const ids = [at(0, 0), at(1, 0), at(1, 1)];
   const g = mergeGrids(ids.map((id) => ({ id, grid: tile(id, { temperature: (lat, lon) => lat * 10 + lon }) })))!;
   assert.equal(g.nx, 2 * TILE_CELLS);
   assert.equal(g.ny, 2 * TILE_CELLS);
+  const mid = (id: TileId) => { const b = tileBBox(id); return [(b.south + b.north) / 2, (b.west + b.east) / 2]; };
+  const swBox = tileBBox(at(0, 0));
   // Stitched grids are Float32 (the app keeps many): exact to about 1e-4 at these values.
-  for (const [lat, lon] of [[61.0, 7.0], [61.3, 8.99], [61.45, 10.0], [62.5, 10.0]]) {
+  for (const [lat, lon] of [mid(at(0, 0)), [mid(at(0, 0))[0], swBox.east - 0.01], mid(at(1, 0)), mid(at(1, 1))]) {
     assert.ok(Math.abs(sampleField(g, g.values.temperature![1], lat, lon) - (lat * 10 + lon)) < 1e-3, `${lat},${lon}`);
   }
-  assert.ok(Number.isNaN(sampleField(g, g.values.temperature![0], 62.7, 7.0))); // tile (1, 3) was not given
+  const [nwLat, nwLon] = mid(at(0, 1));
+  assert.ok(Number.isNaN(sampleField(g, g.values.temperature![0], nwLat, nwLon))); // the north-west tile was not given
 });
 
 test('the tile file keeps values to its resolution and missing values as missing', () => {

@@ -140,7 +140,10 @@ When the conditions service runs (`infra/README.md`), the map reads the weather 
   file (`encodeTile` in `packages/core/src/tiles.ts`): the model, run and times, then each variable's hours of 256
   values, rounded to the variable's step (0.1 °C, 1 m …), null where missing. They are decoded in a worker,
   stitched into one grid, and drawn bicubic between the nodes. A tile's address includes its model run, so the Cache
-  API keeps it for good and it works offline; about 60 decoded tiles stay in memory.
+  API keeps it for good and it works offline; about 60 decoded tiles stay in memory. The lattice covers the globe
+  from 90 °S, 180 °W (`LATTICE` in `packages/core/src/tiles.ts`). In the service's bucket a run's tiles of one group
+  are one PMTiles archive (`packages/core/src/pmtiles.ts`, `services/conditions/src/shared/tileStorage.ts`); the app
+  still asks for single tiles.
 - **Daily tiles** (built once a day): MET Nordic's daily values and the seNorge snow model, 14 days back and 2 ahead,
   loaded like the weather tiles for the layer shown, so the history and snow depth work across Norway.
 - **Compression** goes through one interface (`Compression` in `packages/core/src/compression.ts`), chosen in one

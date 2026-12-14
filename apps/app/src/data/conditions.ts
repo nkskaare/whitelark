@@ -13,7 +13,10 @@ import { compression } from './compression';
 
 /** The service, through the dev server's proxy (vite.config.ts) or the native app's data host. */
 export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
-const CACHE = 'whitelark-conditions-v2';
+// v3: the tiles moved to the global lattice (TILE_FORMAT 'json-global'); a run keeps its address, so tiles of the old
+// lattice under the same URL must go.
+const CACHE = 'whitelark-conditions-v3';
+if (typeof caches !== 'undefined') caches.delete('whitelark-conditions-v2').catch(() => {});
 /**
  * At most this many tiles to a screen; the level is chosen so a screen needs no more (later: the device preset). 36:
  * the 1 km grid up to about 55 km across on a phone, 80 km on a laptop (16 gave 40 and 57).

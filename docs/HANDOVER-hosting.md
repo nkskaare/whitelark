@@ -37,6 +37,9 @@ push: no keys in git.
 
 ## Open questions for the hosting session
 
+Answered in `docs/PLAN-hosting.md` (2026-12-14): a Hetzner box in Helsinki makes the data, Cloudflare (Pages, a
+Worker, R2, the CDN) serves it, weather tiles packed as PMTiles. The questions as they stood:
+
 1. Provider and region (near Norway): one VM with Docker Compose first, or containers + managed bucket + CDN?
 2. Where the app's static build lives, and its domain (whitelark.app) and HTTPS.
 3. How the area bundle (`pnpm ingest`) and the wind service run when hosted.

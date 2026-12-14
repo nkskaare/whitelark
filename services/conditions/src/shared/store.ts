@@ -1,7 +1,8 @@
 // Where the service keeps what it makes: tiles, the core file, the manifest, kept places. One interface, two kinds:
 // a folder on disk (one machine, tests) and an S3 bucket (MinIO locally, S3/R2/GCS in the cloud), which every copy of
 // the service shares and a CDN can serve straight to the app.
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { copyFile, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import {
   CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadBucketCommand, ListObjectsV2Command, NoSuchKey,
@@ -15,7 +16,11 @@ export interface ObjectStore {
   readonly kind: string;
   /** The stored bytes (packed files come back packed), or undefined. */
   get(key: string): Promise<Buffer | undefined>;
+  /** Bytes [offset, offset + length) of an object (fewer at its end), or undefined when there is no such object. */
+  getRange(key: string, offset: number, length: number): Promise<Buffer | undefined>;
   put(key: string, body: Buffer, opts: PutOptions): Promise<void>;
+  /** A local file as an object, streamed (an archive may be hundreds of MB). */
+  putFile(key: string, path: string, opts: PutOptions): Promise<void>;
   /** The next path segment under a prefix ending in '/': for tiles/<model>/ that is the run keys. */
   children(prefix: string): Promise<string[]>;
   deletePrefix(prefix: string): Promise<number>;
@@ -34,11 +39,34 @@ export class FsStore implements ObjectStore {
     }
   }
 
+  async getRange(key: string, offset: number, length: number) {
+    let f;
+    try {
+      f = await open(this.path(key), 'r');
+    } catch {
+      return undefined;
+    }
+    try {
+      const b = Buffer.alloc(length);
+      const { bytesRead } = await f.read(b, 0, length, offset);
+      return b.subarray(0, bytesRead);
+    } finally {
+      await f.close();
+    }
+  }
+
   async put(key: string, body: Buffer) {
     const p = this.path(key);
     await mkdir(dirname(p), { recursive: true });
     await writeFile(`${p}.tmp`, body);
     await rename(`${p}.tmp`, p); // whole files only: a reader never sees half a tile
+  }
+
+  async putFile(key: string, path: string) {
+    const p = this.path(key);
+    await mkdir(dirname(p), { recursive: true });
+    await copyFile(path, `${p}.tmp`);
+    await rename(`${p}.tmp`, p);
   }
 
   async children(prefix: string) {
@@ -99,9 +127,29 @@ export class S3Store implements ObjectStore {
     }
   }
 
+  async getRange(key: string, offset: number, length: number) {
+    try {
+      const r = await this.s3.send(new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key, Range: `bytes=${offset}-${offset + length - 1}` }));
+      return Buffer.from(await r.Body!.transformToByteArray());
+    } catch (e) {
+      if (e instanceof NoSuchKey || (e as { name?: string }).name === 'NoSuchKey') return undefined;
+      // Past the end of the object: nothing there.
+      if ((e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 416) return Buffer.alloc(0);
+      throw e;
+    }
+  }
+
   async put(key: string, body: Buffer, opts: PutOptions) {
     await this.s3.send(new PutObjectCommand({
       Bucket: this.cfg.bucket, Key: key, Body: body, ContentType: opts.contentType,
+      ContentEncoding: opts.encoding, CacheControl: opts.cacheControl,
+    }));
+  }
+
+  async putFile(key: string, path: string, opts: PutOptions) {
+    const { size } = await stat(path);
+    await this.s3.send(new PutObjectCommand({
+      Bucket: this.cfg.bucket, Key: key, Body: createReadStream(path), ContentLength: size, ContentType: opts.contentType,
       ContentEncoding: opts.encoding, CacheControl: opts.cacheControl,
     }));
   }
