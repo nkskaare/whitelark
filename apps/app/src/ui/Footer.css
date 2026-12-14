@@ -82,17 +82,19 @@
   /* The legend: one line at the foot whatever the sheet's size; a tap opens Help with the details. */
   .footer-legend { grid-column: 1 / -1; grid-row: 4; border-left: none; padding: 4px 0 0; margin: 4px 0 0; border-top: 1px solid var(--soft); }
   .footer.min .footer-legend { margin-top: 2px; padding: 2px 0 0; border-top: none; }
-  /* Small sheet: the track across the top, then play, the time and the legend share one row; nothing else (the
-     picked thing's pages are in the big sheet). The time slider's own box steps aside (display: contents) so its pieces sit in the sheet's grid. The
-     forecast/history mark stays in the big sheet: the hatched track already shows the past. */
+  /* Small sheet: the track across the top, then one row: play, the time, the picked point's avalanche danger (when
+     there is one) and the legend; nothing else (the picked thing's pages are in the big sheet). The time slider's own
+     box steps aside (display: contents) so its pieces sit in the sheet's grid. The forecast/history mark stays in the
+     big sheet: the hatched track already shows the past. */
   .footer.min {
-    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-columns: auto auto auto minmax(0, 1fr);
     .footer-time, .footer-time > .timebar { display: contents; }
     .track { grid-column: 1 / -1; grid-row: 2; }
     .timebar > button { grid-column: 1; grid-row: 3; }
     .timebar > .when { grid-column: 2; grid-row: 3; align-self: center; min-width: 0; font-size: 14px; line-height: 1; }
+    .timebar > .level { grid-column: 3; grid-row: 3; align-self: center; }
     .timebar > .src { display: none; }
-    .footer-legend { grid-column: 3; grid-row: 3; align-self: center; margin: 0; padding: 0 0 0 4px; }
+    .footer-legend { grid-column: 4; grid-row: 3; align-self: center; margin: 0; padding: 0 0 0 4px; }
     /* The colour bar gives way first on a narrow phone, so the unit never runs into the ruler. */
     .footer-legend .sbar { grid-template-columns: auto auto minmax(40px, 1fr) auto auto auto; }
   }

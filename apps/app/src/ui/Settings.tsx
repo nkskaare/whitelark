@@ -104,7 +104,7 @@ function Help({ legend, onTab }: { legend?: LegendProps; onTab: (t: SettingsTab)
       <p>Tap the map, a station or a route: its card and graphs open (in the bottom sheet on a phone). The graphs span the
         time track: on the left the days behind now (daily values: the day's range, maximum or total), on the right the
         forecast hour by hour. Each row is one quantity, marked by its symbol at the left edge. Tap or drag a graph to
-        move the time.</p>
+        move the time. Tap the time under the track (N on a keyboard) to go back to now.</p>
       <ul>
         <li><b>Temperature</b>: the day's range, then the hourly forecast; other models in grey; blue below 0 °C.</li>
         <li><b>Wind</b>: arrows show where it blows; bars the day's strongest, then hourly speed with gusts dotted.</li>

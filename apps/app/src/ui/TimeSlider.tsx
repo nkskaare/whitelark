@@ -1,7 +1,7 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
 // Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
-import { Button, Chip } from './Button';
-import { useEffect, useRef, useState } from 'react';
+import { Button } from './Button';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeRange } from '@snowy/core';
 import { useWidth } from './useWidth';
@@ -35,6 +35,8 @@ export function TimeSlider(props: {
   windowH?: number;
   /** One row: buttons, time and track side by side (the minimised footer). */
   compact?: boolean;
+  /** Shown after the time on the one-line row (compact): the picked point's avalanche danger. */
+  badge?: ReactNode;
   /** Snap and play step (default an hour). */
   step?: number;
   /** Play is driven from outside (the sun animation, paced by drawing): no timer here. */
@@ -103,9 +105,16 @@ export function TimeSlider(props: {
 
   const past = shownTime < forecastStart;
   const play = (
-    <Button small label={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
+    <Button small className="play" label={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
       {p.playing ? <TbPlayerPauseFilled /> : <TbPlayerPlayFilled />}
     </Button>
+  );
+  // The time is also the way back to now (N on a keyboard): a tap on it. Its tooltip says how far from now it is.
+  const when = (text: string) => (
+    <button type="button" className="when" onClick={() => set(now)}
+      title={`${fmtWhen(shownTime)}${Math.round((p.time - now) / HOUR) ? ` (${relative(p.time, now)} from now): tap to go to now` : ': now'}`}>
+      {text}
+    </button>
   );
   const src = (
     <span className="src" title={past ? 'History: observed and analysed' : 'Forecast'}>
@@ -173,14 +182,13 @@ export function TimeSlider(props: {
   return (
     <div className={p.compact ? 'timebar compact' : 'timebar'}>
       {p.compact
-        ? <>{play}<span className="when" title={fmtWhen(shownTime)}>{fmtShort(shownTime)}</span>{trackEl}{src}</>
+        ? <>{play}{when(fmtShort(shownTime))}{p.badge}{trackEl}{src}</>
         : (<>{trackEl}
           <div className="top">
             {play}
             <Button small icon={TbChevronLeft} className="step" label="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)} />
             <Button small icon={TbChevronRight} className="step" label="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)} />
-            <span className="when">{fmtWhen(shownTime)}</span>
-            <Chip title="Jump to now" onClick={() => set(now)}>{relative(p.time, now)}</Chip>
+            {when(fmtWhen(shownTime))}
             {src}
           </div>
         </>)}

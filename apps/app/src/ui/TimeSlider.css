@@ -20,13 +20,22 @@
   .thumb { position: absolute; top: -8px; width: 2px; height: 22px; background: var(--accent); transform: translateX(-1px); }
   .thumb::after { content: ''; position: absolute; top: -2px; left: -6px; border: 7px solid transparent; border-top-color: var(--accent); }
 }
-/* One row when minimised: play and time, the track (still on the top edge), the data source. */
+/* The time is a button (a tap goes to now) that reads as the time: no frame, the time's own type. */
+button.when {
+  appearance: none; border: 0; background: none; padding: 0; margin: 0; color: inherit; font-family: inherit;
+  text-align: left; cursor: pointer; border-radius: 3px;
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+}
+/* One row when minimised: play and time (and the picked point's danger), the track (still on the top edge), the data
+   source. Play without its frame here: the row stays light, the tap area the same. */
 .timebar.compact {
   display: flex; align-items: flex-start; gap: 6px; padding: 0;
   > :not(.track) { margin-top: 3px; }
   .track { flex: 1; min-width: 60px; height: 25px; }
   .when { font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 22px; min-width: 5.8em; }
   .src { margin-left: 0; height: 22px; }
+  .ib.play { border-color: transparent; background: transparent; }
+  .level { width: 22px; height: 22px; font-size: 12px; }
   .daylbl { font-size: 9px; bottom: 1px; }
 }
 @media (max-width: 720px) {

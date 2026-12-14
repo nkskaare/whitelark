@@ -94,7 +94,8 @@ model always stay. The choice is stored as the skipped ids, so new parts default
 
 The time slider at the bottom covers the 14 days of history and the forecast: past (hatched) shows history and
 the snow model, future shows the selected forecast model. Amount layers (new snow, rain) total over a window (Σ 24 h to
-14 d) ending at the slider's time. Colour scales are absolute and live in `packages/core/src/scales.ts`.
+14 d) ending at the slider's time. Colour scales are absolute and live in `packages/core/src/scales.ts`. Tap the
+time under the track (N on a keyboard) to go back to now; its tooltip says how far from now it is.
 
 ### Screen layout
 
@@ -179,8 +180,9 @@ sizes. The build turns the nesting into plain rules for iOS 16.
   a graph moves the time, so there you swipe on the key or tap a dot. Page ids are shared, so the page stays the same
   from one pick to the next (`snowy.sheetPage`). The pages are in the big sheet only. The map legend is one line at
   the big sheet's foot; in the small sheet it shares the row under the track with play and the time, so the small
-  sheet is the track and that one row, with or without a pick (the pin on the map shows what is picked). A tap on the
-  legend opens Help with the details.
+  sheet is the track and that one row, with or without a pick (the pin on the map shows what is picked). With a point
+  picked and avalanche insight on, the row also shows the point's danger level, as on the computer's small footer.
+  Play has no frame there, so the row stays light. A tap on the legend opens Help with the details.
 - **Calm taps on a phone:** a tap on the map first closes what is open over it, as a tap outside a menu does: the side
   panel, the map menu, or the sheet with a card (down to the small sheet). The next tap picks a point.
   Drawing a route and placing the wind model keep their taps; a tap on a route's line (a finger's width around it), a

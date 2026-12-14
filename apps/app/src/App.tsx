@@ -14,6 +14,7 @@ import {
   fieldAt,
   groupOf,
   pointInRing,
+  DANGER_WORDS,
   sampleField,
   timeRange,
   windAt,
@@ -561,6 +562,15 @@ export function App() {
   };
 
   const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
+  // The picked point's avalanche danger, on the footer's one-line row (insight on: `forecasts` is empty when off).
+  const pickFc = pickRegion && forecasts.find((f) => f.regionId === pickRegion.id);
+  const pickDanger = pickFc && (
+    <span className="level" role="img" style={{ background: dangerBg(pickFc.dangerLevel), color: pickFc.dangerLevel === 5 ? '#fff' : '#000' }}
+      title={`Avalanche danger at the picked point: ${pickFc.dangerLevel || '–'} (${DANGER_WORDS[pickFc.dangerLevel] ?? DANGER_WORDS[0]}), ${pickFc.regionName}`}
+      aria-label={`Avalanche danger ${pickFc.dangerLevel} (${DANGER_WORDS[pickFc.dangerLevel] ?? DANGER_WORDS[0]}) at the picked point`}>
+      {pickFc.dangerLevel || '–'}
+    </span>
+  );
   // The picked point's region first, else the one at the map centre; then the rest in view, highest danger first.
   const focusRegion = pickRegion ?? centreRegion;
   const sortedForecasts = forecasts
@@ -984,7 +994,7 @@ export function App() {
         <Footer mode={footer} onMode={setFooter} drawer={sheetCard ? undefined : drawer}
           card={sheetCard ? phoneCard : undefined}
           slider={(compact) => (
-            <TimeSlider range={range} fine={sunFine} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact}
+            <TimeSlider range={range} fine={sunFine} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact} badge={pickDanger}
               step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}
               windowH={spec?.kind === 'amount' ? signedWindow : undefined} />
           )}

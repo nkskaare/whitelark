@@ -117,6 +117,9 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
   },
 };
 
+/** The European avalanche danger levels' names, by level (1–5; 0: no forecast). */
+export const DANGER_WORDS = ['no forecast', 'low', 'moderate', 'considerable', 'high', 'very high'] as const;
+
 const parsed = new WeakMap<Scale, { v: number; c: Rgba }[]>();
 
 export function hexToRgba(hex: string): Rgba {

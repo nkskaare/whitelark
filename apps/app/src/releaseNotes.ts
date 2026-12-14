@@ -8,6 +8,9 @@ export const RELEASES: Release[] = [
     items: [
       'On a phone, the small bottom sheet puts play, the time and the legend on one row under the time track, so it takes less of the map.',
       'The small sheet no longer shows the picked place’s page name and dots: the pin on the map shows what is picked, and pulling the sheet up shows its pages.',
+      'With a point picked, the small footer shows its avalanche danger level next to the time (avalanche insight on).',
+      'Tap the time to go back to now. The “now” button is gone; the time’s tooltip says how far from now it is.',
+      'Play is lighter in the small footer: no frame, the same place to tap.',
     ],
   },
   {
