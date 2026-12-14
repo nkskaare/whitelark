@@ -1,6 +1,8 @@
 # Whitelark
 
 Local POC: terrain, weather, avalanche forecast and observations on one map. Area: Jotunheimen – Hemsedal.
+Called Snowy until December 2026 ([the rename](docs/PLAN-rename.md)); saved data moves over on first start
+(`src/nameMigration.ts`). The icon is a shore lark in flight: `apps/app/icon.svg`; the logo with the name is `docs/logo/whitelark-logo.svg`.
 
 Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·
 [avalanche insight plan](docs/PLAN-avalanche-insight.md) · [notes for coding agents](AGENTS.md).

@@ -46,7 +46,7 @@ The offline packs in OPFS sit in a folder called `packs`, without the name, so t
 4. **Conditions stack:** renamed in full (project, image, bucket, keys, volumes). It starts empty: Open-Meteo syncs
    its models again and the builder fills the bucket.
 5. **User agent:** `whitelark/0.1 (local prototype)`, still without contact details until there is a site.
-6. **Icon:** new. A white songbird seen from the side on black, flying up to the right: head and breast sharp, the wing's feathers and the tail blurring into the black. One 1024 px iOS icon, the web favicon and the splash from the same drawing.
+6. **Icon:** new. A shore lark (fjellerke) in flight, white on black, drawn by hand in Figma (file "Whitelark") (`apps/app/icon.svg`; the logo with the name in `docs/logo/whitelark-logo.svg`). One 1024 px iOS icon, the web favicon and the splash from the same drawing.
 7. **Repository folder:** local only, renamed by hand (`~/Documents/Projects/snowy` → `whitelark`) after this
    lands, outside a Claude session (the session and its worktree live inside it; Claude's memory for the project
    is keyed by the path and moves with it).
@@ -64,7 +64,7 @@ The offline packs in OPFS sit in a folder called `packs`, without the name, so t
 5. **iOS:** bundle id in `capacitor.config.ts` and `project.pbxproj`; `npx cap sync ios`; build and run on the
    simulator.
 6. **Conditions stack:** Compose, S3 config, `config.ts` default bucket, volume names. Starts empty (decision 4).
-7. **Icon:** `apps/app/icon.svg` as the source; PNGs for iOS (icon, splash) and the favicon made from it.
+7. **Icon:** `apps/app/icon.svg` as the source and the favicon; the iOS icon and splash made from it; `docs/logo/whitelark-logo.svg` for the logo with the name.
 8. **Docs:** README, AGENTS.md (name, debug hook), ARCHITECTURE.md, ROADMAP.md, current plan text; release note
    (new id) saying the app is now Whitelark and nothing saved is lost.
 9. **Check:** `git grep -i snowy` shows only the storage migration; in the browser, an old profile with

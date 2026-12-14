@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 480" width="1240" height="480">
+<!-- Whitelark: a shore lark (fjellerke, Eremophila alpestris), the lark of the high mountains, in flight. Drawn by
+     hand in Figma (file "Whitelark"). White on black.
+     The logo with the name; the name is set in a system font, to be outlined for print (docs/PLAN-rename.md). -->
+  <rect width="1240" height="480" fill="#000"/>
+  <path transform="translate(60.0 40.0) scale(0.4890)" fill="#fff" d="M 595.5 225.5 L 560 240 C 542.1667 238.5 499.5 246.1 471.5 288.5 C 443.5 330.9 420.0248 295.5 411.7872 272.5 C 421.3581 242.1667 352.4 145.2 0 0 C 10 58.3333 42.5 194.5 92.5 272.5 C 142.5 350.5 255 500 305 565 C 283.8333 617.6667 222.2 742 145 818 L 240.5 818 L 332.5 680.5 C 365.5 677 439.5 659.5 471.5 617.5 C 497.6667 584.8333 538.3 510.5 551.5 490.5 C 569.65 463 602 396.5 595.5 377 C 581.8333 356.8333 566.5 306.5 595.5 225.5 Z"/>
+  <text x="400" y="300" fill="#fff" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" font-size="150" letter-spacing="2">Whitelark</text>
+</svg>

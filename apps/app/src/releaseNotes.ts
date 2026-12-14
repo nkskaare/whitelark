@@ -7,7 +7,7 @@ export const RELEASES: Release[] = [
     id: '0.53', date: '2026-12-14', title: 'Snowy is now Whitelark',
     items: [
       'A new name for a weather and mountain app for the whole year: ski touring, paragliding, hiking. The lark lives high up; white is the light and the sky.',
-      'A new icon: a white songbird in flight on black, its wing and tail blurring into the dark.',
+      'A new icon: a shore lark, the lark of the high mountains, in flight. White on black.',
       'Your saved views, routes and settings move over by themselves. Downloaded conditions load again from the network once.',
     ],
   },
