@@ -67,7 +67,15 @@ export function useStations(on: boolean, offline: boolean, t: number) {
   useEffect(() => {
     if (!on || !past || offline) return;
     let live = true;
-    getStationsAt(t).then((v) => live && setAt(v ? { t, values: v } : undefined), () => undefined);
+    // Many stations report only every few hours: each value holds until the next, up to STALE_H hours (as a latest
+    // value does), so a station doesn't blink grey on the hours between while playing.
+    const hours = Array.from({ length: STALE_H + 1 }, (_, i) => t - i * HOUR);
+    Promise.all(hours.map((h) => getStationsAt(h).catch(() => undefined))).then((vs) => {
+      if (!live) return;
+      const values: Record<string, StationValues> = {};
+      for (const v of vs.slice().reverse()) for (const id in v) values[id] = { ...values[id], ...v[id] };
+      setAt(vs[0] || Object.keys(values).length ? { t, values } : undefined);
+    });
     return () => { live = false; };
   }, [on, past, t, offline]);
   // While the next hour loads, the last hour's values stay: dragging the time doesn't blank every station (grey, no

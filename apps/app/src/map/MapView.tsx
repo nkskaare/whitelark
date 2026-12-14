@@ -679,17 +679,37 @@ function sync(m: MlMap, p: Props, first: boolean) {
       features: r?.cursor ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [r.cursor.lon, r.cursor.lat] }, properties: {} }] : [],
     });
 
-  if (p.stations && changed('stations', p.stations.key))
+  if (p.stations && changed('stations', p.stations.key)) {
+    // A new hour of the same values: no fade (see noFade). A new layer keeps the fade.
+    const field = p.stations.key.split('|')[0];
+    if (changed('stationsField', field) === false) noFade(m);
     (m.getSource('stations') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: p.stations.points.map(({ lon, lat, dir, ...props }) => ({
         type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: dir === undefined ? props : { ...props, dir },
       })),
     });
+  }
 
   lastKeys.set(m, keys);
 }
 
+
+/**
+ * Labels without their fade for a moment. With the fade, MapLibre places the labels of new data at most every 300 ms
+ * and then fades them in, so while playing or dragging the time, the stations' values (new data each hour) kept
+ * blinking out. Without it they are placed in the frame the data comes in. The fade comes back when the time rests,
+ * for layers turned on and the map moved. MapLibre 6.21 has no setter: `_fadeDuration` is its own field.
+ */
+const fadeBack = new WeakMap<MlMap, { fade: number; timer: ReturnType<typeof setTimeout> }>();
+function noFade(m: MlMap) {
+  const mm = m as unknown as { _fadeDuration: number };
+  const was = fadeBack.get(m);
+  if (was) clearTimeout(was.timer);
+  const fade = was?.fade ?? mm._fadeDuration;
+  mm._fadeDuration = 0;
+  fadeBack.set(m, { fade, timer: setTimeout(() => { mm._fadeDuration = fade; fadeBack.delete(m); }, 1000) });
+}
 
 /** Route as line pieces: per profile sample, coloured by slope class; or straight legs before the profile is in. */
 function routeLines(r?: RouteLayer): FeatureCollection {

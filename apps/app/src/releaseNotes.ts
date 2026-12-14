@@ -12,6 +12,7 @@ export const RELEASES: Release[] = [
       'Tap the time to go back to now. The “now” button is gone; the time’s tooltip says how far from now it is.',
       'Play is lighter in the small footer: no frame, the same place to tap.',
       'In 3D, playing the time now updates the weather over the whole screen. Before, part of it could keep an older hour.',
+      'The weather stations\' values no longer blink while playing or dragging the time: the new hour\'s values show at once, without fading in. A station that reports every few hours keeps its last value up to 3 hours, as it does at now.',
     ],
   },
   {
