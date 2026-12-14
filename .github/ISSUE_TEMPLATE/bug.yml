@@ -1,0 +1,25 @@
+name: Bug
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where on the map, and when
+      description: The place (or a link with the map position) and the time on the time slider, if it matters.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. iPhone 15, iOS 19, the app / Firefox on Windows
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots

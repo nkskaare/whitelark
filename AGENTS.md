@@ -59,7 +59,9 @@ Single package: `pnpm --filter @whitelark/core test`, `cd apps/app && npx tsc --
 ## Working agreements
 
 - **Work on `main`.** Commit only when the user asks ("commit", "commit and continue"). End commit messages with the
-  co-author line the session gives you.
+  co-author line the session gives you. `main` on GitHub is protected: others come in by pull request with CI
+  (`.github/workflows/ci.yml`: typecheck, test, app build) passing; the maintainer may push directly. Before pushing,
+  run the same three locally, so `main` stays green.
 - **Ask, then build in steps.** For a big feature, write a plan in `docs/PLAN-<feature>.md` first, with a Decisions
   section the user confirms; keep its Status section current.
 - **Verify in the browser** (the dev server, built-in browser) before calling UI work done. Debug hook:

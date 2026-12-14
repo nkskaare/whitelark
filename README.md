@@ -76,7 +76,8 @@ models. Each country has its own list of preferred sources (`packages/core/src/s
 ## Run it
 
 Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·
-[avalanche insight plan](docs/PLAN-avalanche-insight.md) · [notes for coding agents](AGENTS.md).
+[avalanche insight plan](docs/PLAN-avalanche-insight.md) · [notes for coding agents](AGENTS.md) ·
+[contributing](CONTRIBUTING.md) · [security](SECURITY.md).
 
 ```bash
 pnpm install

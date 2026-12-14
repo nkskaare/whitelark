@@ -1,0 +1,53 @@
+name: New data source or country
+description: Suggest a source of maps, weather, snow, avalanche or other data, or a new country
+labels: [data source]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and data
+      placeholder: e.g. MeteoSwiss, hourly station measurements
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the data or its documentation
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of data
+      options:
+        - Map or satellite
+        - Terrain
+        - Weather forecast
+        - Weather stations
+        - Snow
+        - Avalanche forecast
+        - Field observations
+        - Routes
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: coverage
+    attributes:
+      label: Where it covers
+      placeholder: e.g. Austria, the Alps, worldwide
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence and terms
+      description: The licence, and whether it needs a key or sign-up. Sources must allow our use and be open.
+      placeholder: e.g. CC BY 4.0, free key by e-mail
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Who it helps
+      description: Which sport or users would use it, and what it adds to what the app has.
