@@ -4,6 +4,77 @@ Local POC: terrain, weather, avalanche forecast and observations on one map. Are
 Home: [whitelark.app](https://whitelark.app). Called Snowy until December 2026 ([the rename](docs/PLAN-rename.md)); saved data moves over on first start
 (`src/nameMigration.ts`). The icon is a shore lark in flight: `apps/app/icon.svg`; the logo with the name is `docs/logo/whitelark-logo.svg`.
 
+## Why Whitelark
+
+**The data is already free.** Maps, terrain, weather models, avalanche forecasts and field observations are published
+openly by national mapping agencies, weather services and avalanche warning services. Whitelark stands on their
+shoulders: it only puts their data together on one map. Yet the apps that do this today are mostly closed and paid.
+Building an app like this now costs little: this one was built with Claude, from a phone, in about a week. So there
+should be a free and open one, and the community deserves it.
+
+**One app for the whole year.** Planning a day in the mountains often takes four or five apps: one for the map and
+routes, others for the weather, the avalanche forecast or the wind. But weather shapes the plan, and in the north it
+changes from one valley to the next: rain in one, sun in the other. So the map and the weather belong in one view. The
+same app should work for ski touring in winter and hiking, paddling or paragliding in summer, and abroad as at home,
+without new apps for each country. There was once an app that brought maps and routes from many countries together like
+this. It was bought and shut down, and nothing has replaced it.
+
+**Configurable, because sports differ.** Each sport, and each person, needs to see different things, and no more than
+that. At its core every one of them uses the same two things: a map and weather data. So rather than many apps over the
+same data, Whitelark is one app that you set up for what you do. Views save that setup, and double as activities.
+Sports we don't do ourselves should fit too.
+
+**Open source, and free to use.** Anyone can use the app, guides and other professionals included, host it
+themselves, host it for others, or add what their sport needs (see [Licence](#licence)). Hosting costs money, so there
+will also be a hosted version at [whitelark.app](https://whitelark.app), which we hope sponsors and donations can pay
+for. If they don't cover it, some features of the hosted version may one day cost money, only to pay for the servers.
+The code stays open source.
+
+### Licence
+
+The code is open source under the [GNU Affero General Public License 3.0](LICENSE) (AGPL-3.0). In short:
+
+- **Anyone may use it**, for any purpose, also at work: guides, schools, clubs and companies.
+- **Anyone may change it and share it**, also for money.
+- **Changes stay open.** Whoever shares a changed version, or runs one for others over the internet, must make its
+  source code available under the same licence. Nobody can turn it into a closed app.
+- **No warranty.** The app comes as it is.
+
+The licence covers our code only. The maps, terrain and data come from their providers under their own licences and
+credits (Settings → **Data sources**).
+
+## Countries and data sources
+
+Supported today: **Norway**, **Sweden** and **Switzerland**. Elsewhere, the app shows a world map and global weather
+models. Each country has its own list of preferred sources (`packages/core/src/sources.ts`, `REGIONS`; maps in
+`basemaps.ts`). Where a country's own source is missing, the global one fills in.
+
+| Data | Norway | Sweden | Switzerland | Elsewhere |
+|---|---|---|---|---|
+| Topo map | Kartverket (colour and grey) | OpenTopoMap | swisstopo (colour, grey, and a winter map with SAC ski and snowshoe routes) | OpenTopoMap |
+| Satellite | Esri, Sentinel-2 (EOX) | same | same | same |
+| Terrain (3D, slope) | Kartverket's DTM 10 m (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | swissALTI3D (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles |
+| Weather forecast | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS | ECMWF, ICON, GFS |
+| Weather history (daily) | MET Nordic | MET Nordic | – | – |
+| Snow model | seNorge (NVE, MET Norway) | – | – | – |
+| Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | – |
+| Field observations | Regobs (NVE) | Regobs (few) | – (no open feed) | – |
+| Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | – |
+| Rain radar | RainViewer | RainViewer | RainViewer | RainViewer |
+
+**Notes:**
+- **Weather models:** served through our own Open-Meteo server (`infra/open-meteo`).
+- **Keys:** Frost, NVE HydAPI and Statens vegvesen need a free key or user. They are fetched by our servers only, never
+  by the app.
+- **Licences:**
+  - Mostly CC BY 4.0 or NLOD (Norway's open licence); NOAA's is public domain.
+  - OpenStreetMap-based maps are CC BY-SA.
+  - SLF and RainViewer ask for credit.
+  - Kartverket's maps may not go through a shared cache without their permission (asked, not yet given).
+  - Each source's licence and credit is in Settings → **Data sources**.
+
+## Run it
+
 Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·
 [avalanche insight plan](docs/PLAN-avalanche-insight.md) · [notes for coding agents](AGENTS.md).
 

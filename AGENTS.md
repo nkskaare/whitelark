@@ -10,6 +10,26 @@ avalanche forecast and field observations on one map, offline-first, for the web
 
 pnpm monorepo, TypeScript everywhere, React 19, MapLibre GL JS 6, Vite.
 
+### What it is for (the why, in README.md "Why Whitelark")
+
+Let these weigh in on design choices:
+
+- **Free data, free app.** Everything rests on open public data. Prefer open sources with clear licences. Every source
+  is credited. Nothing goes in that would make the app depend on a paid or closed source the user didn't choose.
+- **One app for all seasons, sports and countries.** Ski touring is the first use, not the only one: hiking, paddling
+  and paragliding should fit too. Don't hard-wire a feature to one sport or one country. Sports and regions are
+  configuration (views, `packages/core/src/sources.ts` `REGIONS`), and a new country is new adapters, not a new app.
+- **Configurable, but quiet.** Each sport and person needs different things, and no more. Any new feature can be turned
+  off, ideally belongs in a view, and starts hidden unless most users of that view need it.
+- **Self-hostable.** The code is open source under AGPL-3.0 (`LICENSE`). Only add code and dependencies whose
+  licence is compatible with it: MIT, BSD, ISC, Apache 2.0, MPL, LGPL and GPL-3.0 are fine; GPL-2.0-only,
+  noncommercial and proprietary ones are not. Anyone must be able to run the whole stack from this repo with the docs
+  (`infra/README.md`): no hidden services, no secrets in the app, keyed sources only through our servers. A hosted
+  version at whitelark.app is paid for by sponsors and donations. If paid features ever come, they pay for hosting
+  only, and the code stays open.
+- **Open to contributors.** Write code and docs so someone new can add their sport's layer or their country's source
+  (README "Adding a data source").
+
 | Path | Rule |
 |---|---|
 | `packages/core` | Domain types, ports and pure logic. No DOM, no fetch, no upstream field names. |
