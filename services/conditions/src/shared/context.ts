@@ -13,6 +13,7 @@ import { TileStore } from '../products/tiles';
 import { FitPool } from './fitPool';
 import { StationStore } from '../products/stations';
 import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from './store';
+import { createTileStorage } from './tileStorage';
 
 export const MANIFEST = 'manifest.json';
 const PLACES = 'state/places.json';
@@ -33,7 +34,9 @@ export function createContext() {
   const budget = new Budget(config.limits, config.refreshShare, resolve(config.cacheDir, config.budgetFile));
   // Where weather is fetched: the built regions, by their Natural Earth borders (products/mask.ts).
   const mask = new LandMask(new Set(buildPlan.map((p) => p.region.id)));
-  const tiles = new TileStore(store, source, budget, () => mask, new FitPool(config.fitWorkers), {
+  // How the weather and daily tiles sit in the store (TILE_STORAGE: PMTiles archives or one file per tile).
+  const tileStorage = createTileStorage(config.tileStorage, store, config.cacheDir);
+  const tiles = new TileStore(tileStorage, source, budget, () => mask, new FitPool(config.fitWorkers), {
     memoryMB: config.memoryMB, hours: config.hours, hourlyFor: config.hourlyFor, fitOnDemand: !publicApi, finest: finestOf, requests: config.build.requests,
   });
 
@@ -44,7 +47,7 @@ export function createContext() {
   const stations = new StationStore(store);
 
   return {
-    store, source, budget, tiles, stationSources, stations,
+    store, tileStorage, source, budget, tiles, stationSources, stations,
     mask: () => mask,
     /** The mask of the built regions that use a source (a daily product: seNorge only in Norway). */
     maskFor(sourceId: string) {

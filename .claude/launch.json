@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "app", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitelark/app", "dev"], "port": 5199 }
+    { "name": "app", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitelark/app", "dev"], "port": 5199 },
+    { "name": "app-try", "runtimeExecutable": "env", "runtimeArgs": ["CONDITIONS_URL=http://localhost:5211", "pnpm", "--filter", "@whitelark/app", "dev", "--port", "5299"], "port": 5299 }
   ]
 }

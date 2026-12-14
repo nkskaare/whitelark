@@ -86,6 +86,9 @@ left is the cache fetching each tile from its provider the first time, 8 at a ti
 3. Devices read `manifest.json` (kept for a minute), then tiles at `tiles/<model>/<run>/<group>/<level>/<x>/<y>.json`
    (gzipped JSON)
    and the core file at `core/<time>/core.json.gz`. These never change, so the CDN and the device keep them for good.
+   Those are the API's addresses, not the bucket's: in the bucket each model run's group is one PMTiles archive,
+   `tiles/<model>/<run>/<format>/<group>.pmtiles`, read by byte range, with tiles made on request as single files
+   beside it (`TILE_STORAGE`, `services/conditions/src/shared/tileStorage.ts`; `docs/PLAN-hosting.md`).
 4. Once a day (MET Nordic daily from 06:00 Oslo time, seNorge from 12:00) the builder makes the daily tiles: 14 days
    back and 2 ahead, all levels, at `daily/<product>/<day>/<level>/<x>/<y>.json`, and keeps the last three days' builds.
    A build with failed tiles is tried again an hour later. Each model and product in the manifest carries its tiles'
@@ -136,7 +139,7 @@ call ledger for Open-Meteo's public API is per process; against our own Open-Met
 
 The conditions service reads everything from the environment (`services/conditions/src/shared/config.ts`): `ROLE`
 (`api`, `builder`, `all`), `OPEN_METEO_URL`, `STORE` (`s3`, `disk`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
-`S3_SECRET_ACCESS_KEY`, `PUBLIC_BASE` (a CDN's URL, put in the manifest for devices), `BUILD_REGIONS` (the regions
+`S3_SECRET_ACCESS_KEY`, `TILE_STORAGE` (`pmtiles`, the default: one archive per run and group; `files`: one object per tile), `PUBLIC_BASE` (a URL that answers the API's own paths, such as a CDN in front of it, put in the manifest for devices; not the bucket itself), `BUILD_REGIONS` (the regions
 built ahead, default all in the source registry `packages/core/src/sources.ts`: today `no`), `BUILD_MODELS` (limits
 the regions' models), `BUILD_BBOX` (replaces the regions' boxes, to try one place),
 `BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY` (tiles at once, 16), `SOURCE_REQUESTS` (requests to Open-Meteo at once, all models together, 32), `SOURCE_WORKERS` (threads reading Open-Meteo's answers, 4), `FIT_WORKERS` (threads fitting coarser tiles, 4), `TILE_MEMORY_MB` (tile files kept in memory for the fitting, 1024), `BUILD_DAILY` (met-nordic-daily,senorge), `DAILY_PAST_DAYS`, `DAILY_FORECAST_DAYS`, `KEEP_DAYS`.

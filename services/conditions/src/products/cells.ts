@@ -3,7 +3,7 @@
 // variables of all models at a few cells; fetching whole tiles for that would cost a device ~1 MB.
 import { compression } from '../shared/compression';
 import {
-  BASE_LEVEL, TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, dailyPath, decodeTile, unpackSync,
+  BASE_LEVEL, TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, decodeTile, unpackSync,
   type BBox, type ConditionsManifest, type DailyGrid, type TileGrid, type TileGroup, type TileId, type TileVariable, type WeatherGrid,
 } from '@whitelark/core';
 import type { Context } from '../shared/context';
@@ -68,7 +68,7 @@ export async function cellsFor(ctx: Context, m: ConditionsManifest, b: BBox): Pr
   const daily = (await Promise.all(Object.entries(m.daily ?? {}).map(async ([product, d]) => {
     const { ids, cut } = base;
     const tiles = await Promise.all(ids.map(async (id) => {
-      const file = await ctx.store.get(dailyPath(product, d.day, id));
+      const file = await ctx.tileStorage.get({ kind: 'daily', product, day: d.day }, id);
       return file && { id, grid: decodeTile<TileGrid>(unpackSync(compression, file)).grid };
     }));
     const g = cut(tiles.filter((t) => !!t));
