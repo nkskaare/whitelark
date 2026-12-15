@@ -14,8 +14,9 @@ the Mac is awake. The Mac is the box until phase 3 (`docs/PLAN-hosting-box.md`).
   for tiles made on request (`services/conditions/src/shared/tileStorage.ts`). Keys:
   `tiles/<model>/<run>/<format>/<group>.pmtiles`, `daily/<product>/<day>/<format>.pmtiles`, single files under
   `tiles/<model>/<run>/<format>/<group>/<level>/<x>/<y>.json`.
-- The format (header, directories, Hilbert ids, our lattice's zooms) and a reader that takes any byte-range source are
-  in `packages/core/src/pmtiles.ts`: pure, so a Worker uses the same code.
+- `packages/core/src/pmtiles.ts`, pure, so a Worker uses the same code: our writer, our lattice's zooms, and
+  `LatticeArchive`, Protomaps' reader (`pmtiles` package) over any byte-range source (`PmSource`), giving tiles back
+  still gzipped.
 - The store is S3-compatible (`STORE=s3`, `S3_ENDPOINT`, keys), with range reads; R2 speaks the same API.
 - The app asks one origin for everything: `DATA_BASE` + `/api/conditions/…`, `/api/tiles/…`, `/api/wind`, `/data/…`.
 
@@ -64,12 +65,15 @@ the Mac is awake. The Mac is the box until phase 3 (`docs/PLAN-hosting-box.md`).
    `data/<area>/…`, with the cache headers the files have today.
 5. **The Worker** (`services/edge`, TypeScript, Wrangler; `wrangler.toml` with the R2 binding `BUCKET`, the routes,
    `ORIGIN_URL`, and the Access service token as secrets).
-   - Reads archives with core's `PmTilesReader` over `BUCKET.get(key, { range: { offset, length } })`, gzip
-     directories unpacked with `DecompressionStream`. Readers are kept per isolate (header and root directory read
-     once per isolate).
+   - Reads archives with core's `LatticeArchive` over a `PmSource` on `BUCKET.get(key, { range: { offset, length } })`
+     (directories are unpacked by the `pmtiles` package with `DecompressionStream`). Archives are kept open per
+     isolate (header and root directory read once per isolate); an object that isn't there throws, and the archive
+     is opened anew later, as `PmTilesStorage` does.
    - Which format a run is in: `manifest.models[model].format` (the manifest is read from R2, kept a minute).
    - Tiles go out as stored: `Content-Type: application/json`, `Content-Encoding: gzip`, with the response's
-     `encodeBody: 'manual'` so Workers doesn't pack them a second time.
+     `encodeBody: 'manual'` so Workers doesn't pack them a second time. The client unpacks them (the idea: more
+     data per byte sent). If that turns out not to pay, a reader that unpacks and lets Cloudflare pack the answer
+     (gzip or Brotli, by the client) is a one-line change in `LatticeArchive`.
    - Every R2-served answer goes into `caches.default` with the services' own `Cache-Control`.
    - CORS for the iOS app (`capacitor://localhost`) and the web origin.
    - Tests with Miniflare (Wrangler's local runtime) against a folder of real archives from phase 1.

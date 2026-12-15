@@ -96,10 +96,11 @@ importers:
         version: 4.23.15
 
   packages/core:
-    devDependencies:
+    dependencies:
       pmtiles:
         specifier: ^4.5.0
         version: 4.5.0
+    devDependencies:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

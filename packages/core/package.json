@@ -9,7 +9,9 @@
     "test": "tsx --test test/*.test.ts"
   },
   "devDependencies": {
-    "pmtiles": "^4.5.0",
     "tsx": "^4.23.15"
+  },
+  "dependencies": {
+    "pmtiles": "^4.5.0"
   }
 }
