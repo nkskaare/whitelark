@@ -928,7 +928,6 @@ function MapMenu({ open, top, onClose, children }: { open: boolean; top: number;
       const footer = document.querySelector('footer.footer');
       const bottom = footer ? footer.getBoundingClientRect().top : window.innerHeight;
       setMaxH(Math.max(120, bottom - el.getBoundingClientRect().top - 8));
-      document.documentElement.style.setProperty('--menu-bottom', `${Math.round(window.innerHeight - bottom + 8)}px`);
     };
     fit();
     const ro = new ResizeObserver(fit);

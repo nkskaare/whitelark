@@ -13,11 +13,11 @@
    The left rail steps aside meanwhile. */
 @media (max-width: 720px) {
   .map-menu-open .map-buttons {
-    top: 0; right: 0; bottom: var(--menu-bottom, 0px); z-index: 7; background: var(--bg);
+    top: 0; right: 0; bottom: var(--footer-space, 0px); z-index: 7; background: var(--bg);
     border-left: var(--bw) solid var(--line); padding: max(6px, var(--safe-t)) max(6px, var(--safe-r)) 0 6px;
   }
   .map-menu-open .map-menu {
-    position: fixed; z-index: 6; top: 0 !important; bottom: var(--menu-bottom, 0px); left: 48px;
+    position: fixed; z-index: 6; top: 0 !important; bottom: var(--footer-space, 0px); left: 48px;
     right: calc(var(--tap) + 13px + var(--safe-r)); width: auto; max-height: none !important; border-width: 0 0 var(--bw) var(--bw);
     border-radius: 0 0 0 12px; padding: max(8px, var(--safe-t)) 10px 10px; transform: translateX(100%); opacity: .4; touch-action: pan-y;
     &.shown { transform: none; opacity: 1; }

@@ -33,10 +33,11 @@
 .side.folded .rail hr { border-top-color: transparent; }
 .side.open .rail.panel {
   align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding-right: 0;
-  /* Open on a phone: the rail is the drawer's left column, from the top of the screen to the bottom. */
+  /* Open on a phone: the rail is the drawer's left column, from the top of the screen to just above the footer
+     (Footer sets --footer-space), like the layers menu on the right. */
   @media (max-width: 720px) {
-    position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; margin: 0; border-radius: 0;
-    padding: max(var(--air), var(--safe-t)) 0 max(6px, var(--safe-b)) var(--ui-l);
+    position: fixed; top: 0; bottom: var(--footer-space, 0px); left: 0; z-index: 7; margin: 0; border-radius: 0;
+    padding: max(var(--air), var(--safe-t)) 0 6px var(--ui-l); border-bottom-width: var(--bw);
   }
 }
 .side.open .rail > .ib, .side.open .rail > .btn-group { margin-right: 5px; }
@@ -56,8 +57,8 @@
 }
 @media (max-width: 720px) {
   .side .panel.side-body {
-    position: fixed; z-index: 6; top: 0; bottom: 0; left: calc(var(--ui-l) + var(--rail-w) + var(--air)); right: 48px;
-    width: auto; max-height: none; padding: max(6px, var(--safe-t)) 8px max(8px, var(--safe-b)); border-width: 0 var(--bw) 0 var(--bw);
+    position: fixed; z-index: 6; top: 0; bottom: var(--footer-space, 0px); left: calc(var(--ui-l) + var(--rail-w) + var(--air)); right: 48px;
+    width: auto; max-height: none; padding: max(6px, var(--safe-t)) 8px 8px; border-width: 0 var(--bw) var(--bw) var(--bw);
     border-radius: 0 12px 12px 0; transform: translateX(-100%); opacity: .4; touch-action: pan-y;
     &.shown { transform: none; opacity: 1; }
   }
