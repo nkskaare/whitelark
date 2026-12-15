@@ -131,13 +131,13 @@ read by byte range from a bucket, and Protomaps publishes a Worker that serves i
 
 | | Per month |
 |---|---|
-| The box | €40–90, depending on the model picked |
-| Cloudflare Workers Paid | $5 (10 M requests included) |
+| The box | €0–7.20 (Oracle's free tier, or Contabo Cloud VPS 4: 4 vCPU, 8 GB; netcup VPS 1000 at €14.50 for steadier cores; `PLAN-hosting-box.md`) |
+| Cloudflare Workers | $0 on Workers Free (100 000 requests a day, 10 ms CPU per request) if a tile read fits in 10 ms; else Paid, $5 |
 | R2 | ~$0 within the free tier (a few GB, under 1 M writes) |
 | Pages, DNS, Tunnel, CDN | $0 |
 | `whitelark.app` | ~$15 a year |
 
-Fixed at about €50–100 a month, almost all of it the box. More users add Worker requests and R2 reads, both cheap and
+Fixed at about €1–9 a month (updated 2026-12-15), almost all of it the box. More users add Worker requests and R2 reads, both cheap and
 mostly answered by the cache.
 
 ## Decisions
@@ -191,7 +191,7 @@ detail: `docs/PLAN-hosting-cloudflare.md`.
    Then the app works from anywhere: what's built is always there, the rest while the Mac is awake.
 
 **Phase 3: the box.** In detail: `docs/PLAN-hosting-box.md`.
-8. **A box for the builds** (where: decision E, open), with a production override (`docker-compose.prod.yml`: R2,
+8. **A box for the builds** (where: decision E, Oracle's free tier, Contabo as the fallback), with a production override (`docker-compose.prod.yml`: R2,
    wind, ingest, cloudflared), `infra/deploy.sh` and `infra/HOSTING.md`. The Tunnel moves from the Mac to it.
 9. **Watching it:** a check that the manifest's newest run is less than ~2 h old (a free uptime monitor on
    `/api/conditions/status`), and Cloudflare's own analytics.
