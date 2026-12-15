@@ -11,9 +11,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, rm, type FileHandle } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 import {
-  PmCompression, PmTileType, PmTilesReader, TILE_FORMAT, dayKey, encodeArchiveHead, latticeTileId, latticeTileOf, runKey,
+  LatticeArchive, PmCompression, PmTileType, TILE_FORMAT, dayKey, encodeArchiveHead, latticeTileId, latticeTileOf, runKey,
   tileBBox, type TileGroup, type TileId,
 } from '@whitelark/core';
 import { compression } from './compression';
@@ -84,14 +84,25 @@ export class FileTileStorage implements TileStorage {
   prune(kind: TileSet['kind'], name: string, keep: string[]) { return prune(this.store, kind, name, keep); }
 }
 
-const gunzip = async (b: Uint8Array, c: PmCompression) => (c === PmCompression.Gzip ? new Uint8Array(gunzipSync(b)) : b);
+/** The store's object as a byte-range source for Protomaps' reader. */
+class StoreSource {
+  constructor(private store: ObjectStore, private key: string) {}
+  getKey() { return this.key; }
+  async getBytes(offset: number, length: number) {
+    const b = await this.store.getRange(this.key, offset, length);
+    if (!b) throw new ArchiveMissing(this.key);
+    return { data: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer };
+  }
+}
+
+class ArchiveMissing extends Error {}
 
 /** A PMTiles archive per set (<set key>.pmtiles), and single files beside it for tiles made on request. */
 export class PmTilesStorage implements TileStorage {
   readonly kind = 'pmtiles';
   private files: FileTileStorage;
   /** Open archives, newest use last. One found missing is looked for again after a minute (a build may land). */
-  private readers = new Map<string, { reader: PmTilesReader; missingAt?: number }>();
+  private readers = new Map<string, { archive: LatticeArchive; missingAt?: number }>();
 
   constructor(private store: ObjectStore, private tmpDir: string, private maxReaders = 256) {
     this.files = new FileTileStorage(store);
@@ -99,21 +110,28 @@ export class PmTilesStorage implements TileStorage {
 
   private archiveKey = (s: TileSet) => `${setKey(s)}.pmtiles`;
 
-  private reader(key: string): PmTilesReader {
+  private reader(key: string) {
     let r = this.readers.get(key);
     if (r?.missingAt && Date.now() - r.missingAt > 60e3) r = undefined;
     if (r) this.readers.delete(key);
-    else r = { reader: new PmTilesReader(async (offset, length) => this.store.getRange(key, offset, length), gunzip) };
+    else r = { archive: new LatticeArchive(new StoreSource(this.store, key)) };
     this.readers.set(key, r);
     while (this.readers.size > this.maxReaders) this.readers.delete(this.readers.keys().next().value!);
-    const entry = r;
-    void entry.reader.start().then((h) => { if (!h) entry.missingAt ??= Date.now(); }, () => {});
-    return entry.reader;
+    return r;
   }
 
   async get(s: TileSet, id: TileId) {
-    const b = await this.reader(this.archiveKey(s)).tile(latticeTileId(id));
-    if (b) return Buffer.from(b.buffer, b.byteOffset, b.byteLength);
+    const key = this.archiveKey(s), r = this.reader(key);
+    if (!r.missingAt) {
+      try {
+        const b = await r.archive.tile(id);
+        if (b) return Buffer.from(b.buffer, b.byteOffset, b.byteLength);
+      } catch (e) {
+        // Not there (not built yet, or pruned since): single files only, for a minute. Anything else: open it anew.
+        if (e instanceof ArchiveMissing) r.missingAt ??= Date.now();
+        else { this.readers.delete(key); throw e; }
+      }
+    }
     return this.files.get(s, id);
   }
 

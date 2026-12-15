@@ -112,8 +112,9 @@ read by byte range from a bucket, and Protomaps publishes a Worker that serves i
 - **Tiles made on request** (outside the built box, wind aloft, UV, a kept place) stay single files at today's paths.
 - **Reading:** the Worker and the API both read archives, with the `pmtiles` package (JavaScript, any byte-range
   source). Locally the API reads them from SeaweedFS or a folder, so the stack still runs without Cloudflare.
-- **Writing:** our own writer in `services/conditions` (header, Hilbert tile ids, directories, leaf directories),
-  about 200 lines, checked against the reference reader and `pmtiles verify`.
+- **Writing:** our own writer in `packages/core/src/pmtiles.ts` (header, directories, leaf directories; tile ids from
+  the `pmtiles` package), checked against its reader. The official package only reads; Protomaps' writers are Go and
+  Python.
 
 ### The rest
 
@@ -214,5 +215,9 @@ detail: `docs/PLAN-hosting-cloudflare.md`.
     writing the archives 7 s. ECMWF: 815 tiles, 14 MB. MET Nordic daily: 118 tiles, one archive. A tile read from an
     archive through the API: ~2 ms. The app (ECMWF wind over Norway, the point card's `/cells` with the daily values)
     checked in the browser against this build.
+  - 2026-12-15: reading moved to Protomaps' `pmtiles` package (now a dependency of core): `LatticeArchive` in
+    `pmtiles.ts` wraps its `PMTiles` with a pass-through for tiles, so they stay gzipped for the client to unpack (its
+    cache unpacks only directories). Our reader, header decoding and Hilbert ids are gone; the writer stays. Same
+    bytes and ~2 ms reads from the 2026-12-14 archives.
   - Dev aid: `CONDITIONS_URL` points the dev server's `/api/conditions` at another copy of the service (launch entry
     `app-try`, port 5299 → 5211).
