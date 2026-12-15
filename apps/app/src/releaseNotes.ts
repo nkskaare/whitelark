@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.54', date: '2026-12-15', title: 'A friendlier start',
+    items: [
+      'While the app loads, the lark fades in with the name under it. When the map is ready, the screen fades away.',
+    ],
+  },
+  {
     id: '0.53', date: '2026-12-14', title: 'Snowy is now Whitelark',
     items: [
       'A new name for a weather and mountain app for the whole year: ski touring, paragliding, hiking. The lark lives high up; white is the light and the sky.',

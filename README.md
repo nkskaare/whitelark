@@ -475,6 +475,9 @@ load until then). Continue is enabled only after ticking "I have read this and u
 and per version of the text (`whitelark.disclaimer` in localStorage); raising `DISCLAIMER_VERSION` asks everyone again.
 Settings → Disclaimer shows the text and when it was accepted. Plan: `docs/PLAN-disclaimer.md`.
 
+After the disclaimer, a loading screen shows until the first data is in (`ui/LoadingScreen.tsx`): the icon fades in
+with the name under it, and fades out over the map when the app is ready. With reduced motion, it doesn't animate.
+
 ### Settings
 
 A dialog over the map (gear at the foot of the rail, or `,`), so the panels stay about the map. Tabs

@@ -53,6 +53,7 @@ import { sunSeries, useSky } from './sunHours';
 import { useAloft } from './windAloft';
 import { AltitudeBand } from './ui/AltitudeBand';
 import { useFade } from './ui/useFade';
+import { LoadingScreen } from './ui/LoadingScreen';
 import { ObservationCard } from './ui/ObservationCard';
 import { fetchWindModel, type WindModelResult } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
@@ -632,7 +633,7 @@ export function App() {
 
   // Every hook above this line: the early returns below would otherwise skip some (React error #300).
   if (error) return <div className="panel" style={{ padding: 16 }}>Could not load data: {error}. Run <code>pnpm ingest</code>.</div>;
-  if (!bundle || !grid || !range) return <div className="panel" style={{ padding: 16 }}>Loading…</div>;
+  if (!bundle || !grid || !range) return <LoadingScreen />;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
 
@@ -954,6 +955,7 @@ export function App() {
 
   return (
     <>
+      <LoadingScreen done />
       <MapAtTime at={mapLayersAt} bundle={bundle} forecasts={forecasts} terrainFilter={look.terrainFilter} filterMix={look.filterMix} radar={radarFrame} sun={mapSun}
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
