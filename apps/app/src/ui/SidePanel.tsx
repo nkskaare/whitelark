@@ -7,7 +7,7 @@
 // screen but a gutter on the right, where the map shows; tap the gutter or swipe the drawer left to close it. The rail
 // can be swiped away to the left too; a slim tab at the screen's edge brings it back (tap, or swipe right).
 import { Button } from './Button';
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Drawer } from './Drawer';
 import { useSwipe } from './useSwipe';
 import type { IconType } from 'react-icons';
@@ -46,6 +46,25 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
   const rail = useSwipe(() => { hideRail(true); onOpen(false); }, 30);
   const edge = useRef<number | null>(null);
 
+  // Opening the panel moves settings to the rail's foot, and closing it back under the other buttons: slide it there.
+  // Where it was is read during render, from the page as it still is (as Footer does).
+  const settings = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(open);
+  const from = useRef<number | null>(null);
+  if (open !== wasOpen.current) {
+    wasOpen.current = open;
+    from.current = settings.current?.getBoundingClientRect().top ?? null;
+  }
+  useLayoutEffect(() => {
+    const el = settings.current, top = from.current;
+    from.current = null;
+    if (!el || top == null) return;
+    const dy = top - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+      { duration: 220, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+  }, [open]);
+
   return (
     <aside className={`side ${open ? 'open' : 'folded'} ${railHidden ? 'rail-hidden' : ''}`}>
       <nav className="panel rail" aria-label="Side panel" {...rail.handlers}
@@ -58,7 +77,7 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, onSetting
         <hr />
         {pins}
         <hr />
-        <Button icon={TbSettings} className="settings-btn" dot={news} label={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings} />
+        <Button ref={settings} icon={TbSettings} className="settings-btn" dot={news} label={`Settings (,)${news ? ': new release notes' : ''}`} onClick={onSettings} />
       </nav>
       {/* Phone: the hidden rail's way back, at the screen's left edge. */}
       {railHidden && (

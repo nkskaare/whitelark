@@ -6,32 +6,40 @@
   grid-row: 1; grid-column: 1; display: flex; gap: 6px; align-items: flex-start; min-height: 0; max-height: 100%; pointer-events: none;
   > * { pointer-events: auto; }
   .panel { position: relative; }
-  @media (max-width: 720px) { gap: var(--air); }
+  /* The rail's frame (padding and line, see-through while closed) reaches out past the grid's edge, so its buttons
+     sit where the grid starts, open or closed. */
+  margin: calc(-5px - var(--bw)) 0 0 calc(-5px - var(--bw));
+  @media (max-width: 720px) { gap: var(--air); margin: 0; }
 }
 .side.open { gap: 0; }
 
 .rail {
-  display: flex; flex-direction: column; gap: 4px; padding: 5px; max-height: 100%; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px; padding: 5px; max-height: 100%; overflow-y: auto;
   hr { border: none; border-top: 1px solid var(--soft); margin: 2px 0; width: 100%; }
   > .ib:not(.on) { background: var(--bg); }
   .ib, .btn-group { flex-shrink: 0; }
   @media (max-width: 720px) {
-    gap: 2px; padding: 2px; position: relative; z-index: 6; transition: transform .18s ease-out; touch-action: pan-y;
-    hr { margin: 1px 0; }
+    /* The frame runs from the screen's edge, as far again past the buttons on the other side: a finger near the edge
+       still hits a button (each one's tap area spans the frame's width), and the rail is easier to swipe away. */
+    padding: 0 var(--ui-l); margin-left: calc(-1 * var(--ui-l)); border-width: 0;
+    position: relative; z-index: 6; transition: transform .18s ease-out; touch-action: pan-y;
+    .ib::before { content: ''; position: absolute; top: calc(-1 * var(--bw)); bottom: calc(-1 * var(--bw));
+      left: calc(-1 * (var(--ui-l) + var(--bw))); right: calc(-1 * (var(--ui-l) + var(--bw))); }
   }
 }
-.side.folded .rail.panel { background: transparent; border: none; box-shadow: none; padding: 0; gap: 6px; border-radius: 0; }
-.side.folded .rail hr { border: none; margin: 2px 0; }
+/* Closed: the frame is there but see-through, so the buttons don't move when it shows. */
+.side.folded .rail.panel { background: transparent; border-color: transparent; box-shadow: none; border-radius: 0; }
+.side.folded .rail hr { border-top-color: transparent; }
 .side.open .rail.panel {
-  align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding: 5px 0 5px 5px;
+  align-self: stretch; border-right: none; border-radius: 3px 0 0 3px; padding-right: 0;
   /* Open on a phone: the rail is the drawer's left column, from the top of the screen to the bottom. */
   @media (max-width: 720px) {
-    position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; border-width: 0; border-radius: 0;
-    padding: max(6px, var(--safe-t)) 0 max(6px, var(--safe-b)) var(--ui-l);
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; margin: 0; border-radius: 0;
+    padding: max(var(--air), var(--safe-t)) 0 max(6px, var(--safe-b)) var(--ui-l);
   }
 }
 .side.open .rail > .ib, .side.open .rail > .btn-group { margin-right: 5px; }
-/* The open tab stays a square like every pressed button (stretched to join the panel, it lost its shape). */
+/* Settings at the foot while the panel is open (SidePanel slides it there and back). */
 .side.open .rail .settings-btn { margin-top: auto; }
 .side.open .rail hr:last-of-type { display: none; }
 

@@ -7,6 +7,8 @@ export const RELEASES: Release[] = [
     id: '0.54', date: '2026-12-15', title: 'A friendlier start',
     items: [
       'While the app loads, the lark fades in with the name under it. When the map is ready, the screen fades away.',
+      'Calmer movement: the legend keeps its size as the ruler grows and shrinks, the side bar\'s buttons stay put when it opens and settings slides to the foot, and the compass fades in and out.',
+      'On a phone, the side bar\'s buttons take taps out to the screen\'s edge, and the bar is easier to swipe away.',
     ],
   },
   {

@@ -8,8 +8,13 @@
   .compass > svg { width: calc(var(--btn-icon) + 4px); height: calc(var(--btn-icon) + 4px); transition: transform .1s linear; }
   @media (max-width: 720px) {
     top: max(6px, var(--safe-t)); right: max(6px, var(--safe-r)); gap: 6px;
-    /* The compass only when the map is turned or tilted (it is the last button, so nothing moves). */
-    .compass:not(.turned) { display: none; }
+    /* The compass only when the map is turned or tilted (it is the last button, so nothing moves). It fades and grows
+       in, and shrinks and fades out once north is up again; hidden, it takes no taps. */
+    .compass { transition: opacity .25s ease-out, transform .25s cubic-bezier(.2, .7, .2, 1), visibility 0s; }
+    .compass:not(.turned) {
+      opacity: 0; transform: scale(.7); visibility: hidden; pointer-events: none;
+      transition: opacity .25s ease-in, transform .25s ease-in, visibility 0s .25s;
+    }
   }
 }
 @keyframes pulse { 50% { opacity: .3; } }
