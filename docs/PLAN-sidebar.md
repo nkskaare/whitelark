@@ -14,8 +14,8 @@ rail stays as little as possible over the map.
    like the map controls. When the sidebar opens, the rail gets its frame back and joins the panel (on a phone: the
    drawer), so it is the same sidebar everywhere.
 3. **Three groups on the rail, top to bottom:** the panel's tabs (layers, point, route, wind, observation, station);
-   the pinned layer buttons; settings at the foot of the sidebar (at the bottom of the screen when open, under the
-   last button when closed).
+   the pinned layer buttons; settings under the last button, open or closed (it was at the bottom of the screen
+   when open, until 2026-12-15: the buttons now stay put).
 4. **Labels on demand.** Tooltips on desktop as today; no labels on the rail itself (narrow stays narrow).
 5. **Pinned layers stay on the rail**, not in the panel: they switch a layer without opening anything.
 6. **Settings stays a dialog** for now (not a sidebar tab); can be revisited.

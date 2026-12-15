@@ -1,7 +1,8 @@
 /* The side panel (SidePanel.tsx, docs/PLAN-sidebar.md): the rail of tabs and the body beside it. Closed: the rail
    floats like the map controls, no frame of its own, each button on its own frame, the groups apart by a gap. Open:
-   rail and body are one frame, the rail its left column, the open tab reaching across to the body like a tab,
-   settings at the foot. On a phone the body is a drawer over the map (Drawer.tsx) and the rail can be swiped away. */
+   rail and body are one frame, the rail its left column, the open tab reaching across to the body like a tab. The
+   buttons stay where they are, settings too. On a phone the body is a drawer over the map (Drawer.tsx) and the rail
+   can be swiped away. */
 .side {
   grid-row: 1; grid-column: 1; display: flex; gap: 6px; align-items: flex-start; min-height: 0; max-height: 100%; pointer-events: none;
   > * { pointer-events: auto; }
@@ -39,9 +40,6 @@
   }
 }
 .side.open .rail > .ib, .side.open .rail > .btn-group { margin-right: 5px; }
-/* Settings at the foot while the panel is open (SidePanel slides it there and back). */
-.side.open .rail .settings-btn { margin-top: auto; }
-.side.open .rail hr:last-of-type { display: none; }
 
 /* The body. It slides and fades in and out (Drawer keeps it while it goes). */
 .side-body {

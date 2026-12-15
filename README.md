@@ -182,7 +182,7 @@ The map fills the screen; two things float over it, leaving the middle free:
   (weather and data, the picked point, the route; a tab opens the panel on it, the open one folds it away), the layer
   buttons you pinned there, and the settings gear. Closed, the rail floats over the map like the map controls: no frame
   of its own, each button on its own frame. Open, rail and panel are one frame, full height: the rail is its left
-  column, the open tab reaches across into the panel, and settings sits at the foot.
+  column, the open tab reaches across into the panel. The buttons stay where they are, settings too.
 - **Motion:** menus and panels slide and fade in and out (0.18 s): the side panel from the rail, the layers menu from
   the map buttons (on a phone both are drawers that slide from their edge and back), folding sections open and close
   to their height, the "i" texts fade in, and a card rises into the phone's sheet. `ui/useFade.ts` keeps an element
