@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- Whitelark: a shore lark (fjellerke, Eremophila alpestris), the lark of the high mountains, in flight. Drawn by
+     hand in Figma (file "Whitelark"). White on black.
+     The favicon: icon.svg with rounded corners (the iOS icon stays square, since iOS rounds it itself). -->
+  <rect width="1024" height="1024" rx="232" fill="#000"/>
+  <path transform="translate(232.3 132.0) scale(0.9291)" fill="#fff" d="M 595.5 225.5 L 560 240 C 542.1667 238.5 499.5 246.1 471.5 288.5 C 443.5 330.9 420.0248 295.5 411.7872 272.5 C 421.3581 242.1667 352.4 145.2 0 0 C 10 58.3333 42.5 194.5 92.5 272.5 C 142.5 350.5 255 500 305 565 C 283.8333 617.6667 222.2 742 145 818 L 240.5 818 L 332.5 680.5 C 365.5 677 439.5 659.5 471.5 617.5 C 497.6667 584.8333 538.3 510.5 551.5 490.5 C 569.65 463 602 396.5 595.5 377 C 581.8333 356.8333 566.5 306.5 595.5 225.5 Z"/>
+</svg>
