@@ -3,7 +3,9 @@
 // what is behind them.
 // - A wind profile per column, as in fluid dynamics: a dashed line stands from the terrain up to the highest symbol,
 //   and at each altitude an arrow starts from the line and points where the wind goes (longer = stronger), or a barb's
-//   staff runs from the line towards where the wind comes from (feathers in knots like the 2D barbs). Thin lines in
+//   staff runs from the line towards where the wind comes from (feathers in knots like the 2D barbs), as long in
+//   screen pixels as the ground ones (sized at the map's centre; farther ones smaller). Only within about a screen's
+//   width of the map's centre, fading out towards that edge, so they don't run to the horizon. Thin lines in
 //   the map's ink (black, white on imagery, red at night) with a halo in the wind's colour. Each is one flat shape
 //   turned about its own axis to face the camera; widths are in screen pixels. Symbols near the terrain are left out
 //   before they get here.
@@ -34,10 +36,12 @@ void main() { gl_FragColor = v_color; }`;
 /** A symbol's pose: which way (mercator, y south), its speed in knots, its halo colour. */
 type Pose = { ax: number; ay: number; kt: number; col: number[] };
 /**
- * A symbol to draw: where its column is, its pose and length aloft (m), and its pose and length on the ground (px, as
- * the ground icon is drawn: what it lifts from); `top` draws the column's line.
+ * A symbol to draw: where its column is, its pose and length aloft, and its pose and length on the ground (what it
+ * lifts from); lengths in px at the map's centre, as the ground icons; `top` draws the column's line.
  */
-type Sym = Pose & { lon: number; lat: number; alt: number; ground: number; style: 'arrows' | 'barbs'; top: boolean; lenM: number; from: Pose & { lenPx: number } };
+type Sym = Pose & { lon: number; lat: number; alt: number; ground: number; style: 'arrows' | 'barbs'; top: boolean; lenPx: number; from: Pose & { lenPx: number; arrow: boolean } };
+/** Symbols reach this many screen widths from the map's centre (at its zoom), fading over the outer part. */
+const REACH_WIDTHS = 1.4, REACH_FADE = 0.3;
 /** The lift when 3D aloft comes on (and the sink when it goes off), ms. */
 const LIFT_MS = 900;
 /** The part of the lift nearest the ground over which a symbol fades (0..1 of the way up). */
@@ -141,11 +145,8 @@ export class WindAloftLayer implements CustomLayerInterface {
 
   private ink = [0, 0, 0, 1];
 
-  /**
-   * Arrows or barbs (with the ground under each, m): their length (m) at full speed, the ink colour (CSS hex). Built
-   * each frame to face the camera.
-   */
-  setSymbols(arrows: AloftSymbol[], style: 'arrows' | 'barbs', scale: Scale, lengthM: number, ink = '#000') {
+  /** Arrows or barbs (with the ground under each, m), the ink colour (CSS hex). Built each frame to face the camera. */
+  setSymbols(arrows: AloftSymbol[], style: 'arrows' | 'barbs', scale: Scale, ink = '#000') {
     // Lift when they appear (3D aloft turned on, or its wind arrived), or when coming back from a sink.
     if (arrows.length && (!this.syms?.length || this.lift.dir === -1)) this.lift = { t0: performance.now(), dir: 1 };
     this.field = undefined;
@@ -159,16 +160,15 @@ export class WindAloftLayer implements CustomLayerInterface {
       // Axis in mercator (y grows south): arrows along the wind, barbs into it.
       return { kt: speed * KNOTS, col: haloColor(scale, speed), ...(style === 'arrows' ? { ax: -fe, ay: fn } : { ax: fe, ay: -fn }) };
     };
-    // Aloft in metres (calm air gets a short arrow); on the ground in px, as the ground icons (windGlyph.ts).
-    const lenM = (speed: number) => (style === 'arrows' ? lengthM * (0.35 + 0.65 * Math.min(1, speed / 25)) : lengthM * 0.8);
+    // In px, aloft as on the ground (windGlyph.ts): longer = stronger.
     const lenPx = (speed: number) => (style === 'arrows' ? arrowLengthPx(speed) : BARB_STAFF_PX);
     this.syms = arrows.map((a) => {
       const aloft = pose(a.fromDeg, a.speed), g = a.ground10;
       return {
-        lon: a.lon, lat: a.lat, alt: a.z, ground: a.ground, style, top: top.get(`${a.lon},${a.lat}`) === a.z, ...aloft, lenM: lenM(a.speed),
-        // Without a ground arrow under it, it rises as it is (its length then grows from the same px length).
+        lon: a.lon, lat: a.lat, alt: a.z, ground: a.ground, style, top: top.get(`${a.lon},${a.lat}`) === a.z, ...aloft, lenPx: lenPx(a.speed),
+        // Without a ground arrow under it, it rises as it is.
         // No halo on the ground (as the ground icons): it fades in as the symbol rises.
-        from: { ...(g ? pose(g.fromDeg, g.speed) : aloft), col: [...(g ? pose(g.fromDeg, g.speed) : aloft).col.slice(0, 3), 0], lenPx: lenPx(g ? g.speed : a.speed) },
+        from: { ...(g ? pose(g.fromDeg, g.speed) : aloft), col: [...(g ? pose(g.fromDeg, g.speed) : aloft).col.slice(0, 3), 0], lenPx: lenPx(g ? g.speed : a.speed), arrow: !!g && g.speed >= 1 },
       };
     });
     this.builtFor = '';
@@ -209,20 +209,27 @@ export class WindAloftLayer implements CustomLayerInterface {
     if (!inv) return;
     const ew = inv[15] || 1e-12, eye = [inv[12] / ew, inv[13] / ew, inv[14] / ew];
     const pxAt1 = (2 * Math.tan(fov / 2)) / Math.max(1, m.getCanvas().clientHeight);
+    // Mercator units per CSS px at the map's centre: the symbols' size, as the ground icons'.
+    const pxMerc = 1 / (512 * 2 ** m.getZoom());
+    // How far from the map's centre (mercator, along the ground) symbols reach, and where they start to fade.
+    const mid = maplibregl.MercatorCoordinate.fromLngLat(m.getCenter());
+    const reach = REACH_WIDTHS * m.getCanvas().clientWidth * pxMerc, fadeFrom = reach * (1 - REACH_FADE);
     const under: number[] = [], over: number[] = [];
     for (const s0 of this.syms) {
       const s = e < 1 ? lifted(s0, e) : s0;
       const c = maplibregl.MercatorCoordinate.fromLngLat([s.lon, s.lat], s.alt * ex), mpu = c.meterInMercatorCoordinateUnits();
+      const off = Math.hypot(c.x - mid.x, c.y - mid.y);
+      if (off >= reach) continue;
+      const r = off <= fadeFrom ? 1 : 1 - (off - fadeFrom) / (reach - fadeFrom), far = r * r * (3 - 2 * r);
+      const dim = (col: number[]) => (far < 1 ? [col[0], col[1], col[2], col[3] * far] : col);
       const vx = c.x - eye[0], vy = c.y - eye[1], vz = c.z - eye[2], dist = Math.hypot(vx, vy, vz);
-      // Mercator units per screen pixel here; the length grows from the ground icon's px to its metres aloft.
-      const pxU = pxAt1 * dist, L = (e < 1 ? s.from.lenPx * pxU + (s.lenM * mpu - s.from.lenPx * pxU) * e : s.lenM * mpu) / pxU;
-      // A ground arrow is centred on its point; aloft the tail is at the column. While lifting, the whole column (its
-      // line and every arrow's tail) starts at the ground arrow's tail and slides to the point: the same offset for
-      // each symbol in it, so the tails stay on the line.
+      // Mercator units per screen pixel here; the length (px at the centre) grows or shrinks from the ground icon's.
+      const pxU = pxAt1 * dist, L = ((s.from.lenPx + (s.lenPx - s.from.lenPx) * e) * pxMerc) / pxU;
+      // A ground arrow is centred on its point; the column (its line and every arrow's tail) stands on that arrow's
+      // tail: the same offset for each symbol in it, so the line meets the ground arrow and the tails stay on it.
       let ox = 0, oy = 0;
-      if (e < 1 && s.style === 'arrows') {
-        const cg = maplibregl.MercatorCoordinate.fromLngLat([s.lon, s.lat], s.ground * ex);
-        const k = (-(1 - e) * s0.from.lenPx * pxAt1 * Math.hypot(cg.x - eye[0], cg.y - eye[1], cg.z - eye[2])) / 2;
+      if (s.style === 'arrows' && s0.from.arrow) {
+        const k = (-s0.from.lenPx * pxMerc) / 2;
         ox = s0.from.ax * k; oy = s0.from.ay * k;
       }
       // Across the axis and the line of sight, on the axis's right where it is level (feathers keep their side).
@@ -237,11 +244,11 @@ export class WindAloftLayer implements CustomLayerInterface {
       };
       // The same shapes as the ground icons (windGlyph.ts), in px.
       if (s.style === 'arrows') {
-        put(under, arrowGlyph(L, HALO_PX), faded(s.col));
-        put(over, arrowGlyph(L), ink);
+        put(under, arrowGlyph(L, HALO_PX), dim(faded(s.col)));
+        put(over, arrowGlyph(L), dim(ink));
       } else {
-        put(under, barbGlyph(s.kt, L, HALO_PX), faded(s.col));
-        put(over, barbGlyph(s.kt, L), ink);
+        put(under, barbGlyph(s.kt, L, HALO_PX), dim(faded(s.col)));
+        put(over, barbGlyph(s.kt, L), dim(ink));
       }
       if (!s.top) continue;
       // The column: dashed (3 px on, 3 off), 1.5 px wide, from the highest symbol down to the terrain, facing the camera.
@@ -252,8 +259,9 @@ export class WindAloftLayer implements CustomLayerInterface {
       for (let z = c.z; z > zg; z -= 2 * dash) {
         const z1 = Math.max(zg, z - dash);
         const x = c.x + ox, y = c.y + oy;
-        under.push(x - hx, y - hy, z, ...stem, x + hx, y + hy, z, ...stem, x + hx, y + hy, z1, ...stem,
-          x - hx, y - hy, z, ...stem, x + hx, y + hy, z1, ...stem, x - hx, y - hy, z1, ...stem);
+        const st = dim(stem);
+        under.push(x - hx, y - hy, z, ...st, x + hx, y + hy, z, ...st, x + hx, y + hy, z1, ...st,
+          x - hx, y - hy, z, ...st, x + hx, y + hy, z1, ...st, x - hx, y - hy, z1, ...st);
       }
     }
     this.under = under.length / 7;

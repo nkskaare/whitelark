@@ -546,7 +546,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
   if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${p.basemap}/${document.documentElement.dataset.theme}` : '')) {
     if (!al) aloft.clear(p.layers.terrain3d); // arrows and barbs sink back into the ground arrows
     else if (p.windStyle === 'particles') aloft.setParticles(al.field, getScales().wind);
-    else aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, al.lengthM, ink);
+    else aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, ink);
   }
   if (changed('windModel', [resultId(p.windModel?.result), JSON.stringify(p.windModel?.show), scalesVersion()].join('|')))
     setWindModel(m, p.windModel?.result, getScales().wind, p.windModel?.show ?? { speed: false, lines: false });

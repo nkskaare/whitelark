@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.56', date: '2026-12-16', title: 'Tidier wind arrows',
+    items: [
+      'Wind arrows and barbs keep one size on screen at every zoom, on the ground and in 3D aloft alike.',
+      'Zoomed out, the ground arrows thin out so they never crowd or overlap.',
+      'Wind aloft in 3D is sparser: one column for every 3 × 3 ground arrows, standing on a ground arrow\'s tail, and only around the middle of the map, fading out before the horizon.',
+    ],
+  },
+  {
     id: '0.55', date: '2026-12-16', title: 'Two rails, the same',
     items: [
       'Map layers is a tab on the left rail now, under the menu, and opens in the side panel. Settings moved to the top of the right rail, over the map\'s own buttons.',

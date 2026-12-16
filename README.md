@@ -408,7 +408,9 @@ both ways and counts the pixels that differ. WebGL2 is required; there is no CPU
 
 Wind direction (on/off in the weather section or W, over any weather layer) is drawn three ways, chosen in settings and saved with a view: **arrows** (where it blows to, longer = stronger),
 **barbs** (where it comes from; half feather 5 kt, feather 10 kt, flag 50 kt, a ring when calm) and **particles**
-drifting with the wind (dark on maps, white on imagery). Particles move in map coordinates, so they follow the
+drifting with the wind. Arrows and barbs have a fixed size on screen (arrows 10–38 px by speed, at the map's centre),
+on the ground and aloft alike; zoomed out, the ground ones thin to every 2nd, 4th… cell so they stay at least 48 px
+apart (`windStride` in `windAloft.ts`). Particles are dark on maps, white on imagery; they move in map coordinates, so they follow the
 terrain in 3D, at the same screen speed at every zoom, and keep flowing while the map moves. All three are drawn by
 the graphics card from one texture of the hour's wind (`apps/app/src/map/windGl.ts`): arrows and barbs as a MapLibre
 custom layer with an icon atlas from `windGlyph.ts`, particles on their own canvas, moved by the shader each frame.
@@ -425,11 +427,12 @@ under it.
   at each altitude (at most three: the band's lowest, middle and highest with wind) an arrow starts from the line and
   points downwind, longer = stronger (barbs: the staff runs upwind from the line). Thin lines in the map's ink (black,
   white on imagery, red at night) with a halo in the wind's colour; one flat shape each, turned about its axis to
-  face the camera, widths in screen pixels. The columns stand on the ground arrows' cells (thinned to ~110 px apart
-  if those are denser), with the wind aloft read there; kept only where the terrain under the whole symbol is at
-  least 150 m lower. Turning 3D aloft on lifts each ground arrow up its column in 0.9 s, turning and growing from
-  its ground length into the wind at each height, its halo fading in (the ground arrows fade at the same time);
-  the column slides from the ground arrow's tail to its point, so the tails stay on the line. Over the first quarter
+  face the camera, lengths and widths in screen pixels, as the ground ones. One column stands over every 3 × 3 ground
+  arrows, on the tail of one of them, with the wind aloft read there; kept only where the terrain under the whole symbol
+  is at least 150 m lower. They reach about 1.4 screen widths from the map's centre, fading out over the last third,
+  so a tilted view isn't filled to the horizon; they follow as the map pans. Turning 3D aloft on lifts each ground arrow up its column in 0.9 s, turning and growing from
+  its ground length to its length at each height, its halo fading in (the ground arrows fade at the same time);
+  the column stays on the ground arrow's tail, so the tails stay on the line. Over the first quarter
   of the way up they fade in (out on the way down), across the ground arrows fading the other way, and they're drawn
   over the terrain while moving so none dips into a slope. Turning it off sinks them back.
 - **One look for the wind symbols** (`map/windGlyph.ts`): ground and 3D arrows and barbs are built from the same

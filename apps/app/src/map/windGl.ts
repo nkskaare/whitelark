@@ -2,7 +2,8 @@
 // texture (direction and speed per grid cell); everything else is worked out from it per frame:
 // - Arrows and barbs: a MapLibre custom layer in the wind symbols' place in the layer order. One icon per grid cell
 //   from an atlas (windGlyph.ts), picked and turned in the shader: longer arrows for stronger wind, barbs in knots,
-//   lying flat on the map. A time step uploads one small texture; nothing is laid out again.
+//   lying flat on the map, a fixed size in screen pixels at the map's centre. Zoomed out they thin to every 2nd, 4th…
+//   cell (windStride), so they never crowd. A time step uploads one small texture; nothing is laid out again.
 // - Particles: their own WebGL2 canvas over the map (as before), so their animation doesn't make the whole map draw
 //   every frame. Positions live in a buffer the shader moves each frame (transform feedback) through the wind,
 //   at a screen speed proportional to the wind; each draws as a short streak behind it. They keep flowing while the
@@ -11,7 +12,7 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from 'maplibre-gl';
 import type { BBox, GridGeometry } from '@whitelark/core';
 import { elevationSampler } from './analysisProtocol';
-import { groundZoom } from '../windAloft';
+import { groundZoom, windStride } from '../windAloft';
 import { ARROW_MAX, BARB_MAX, KNOTS, windAtlas, type WindAtlas } from './windGlyph';
 import type { WindStyle } from './wind';
 
@@ -159,6 +160,7 @@ in vec2 a_corner;         // -1..1; y up the icon
 uniform mat4 u_m;
 uniform bool u_barbs;
 uniform float u_pxMerc;   // Mercator units per CSS px at the map's centre
+uniform int u_stride;     // only every u_stride-th cell each way gets a symbol
 uniform float u_sides[${ARROW_MAX + BARB_MAX / 5 + 1}];
 uniform vec3 u_atlas;     // columns, cell px, -
 uniform vec2 u_atlasSize;
@@ -167,6 +169,7 @@ void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   v_uv = vec2(0.0);
   int i = gl_InstanceID % u_n.x, j = gl_InstanceID / u_n.x;
+  if (i % u_stride != 0 || j % u_stride != 0) return;
   vec2 ds = texelFetch(u_wind, ivec2(i, j), 0).rg;
   if (ds.x < NONE || ds.y < NONE) return;
   int cell;
@@ -348,6 +351,7 @@ class ArrowLayer implements CustomLayerInterface {
     gl.uniform2f(pr.u.u_atlasSize, a.atlas.image.width, a.atlas.image.height);
     gl.uniform1i(pr.u.u_barbs, s.style === 'barbs' ? 1 : 0);
     gl.uniform1f(pr.u.u_pxMerc, 1 / (512 * 2 ** s.map.getZoom()));
+    gl.uniform1i(pr.u.u_stride, windStride(s.wind.grid, s.map.getZoom()));
     gl.uniform1f(pr.u.u_opacity, op);
     gl.uniformMatrix4fv(pr.u.u_m, false, localMatrix(matrix, s.box));
     gl.disable(gl.DEPTH_TEST);
