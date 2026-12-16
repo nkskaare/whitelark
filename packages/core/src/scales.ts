@@ -43,38 +43,39 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
   },
   wind: {
     id: 'wind', unit: 'm/s', mode: 'continuous',
-    stops: [[0, '#ffffff00'], [3, '#bae6fd70'], [6, '#38bdf890'], [10, '#facc15a0'], [15, '#f97316a8'],
+    stops: [[0, '#bae6fd00'], [3, '#bae6fd70'], [6, '#38bdf890'], [10, '#facc15a0'], [15, '#f97316a8'],
       [20, '#dc2626b8'], [30, '#7e22cec8']],
   },
   snow: {
     id: 'snow', unit: 'cm', mode: 'continuous',
-    stops: [[0, '#ffffff00'], [1, '#dbeafe90'], [5, '#93c5fdb0'], [10, '#3b82f6c0'], [20, '#1d4ed8c8'],
+    stops: [[0, '#dbeafe00'], [1, '#dbeafe90'], [5, '#93c5fdb0'], [10, '#3b82f6c0'], [20, '#1d4ed8c8'],
       [40, '#6d28d9d0'], [80, '#db2777d8']],
   },
   rain: {
     id: 'rain', unit: 'mm', mode: 'continuous',
-    stops: [[0, '#ffffff00'], [1, '#d1fae590'], [5, '#6ee7b7b0'], [15, '#10b981c0'], [30, '#047857c8'], [60, '#f59e0bd0']],
+    stops: [[0, '#d1fae500'], [1, '#d1fae590'], [5, '#6ee7b7b0'], [15, '#10b981c0'], [30, '#047857c8'], [60, '#f59e0bd0']],
   },
   // Precipitation per hour: snow in blues and violets, rain in greens (drawn together, the larger in water wins).
+  // The faint end is a light tint, mostly see-through, so a drizzle doesn't lay a white sheet over the map.
   snowRate: {
     id: 'snowRate', unit: 'cm/h', mode: 'continuous',
-    stops: [[0.05, '#ffffff00'], [0.2, '#dbeafea0'], [0.5, '#93c5fdb8'], [1, '#3b82f6c8'], [2, '#1d4ed8d0'], [4, '#7c3aedd8']],
+    stops: [[0.05, '#93c5fd00'], [0.2, '#93c5fd40'], [0.5, '#93c5fda0'], [1, '#3b82f6c8'], [2, '#1d4ed8d0'], [4, '#7c3aedd8']],
   },
   rainRate: {
     id: 'rainRate', unit: 'mm/h', mode: 'continuous',
-    stops: [[0.05, '#ffffff00'], [0.2, '#d1fae5a0'], [0.5, '#6ee7b7b8'], [1, '#10b981c8'], [3, '#047857d0'], [8, '#f59e0bd8']],
+    stops: [[0.05, '#6ee7b700'], [0.2, '#6ee7b740'], [0.5, '#6ee7b7a0'], [1, '#10b981c8'], [3, '#047857d0'], [8, '#f59e0bd8']],
   },
   snowDepth: {
     id: 'snowDepth', unit: 'cm', mode: 'continuous',
-    stops: [[0, '#ffffff00'], [10, '#e0f2fe90'], [50, '#7dd3fcb0'], [100, '#0284c7c0'], [200, '#1e3a8ac8'], [400, '#581c87d0']],
+    stops: [[0, '#e0f2fe00'], [10, '#e0f2fe90'], [50, '#7dd3fcb0'], [100, '#0284c7c0'], [200, '#1e3a8ac8'], [400, '#581c87d0']],
   },
   wetness: {
     id: 'wetness', unit: '%', mode: 'continuous',
-    stops: [[0, '#ffffff00'], [0.5, '#fef3c790'], [2, '#fbbf24b8'], [5, '#dc2626c8']],
+    stops: [[0, '#fef3c700'], [0.5, '#fef3c790'], [2, '#fbbf24b8'], [5, '#dc2626c8']],
   },
   cloud: {
     id: 'cloud', unit: '%', mode: 'continuous',
-    stops: [[0, '#ffffff00'], [50, '#9ca3af70'], [100, '#4b5563b0']],
+    stops: [[0, '#9ca3af00'], [50, '#9ca3af70'], [100, '#4b5563b0']],
   },
   freezingLevel: {
     id: 'freezingLevel', unit: 'm', mode: 'continuous',
@@ -88,7 +89,7 @@ export const DEFAULT_SCALES: Record<ScaleId, Scale> = {
   // UV index in WHO's bands: low, moderate, high, very high, extreme. Below 1 nothing is drawn (night, winter).
   uv: {
     id: 'uv', unit: 'UV', mode: 'classes',
-    stops: [[0, '#ffffff00'], [1, '#4ade80a0'], [3, '#facc15b8'], [6, '#f97316c0'], [8, '#dc2626c8'], [11, '#7e22ced0']],
+    stops: [[0, '#4ade8000'], [1, '#4ade80a0'], [3, '#facc15b8'], [6, '#f97316c0'], [8, '#dc2626c8'], [11, '#7e22ced0']],
   },
   // Aspect: the way a slope faces, in 8 sectors. Cold (north) blue to warm (south) red. Classes from each sector's
   // start; north appears twice (337.5–360 and 0–22.5).
