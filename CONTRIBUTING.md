@@ -39,7 +39,7 @@ CI runs the same three on every pull request, and it must pass before a merge.
 - **Decoding upstream data:** add a test with a saved real response in `packages/adapters/test/fixtures/`, with
   personal names removed. Also run your decoder over a batch of real records and read the output; unit tests alone
   miss most problems.
-- **Docs:** update the README section for the feature, and add a line to the release notes
+- **Docs:** update the README next to the code you changed (for the app, `apps/app/README.md`), and add a line to the release notes
   (`apps/app/src/releaseNotes.ts`) for anything a user would notice.
 
 ## How the code is laid out
@@ -56,7 +56,7 @@ too), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains why. In short:
 
 ## Adding a data source or country
 
-See the README, "Adding a data source". A new source must:
+See [Adding a data source](packages/adapters/README.md#adding-a-data-source). A new source must:
 
 - have a licence that allows our use, and its credit shown in the app (Settings → Data sources);
 - if it needs a key, be fetched by our servers only, never by the app, with the key kept out of git;

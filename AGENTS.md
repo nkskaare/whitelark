@@ -1,7 +1,8 @@
 # Notes for coding agents
 
-Read [README.md](README.md) for what the app does and where each feature lives, and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for why. This file is how to work here.
+Read [README.md](README.md) for what the app does, [apps/app/README.md](apps/app/README.md) and the READMEs in
+each package and service for where each feature lives and how it works, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+for why. This file is how to work here.
 
 ## The project
 
@@ -28,7 +29,7 @@ Let these weigh in on design choices:
   version at whitelark.app is paid for by sponsors and donations. If paid features ever come, they pay for hosting
   only, and the code stays open.
 - **Open to contributors.** Write code and docs so someone new can add their sport's layer or their country's source
-  (README "Adding a data source").
+  (`packages/adapters/README.md`, "Adding a data source").
 
 | Path | Rule |
 |---|---|
@@ -68,7 +69,8 @@ Single package: `pnpm --filter @whitelark/core test`, `cd apps/app && npx tsc --
   `window.whitelarkMap` (the MapLibre map). Simulate a tap with
   `m.fire('click', { lngLat, point: m.project(lngLat), originalEvent: {} })`. GeoJSON source data sits at
   `m.getSource(id)._data.geojson`.
-- **Keep docs in step:** the README section for the feature, the release notes (`apps/app/src/releaseNotes.ts`, newest
+- **Keep docs in step:** the README next to the code (the app's features in `apps/app/README.md`; the front README
+  only for what a newcomer must know), the release notes (`apps/app/src/releaseNotes.ts`, newest
   first; a new id shows a dot on the settings gear), and the plan's status.
 
 ## UI principles (from docs/ROADMAP.md)

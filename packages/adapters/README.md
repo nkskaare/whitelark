@@ -1,0 +1,55 @@
+# Adapters (`packages/adapters`)
+
+One file per upstream API, translating its format into core types. The only place that knows Varsom, Regobs,
+Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country:
+
+- `global/`: `openmeteo` (MET Nordic, ECMWF, ICON, GFS, ICON-CH, daily history, wind by height), `rainviewer`
+- `norway/`: `varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`
+- `sweden/`: `smhi`
+- `switzerland/`: `slf`, `meteoswiss`, `imis`
+- `common/`: `http`, `xml`, `grid`
+
+`registry.ts` makes them. Tests in `test/<folder>/`, with saved real responses in `test/fixtures/` (personal names
+removed).
+
+## Adding a data source
+
+The **source registry** (`packages/core/src/sources.ts`, `docs/PLAN-regions.md`) says what each source is (which port
+it fills, where it has data, its detail, licence, and whether it needs a key) and which sources each region prefers,
+per port, in order. `pick(port, place)` gives the best source at a place. Which region a place is in comes from
+country outlines (`packages/core/src/outlines.ts`, Natural Earth), with 10 km around them.
+
+1. Implement the port in `src/<country>/<name>.ts` (`global/` for sources that cover the world), returning core types.
+2. Add it to the catalog and to the profiles of the regions that should use it (`sources.ts`).
+3. Add one line to `src/registry.ts` that makes the adapter (with its key from the server's environment, if it needs
+   one). The conditions service and the ingest create their sources from there.
+
+The app needs no change: a new weather model shows up in the model picker. Base maps keep their own list with coverage
+(`packages/core/src/basemaps.ts`). Check the licence first (open, with a clear credit), and keep keyed sources on our
+servers only.
+
+When decoding real-world data, run the adapter over a batch of real records (a scratch script) and read the output;
+unit tests alone miss most of a decoder's problems.
+
+## Weather stations
+
+| Network | Adapter | Notes |
+|---|---|---|
+| Frost (MET Norway) | `norway/frost.ts` | Also carries NVE's, Statens vegvesen's and Bane NOR's stations. Values MET flags as very uncertain or wrong (quality 5–7) are left out. Ids `SN…` |
+| NVE HydAPI | `norway/hydapi.ts` | The stations that measure snow: depth and the water in the snowpack. Ids `NVE:…` |
+| Statens vegvesen | `norway/vegvesen.ts` | Road weather, DATEX II XML; only the latest 10 minutes, no heights. Ids `SVV:…` |
+| SMHI | `sweden/smhi.ts` | ~180 stations hourly, ~400 with snow depth daily. Ids `SMHI:…` |
+| SwissMetNet (MeteoSwiss) | `switzerland/meteoswiss.ts` | 155 stations, hourly. Ids `MCH:…` |
+| IMIS (SLF) | `switzerland/imis.ts` | ~200 stations high in the Alps: snow stations on flat plots and wind stations on ridges. Ids `IMIS:…` |
+
+Frost comes first; a station of a later network within 300 m of one already listed is the same one and is left out
+(`mergeStations` in core).
+
+## Avalanche forecasts and observations
+
+- **Varsom** (`norway/varsom.ts`) and **SLF** (`switzerland/slf.ts`: the CAAML v6 bulletin, one per micro-region,
+  region shapes from EAWS). Texts stay in the service's words.
+- **Regobs** (`norway/regobs.ts`) maps every part of a registration into `ObservationDetail` and the snow profile model
+  in core. Units: depths and snow depth in metres, grain size ×100 → mm, aspects as an 8-bit string from N clockwise,
+  `ExposedHeightComboTID` 1 above / 2 below / 3 outside / 4 between. Free text is never translated; fixed keywords
+  may be mapped.
