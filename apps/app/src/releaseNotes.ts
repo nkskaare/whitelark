@@ -4,11 +4,19 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.57', date: '2026-12-16', title: 'On the web at whitelark.app',
+    items: [
+      'Whitelark is online at https://whitelark.app, served by Cloudflare. For now the map, packs and the area\'s forecast as of the last update; live weather tiles, the point card, stations and the wind model follow.',
+      'When the data comes without any weather forecast, the app says so and offers to try again, instead of staying on the loading screen.',
+    ],
+  },
+  {
     id: '0.56', date: '2026-12-16', title: 'Tidier wind arrows',
     items: [
       'Wind arrows and barbs keep one size on screen at every zoom, on the ground and in 3D aloft alike.',
       'Zoomed out, the ground arrows thin out so they never crowd or overlap.',
       'Wind aloft in 3D is sparser: one column for every 3 × 3 ground arrows, standing on a ground arrow\'s tail, and only around the middle of the map, fading out before the horizon.',
+      'Light precipitation is a faint, see-through tint now, not a white sheet over the map.',
     ],
   },
   {

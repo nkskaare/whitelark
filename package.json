@@ -10,7 +10,9 @@
     "test": "pnpm -r --if-present test",
     "wind": "pnpm --filter @whitelark/wind dev",
     "conditions": "pnpm --filter @whitelark/conditions dev",
-    "tiles": "pnpm --filter @whitelark/tiles dev"
+    "tiles": "pnpm --filter @whitelark/tiles dev",
+    "deploy:login": "pnpm --filter @whitelark/edge run login",
+    "deploy:web": "pnpm --filter @whitelark/edge run deploy"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
     // The browsers we build for: Vite's default ("baseline widely available") but with iOS 16.0, the iOS app's own
     // minimum, in place of 16.4. CSS nesting is turned into plain rules for these (docs/PLAN-css-split.md).
     target: ['chrome111', 'edge111', 'firefox114', 'safari16', 'ios16'],
-    // public/ only holds data and packs. The native app downloads them instead of shipping them.
+    // public/ holds data, packs and _headers (Cloudflare). The native app downloads data and packs instead of shipping them.
     copyPublicDir: mode !== 'native',
   },
 }));

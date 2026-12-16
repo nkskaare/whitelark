@@ -1,0 +1,14 @@
+{
+  "name": "@whitelark/edge",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "login": "wrangler login",
+    "deploy": "./deploy.sh",
+    "dry-run": "./deploy.sh --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "^4.174.0"
+  }
+}

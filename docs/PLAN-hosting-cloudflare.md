@@ -8,6 +8,100 @@ weather and daily tiles, core files, the area bundle) is served by Cloudflare fr
 even while the Mac sleeps. What is made per request goes through a Tunnel to the Mac's Compose stack, and works while
 the Mac is awake. The Mac is the box until phase 3 (`docs/PLAN-hosting-box.md`).
 
+## How it gets deployed: tools, sign-ins, and the app first (added 2026-12-16)
+
+Asked 2026-12-16: "get Whitelark up and running on Cloudflare; manual steps, or not if I authenticate the CLI? Or
+Terraform?" This section answers that and adds a step 0: the web app alone on Cloudflare, before R2, the Worker's
+`/api/*` code and the Tunnel (steps 2–8 below), so there is something at `https://whitelark.app` early.
+
+### Tools compared
+
+| | Wrangler (Cloudflare's CLI) | Terraform / OpenTofu, Cloudflare provider | The dashboard |
+|---|---|---|---|
+| Sign-in | `wrangler login` (browser, OAuth; the token stays in the user's home folder) | an API token the user creates, in an env var | the user's own browser |
+| Deploys the app's files and the Worker | yes, its main job | not well: it can upload a script, but assets go through Wrangler anyway | by hand only |
+| Custom domain, DNS record, certificate | yes, in the Worker's config (`custom_domain`) or `--domain` | yes | yes |
+| R2 bucket, secrets, logs (`tail`) | yes | bucket yes; secrets as plain state | yes |
+| Tunnel, Access, cache rules, the zone itself | no (`cloudflared` does tunnels) | yes, all of it | yes |
+| Extra to look after | nothing: a dev dependency in the repo | a state file (holds secrets; must live somewhere safe) and a broad token | nothing, but nothing is written down |
+| Licence | MIT / Apache 2.0 | Terraform BUSL (not open); OpenTofu MPL 2.0; provider Apache 2.0 | – |
+
+**Proposal: Wrangler for everything it does, the dashboard for the few one-time steps it doesn't, no Terraform for
+now.** Today's resources are one Worker, one custom domain and (in step 3) one bucket: all of them fit in one
+`wrangler.jsonc` in git, deployed by one command. Terraform pays off once there are many rules to keep in step
+(Access policies, cache rules, WAF, several zones); it adds a state file with secrets in it and a token with wide
+rights. Phase 3 (the Tunnel and Access on the box) is the point to look again; if we do, it's OpenTofu (open licence),
+with the state in the R2 bucket.
+
+### What the user does once, by hand (Claude can't sign in, create accounts, accept terms or make tokens)
+
+1. A Cloudflare account (free).
+2. Add the domain `whitelark.app` to it (Free plan). At GoDaddy: DNSSEC off if on, then the two name servers
+   Cloudflare shows. Wait for "Active" (usually within an hour, up to a day).
+3. `pnpm deploy:login` in the repo: Wrangler opens the browser, the user signs in and allows it.
+4. Later steps only: R2 switched on (asks for a payment method even on the free tier), an R2 API token for the
+   builder (step 3), the Tunnel's token (step 6), Workers Paid if ever needed, a deploy token for GitHub (decision N).
+
+### What runs from the repo once signed in
+
+- `pnpm deploy:web`: builds the app for production, then `wrangler deploy`: uploads the files, creates or updates
+  the Worker, and with a domain set, adds the DNS record and the certificate for it. Run again to deploy a new
+  version; unchanged files are not uploaded again.
+- Without a domain (before it's active, or for a self-hoster trying it out) the app is at
+  `https://whitelark.<account>.workers.dev`.
+- Later: `wrangler r2 bucket create whitelark`, `wrangler secret put …` (the user pastes the value into the prompt),
+  `wrangler tail` for logs.
+
+### The shape of step 0
+
+- **Workers static assets, not Pages.** Cloudflare now builds new features into Workers and recommends them for new
+  sites; Pages still works. With one Worker, the app's files and the later `/api/*` and `/data/*` code are one
+  deployment on one hostname (decision I), and no route order between Pages and a Worker to get right. Requests for
+  static files are free and don't count against the Worker's request limit. Limits: 20 000 files and 25 MiB per
+  file; today's build is 25 files, the largest a 17 MB map pack. Bigger packs go to R2 when they come.
+- **`services/edge`** (the package step 5 planned) gets it now: `wrangler.jsonc` (name `whitelark`, assets from
+  `apps/app/dist`), Wrangler pinned as a dev dependency. Assets only at first, no script. Step 5 adds the script and
+  `run_worker_first` for `/api/*` and `/data/*`.
+- **No single-page fallback:** a path that isn't a file answers 404, so `/api/…` fails cleanly while nothing serves it
+  (the app has one page and no routes).
+- **Cache headers** in a `_headers` file: `/assets/*` (named by content hash) immutable for a year; everything else
+  as Cloudflare's default (checked again on each load).
+- **The domain comes from the environment,** not the config: `WHITELARK_DOMAIN=whitelark.app` in `infra/.env`
+  (not a secret), passed as `--domain`. Unset, it deploys to workers.dev only. So a self-hoster changes no file.
+
+### The app's build-time addresses in production
+
+The web app asks its own origin for everything (`DATA_BASE` empty), so the hosted web build needs no address. What
+needs care is that a production build on this Mac today would read `apps/app/.env.local`
+(`VITE_TILES_URL=https://localhost:5204/tiles`). A committed `apps/app/.env.production` takes precedence over
+`.env.local` in Vite and pins what the hosted build may use:
+
+| Setting | Step 0 (the app alone) | Once the Worker serves `/api/*` (step 5–7) |
+|---|---|---|
+| `VITE_DATA_BASE` | empty (same origin) | empty |
+| `VITE_TILES_URL` | empty: map tiles straight from the providers, as without the cache | removed: `/api/tiles` through the Worker |
+| `VITE_WIND_URL` | default `/api/wind`: answers 404, the wind model says it can't reach the service | the same, through the Tunnel |
+
+The native build (`--mode native`) doesn't read `.env.production`; its `VITE_DATA_BASE=https://whitelark.app`
+comes with step 8. A self-hoster on another domain changes nothing for the web; for iOS, `.env.native.local`.
+
+What a visitor gets in step 0: the map, packs, terrain and the area bundle as it was at deploy time; weather tiles,
+the point card's `/cells`, stations and wind say they're unavailable. That fills in with steps 3–7.
+
+### Decisions
+
+Taken as agreed 2026-12-16, when the user added the domain to Cloudflare as step 0 describes (to revisit if not):
+
+- **K. Wrangler plus a few dashboard steps; no Terraform or OpenTofu for now,** looked at again in phase 3.
+- **L. Workers static assets** for the web app (one Worker, `services/edge`), instead of Pages (step 7 below changes
+  accordingly).
+- **M. Step 0 first:** the web app alone at `whitelark.app` (workers.dev until the domain is active), deployed from
+  this Mac with `pnpm deploy:web`, before R2 and the Tunnel. The area bundle in it is the one `pnpm ingest` made just
+  before (the deploy runs ingest first), so it is as fresh as the last deploy until step 4 moves it to R2.
+- **N. GitHub Actions later,** after step 4: by then the bundle lives in R2 and a CI build needs nothing from this
+  Mac. Then a workflow deploys `main` after CI passes, with an API token (Workers Scripts: Edit on this account) that
+  the user makes and stores as a repository secret. Until then, deploys run from the Mac.
+
 ## What exists after phase 1
 
 - The builder writes one PMTiles archive per model run and group, one per daily product and day, and single files
@@ -82,9 +176,8 @@ the Mac is awake. The Mac is the box until phase 3 (`docs/PLAN-hosting-box.md`).
    cache and the wind service by path. An Access application on `origin.whitelark.app` that lets in only a service
    token, which the Worker sends. No port opens on the Mac. (Alternative to look at: Workers VPC, which binds a
    Worker to a Tunnel without a public hostname, if it's out of beta by then.)
-7. **Pages** for the web app: `pnpm --filter @whitelark/app build`, then `wrangler pages deploy apps/app/dist` from
-   the Mac (later: Pages' Git integration, which builds pnpm monorepos). Custom domain `whitelark.app`; the Worker's
-   routes take `/api/*` and `/data/*` before Pages.
+7. **The web app** (done early as step 0, decision L): the same Worker serves `apps/app/dist` as static assets; its
+   script runs first for `/api/*` and `/data/*`. `VITE_TILES_URL` leaves `.env.production`.
 8. **iOS:** `apps/app/.env.native` → `VITE_DATA_BASE=https://whitelark.app`; build and run on a real phone away from
    home Wi-Fi.
 9. **Check end to end** (below), then update `infra/README.md`, the README's hosting section and this plan's status.
@@ -119,3 +212,16 @@ the Mac is awake. The Mac is the box until phase 3 (`docs/PLAN-hosting-box.md`).
 ## Status
 
 - 2026-12-14: written; waits on phase 1.
+- 2026-12-16: "How it gets deployed" added: Wrangler, step 0 (the app alone on Workers static assets), the build's
+  addresses, GitHub Actions later. Decisions K–N to confirm.
+- 2026-12-16, step 0 built: `whitelark.app` on Cloudflare's name servers (the user). `services/edge` (Wrangler 4.174,
+  `wrangler.jsonc`, `deploy.sh`), `pnpm deploy:login` and `pnpm deploy:web`, `apps/app/.env.production`
+  (`VITE_TILES_URL=` empty), `apps/app/public/_headers`, `infra/README.md` "The web app on Cloudflare". Checked:
+  `--dry-run` reads the 30 built files; the build holds no local tile cache address.
+- 2026-12-16, step 0 live: `https://whitelark.app` (custom domain, HTTP/2) and the workers.dev address; GoDaddy's
+  parking records had to be deleted from Cloudflare's DNS first. Hashed assets come back `immutable`; scratch files
+  (`__*`) and `_headers` are not served (`public/.assetsignore`); `/api/conditions/manifest.json` answers 404 as planned.
+- 2026-12-16: the first deploy's ingest was rate-limited by Open-Meteo's public API, the bundle had no weather, and
+  the app stayed on its loading screen. `pnpm ingest` now reads `OPEN_METEO_URL` (our own Open-Meteo), and
+  `deploy.sh` stops when a bundle has no weather part. Redeployed from the local Open-Meteo: the map, weather and
+  avalanche forecast load on whitelark.app (checked in the browser).

@@ -1,0 +1,16 @@
+// The Cloudflare Worker in front of Whitelark (docs/PLAN-hosting-cloudflare.md, "How it gets deployed").
+// Step 0: the web app's files only, no script yet. Later: a script for /api/* and /data/* (R2, the Tunnel).
+// The custom domain is not here: deploy.sh passes WHITELARK_DOMAIN from infra/.env, so a self-hoster edits nothing.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "whitelark",
+  "compatibility_date": "2026-12-01",
+  // https://whitelark.<account>.workers.dev, also before (or without) a domain of one's own.
+  "workers_dev": true,
+  "assets": {
+    // Built by `pnpm --filter @whitelark/app build` (deploy.sh does it).
+    "directory": "../../apps/app/dist",
+    // A path that isn't a file answers 404 (no single-page fallback): /api/… fails cleanly while nothing serves it.
+    "not_found_handling": "none"
+  }
+}

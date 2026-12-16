@@ -1,0 +1,2 @@
+# Files in the build that Cloudflare must not serve (Workers static assets): local scratch tools in public/.
+__*

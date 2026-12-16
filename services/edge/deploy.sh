@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Builds the web app and deploys it to Cloudflare as Workers static assets (docs/PLAN-hosting-cloudflare.md, step 0).
+# Sign in first, once: pnpm deploy:login. Options are passed to `wrangler deploy` (e.g. --dry-run).
+# WHITELARK_DOMAIN (in infra/.env or the environment, e.g. whitelark.app) adds the custom domain; unset, the app is
+# only at https://whitelark.<account>.workers.dev.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+# Only this one (non-secret) line is read from infra/.env, which also holds the services' keys.
+if [[ -z "${WHITELARK_DOMAIN:-}" && -f infra/.env ]]; then
+  WHITELARK_DOMAIN="$(sed -n 's/^WHITELARK_DOMAIN=//p' infra/.env | tail -1)"
+fi
+
+# The area bundle in the build is the one made now (until it moves to R2, step 4). SKIP_INGEST=1 keeps the last one.
+# OPEN_METEO_URL (infra/.env or the environment) uses our own Open-Meteo; the public API's hourly limit runs out fast.
+if [[ -z "${OPEN_METEO_URL:-}" && -f infra/.env ]]; then
+  OPEN_METEO_URL="$(sed -n 's/^OPEN_METEO_URL=//p' infra/.env | tail -1)"
+fi
+if [[ -z "${SKIP_INGEST:-}" ]]; then OPEN_METEO_URL="${OPEN_METEO_URL:-}" pnpm ingest; fi
+# The app needs at least one weather model in the bundle (it waits on the loading screen without): don't deploy one.
+for index in apps/app/public/data/*/index.json; do
+  if ! grep -q '"kind": "weather"' "$index"; then
+    echo "No weather in $index (see its \"errors\"): not deploying. Try again later, or set OPEN_METEO_URL." >&2
+    exit 1
+  fi
+done
+pnpm --filter @whitelark/app build
+
+args=()
+if [[ -n "${WHITELARK_DOMAIN:-}" ]]; then args+=(--domain "$WHITELARK_DOMAIN"); fi
+cd services/edge
+# Wrangler 4.174 advertises Cloudflare's newer `cf` CLI on every run; Wrangler stays the tool for Workers (plan, decision K).
+export WRANGLER_HIDE_BANNER=true
+exec pnpm exec wrangler deploy ${args[@]+"${args[@]}"} "$@"

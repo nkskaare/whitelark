@@ -641,6 +641,14 @@ export function App() {
 
   // Every hook above this line: the early returns below would otherwise skip some (React error #300).
   if (error) return <div className="panel" style={{ padding: 16 }}>Could not load data: {error}. Run <code>pnpm ingest</code>.</div>;
+  // The time slider needs a weather model; a bundle made while every weather source failed has none.
+  if (bundle && !bundle.weather.length) return (
+    <div className="panel" style={{ padding: 16 }}>
+      <p>No weather forecast came with the data this time
+        {bundle.errors.length ? ` (failed: ${bundle.errors.map((e) => e.source).join(', ')})` : ''}. Try again in a while.</p>
+      <Chip onClick={() => location.reload()}>Try again</Chip>
+    </div>
+  );
   if (!bundle || !grid || !range) return <LoadingScreen />;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;

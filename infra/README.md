@@ -73,6 +73,41 @@ Measured (2026-12-14, a tilted view at zoom 14 in Switzerland that the cache did
 the dev server 5.3–5.8 s until the terrain, slope and swisstopo map were in; over HTTP/2 2.5 s (terrain 1.8 s). What's
 left is the cache fetching each tile from its provider the first time, 8 at a time per map server.
 
+## The web app on Cloudflare
+
+`docs/PLAN-hosting-cloudflare.md`. One Cloudflare Worker, `whitelark`, serves the web app as static files
+(`services/edge/wrangler.jsonc`). You deploy it from your own machine with Wrangler, Cloudflare's command-line tool.
+For now that's only the app: weather tiles, the point card, stations and the wind model say they're unavailable until
+the Worker also serves `/api/*` (the plan's later steps). Static files are free on Workers' free plan.
+
+Once, by hand, in a browser:
+
+1. A Cloudflare account (free).
+2. For your own domain: add it in the dashboard (Account home → Add a domain, Free plan), switch DNSSEC off at your
+   registrar if it's on, then set the two name servers Cloudflare shows. Once it says Active, put the domain in
+   `infra/.env` (not a secret): `WHITELARK_DOMAIN=whitelark.app`. Without it the app is at
+   `https://whitelark.<your account>.workers.dev`.
+3. Sign Wrangler in. It opens the browser; the sign-in is kept in your home folder, not in the repo:
+
+```bash
+pnpm deploy:login
+```
+
+Then, each time you want to put the app up:
+
+```bash
+pnpm deploy:web
+```
+
+It runs `pnpm ingest` (so the area bundle in the build is as fresh as the deploy), builds the app and uploads what
+changed. Ingest asks Open-Meteo's public API unless `OPEN_METEO_URL` is set (in `infra/.env` or the environment, e.g.
+`http://localhost:8080/v1/forecast` while this stack runs); the public API's hourly limit runs out after a few runs. A
+bundle with no weather model is not deployed (the app would wait on its loading screen). With `WHITELARK_DOMAIN` set, Cloudflare adds the domain's DNS record and certificate the first time.
+`SKIP_INGEST=1 pnpm deploy:web` keeps the last bundle; `pnpm deploy:web --dry-run` builds and checks without uploading.
+
+The hosted build reads `apps/app/.env.production`, which wins over a machine's `.env.local`, so a local tile cache
+address never ends up in it. Cache headers for the app's hashed files are in `apps/app/public/_headers`.
+
 ## How data flows
 
 1. `open-meteo-sync` and `open-meteo-sync-alps` copy the Nordic box (Norway and Sweden) and the Alps from

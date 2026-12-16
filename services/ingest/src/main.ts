@@ -22,8 +22,11 @@ import { OpenMeteoAdapter, avalancheSources, dailySources as makeDaily, observat
 // Wiring: the sources come from the registry (packages/core/src/sources.ts); add a source there, not here.
 const avalanche: AvalancheForecastSource = avalancheSources()[0];
 const observations: ObservationSource[] = observationSources();
-const weatherSources: WeatherModelSource[] = [new OpenMeteoAdapter()];
-const dailySources: DailyConditionsSource[] = makeDaily();
+// OPEN_METEO_URL: a self-hosted Open-Meteo (infra/, http://localhost:8080/v1/forecast), as for the conditions
+// service; unset, the public API, which allows a few runs an hour.
+const openMeteoUrl = process.env.OPEN_METEO_URL || undefined;
+const weatherSources: WeatherModelSource[] = [new OpenMeteoAdapter(openMeteoUrl)];
+const dailySources: DailyConditionsSource[] = makeDaily({ openMeteoUrl });
 
 const VARIABLES: WeatherVariable[] = [
   'temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'rain', 'snowfall', 'cloudCover', 'freezingLevel', 'cloudBase', 'cloudTop', 'uvIndex',
