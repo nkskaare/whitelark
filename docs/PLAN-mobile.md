@@ -53,3 +53,4 @@ as it is.
   follows in a React transition. On the iOS simulator (iPhone 18 Pro): clear of the status bar and the home bar,
   the drawer and its gutter, the rail swipe and its edge tab. A swipe that starts on a rail button no longer presses
   it. Still to try on the real iPhone: the feel of the sheet and the swipes, and the time track's lag.
+- 2026-12-16: both rails stay on screen when a panel opens, and the right rail swipes away too (`docs/PLAN-rails.md`).

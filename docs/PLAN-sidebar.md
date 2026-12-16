@@ -30,6 +30,8 @@ rail stays as little as possible over the map.
 
 ## Status
 
+- 2026-12-16: the rail is now `ui/Rail.tsx`, shared with the map's rail on the right (`docs/PLAN-rails.md`).
+
 - 2026-12-10: plan written; the phone's floating rail tried; decisions confirmed (the desktop rail floats too).
 - 2026-12-10: built (steps 1–4). Checked in the browser on desktop and at 375 × 812, and on the iOS simulator
   (iPhone 18 Pro): floating rail when closed, one frame when open, the drawer from the top of the screen to the bottom

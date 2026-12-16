@@ -65,6 +65,7 @@ import { Footer, footerMode, type FooterMode } from './ui/Footer';
 import { useHotkeys } from './ui/hotkeys';
 import { Segmented } from './ui/Segmented';
 import { SidePanel, type SideTab } from './ui/SidePanel';
+import { Rail } from './ui/Rail';
 import { Settings, type SettingsTab } from './ui/Settings';
 import { hasUnseenNotes } from './releaseNotes';
 import { sunModelOf, usePrefs } from './prefs';
@@ -173,7 +174,7 @@ export function App() {
   const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); setMenuOpen(false); setSettings(t); };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
-  // Phone: one menu at a time. The map menu closes the side panel, and the side panel the map menu. Either one
+  // Phone: one panel at a time. The map layers panel (right rail) closes the side panel, and the side panel it. Either one
   // minimises the footer, so the sheet doesn't stand out beside it; the footer's size comes back when both are closed.
   const footerBeforeMenu = useRef<FooterMode | undefined>(undefined);
   useEffect(() => { if (narrow && menuOpen) setSideOpen(false); }, [menuOpen, narrow]);
@@ -189,6 +190,8 @@ export function App() {
   const cameraRef = useRef<() => Camera>(undefined);
   const [liveCamera, setLiveCamera] = useState<Camera>();
   const [scaleSlot, setScaleSlot] = useState<HTMLDivElement | null>(null);
+  // The right rail's slot the map draws its own buttons into (3D, location, sources, compass; map/MapButtons).
+  const [mapButtons, setMapButtons] = useState<HTMLDivElement | null>(null);
   // The time on the slider lives in a store (time.ts); the app follows it at most ~10 times a second, the map at once.
   const time = useTimeLagged();
   const [playing, setPlaying] = useState(false);
@@ -214,12 +217,12 @@ export function App() {
   useEffect(() => saveRail(rail), [rail]);
   /**
    * Show a picked point or route: in the side panel, and its graphs under the timeline. On a phone the card goes into
-   * the bottom sheet instead (docs/PLAN-phone-sheet.md), which comes up to show it; the side panel and map menu close.
+   * the bottom sheet instead (docs/PLAN-phone-sheet.md), which comes up to show it; the side panel and map layers panel close.
    */
   const show = (t: SideTab) => {
     setTab(t);
     if (narrow) {
-      footerBeforeMenu.current = undefined; // the map menu closing must not shrink the sheet back
+      footerBeforeMenu.current = undefined; // the layers panel closing must not shrink the sheet back
       setMenuOpen(false);
       setSideOpen(false);
       setFooter('max');
@@ -969,14 +972,7 @@ export function App() {
           show('route');
         }}
         windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
-        layersMenu={{
-          open: menuOpen, onToggle: () => setMenuOpen(!menuOpen), icon: <TbStack2 size={18} />,
-          content: <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack}
-            forecast={insight && centreRegion ? (() => {
-              const f = forecasts.find((x) => x.regionId === centreRegion.id);
-              return f && { region: centreRegion.name, problems: f.problems };
-            })() : undefined} />,
-        }}
+        buttonsSlot={mapButtons}
         route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={openObs}
@@ -989,6 +985,22 @@ export function App() {
           onSettings={() => openSettings()} news={news}>
           {narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
         </SidePanel>
+
+        {/* The map's rail on the right: map layers, then the map's own buttons. The same rail as the side panel's. */}
+        <Rail side="right" label="Map" open={menuOpen} onClose={() => setMenuOpen(false)} hideKey="whitelark.rail.right.hidden"
+          buttons={<>
+            <Button icon={TbStack2} label="Map layers" on={menuOpen} onClick={() => setMenuOpen(!menuOpen)} />
+            <div ref={setMapButtons} className="rail-slot" />
+          </>}>
+          <header><TbStack2 size={16} /><b>Map layers</b></header>
+          <div className="map-layers">
+            <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack}
+              forecast={insight && centreRegion ? (() => {
+                const f = forecasts.find((x) => x.regionId === centreRegion.id);
+                return f && { region: centreRegion.name, problems: f.problems };
+              })() : undefined} />
+          </div>
+        </Rail>
 
         {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
         {aloftFade.mounted && <AltitudeBand shown={aloftFade.shown} lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}

@@ -1,5 +1,7 @@
 /* The layers menu's content (LayerPanel.tsx): base maps, map features, the terrain filter, and opacity and colour
    under a fold. */
+/* Its place: the right rail's panel (ui/Rail), under the panel's header. */
+.map-layers { display: grid; gap: 8px; padding-top: 8px; font-size: 12px; }
 .basemaps { margin-bottom: 8px; }
 .menu-h { margin: 2px 0 -2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 /* A group's name across a bar of buttons. */

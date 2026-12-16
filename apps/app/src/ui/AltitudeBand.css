@@ -1,13 +1,13 @@
-/* Altitude band of the 3D wind (AltitudeBand.tsx): a vertical range on the map's right edge, under the map controls. */
+/* Altitude band of the 3D wind (AltitudeBand.tsx): a vertical range on the map's right edge, under the right rail's buttons. */
 .fade {
   opacity: 0; pointer-events: none; transition: opacity .2s ease-out;
   &.shown { opacity: 1; pointer-events: auto; }
 }
 .alt-band {
-  position: relative; grid-row: 1; grid-column: 2; justify-self: end; align-self: start; margin-top: 280px; z-index: 3;
+  position: relative; grid-row: 1; grid-column: 3; justify-self: center; align-self: start; margin-top: 280px; z-index: 3;
   height: min(272px, calc(100% - 280px)); min-height: 110px; box-sizing: border-box; width: 44px;
   padding: 16px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; touch-action: none;
-  /* Phone: under the map buttons, in the safe area. */
+  /* Phone: under the right rail's buttons, in the safe area. */
   @media (max-width: 720px) { margin-top: calc(var(--safe-t) + 5 * (var(--tap) + 8px) + 24px); }
 }
 /* The line: dashed over the whole height (with a halo of the background, so it reads on any map); the band between

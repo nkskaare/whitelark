@@ -1,5 +1,5 @@
-// A panel that slides in and out from one side: the side panel's body (from the left, next to the rail) and the map
-// layers menu (from the right, next to the map buttons).
+// A panel that slides in and out from one side, next to its rail (ui/Rail): the side panel on the left, map layers on
+// the right.
 // - It slides and fades (CSS keyed on `shown`, ui/useFade) and stays, with what it showed, while it goes; meanwhile it
 //   takes no input (`inert`).
 // - On a phone it is a drawer over the map: a swipe towards its side closes it, and a strip of map beside it (the

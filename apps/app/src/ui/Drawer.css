@@ -1,9 +1,10 @@
-/* The strip of map beside a drawer on a phone (Drawer.tsx): a tap closes it. On a computer it doesn't exist. */
+/* The strip of map beside a drawer on a phone (Drawer.tsx), where the other rail is: a tap there closes the drawer.
+   Under the other rail (its buttons stay usable) and above the footer. On a computer it doesn't exist. */
 .drawer-gutter {
   display: none;
   @media (max-width: 720px) {
-    display: block; position: fixed; z-index: 6; top: 0; bottom: 0; width: 48px;
-    &.from-left { right: 0; }
-    &.from-right { left: 0; }
+    display: block; position: fixed; z-index: 5; top: 0; bottom: var(--footer-space, 0px);
+    &.from-left { right: 0; width: calc(var(--tap) + 2 * var(--ui-r)); }
+    &.from-right { left: 0; width: calc(var(--tap) + 2 * var(--ui-l)); }
   }
 }

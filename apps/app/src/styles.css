@@ -31,14 +31,17 @@
 :root { --bw: 1.5px; }
 :root { font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
 html, body, #root { margin: 0; height: 100%; }
+/* The app is one screen: nothing scrolls the page itself, and a drawer waiting off the right edge (ui/Rail) doesn't
+   widen it. */
+html, body { overflow: hidden; }
 body { color: var(--fg); background: var(--bg); }
 button, select, input { font: inherit; color: inherit; }
 
 .panel { position: absolute; background: var(--bg); color: var(--fg); border: var(--bw) solid var(--line); border-radius: 3px; }
 
-/* Layout: the map fills the window; the side panel and the footer float over it in a grid that leaves the rest of
-   the map free. Nothing in the grid's empty cells catches clicks. */
-.ui { position: absolute; inset: 0; display: grid; grid-template-columns: auto 1fr; grid-template-rows: minmax(0, 1fr) auto;
+/* Layout: the map fills the window; the two rails (left: the side panel, right: the map's rail) and the footer float
+   over it in a grid that leaves the rest of the map free. Nothing in the grid's empty cells catches clicks. */
+.ui { position: absolute; inset: 0; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: minmax(0, 1fr) auto;
   gap: 8px; padding: 10px; pointer-events: none; }
 .ui > * { pointer-events: auto; }
 
@@ -84,7 +87,7 @@ tr.fc td { color: var(--muted); }
   :root { --tap: 40px; --tap-icon: 20px; --air: 4px; --btn: var(--tap); --btn-s: var(--tap); --btn-icon: var(--tap-icon); --btn-s-icon: var(--tap-icon); }
   .ui { padding: max(var(--air), var(--safe-t)) max(var(--air), var(--safe-r)) 0 max(var(--air), var(--safe-l)); gap: var(--air); }
   h2 { margin: 8px 0 4px; } section { padding-bottom: 6px; }
-  :root { --rail-w: calc(var(--tap) + 6px); --ui-l: max(var(--air), var(--safe-l)); }
+  :root { --ui-l: max(var(--air), var(--safe-l)); --ui-r: max(var(--air), var(--safe-r)); }
 }
 
 /* Less motion when the system asks for it: changes stay, without the movement. */

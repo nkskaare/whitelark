@@ -1,10 +1,10 @@
-// A sideways swipe on a drawer (the side panel's, the map menu's, the rail): it follows the finger and closes the
+// A sideways swipe on a drawer (a rail's panel, ui/Drawer) or a rail (ui/Rail): it follows the finger and closes the
 // drawer when let go far enough (ui/Drawer).
 import { useRef, useState } from 'react';
 
 /**
- * A horizontal swipe (touch only): follows the finger to the left (`dir` −1, the side panel's drawer) or the right (+1,
- * the map menu's drawer), and says on release whether it went far enough.
+ * A horizontal swipe (touch only): follows the finger to the left (`dir` −1: the left rail and its panel) or the right
+ * (+1: the right rail and its panel), and says on release whether it went far enough.
  */
 export function useSwipe(onDone: () => void, far = 60, dir: -1 | 1 = -1) {
   const start = useRef<{ x: number; y: number; on: boolean } | null>(null);

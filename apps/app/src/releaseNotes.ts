@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.55', date: '2026-12-16', title: 'Two rails, the same',
+    items: [
+      'The map\'s buttons on the right are now a rail like the side bar on the left, and Map layers opens a panel beside it, full height, like the side panel.',
+      'On a phone both rails stay when a panel opens, and a button on the other rail switches to its panel. The right rail can be swiped away too; a tab at the edge brings it back.',
+    ],
+  },
+  {
     id: '0.54', date: '2026-12-15', title: 'A friendlier start',
     items: [
       'While the app loads, the lark fades in with the name under it. When the map is ready, the screen fades away.',

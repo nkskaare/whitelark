@@ -1,10 +1,8 @@
 // The only React component that knows about MapLibre. It takes plain domain data as props.
 // Replacing the map engine means rewriting this folder, not the app.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Drawer } from '../ui/Drawer';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MapButtons } from './MapButtons';
-import './MapView.css';
 import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
@@ -126,8 +124,8 @@ type Props = {
   cameraRef?: { current?: () => Camera };
   /** The 3D button in the map controls. */
   onToggle3d: () => void;
-  /** The map-layers button (under 3D) and the menu it opens next to it. */
-  layersMenu: { open: boolean; onToggle: () => void; icon: ReactNode; content: ReactNode };
+  /** The map's own buttons (3D, location, sources, compass) are drawn into this element (the right rail). */
+  buttonsSlot?: HTMLElement | null;
   /** The scale ruler is drawn into this element (the legend), not on the map. */
   scaleSlot?: HTMLElement | null;
   /** Camera after each move: zoom and latitude give the map scale in the legend. */
@@ -265,7 +263,6 @@ export function MapView(p: Props) {
   const scaleEl = useRef<HTMLElement | null>(null);
   // The map's buttons (MapButtons): MapLibre's location control and attribution text behind them.
   const [ctl, setCtl] = useState<{ geo: maplibregl.GeolocateControl; attribution: HTMLElement }>();
-  const layersBtn = useRef<HTMLButtonElement>(null);
   const windGl = useRef<WindGl | null>(null);
 
   // Create the map once.
@@ -512,14 +509,9 @@ export function MapView(p: Props) {
   return (
     <>
       <div ref={el} style={{ position: 'absolute', inset: 0 }} />
-      {ctl && map.current && el.current && createPortal(
-        <MapButtons map={map.current} geo={ctl.geo} attribution={ctl.attribution} layersRef={layersBtn}
-          layersIcon={p.layersMenu.icon} layersOpen={p.layersMenu.open} onLayers={p.layersMenu.onToggle}
-          terrain3d={p.layers.terrain3d} onToggle3d={p.onToggle3d} />, el.current)}
-      {/* Beside the layers button. */}
-      {ctl && el.current && createPortal(
-        <MapMenu open={p.layersMenu.open}
-          top={layersBtn.current ? layersBtn.current.getBoundingClientRect().top - el.current.getBoundingClientRect().top : 0} onClose={p.layersMenu.onToggle}>{p.layersMenu.content}</MapMenu>, el.current)}
+      {ctl && map.current && p.buttonsSlot && createPortal(
+        <MapButtons map={map.current} geo={ctl.geo} attribution={ctl.attribution}
+          terrain3d={p.layers.terrain3d} onToggle3d={p.onToggle3d} />, p.buttonsSlot)}
     </>
   );
 }
@@ -908,37 +900,4 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
   m.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
   m.addLayer({ id: 'filter', type: 'raster', source: 'filter', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
-}
-
-/**
- * The map-layers menu: it ends just above the footer (8 px gap, like the side panel's) and scrolls inside, however
- * tall the footer is (it changes size: small, normal, graphs open) or the window.
- *
- * On a phone it is a drawer from the right, the side panel's mirror: the map buttons become its rail (full height,
- * framed), the left rail slides away (`map-menu-open` on the page), and a strip of map on the left closes it on a tap,
- * as does a swipe to the right.
- */
-function MapMenu({ open, top, onClose, children }: { open: boolean; top: number; onClose: () => void; children: ReactNode }) {
-  const [maxH, setMaxH] = useState<number>();
-  // While it is shown: fit it above the footer, again whenever the footer or the window changes size (a ref callback
-  // with its cleanup: the drawer's box comes and goes with it).
-  const fitTo = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
-    const fit = () => {
-      const footer = document.querySelector('footer.footer');
-      const bottom = footer ? footer.getBoundingClientRect().top : window.innerHeight;
-      setMaxH(Math.max(120, bottom - el.getBoundingClientRect().top - 8));
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    const footer = document.querySelector('footer.footer');
-    if (footer) ro.observe(footer);
-    window.addEventListener('resize', fit);
-    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
-  }, [top]); // eslint-disable-line react-hooks/exhaustive-deps
-  // `map-menu-open` on the page while shown: on a phone the map buttons become its rail and the left rail steps aside.
-  return (
-    <Drawer open={open} from="right" pageClass="map-menu" className="map-menu" onClose={onClose} ref={fitTo}
-      style={{ top, maxHeight: maxH }}>{children}</Drawer>
-  );
 }

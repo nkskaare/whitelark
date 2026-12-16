@@ -176,15 +176,18 @@ time under the track (N on a keyboard) to go back to now; its tooltip says how f
 
 ### Screen layout
 
-The map fills the screen; two things float over it, leaving the middle free:
+The map fills the screen; two rails and the footer float over it, leaving the middle free. The rails, left and right,
+are one component (`ui/Rail.tsx`, `docs/PLAN-rails.md`) with different buttons: each is a column of icons that always
+stays, with a panel that opens beside it, full height down to just above the footer. A rail floats over the map, open
+or closed: no frame or background of its own, each button on its own frame. The buttons never move.
 
-- **Sidebar**, top left (`ui/SidePanel.tsx`, `docs/PLAN-sidebar.md`). A rail of icons always stays: the panel's tabs
-  (weather and data, the picked point, the route; a tab opens the panel on it, the open one folds it away), the layer
-  buttons you pinned there, and the settings gear. Closed, the rail floats over the map like the map controls: no frame
-  of its own, each button on its own frame. Open, rail and panel are one frame, full height: the rail is its left
-  column, the open tab reaches across into the panel. The buttons stay where they are, settings too.
-- **Motion:** menus and panels slide and fade in and out (0.18 s): the side panel from the rail, the layers menu from
-  the map buttons (on a phone both are drawers that slide from their edge and back), folding sections open and close
+- **Sidebar**, the left rail (`ui/SidePanel.tsx`, `docs/PLAN-sidebar.md`): the panel's tabs (weather and data, the
+  picked point, the route; a tab opens the panel on it, the open one folds it away), the layer buttons you pinned
+  there, and the settings gear.
+- **Map rail**, the right one (`App.tsx`, `map/MapButtons.tsx`): map layers, which opens the right panel, then the
+  map's own buttons (below).
+- **Motion:** menus and panels slide and fade in and out (0.18 s): each panel from its rail (on a phone both are
+  drawers that slide from their edge and back), folding sections open and close
   to their height, the "i" texts fade in, and a card rises into the phone's sheet. `ui/useFade.ts` keeps an element
   while it goes. Dialogs (settings, the disclaimer) stay instant. With the system's "reduce motion" on, nothing moves.
 - **Choices that exclude each other** (one weather layer at a time, one of its options) are segmented controls
@@ -199,12 +202,12 @@ The map fills the screen; two things float over it, leaving the middle free:
   the track widening out to the full width (or back), its marks spreading as it goes. Side panel sections fold to their
   heading (remembered).
 
-Picking a point or a route shows it in the side panel and its graphs in the drawer. Map controls are top right, from the
-top: the **map-layers** button (stack icon: base maps, map features, and folded away the opacity per layer and the base
-map's brightness and colour), **3D**, location, the map's sources ("i"), and the compass last (tap: north up), so that
-on a phone, where it shows only while the map is turned or tilted, it moves nothing. No zoom buttons: pinch, scroll, or
-+ and −. They are the app's own buttons (`map/MapButtons.tsx`), so they follow the theme; MapLibre's location control
-works behind the location button.
+Picking a point or a route shows it in the side panel and its graphs in the drawer. The map rail on the right has, from
+the top: the **map-layers** button (stack icon; its panel has base maps, map features, and folded away the opacity per
+layer and the base map's brightness and colour), **3D**, location, the map's sources ("i", a small box beside it), and
+the compass last (tap: north up), so that on a phone, where it shows only while the map is turned or tilted, it moves
+nothing. No zoom buttons: pinch, scroll, or + and −. The map draws its buttons into the rail (`map/MapButtons.tsx`);
+MapLibre's location control works behind the location button.
 
 **Performance check** (`perf/`, `docs/PLAN-performance.md`): open with `?perf` or Settings → Advanced. It runs six fixed
 actions (hour steps, a time drag, a layer switch, a pan, a zoom, a tap to card) and shows how long each blocked the app
@@ -216,8 +219,8 @@ group lines up with single buttons; `Segmented` (one choice of several) is a But
 Sizes come from CSS (`--btn`, `--btn-s`; the finger size on a phone). `Chip` (a word: a small action or choice) and `Tile` (a picture over
 its name) are the text controls, from the same file.
 
-**Shared parts** (`docs/PLAN-consolidate.md`), one place for what several screens use: `ui/Drawer.tsx` (the side
-panel's body and the layers menu: slide in from a side, swipe and gutter on a phone), `ui/CardHead.tsx` (the head of
+**Shared parts** (`docs/PLAN-consolidate.md`), one place for what several screens use: `ui/Rail.tsx` (both rails and
+their panels), `ui/Drawer.tsx` (a rail's panel: slide in from a side, swipe and gutter on a phone), `ui/CardHead.tsx` (the head of
 the point, station, observation and route cards), `ui/NearbyList.tsx` (observations and stations nearby),
 `ui/GraphDrawer.tsx` (a graph under the time track with its key) and `ui/TimeChart.tsx` (the frame and pieces of the
 graphs on the time axis).
@@ -233,13 +236,12 @@ sizes. The build turns the nesting into plain rules for iOS 16.
   20 px icons, with less room between things.
 - The footer is a **bottom sheet**: drag its handle (or tap it) and it follows the finger, then snaps to the small
   or the big size. The hour-step buttons and the fold arrow are hidden (the handle does their job), so the time track gets the full width.
-- The **sidebar is a drawer** from the left, from the top of the screen to the bottom, with the rail as its left
-  column and a 48 px strip of map on the right: tap the strip or swipe the drawer left to close it.
-- The **map menu is the same drawer from the right** (`MapMenu` in `map/MapView.tsx`): the map buttons become its rail,
-  full height; the left rail steps aside; it ends just above the footer, which it minimises (and gives back on close).
-  Tap the strip of map on the left or swipe right to close it; swipes that start on a slider or field stay with it.
-  One menu at a time: the side panel and the map menu close each other.
-- **The rail swipes away** to the left; a slim tab at the left edge brings it back (`whitelark.rail.hidden`).
+- Each **rail's panel is a drawer** from its side, from the top of the screen to just above the footer (which it
+  minimises, and gives back on close), beside its rail. It reaches to the other rail, which stays
+  usable. Tap the map beside it or swipe it towards its side to close it; swipes that start on a slider or field stay
+  with it. One panel at a time: a button on the other rail switches to its panel.
+- **Each rail swipes away** towards its edge; a slim tab at that edge brings it back (`whitelark.rail.hidden`,
+  `whitelark.rail.right.hidden`). Each button takes taps out to the screen's edge, and as far on its other side.
 - The compass shows only while the map is turned or tilted.
 - Frame lines are 1.5 px (`--bw`), on a computer too, so they hold up outdoors and look the same everywhere.
 - In the small footer the time track takes the full width, with play and the time on a row under it; the time marker
