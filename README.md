@@ -4,7 +4,7 @@ Terrain, weather, avalanche forecast and field observations on one map, for plan
 Web and iOS, offline-first. A working proof of concept, first tried in Jotunheimen – Hemsedal (Norway).
 Home: [whitelark.app](https://whitelark.app).
 
-![Air temperature on the 3D terrain at Årdal, inner Sognefjord: mild along the fjord and valleys, cold on the mountains](docs/img/temperature-terrain.jpg)
+![Air temperature on the 3D terrain at Årdal, looking up Utladalen into Jotunheimen: milder along the fjord and valleys, cold on the mountains](docs/img/temperature-terrain.jpg)
 
 ## Why Whitelark
 
@@ -48,7 +48,7 @@ credits (Settings → **Data sources**).
 One time slider drives everything: drag it through the last 14 days and the coming week, and the map, the cards and the
 graphs follow.
 
-![Wind speed and direction on the terrain at Årdal: strong over the plateaus, calm along the lake and valleys](docs/img/wind-terrain.jpg)
+![Wind speed and direction on the 3D terrain at Gjende and Bessvatnet, Jotunheimen: stronger over the ridges, calmer along the lakes and valleys](docs/img/wind-terrain.jpg)
 
 - **Weather on the terrain.** Wind, temperature, precipitation, snow, cloud and sun from the finest open model where
   you are (1 km in the Nordic countries and Switzerland). Heights are drawn against the real terrain: where the
@@ -63,7 +63,7 @@ graphs follow.
 - **Views** save a whole setup (map, layers, model, theme) and double as activities.
 - **Offline**: download an area's map and terrain, and the latest conditions stay on the device.
 
-![Sun and shade on the terrain at Årdal through a December day, 09:00 to 15:50: twilight blue, direct sun amber, cast shadows violet](docs/img/sun-day.gif)
+![Sun and shade on the 3D terrain at Gjende, Jotunheimen, through a December day, 09:00 to 15:50: twilight blue, direct sun amber, cast shadows violet](docs/img/sun-day.gif)
 
 How each feature works, and where its code is: [apps/app/README.md](apps/app/README.md).
 
