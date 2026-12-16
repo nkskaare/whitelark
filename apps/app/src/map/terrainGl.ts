@@ -502,7 +502,10 @@ export class TerrainGl {
   private read(): Promise<ImageBitmap> {
     const gl = this.gl, px = new Uint8ClampedArray(SIZE * SIZE * 4);
     gl.readPixels(0, 0, SIZE, SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    return createImageBitmap(new ImageData(px, SIZE, SIZE));
+    // Premultiplied, said outright: MapLibre draws rasters as premultiplied, and a WebGL upload takes an ImageBitmap's
+    // pixels as they are. Left to the browser ('default'), Chrome and Safari premultiply but Firefox doesn't, and there
+    // a pale, mostly see-through colour (light precipitation) came out as solid white.
+    return createImageBitmap(new ImageData(px, SIZE, SIZE), { premultiplyAlpha: 'premultiply' });
   }
 
   /**

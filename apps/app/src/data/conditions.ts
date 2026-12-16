@@ -25,6 +25,13 @@ export const SCREEN_TILES = 36;
 /** Decoded tiles kept in memory: a few screens with their rings (~100 KB a tile per variable as 32-bit floats, so at
  * most ~10 MB for one variable, ~30 MB for wind). */
 const MEMORY_TILES = 100; // a screen of 36 tiles with its ring: about 64
+/**
+ * The tiles each kind of layer needs for the view now (its last load), by slot: kept whatever the budget. A busy view
+ * (a tilted map at the finest level, two or three groups and a daily product) needs more than the budget, and dropping
+ * its own tiles made it draw them from the coarse country tiles and fetch them again: colours changed with a pan.
+ */
+const needed = new Map<string, Set<string>>();
+const isNeeded = (url: string) => [...needed.values()].some((s) => s.has(url));
 
 async function cachedFetch(url: string, immutable: boolean): Promise<Response | undefined> {
   const cache = await caches.open(CACHE);
@@ -151,7 +158,7 @@ function fetchTile(url: string): Promise<void> {
         ready.set(url, g);
         for (const k of ready.keys()) {
           if (ready.size <= MEMORY_TILES) break;
-          if (!k.includes(`/${MAX_LEVEL}/`)) ready.delete(k);
+          if (!k.includes(`/${MAX_LEVEL}/`) && !isNeeded(k)) ready.delete(k);
         }
       });
     loading.set(url, p);
@@ -259,12 +266,14 @@ function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | unde
 }
 
 /** Fetch what the view needs: the country at the coarsest level, and the view at the zoom's level. */
-async function load(src: Source | undefined, view: BBox): Promise<void> {
+async function load(src: Source | undefined, view: BBox, slot: string): Promise<void> {
   const built = src && builtIn(src, view), a = built && intersect(view, built);
-  if (!src || !built || !a) return;
+  if (!src || !built || !a) return void needed.delete(slot);
   const level = levelFor(a, SCREEN_TILES, src.finest);
   const ids = [...tilesFor(built, MAX_LEVEL), ...(level < MAX_LEVEL ? tilesFor(a, level) : [])];
-  await Promise.all(ids.flatMap(src.urls).map(fetchTile));
+  const urls = ids.flatMap(src.urls);
+  needed.set(slot, new Set(urls));
+  await Promise.all(urls.map(fetchTile));
 }
 
 /** The coarsest level wind aloft is shown at: 18 km (level 4). Zoomed out further, the panel asks to zoom in. */
@@ -290,15 +299,16 @@ export function aloftInView(m: ConditionsManifest, model: string, view: BBox): (
   return grid ? { grid, level: at.level, key: `${at.src.key}/${tiles.map((t) => tileKey(t.id)).join(',')}` } : { level: at.level };
 }
 export async function loadAloft(m: ConditionsManifest, model: string, view: BBox) {
-  const at = aloftTiles(m, model, view);
-  if (at) await Promise.all(at.ids.flatMap(at.src.urls).map(fetchTile));
+  const at = aloftTiles(m, model, view), urls = at ? at.ids.flatMap(at.src.urls) : [];
+  needed.set('aloft', new Set(urls));
+  await Promise.all(urls.map(fetchTile));
 }
 
 /** The weather in view, from memory (see compose). */
 export const weatherInView = (m: ConditionsManifest, model: string, view: BBox, groups: TileGroup[]) =>
   compose(weatherSource(m, model, groups), view) as TileView | undefined;
 export const loadView = (m: ConditionsManifest, model: string, view: BBox, groups: TileGroup[]) =>
-  load(weatherSource(m, model, groups), view);
+  load(weatherSource(m, model, groups), view, 'weather');
 
 /** The daily products holding these variables. */
 export const dailyProductsFor = (vars: DailyVariable[]) =>
@@ -314,7 +324,7 @@ export function dailyInView(m: ConditionsManifest, products: string[], view: BBo
   return { daily: views.map(({ v, forecastFrom }) => dailyFromTiles(v.grid, forecastFrom)), key: views.map(({ v }) => v.key).join('|') };
 }
 export const loadDaily = (m: ConditionsManifest, products: string[], view: BBox) =>
-  Promise.all(products.map((p) => load(dailySource(m, p), view))).then(() => undefined);
+  Promise.all(products.map((p) => load(dailySource(m, p), view, `daily/${p}`))).then(() => undefined);
 
 // ---------- The finest cells around a point or a route (the cards, their graphs, a route's timing) ----------
 

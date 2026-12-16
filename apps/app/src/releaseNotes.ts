@@ -16,7 +16,7 @@ export const RELEASES: Release[] = [
       'Wind arrows and barbs keep one size on screen at every zoom, on the ground and in 3D aloft alike.',
       'Zoomed out, the ground arrows thin out so they never crowd or overlap.',
       'Wind aloft in 3D is sparser: one column for every 3 × 3 ground arrows, standing on a ground arrow\'s tail, and only around the middle of the map, fading out before the horizon.',
-      'Light precipitation is a faint, see-through tint now, not a white sheet over the map.',
+      'Light precipitation is a faint, see-through tint now, not a white sheet over the map. In Firefox, see-through colours on the terrain no longer turn white. Weather layers no longer change when you pan a tilted map: a busy view kept losing its own weather tiles and drew coarse ones in their place.',
     ],
   },
   {
