@@ -1,5 +1,7 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
 // Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
+// Fine scrubbing, as on an iPhone: while dragging, move the finger up off the track and the arrow moves slower (half,
+// a quarter, an eighth of the finger's movement), so an exact hour is easy to hit; back down, full speed again.
 import { Button } from './Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
@@ -10,6 +12,10 @@ import { useTime } from '../time';
 import './TimeSlider.css';
 
 const HOUR = 3600e3;
+
+/** Scrubbing speed by how far (px) the finger is above the track: [from, speed, what the label says]. */
+const SCRUB: [number, number, string][] = [[160, 1 / 8, 'Fine'], [100, 1 / 4, '¼ speed'], [44, 1 / 2, '½ speed']];
+const scrubRate = (up: number) => SCRUB.find(([from]) => up >= from) ?? null;
 
 const fmtWhen = (t: number) =>
   new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -58,6 +64,10 @@ export function TimeSlider(props: {
   // time in the store, which the map follows, changes at most once a frame, so a slow map never holds the thumb back.
   const [drag, setDrag] = useState<number>();
   const dragging = useRef(false);
+  // The drag's own time, unrounded (the thumb shows it rounded to the step), and where the finger was last.
+  const scrub = useRef({ x: 0, raw: 0 });
+  // Slower than the finger: the label over the arrow ("½ speed"); none at full speed.
+  const [rate, setRate] = useState<string | null>(null);
   const pending = useRef<number | undefined>(undefined);
   const frame = useRef(0);
   const flush = () => {
@@ -73,7 +83,7 @@ export function TimeSlider(props: {
     if (!frame.current) frame.current = requestAnimationFrame(flush);
   };
   // When the finger lifts, the last time goes to the store first, so the thumb never jumps back.
-  const endDrag = () => { dragging.current = false; flush(); setDrag(undefined); };
+  const endDrag = () => { dragging.current = false; flush(); setDrag(undefined); setRate(null); };
   const shownTime = drag ?? p.time;
 
   const fromX = (clientX: number) => {
@@ -137,10 +147,20 @@ export function TimeSlider(props: {
         // Capture keeps the drag when the finger leaves the track; a synthetic pointer (the performance check) has none.
         try { track.current!.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
         dragging.current = true;
-        dragTo(fromX(e.clientX));
+        scrub.current = { x: e.clientX, raw: fromX(e.clientX) };
+        dragTo(scrub.current.raw);
       }}
       onPointerMove={(e) => {
-        if (dragging.current) dragTo(fromX(e.clientX));
+        if (!dragging.current) return;
+        // The arrow moves by the finger's movement times the speed, from where it is: slowing down or speeding up
+        // never makes it jump.
+        const r = track.current!.getBoundingClientRect();
+        const slow = scrubRate(r.top - e.clientY);
+        const s = scrub.current;
+        s.raw = Math.min(end, Math.max(start, s.raw + ((e.clientX - s.x) / r.width) * (end - start) * (slow?.[1] ?? 1)));
+        s.x = e.clientX;
+        setRate(slow?.[2] ?? null);
+        dragTo(s.raw);
       }}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
@@ -176,6 +196,7 @@ export function TimeSlider(props: {
       })()}
       <div className="now" style={{ left: pct(now) }} title="Now" />
       <div className="thumb" style={{ left: pct(shownTime) }} />
+      {rate && drag !== undefined && <div className="scrub-rate" style={{ left: pct(shownTime) }}>{rate}</div>}
     </div>
   );
 

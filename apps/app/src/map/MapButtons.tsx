@@ -1,6 +1,6 @@
-// The map's own buttons on the right rail (ui/Rail, under App's map layers button), from the top: 3D, my location,
-// the sources ("i"), and the compass last, so its coming and going (on a phone it shows only while the map is turned
-// or tilted) moves nothing else. MapView draws them into the rail. MapLibre does the work behind them: its
+// The map's own buttons on the right rail (ui/Rail, under settings), from the top: 3D, my location, the sources ("i"),
+// and the compass last, so its coming and going (on a phone it shows only while the map is turned or tilted) moves
+// nothing else. App draws them, with what MapView hands up once the map is made (MapControls). MapLibre does the work behind them: its
 // GeolocateControl (added, but its own button hidden) and its attribution text.
 import type { GeolocateControl, GeolocateControlEventType, Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';

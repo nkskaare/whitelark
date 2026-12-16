@@ -4,7 +4,8 @@
 //   point or route across the whole width, and at the foot the graphs' key (left) and the map legend (right).
 // One button at the right end switches between them. It is also a bottom sheet: drag its handle (on a phone) or its
 // background up or down, it follows the finger, and snaps to the other size when let go. Switching slides: the
-// footer's height, and the track widens or narrows to its new place.
+// footer's height, and the track widens or narrows to its new place. On a phone with nothing picked (`onlySmall`), the
+// big size has nothing to show: a drag still follows the finger, and the sheet springs back to the small size.
 import { Button } from './Button';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { TbChevronDown, TbChevronUp } from 'react-icons/tb';
@@ -24,7 +25,7 @@ const SLIDE = 220;
 
 type Snap = { h: number; top?: number; track?: DOMRect };
 
-export function Footer({ mode, onMode, slider, legend, drawer, card }: {
+export function Footer({ mode, onMode, slider, legend, drawer, card, onlySmall }: {
   mode: FooterMode;
   onMode: (m: FooterMode) => void;
   /** The time slider, given whether it should be one line. */
@@ -39,6 +40,8 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
    * no drawer then.
    */
   card?: () => ReactNode;
+  /** Phone, nothing picked: the big size has nothing to show, so the sheet always settles small. */
+  onlySmall?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; h: number; moved: boolean; handle: boolean } | null>(null);
@@ -151,12 +154,12 @@ export function Footer({ mode, onMode, slider, legend, drawer, card }: {
         if (!d.moved) {
           // A tap on the handle switches the size. Where the press began, not the release's target: the pointer is
           // captured by the footer, so the release lands on the footer itself.
-          if (d.handle) onMode(other);
+          if (d.handle) onMode(onlySmall ? 'min' : other);
           return;
         }
         const from = live?.h ?? d.h;
         setLive(null);
-        const next: FooterMode = Math.abs(dy) < SNAP ? mode : dy < 0 ? 'max' : 'min';
+        const next: FooterMode = onlySmall ? 'min' : Math.abs(dy) < SNAP ? mode : dy < 0 ? 'max' : 'min';
         if (next !== mode) onMode(next);
         setSettleFrom({ h: from });
       }}

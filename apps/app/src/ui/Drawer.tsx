@@ -2,17 +2,15 @@
 // the right.
 // - It slides and fades (CSS keyed on `shown`, ui/useFade) and stays, with what it showed, while it goes; meanwhile it
 //   takes no input (`inert`).
-// - On a phone it is a drawer over the map: a swipe towards its side closes it, and a strip of map beside it (the
-//   gutter) closes it on a tap.
-// Where it sits and how it slides are the caller's CSS (its `className`); the gutter is `.drawer-gutter`.
+// - On a phone it is a drawer over the map: a swipe towards its side closes it.
+// Where it sits and how it slides are the caller's CSS (its `className`).
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { useFade } from './useFade';
 import { useSwipe } from './useSwipe';
-import './Drawer.css';
 
 export function Drawer({ open, from, onClose, appear = true, pageClass, className, style, ref, children }: {
   open: boolean;
-  /** The side it comes from: a swipe that way closes it, and the gutter is on the other side. */
+  /** The side it comes from: a swipe that way closes it. */
   from: 'left' | 'right';
   onClose: () => void;
   /** Slide in when it first shows (false: a panel that is already open when the app starts shows at once). */
@@ -44,12 +42,9 @@ export function Drawer({ open, from, onClose, appear = true, pageClass, classNam
 
   if (!fade.mounted) return null;
   return (
-    <>
-      <div ref={ref} className={`panel ${className} ${fade.shown && open ? 'shown' : ''}`} inert={!open} {...swipe.handlers}
-        style={swipe.dx ? { ...style, transform: `translateX(${swipe.dx}px)`, transition: 'none' } : style}>
-        {open ? children : last.current}
-      </div>
-      {open && <div className={`drawer-gutter from-${from}`} aria-hidden="true" onClick={onClose} />}
-    </>
+    <div ref={ref} className={`panel ${className} ${fade.shown && open ? 'shown' : ''}`} inert={!open} {...swipe.handlers}
+      style={swipe.dx ? { ...style, transform: `translateX(${swipe.dx}px)`, transition: 'none' } : style}>
+      {open ? children : last.current}
+    </div>
   );
 }

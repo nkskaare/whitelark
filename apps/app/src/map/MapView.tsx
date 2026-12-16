@@ -1,8 +1,6 @@
 // The only React component that knows about MapLibre. It takes plain domain data as props.
 // Replacing the map engine means rewriting this folder, not the app.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { MapButtons } from './MapButtons';
 import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
@@ -101,6 +99,9 @@ export type SunLayer = { key: string; time: number; model: 'shadows' | 'light'; 
 /** Arrows per grid cell. dir: where the wind comes from, degrees. */
 export type ArrowLayer = { key: string; grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null> };
 
+/** What the map's own buttons work with (map/MapButtons): the map, MapLibre's location control and attribution text. */
+export type MapControls = { map: MlMap; geo: maplibregl.GeolocateControl; attribution: HTMLElement };
+
 type Props = {
   bundle: AreaBundle;
   forecasts: AvalancheForecast[]; // for the selected day
@@ -124,8 +125,8 @@ type Props = {
   cameraRef?: { current?: () => Camera };
   /** The 3D button in the map controls. */
   onToggle3d: () => void;
-  /** The map's own buttons (3D, location, sources, compass) are drawn into this element (the right rail). */
-  buttonsSlot?: HTMLElement | null;
+  /** Once the map is made: what its own buttons on the right rail work with (map/MapButtons, drawn by App). */
+  onControls?: (c: MapControls) => void;
   /** The scale ruler is drawn into this element (the legend), not on the map. */
   scaleSlot?: HTMLElement | null;
   /** Camera after each move: zoom and latitude give the map scale in the legend. */
@@ -261,8 +262,6 @@ export function MapView(p: Props) {
   props.current = p;
   const marker = useRef<maplibregl.Marker | null>(null);
   const scaleEl = useRef<HTMLElement | null>(null);
-  // The map's buttons (MapButtons): MapLibre's location control and attribution text behind them.
-  const [ctl, setCtl] = useState<{ geo: maplibregl.GeolocateControl; attribution: HTMLElement }>();
   const windGl = useRef<WindGl | null>(null);
 
   // Create the map once.
@@ -290,14 +289,14 @@ export function MapView(p: Props) {
       },
     });
     m.keyboard.disable(); // the app's hotkeys own the keyboard (arrows move time); + and − zoom, below
-    // The buttons top right are our own (MapButtons). MapLibre's location control is added for its work (the dot,
-    // following), its button hidden (styles.css); its attribution text is shown under our "i". No zoom buttons: pinch,
+    // The buttons on the right rail are our own (MapButtons, drawn by App). MapLibre's location control is added for its
+    // work (the dot, following), its button hidden (MapButtons.css); its attribution text is shown beside our "i". No zoom buttons: pinch,
     // scroll or + and − zoom.
     const geo = new maplibregl.GeolocateControl({ trackUserLocation: true });
     m.addControl(geo, 'top-right');
     const attribution = new maplibregl.AttributionControl({ compact: false }).onAdd(m);
     attribution.remove();
-    setCtl({ geo, attribution });
+    props.current.onControls?.({ map: m, geo, attribution });
     setMapHandle(m); // for the performance check (perf/)
     if (import.meta.env.DEV) (window as unknown as { whitelarkMap: MlMap }).whitelarkMap = m; // for debugging from the console
     // Not added as a control: its element is moved into the legend (scaleSlot).
@@ -506,14 +505,7 @@ export function MapView(p: Props) {
     marker.current.setLngLat([p.pick.lon, p.pick.lat]).addTo(m);
   }, [p.pick]);
 
-  return (
-    <>
-      <div ref={el} style={{ position: 'absolute', inset: 0 }} />
-      {ctl && map.current && p.buttonsSlot && createPortal(
-        <MapButtons map={map.current} geo={ctl.geo} attribution={ctl.attribution}
-          terrain3d={p.layers.terrain3d} onToggle3d={p.onToggle3d} />, p.buttonsSlot)}
-    </>
-  );
+  return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
 }
 
 // Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.

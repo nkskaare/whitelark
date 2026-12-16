@@ -3,6 +3,7 @@
 // the rail, hotkeys, and release notes. Open from the gear on the rail, or with ",".
 import { setPerfOpen } from '../perf/open';
 import { Button, Chip, Tile } from './Button';
+import { Segmented } from './Segmented';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
@@ -69,6 +70,10 @@ export function Settings(p: {
               <Icon size={16} /><span>{label}</span>
             </button>
           ))}
+          {/* Phone: the tabs as one row of icons, a sliding control (press and slide along it to pick), like the
+              weather layers. The list above is for a computer; CSS shows one or the other. */}
+          <Segmented className="icons settings-tabs" label="Settings sections" value={p.tab} onPick={(id) => id && p.onTab(id)}
+            items={TABS.map(({ id, icon: Icon, label }) => ({ id, content: <Icon />, title: label }))} />
         </nav>
         <div className="settings-body">
           <header>

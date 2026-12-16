@@ -23,7 +23,7 @@ This makes them one component, `Rail`, with a `side` setting: the same behaviour
    small components).
 2. **The right rail moves into the page's grid**, as a third column, like the left one, instead of inside the map's
    box. The map stays the whole background.
-3. **The layers menu becomes the right panel**: the same look as the left panel (joined to its rail, full height
+3. ~~**The layers menu becomes the right panel**~~ (changed, see Status): the same look as the left panel (joined to its rail, full height
    down to just above the footer, a header with its title). Today it is a box beside the button, as tall as it
    needs.
 4. **Both rails always stay on screen**, unless swiped away. On a phone:
@@ -61,3 +61,11 @@ This makes them one component, `Rail`, with a `side` setting: the same behaviour
   change (its content renders slowly); the right one opens at once.
 - 2026-12-16: the rail has no frame or background of its own when open either (it added little); the panel stands
   beside it with its own rounded frame.
+- 2026-12-16, after trying it on a phone: a panel between the two rails felt cramped. Changed (the user's call):
+  - decision 3 and 4 reversed: map layers is a tab of the side panel (the left rail, under the menu), and the right
+    rail has no panel: settings at its top, then the map's own buttons;
+  - on a phone the panel reaches the screen's far edge, and the other rail steps aside while it is open; no map
+    strip beside it any more (Drawer's gutter is gone);
+  - App draws the map's buttons itself (MapView hands up `MapControls`): drawn through a portal from MapView, their
+    touches never reached the rail, so the right rail couldn't be swiped away;
+  - the layout box clips (`.ui { overflow: clip }`), so a rail slid off the right edge can't widen the page.

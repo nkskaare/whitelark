@@ -42,7 +42,9 @@ button, select, input { font: inherit; color: inherit; }
 /* Layout: the map fills the window; the two rails (left: the side panel, right: the map's rail) and the footer float
    over it in a grid that leaves the rest of the map free. Nothing in the grid's empty cells catches clicks. */
 .ui { position: absolute; inset: 0; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: minmax(0, 1fr) auto;
-  gap: 8px; padding: 10px; pointer-events: none; }
+  gap: 8px; padding: 10px; pointer-events: none;
+  /* A rail slid off its edge (ui/Rail) is cut off here, so it can't widen the page on a phone. */
+  overflow: clip; }
 .ui > * { pointer-events: auto; }
 
 h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; } h1 small { font-weight: 400; color: var(--muted); font-size: 12px; }

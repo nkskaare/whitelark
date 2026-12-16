@@ -10,17 +10,20 @@
 .settings-nav {
   display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-right: var(--bw) solid var(--line);
   h2 { margin: 0 6px 10px; font-size: 15px; }
-  button {
+  > button {
     display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: none; background: none; color: inherit;
     font: inherit; text-align: left; border-radius: 3px; cursor: pointer;
   }
-  button:hover { background: var(--faint); }
-  button.on { background: var(--fg); color: var(--bg); }
-  /* Clear of the status bar and the camera island: the tabs start under the safe area. */
+  > button:hover { background: var(--faint); }
+  > button.on { background: var(--fg); color: var(--bg); }
+  /* The sliding row of tabs: on a phone only. */
+  .settings-tabs { display: none; }
+  /* Phone: the sliding row instead of the list, clear of the status bar and the camera island. */
   @media (max-width: 720px) {
-    flex-direction: row; border-right: none; border-bottom: var(--bw) solid var(--line); overflow-x: auto;
+    flex-direction: row; border-right: none; border-bottom: var(--bw) solid var(--line);
     padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left));
-    h2, button span { display: none; }
+    h2, > button { display: none; }
+    .settings-tabs { display: flex; }
   }
 }
 .settings-body {

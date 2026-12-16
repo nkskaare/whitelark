@@ -32,10 +32,11 @@ import {
   pick as pickSource,
   sourceInfo,
 } from '@whitelark/core';
-import { TbBuildingBroadcastTower, TbChartLine, TbCloudComputing, TbCube3dSphere, TbMapPin, TbMapPins, TbPointFilled, TbRoute, TbStack2, TbWifiOff } from 'react-icons/tb';
+import { TbBuildingBroadcastTower, TbChartLine, TbCloudComputing, TbCube3dSphere, TbMapPin, TbMapPins, TbPointFilled, TbRoute, TbSettings, TbStack2, TbWifiOff } from 'react-icons/tb';
 import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
-import { MapView, type ArrowLayer, type Camera, type FieldLayer } from './map/MapView';
+import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControls } from './map/MapView';
+import { MapButtons } from './map/MapButtons';
 import { LayerPanel } from './ui/LayerPanel';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
@@ -159,39 +160,45 @@ export function App() {
   const [sideOpen, setSideOpen] = useState(() => stored('whitelark.side', 'open') === 'open');
   const [tab, setTab] = useState<SideTab>('layers');
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
-  const [phoneSide, setPhoneSide] = useState<'layers' | 'wind'>('layers');
+  const [phoneSide, setPhoneSide] = useState<'layers' | 'wind' | 'map'>('layers');
   const [footer, setFooter] = useState<FooterMode>(() => footerMode(localStorage.getItem('whitelark.footer')));
   // Phone: the sheet's page (docs/PLAN-sheet-pages.md). Ids are shared by every kind of pick, so the page stays the
   // same from one pick to the next where the next has it.
   const [sheetPage, setSheetPage] = useState<string>(() => stored<string>('whitelark.sheetPage', 'here'));
   useEffect(() => localStorage.setItem('whitelark.sheetPage', sheetPage), [sheetPage]);
   const [rail, setRail] = useState<RailItem[]>(loadRail);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [details, setDetails] = useState(false);
   const [settings, setSettings] = useState<SettingsTab>();
   const perfOpen = usePerfOpen();
   const [news, setNews] = useState(hasUnseenNotes);
-  const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); setMenuOpen(false); setSettings(t); };
+  const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); closeMap(); setSettings(t); };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
-  // Phone: one panel at a time. The map layers panel (right rail) closes the side panel, and the side panel it. Either one
-  // minimises the footer, so the sheet doesn't stand out beside it; the footer's size comes back when both are closed.
+  // Map layers is a tab of the side panel (`menuOpen`: the panel is open on it). L toggles it; closing it folds the panel.
+  const sideTab = narrow ? phoneSide : tab;
+  const menuOpen = sideOpen && sideTab === 'map';
+  const closeMap = () => { if (menuOpen) setSideOpen(false); };
+  const toggleMap = () => {
+    if (menuOpen) return setSideOpen(false);
+    if (narrow) setPhoneSide('map'); else setTab('map');
+    setSideOpen(true);
+  };
+  // Phone: the open panel minimises the footer, so the sheet doesn't stand out beside it; the footer's size comes back
+  // when it closes.
   const footerBeforeMenu = useRef<FooterMode | undefined>(undefined);
-  useEffect(() => { if (narrow && menuOpen) setSideOpen(false); }, [menuOpen, narrow]);
   useEffect(() => {
     if (!narrow) return;
-    if (menuOpen || sideOpen) { if (!footerBeforeMenu.current) { footerBeforeMenu.current = footer; setFooter('min'); } }
+    if (sideOpen) { if (!footerBeforeMenu.current) { footerBeforeMenu.current = footer; setFooter('min'); } }
     else if (footerBeforeMenu.current) { setFooter(footerBeforeMenu.current); footerBeforeMenu.current = undefined; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menuOpen, sideOpen, narrow]);
-  useEffect(() => { if (narrow && sideOpen) setMenuOpen(false); }, [sideOpen, narrow]);
+  }, [sideOpen, narrow]);
   const [views, setViews] = useState<SavedView[]>(loadViews);
   const [camera, setCamera] = useState<Camera & { key: string }>();
   const cameraRef = useRef<() => Camera>(undefined);
   const [liveCamera, setLiveCamera] = useState<Camera>();
   const [scaleSlot, setScaleSlot] = useState<HTMLDivElement | null>(null);
-  // The right rail's slot the map draws its own buttons into (3D, location, sources, compass; map/MapButtons).
-  const [mapButtons, setMapButtons] = useState<HTMLDivElement | null>(null);
+  // What the map's own buttons on the right rail work with (map/MapButtons), once the map has made it.
+  const [mapCtl, setMapCtl] = useState<MapControls>();
   // The time on the slider lives in a store (time.ts); the app follows it at most ~10 times a second, the map at once.
   const time = useTimeLagged();
   const [playing, setPlaying] = useState(false);
@@ -222,8 +229,7 @@ export function App() {
   const show = (t: SideTab) => {
     setTab(t);
     if (narrow) {
-      footerBeforeMenu.current = undefined; // the layers panel closing must not shrink the sheet back
-      setMenuOpen(false);
+      footerBeforeMenu.current = undefined; // the panel closing must not shrink the sheet back
       setSideOpen(false);
       setFooter('max');
       return;
@@ -241,16 +247,15 @@ export function App() {
    */
   const closeOnTap = (sheet = true) => {
     if (!narrow) return false;
-    if (sideOpen || menuOpen) { setSideOpen(false); setMenuOpen(false); return true; }
+    if (sideOpen) { setSideOpen(false); return true; }
     if (sheet && sheetCard && footer !== 'min') { setFooter('min'); return true; }
     return false;
   };
   const onMapTap = (p: LatLon) => {
     setDetails(false);
-    if (sideOpen && (narrow ? phoneSide : tab) === 'wind') { setMenuOpen(false); return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon }); }
-    if (route && editing && tab === 'route') { setMenuOpen(false); return updateRoute({ ...route, points: [...route.points, p] }); }
+    if (sideOpen && sideTab === 'wind') return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
+    if (route && editing && tab === 'route') { closeMap(); return updateRoute({ ...route, points: [...route.points, p] }); }
     if (closeOnTap()) return;
-    setMenuOpen(false);
     setPick(p);
     setStationId(undefined);
     show('point');
@@ -595,7 +600,7 @@ export function App() {
     }
     if (k === 'Escape') {
       if (details) setDetails(false);
-      else if (menuOpen) setMenuOpen(false);
+      else if (menuOpen) closeMap();
       else if (obs && tab === 'obs') closeObs();
       else if (pick && tab === 'point') { setPick(undefined); setTab('layers'); }
       else return false;
@@ -618,7 +623,7 @@ export function App() {
       const all = basemapsFor(view ?? bundle.area.bbox), i = all.findIndex((b) => b.id === look.basemap);
       set({ basemap: all[(i + 1) % all.length].id });
     } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
-    else if (k === 'l' || k === 'L') setMenuOpen(!menuOpen);
+    else if (k === 'l' || k === 'L') toggleMap();
     else if (k === 'p' || k === 'P') setSideOpen(!sideOpen);
     else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'max' : 'min');
     else if (k === '?' || k === 'h' || k === 'H') openSettings('help');
@@ -680,7 +685,7 @@ export function App() {
     <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => openStation(s.id)} />
   );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
-  const available = new Set<SideTab>(['layers', 'wind', ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
+  const available = new Set<SideTab>(['layers', 'map', 'wind', ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   // Pinned weather layers exclude each other: each run of them on the rail is one vertical segmented group. Map
@@ -877,6 +882,19 @@ export function App() {
       observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(p, terrain?.elevation)}
       terrainFilter={look.layers.filter ? look.terrainFilter : undefined} pages={pages} />
   );
+  // The map layers tab: base maps, map features, opacity and colour.
+  const mapLayersBody = (
+    <>
+      <header><TbStack2 size={16} /><b>Map layers</b></header>
+      <div className="map-layers">
+        <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack}
+          forecast={insight && centreRegion ? (() => {
+            const f = forecasts.find((x) => x.regionId === centreRegion.id);
+            return f && { region: centreRegion.name, problems: f.problems };
+          })() : undefined} />
+      </div>
+    </>
+  );
   const body = stationTab
     ? <StationCard station={station} latest={st.latest?.[station.id]} time={t} cloud={pickCells.grid} demKey={pack?.manifest.id ?? 'online'} onPoint={() => setTab('point')} onClose={closeStation} />
     : tab === 'obs' && obs && insight
@@ -968,11 +986,10 @@ export function App() {
           if (editing && tab === 'route') return onMapTap(p);
           setDetails(false);
           if (closeOnTap(false)) return;
-          setMenuOpen(false);
           show('route');
         }}
         windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
-        buttonsSlot={mapButtons}
+        onControls={setMapCtl}
         route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
         onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={openObs}
@@ -980,33 +997,23 @@ export function App() {
         onSunDrawn={nextSunStep} />
 
       <div className="ui">
-        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={narrow ? phoneSide : tab} pins={pins} available={available}
-          onTab={narrow ? (x) => setPhoneSide(x === 'wind' ? 'wind' : 'layers') : setTab}
-          onSettings={() => openSettings()} news={news}>
-          {narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
+        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={sideTab} pins={pins} available={available}
+          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'map' ? x : 'layers') : setTab}>
+          {sideTab === 'map' ? mapLayersBody : narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
         </SidePanel>
 
-        {/* The map's rail on the right: map layers, then the map's own buttons. The same rail as the side panel's. */}
-        <Rail side="right" label="Map" open={menuOpen} onClose={() => setMenuOpen(false)} hideKey="whitelark.rail.right.hidden"
+        {/* The right rail: settings, then the map's own buttons. The same rail as the side panel's, without a panel. */}
+        <Rail side="right" label="Map" hideKey="whitelark.rail.right.hidden"
           buttons={<>
-            <Button icon={TbStack2} label="Map layers" on={menuOpen} onClick={() => setMenuOpen(!menuOpen)} />
-            <div ref={setMapButtons} className="rail-slot" />
-          </>}>
-          <header><TbStack2 size={16} /><b>Map layers</b></header>
-          <div className="map-layers">
-            <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack}
-              forecast={insight && centreRegion ? (() => {
-                const f = forecasts.find((x) => x.regionId === centreRegion.id);
-                return f && { region: centreRegion.name, problems: f.problems };
-              })() : undefined} />
-          </div>
-        </Rail>
+            <Button icon={TbSettings} className="settings-btn" dot={news} label={`Settings (,)${news ? ': new release notes' : ''}`} onClick={() => openSettings()} />
+            {mapCtl && <MapButtons {...mapCtl} terrain3d={layers.terrain3d} onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} />}
+          </>} />
 
         {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
         {aloftFade.mounted && <AltitudeBand shown={aloftFade.shown} lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
 
         <Footer mode={footer} onMode={setFooter} drawer={sheetCard ? undefined : drawer}
-          card={sheetCard ? phoneCard : undefined}
+          card={sheetCard ? phoneCard : undefined} onlySmall={narrow && !sheetCard}
           slider={(compact) => (
             <TimeSlider range={range} fine={sunFine} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact} badge={pickDanger}
               step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}

@@ -6,8 +6,11 @@ export const RELEASES: Release[] = [
   {
     id: '0.55', date: '2026-12-16', title: 'Two rails, the same',
     items: [
-      'The map\'s buttons on the right are now a rail like the side bar on the left, and Map layers opens a panel beside it, full height, like the side panel.',
-      'On a phone both rails stay when a panel opens, and a button on the other rail switches to its panel. The right rail can be swiped away too; a tab at the edge brings it back.',
+      'Map layers is a tab on the left rail now, under the menu, and opens in the side panel. Settings moved to the top of the right rail, over the map\'s own buttons.',
+      'On a phone the side panel reaches the screen\'s right edge and the right rail steps aside meanwhile. The right rail can be swiped away like the left one; a tab at the edge brings it back.',
+      'On a phone the settings\' tabs slide like the weather layers: press and slide along them. With nothing picked, the bottom sheet springs back small when dragged.',
+      'On a computer the side panel is a little wider.',
+      'Finer time: while dragging the time track, move your finger up over the map and the arrow slows down (half, a quarter, an eighth), so the exact hour is easy to hit.',
     ],
   },
   {
