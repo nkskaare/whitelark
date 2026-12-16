@@ -1,4 +1,4 @@
-# Whitelark
+<h1 align="center"><img src="docs/logo/whitelark-logo.svg" alt="Whitelark" width="420"></h1>
 
 Terrain, weather, avalanche forecast and field observations on one map, for planning a day in the mountains.
 Web and iOS, offline-first. A working proof of concept, first tried in Jotunheimen – Hemsedal (Norway).
