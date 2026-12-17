@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.59', date: '2026-12-17', title: 'See what you picked',
+    items: [
+      'The observation or station you open gets a white ring and a soft halo on the map.',
+      'Open one from a "nearby" list and the map moves there, at the same zoom.',
+      'Observation photos open big inside the app: the whole screen on a phone (swipe for the next), a box on a computer.',
+    ],
+  },
+  {
     id: '0.58', date: '2026-12-17', title: 'Live weather at whitelark.app',
     items: [
       'whitelark.app now has live weather: all five models, the daily history, the snow model, and the avalanche forecasts and observations. The point card\'s live forecast, stations and the wind model follow.',

@@ -30,5 +30,6 @@
 }
 .photos {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px;
+  button { all: unset; cursor: pointer; &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } }
   img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 }

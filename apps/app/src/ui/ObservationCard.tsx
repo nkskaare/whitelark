@@ -15,6 +15,7 @@ import { SnowProfileGraph } from './SnowProfileGraph';
 import { AspectRose } from './AspectRose';
 import { KindDots } from './NearbyObservations';
 import { InfoTip } from './InfoTip';
+import type { Photos } from './PhotoViewer';
 import './ObservationCard.css';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -64,7 +65,13 @@ export function notation(t: StabilityTest): string {
   }
 }
 
-export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation; onBack?: () => void; onClose: () => void }) {
+export function ObservationCard({ obs: o, onPhoto, onBack, onClose }: {
+  obs: Observation;
+  /** Open the photos big, at this one (ui/PhotoViewer). */
+  onPhoto: (photos: Photos, i: number) => void;
+  onBack?: () => void;
+  onClose: () => void;
+}) {
   const d = o.detail ?? {};
   const p = d.profile;
   const tests = [...(p?.tests ?? []), ...(d.tests ?? [])];
@@ -185,9 +192,10 @@ export function ObservationCard({ obs: o, onBack, onClose }: { obs: Observation;
         <Part title="Photos">
           <div className="photos">
             {d.photos.map((ph, i) => (
-              <a key={i} href={ph.large} target="_blank" rel="noreferrer" title={[ph.caption, ph.credit && `© ${ph.credit}`].filter(Boolean).join(' · ')}>
+              <button key={i} type="button" aria-label={`Open photo ${i + 1}`} title={[ph.caption, ph.credit && `© ${ph.credit}`].filter(Boolean).join(' · ')}
+                onClick={() => onPhoto(d.photos!, i)}>
                 <img src={ph.thumb} alt={ph.caption ?? 'Observation photo'} loading="lazy" />
-              </a>
+              </button>
             ))}
           </div>
         </Part>

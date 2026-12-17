@@ -116,8 +116,11 @@ danger, observations and regions map features, the danger for the picked slope a
 the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbols.tsx`).
 
 - **Forecasts** from each region's service: Varsom in Norway, SLF in Switzerland. Texts stay in the service's words.
-- **Observation card**: danger signs, avalanches, the observer's assessment, weather, snow profile and tests, photos.
+- **Observation card**: danger signs, avalanches, the observer's assessment, weather, snow profile and tests, and
+  photos, which open big inside the app (`ui/PhotoViewer.tsx`: the whole screen on a phone, a box on a computer).
   Free text is never translated.
+- **What is picked is ringed** on the map (an observation or a station). Opened from a "nearby" list, the map moves
+  there too, at the same zoom (`map/moveTo.ts`).
 - **Snow profile** (`ui/SnowProfileGraph.tsx`, `ui/GrainSymbol.tsx`): layers as wide as they are hard, in the IACS
   grain colours and symbols, weak layers hatched, tests at their depth. Plain-language reading from NVE's field
   handbook (`packages/core/src/snowInsight.ts`), always next to the original notation, and never an assessment of the

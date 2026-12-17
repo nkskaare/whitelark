@@ -69,6 +69,8 @@ import { SidePanel, type SideTab } from './ui/SidePanel';
 import { Rail } from './ui/Rail';
 import { Settings, type SettingsTab } from './ui/Settings';
 import { hasUnseenNotes } from './releaseNotes';
+import { moveTo } from './map/moveTo';
+import { PhotoViewer, type Photos } from './ui/PhotoViewer';
 import { sunModelOf, usePrefs } from './prefs';
 import { loadRail, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
@@ -210,6 +212,9 @@ export function App() {
   const [obs, setObs] = useState<Observation>();
   // The observation card opens over whatever the side panel showed; back returns there.
   const [obsFrom, setObsFrom] = useState<SideTab>('layers');
+  // Which of the two was opened last: it stays ringed on the map while another tab of the panel is open.
+  const [marked, setMarked] = useState<'obs' | 'station'>();
+  const [photos, setPhotos] = useState<{ photos: Photos; i: number }>();
   const [pack, setPack] = useState<OpenPack>();
   const [stationId, setStationId] = useState<string>();
 
@@ -674,6 +679,7 @@ export function App() {
 
   const openObs = (o: Observation) => {
     setObs(o);
+    setMarked('obs');
     if (tab !== 'obs') setObsFrom(tab);
     show('obs');
   };
@@ -682,15 +688,31 @@ export function App() {
     const s = st.list?.find((x) => x.id === id);
     if (!s) return;
     setStationId(s.id);
+    setMarked('station');
     setPick(s.position);
     show('station');
   };
+  /** Opened from a "nearby" list: the map goes there too, at the same zoom, clear of the panel and the footer. */
+  const goTo = (p: LatLon) => {
+    if (!mapCtl) return;
+    // Once the card is in: the footer may have grown for it.
+    setTimeout(() => {
+      const panel = narrow ? undefined : document.querySelector('.dock.left .dock-body')?.getBoundingClientRect();
+      const footerSpace = parseFloat(document.documentElement.style.getPropertyValue('--footer-space')) || 0;
+      moveTo(mapCtl.map, p, { left: panel?.right ?? 0, bottom: footerSpace });
+    }, 80);
+  };
+  const openNearObs = (o: Observation) => { openObs(o); goTo(o.position); };
   const closeStation = () => { setStationId(undefined); setTab(pick ? 'point' : 'layers'); };
   const closeObs = () => { setObs(undefined); setTab(obsFrom === 'obs' ? 'layers' : obsFrom); };
   const closeRoute = () => { setRouteId(undefined); setEditing(false); setCursor(undefined); setTab('layers'); };
   const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route, stationTab = tab === 'station' && station;
+  // What the map rings: the open card's observation or station, or the last one opened while another tab shows.
+  const shown = tab === 'obs' || tab === 'station' ? tab : tab === 'point' || tab === 'route' ? undefined : marked;
+  const selected = shown === 'obs' ? (obs && insight ? { ...obs.position, kind: obs.kinds[0] } : undefined)
+    : shown === 'station' && station ? { lat: station.position.lat, lon: station.position.lon } : undefined;
   const nearStations = (target: LatLon | LatLon[], elevation?: number) => st.list && (
-    <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => openStation(s.id)} />
+    <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => { openStation(s.id); goTo(s.position); }} />
   );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
   const available = new Set<SideTab>(['layers', 'map', 'wind', ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
@@ -881,13 +903,13 @@ export function App() {
   // phone's sheet pages (`pages`, below).
   const routeCard = (r: NonNullable<typeof route>, pages?: React.ComponentProps<typeof RouteCard>['pages']) => (
     <RouteCard route={r} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
-      observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(r.points)}
+      observations={insight ? bundle.observations : undefined} onObservation={openNearObs} stations={nearStations(r.points)}
       avalanche={routeAvalanche} onDelete={() => { setRoutes(routes.filter((x) => x.id !== r.id)); closeRoute(); }} onClose={closeRoute} pages={pages} />
   );
   const pointCard = (p: NonNullable<typeof pick>, pages?: React.ComponentProps<typeof PointCard>['pages']) => (
     <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={p} time={t}
       windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
-      observations={insight ? bundle.observations : undefined} onObservation={openObs} stations={nearStations(p, terrain?.elevation)}
+      observations={insight ? bundle.observations : undefined} onObservation={openNearObs} stations={nearStations(p, terrain?.elevation)}
       terrainFilter={look.layers.filter ? look.terrainFilter : undefined} pages={pages} />
   );
   // The map layers tab: base maps, map features, opacity and colour.
@@ -906,7 +928,7 @@ export function App() {
   const body = stationTab
     ? <StationCard station={station} latest={st.latest?.[station.id]} time={t} cloud={pickCells.grid} demKey={pack?.manifest.id ?? 'online'} onPoint={() => setTab('point')} onClose={closeStation} />
     : tab === 'obs' && obs && insight
-    ? <ObservationCard obs={obs} onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined} onClose={closeObs} />
+    ? <ObservationCard obs={obs} onPhoto={(list, i) => setPhotos({ photos: list, i })} onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined} onClose={closeObs} />
     : tab === 'wind'
     ? windPanel
     : routeTab
@@ -988,7 +1010,9 @@ export function App() {
       <MapAtTime at={mapLayersAt} bundle={bundle} forecasts={forecasts} terrainFilter={look.terrainFilter} filterMix={look.filterMix} radar={radarFrame} sun={mapSun}
         layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
         windStyle={look.windStyle}
-        onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera} pick={pick} onPick={onMapTap}
+        onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera}
+        // A station has its ring: the pin would cover it.
+        pick={shown === 'station' && station ? undefined : pick} selected={selected} onPick={onMapTap}
         onRouteTap={(p) => {
           // A tap on the open route's line opens its card (while drawing, it adds a point as anywhere else).
           if (editing && tab === 'route') return onMapTap(p);
@@ -1039,6 +1063,7 @@ export function App() {
           history={look.history} onHistory={(history) => set({ history })}
           rail={rail} onRail={setRail} legend={legend} />
       )}
+      {photos && <PhotoViewer photos={photos.photos} start={photos.i} onClose={() => setPhotos(undefined)} />}
       {perfOpen && <Suspense fallback={null}><PerfPanel /></Suspense>}
 
     </>

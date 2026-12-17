@@ -144,6 +144,8 @@ type Props = {
   /** Weather stations, drawn with the value the weather layer shows. */
   stations?: StationLayer;
   onStation?: (id: string) => void;
+  /** The observation or station whose card is open: a ring around it (an observation's dot also on top of its neighbours'). */
+  selected?: LatLon & { kind?: string };
   /** The sun layer has drawn every visible tile for this time (paces the sun animation). */
   onSunDrawn?: (time: number) => void;
   /** The local wind model: its box and, once solved, the result. */
@@ -247,6 +249,9 @@ function corners(g: GridGeometry): [[number, number], [number, number], [number,
   return [[west, north], [east, north], [east, south], [west, south]];
 }
 
+/** An observation's colour, by its kind. */
+const obsColor = ['match', ['get', 'kind'], ...OBSERVATION_KINDS.flatMap((k) => [k.kind, k.color]), '#777'] as unknown as maplibregl.ExpressionSpecification;
+
 const vis = (on: boolean) => (on ? 'visible' : 'none');
 
 /** A number per wind model result, so a new answer redraws even when it looks the same. */
@@ -348,7 +353,7 @@ export function MapView(p: Props) {
         id: 'obs', type: 'circle', source: 'obs',
         paint: {
           'circle-radius': 6, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#000',
-          'circle-color': ['match', ['get', 'kind'], ...OBSERVATION_KINDS.flatMap((k) => [k.kind, k.color]), '#777'] as unknown as maplibregl.ExpressionSpecification,
+          'circle-color': obsColor,
         },
       });
       m.on('click', 'obs', (e) => {
@@ -378,6 +383,17 @@ export function MapView(p: Props) {
         layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [0.8, 0], 'text-optional': true },
         paint: { 'text-color': '#000', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
       }, 'obs');
+      // The picked observation or station: a white ring with a thin black edge, as the dots have, on a soft dark halo
+      // that lifts it off the map. No colour of its own: colour is for data. The halo lies under the dots, the ring over.
+      m.addSource('selected', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({ id: 'selected-halo', type: 'circle', source: 'selected',
+        paint: { 'circle-radius': 26, 'circle-color': '#000', 'circle-opacity': 0.55, 'circle-blur': 1 } }, 'stations-dir');
+      m.addLayer({ id: 'selected', type: 'circle', source: 'selected',
+        paint: { 'circle-radius': 7.5, 'circle-opacity': 0, 'circle-stroke-color': '#fff', 'circle-stroke-width': 4.5 } });
+      m.addLayer({ id: 'selected-edge', type: 'circle', source: 'selected',
+        paint: { 'circle-radius': 12, 'circle-opacity': 0, 'circle-stroke-color': '#000', 'circle-stroke-width': 1.5 } });
+      m.addLayer({ id: 'selected-dot', type: 'circle', source: 'selected', filter: ['has', 'kind'],
+        paint: { 'circle-radius': 7, 'circle-color': obsColor, 'circle-stroke-color': '#000', 'circle-stroke-width': 1.5 } });
       m.on('click', 'stations', (e) => {
         if (m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
         const id = e.features?.[0]?.properties?.id;
@@ -642,6 +658,13 @@ function sync(m: MlMap, p: Props, first: boolean) {
         geometry: { type: 'Point', coordinates: [o.position.lon, o.position.lat] },
         properties: { id: o.id, kind: o.kinds[0] },
       })),
+    });
+
+  const sel = p.selected;
+  if (changed('selected', JSON.stringify(sel ?? null)) || first)
+    (m.getSource('selected') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: sel ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [sel.lon, sel.lat] }, properties: sel.kind ? { kind: sel.kind } : {} }] : [],
     });
 
   if (p.field && renderer && changed('field', p.field.key)) {
