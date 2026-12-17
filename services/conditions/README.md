@@ -49,8 +49,9 @@ and fills tiles not loaded yet from coarser ones, so panning never blanks the ma
 
 ## Weather stations
 
-The builder fetches the last hours of every station every 20 minutes and fills in one missing past day per round, up
-to 14 days, one gzipped file per UTC day. The list of stations is refreshed once a day. Keys stay on the server
+The builder fetches the last hours of every station every 20 minutes. Each round also fetches one past day that was
+never fetched whole (missing, or cut short when the builder was off), up to 14 days back. The values are one gzipped
+file per UTC day; the list of stations, gzipped too, is refreshed once a day. Keys stay on the server
 (`FROST_CLIENT_ID`, `NVE_API_KEY`, `VEGVESEN_USER`, `VEGVESEN_PASSWORD`); a network without its key is off, and one that
 fails is skipped for the round. A new network's id prefix goes in `PREFIX` in `products/stations.ts`. The networks
 themselves: [packages/adapters](../../packages/adapters/README.md#weather-stations).

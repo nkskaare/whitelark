@@ -8,6 +8,8 @@ import {
   CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadBucketCommand, ListObjectsV2Command, NoSuchKey,
   PutObjectCommand, S3Client,
 } from '@aws-sdk/client-s3';
+import { unpackSync } from '@whitelark/core';
+import { asBuffer, compression } from './compression';
 
 /** `encoding`: the Content-Encoding of a packed file (shared/compression.ts), sent along when it is served. */
 export type PutOptions = { contentType: string; encoding?: string; cacheControl: string };
@@ -184,13 +186,15 @@ export class S3Store implements ObjectStore {
   }
 }
 
-/** JSON in the store: small shared state (the manifest, kept places). */
+/** JSON in the store: small shared state (the manifest, kept places), packed or not. */
 export async function getJsonObject<T>(store: ObjectStore, key: string): Promise<T | undefined> {
   const b = await store.get(key);
-  return b ? (JSON.parse(b.toString('utf8')) as T) : undefined;
+  return b ? (JSON.parse(new TextDecoder().decode(unpackSync(compression, b))) as T) : undefined;
 }
 
-export async function putJsonObject(store: ObjectStore, key: string, value: unknown, cacheControl = 'no-cache') {
-  await store.put(key, Buffer.from(JSON.stringify(value)), { contentType: 'application/json', cacheControl });
+export async function putJsonObject(store: ObjectStore, key: string, value: unknown, cacheControl = 'no-cache', packed = false) {
+  const json = Buffer.from(JSON.stringify(value));
+  await store.put(key, packed ? asBuffer(compression.compressSync(json)) : json,
+    { contentType: 'application/json', encoding: packed ? compression.encoding : undefined, cacheControl });
 }
 

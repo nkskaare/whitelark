@@ -19,7 +19,8 @@ const HOUR = 3600e3, DAY = 24 * HOUR;
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 export type StationList = { builtAt: string; networks?: string[]; stations: Station[] };
-type DayFile = { day: string; updatedAt: string; hours: StationHours };
+/** `whole`: the networks asked for the whole day after it ended. Without it, a file may hold only some of the hours. */
+type DayFile = { day: string; updatedAt: string; hours: StationHours; whole?: string[] };
 
 export class StationStore {
   /** Day files read lately: past days never change, today's is read again after a minute. */
@@ -104,7 +105,7 @@ async function merge(st: StationStore, hours: StationHours) {
       for (const h of hs) m.set(h.time, { time: h.time, values: { ...m.get(h.time)?.values, ...h.values } });
       hoursOut[id] = [...m.values()].sort((a, b) => a.time.localeCompare(b.time));
     }
-    await st.saveDay({ day, updatedAt: new Date().toISOString(), hours: hoursOut });
+    await st.saveDay({ ...f, updatedAt: new Date().toISOString(), hours: hoursOut });
   }
 }
 
@@ -112,16 +113,59 @@ let busy = false, lastRound = 0;
 /** Up to when values were fetched in this process: at start the last 24 hours are fetched, then the last 3 each round. */
 let fetchedTo = 0;
 
-/** Which network a station id belongs to (the adapters prefix theirs; Frost's are bare, "SN…"). */
 /** The network of a station id, by its prefix (Frost's have none). */
 // Each network's ids start with its prefix; Frost's (SN…) have none. A new network needs its prefix here, or its
 // stations are asked of Frost.
 const PREFIX: Record<string, string> = { 'NVE:': 'nve', 'SVV:': 'vegvesen', 'SMHI:': 'smhi', 'MCH:': 'meteoswiss', 'IMIS:': 'imis' };
 const networkOf = (id: string) => Object.entries(PREFIX).find(([p]) => id.startsWith(p))?.[1] ?? 'frost';
 
+/** Fetch one network's values into the day files: how many station-hours, or undefined when it failed. */
+async function fetchNetwork(st: StationStore, s: StationSource, stations: Station[], from: number, to: number): Promise<number | undefined> {
+  const mine = stations.filter((x) => networkOf(x.id) === s.id).map((x) => x.id);
+  if (!mine.length) return 0;
+  try {
+    const h = await s.hours(mine, new Date(from), new Date(to));
+    await merge(st, h);
+    return Object.values(h).reduce((a, x) => a + x.length, 0);
+  } catch (e) {
+    console.warn(`  ✗ values from ${s.id}: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+/** Days a network failed for lately: left alone a while, so one that keeps failing doesn't hold up the older days. */
+const failedAt = new Map<string, number>();
+const RETRY_MS = 6 * HOUR;
+
+/**
+ * Fetch the newest past day that some network was never asked for whole: one not there at all, or only partly (the
+ * builder started, or woke, in the middle of it). One day a round. How many station-hours came.
+ */
+export async function fillOneDay(st: StationStore, sources: StationSource[], stations: Station[], keepDays: number, now = Date.now()): Promise<number> {
+  for (let d = 1; d < keepDays; d++) {
+    const day = dayOf(now - d * DAY), from = Date.parse(day);
+    const whole = (await st.day(day))?.whole ?? [];
+    const missing = sources.filter((s) => !whole.includes(s.id) && now - (failedAt.get(`${day} ${s.id}`) ?? -Infinity) > RETRY_MS);
+    if (!missing.length) continue;
+    let n = 0;
+    const done: string[] = [];
+    for (const s of missing) {
+      const got = await fetchNetwork(st, s, stations, from, from + DAY - 1);
+      if (got === undefined) failedAt.set(`${day} ${s.id}`, now);
+      else { n += got; done.push(s.id); failedAt.delete(`${day} ${s.id}`); }
+    }
+    if (done.length) {
+      const f = (await st.day(day)) ?? { day, updatedAt: new Date(now).toISOString(), hours: {} };
+      await st.saveDay({ ...f, whole: [...whole, ...done] });
+    }
+    return n;
+  }
+  return 0;
+}
+
 /**
  * One round, when due: the station list once a day (all networks, merged), the last 3 hours of values (late values and
- * corrections come in), and one missing past day (so the 14 days fill up over a few hours without a burst of
+ * corrections come in), and one past day not fetched whole yet (so the 14 days fill up over a few hours without a burst of
  * requests). A network that fails is skipped for the round; the others go on.
  */
 export async function stationsRound(store: ObjectStore, st: StationStore, sources: StationSource[], boxOf: (id: string) => BBox | undefined) {
@@ -138,33 +182,15 @@ export async function stationsRound(store: ObjectStore, st: StationStore, source
         return list?.stations.filter((x) => networkOf(x.id) === s.id) ?? []; // keep yesterday's
       })));
       list = { builtAt: new Date().toISOString(), networks: [...ids], stations: mergeStations(lists) };
-      await putJsonObject(store, STATION_LIST, list, 'public, max-age=3600');
+      await putJsonObject(store, STATION_LIST, list, 'public, max-age=3600', true);
       console.log(`  ✓ stations: ${list.stations.length} in the list (${sources.map((s, i) => `${s.id} ${lists[i].length}`).join(', ')}; same place in two networks counted once)`);
     }
     const now = Date.now(), hourNow = Math.floor(now / HOUR) * HOUR;
     let n = 0;
-    const fetch = async (from: number, to: number) => {
-      for (const s of sources) {
-        const mine = list!.stations.filter((x) => networkOf(x.id) === s.id).map((x) => x.id);
-        if (!mine.length) continue;
-        try {
-          const h = await s.hours(mine, new Date(from), new Date(to));
-          n += Object.values(h).reduce((a, x) => a + x.length, 0);
-          await merge(st, h);
-        } catch (e) {
-          console.warn(`  ✗ values from ${s.id}: ${(e as Error).message}`);
-        }
-      }
-    };
-    await fetch(Math.max(hourNow - DAY, Math.min(fetchedTo, hourNow) - 3 * HOUR), now);
+    const from = Math.max(hourNow - DAY, Math.min(fetchedTo, hourNow) - 3 * HOUR);
+    for (const x of sources) n += (await fetchNetwork(st, x, list.stations, from, now)) ?? 0;
     fetchedTo = now;
-    // Fill one missing day, newest first.
-    for (let d = 1; d < config.stations.keepDays; d++) {
-      const day = dayOf(hourNow - d * DAY);
-      if (await st.day(day)) continue;
-      await fetch(Date.parse(day), Date.parse(day) + DAY - 1);
-      break;
-    }
+    n += await fillOneDay(st, sources, list.stations, config.stations.keepDays, now);
     // Days past the ones kept go.
     const oldest = dayOf(hourNow - config.stations.keepDays * DAY);
     for (const k of await listDays(store)) if (k < oldest) await store.deletePrefix(dayFile(k));
