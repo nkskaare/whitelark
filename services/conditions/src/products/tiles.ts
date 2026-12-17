@@ -6,14 +6,14 @@
 // finer than the model, never coarser than 3) and fits coarser ones from level 3 up.
 import {
   BASE_LEVEL, TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
-  ALOFT_LEVELS, type TileGroup, type TileId, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
+  ALOFT_LEVELS, type TileGroup, type TileId, type TileSet, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
   unpackSync,
 } from '@whitelark/core';
 import { asBuffer, compression } from '../shared/compression';
 import { RateLimited } from '@whitelark/adapters';
 import { BudgetExceeded, type Budget } from '../shared/budget';
 import type { LandMask } from './mask';
-import type { TileSet, TileSetWriter, TileStorage } from '../shared/tileStorage';
+import type { TileSetWriter, TileStorage } from '../shared/tileStorage';
 import type { FitPool } from '../shared/fitPool';
 
 const newStats = () => ({ fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 });

@@ -127,7 +127,17 @@ importers:
         version: 4.23.15
 
   services/edge:
+    dependencies:
+      '@whitelark/core':
+        specifier: workspace:*
+        version: link:../../packages/core
     devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261216.1
+        version: 5.20261216.1
+      tsx:
+        specifier: ^4
+        version: 4.23.15
       wrangler:
         specifier: ^4.174.0
         version: 4.174.0
@@ -317,6 +327,9 @@ packages:
 
   '@cloudflare/workers-types@5.20261210.1':
     resolution: {integrity: sha512-Vd0mQBI15mjxeXNt8Md6pALkdVQmVoMzN96TEFQscaku8O//kbYFBQI9KDLMPFNZs2sEFutGhwWgYiS0sfgsGg==}
+
+  '@cloudflare/workers-types@5.20261216.1':
+    resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
 
   '@cloudflare/workers-utils@0.65.0':
     resolution: {integrity: sha512-40zHUW3M2Ep/4o8RABeXnYro+q7AH0O4pEPWTm/CjZmykcgILg88m9/WqbavKsypAeE72OB57is5htlYw7ku9w==}
@@ -2144,6 +2157,8 @@ snapshots:
     optional: true
 
   '@cloudflare/workers-types@5.20261210.1': {}
+
+  '@cloudflare/workers-types@5.20261216.1': {}
 
   '@cloudflare/workers-utils@0.65.0':
     dependencies:

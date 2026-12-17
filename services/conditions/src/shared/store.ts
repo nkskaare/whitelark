@@ -92,6 +92,8 @@ export class S3Store implements ObjectStore {
     this.kind = `s3://${cfg.bucket}${cfg.endpoint ? ` at ${cfg.endpoint}` : ''}`;
     this.s3 = new S3Client({
       region: cfg.region, endpoint: cfg.endpoint, forcePathStyle: cfg.forcePathStyle,
+      // Checksums only where S3 demands them: R2 and others don't take the SDK's default ones on a streamed upload.
+      requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED',
       credentials: cfg.accessKeyId && cfg.secretAccessKey ? { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey } : undefined,
     });
   }
@@ -104,7 +106,9 @@ export class S3Store implements ObjectStore {
         try {
           await this.s3.send(new HeadBucketCommand({ Bucket: this.cfg.bucket }));
         } catch (e) {
-          if ((e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode !== 404) throw e;
+          const status = (e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+          if (status === 403) return; // a key for the objects only (R2) may not ask about the bucket; a wrong key fails at the first read
+          if (status !== 404) throw e;
           await this.s3.send(new CreateBucketCommand({ Bucket: this.cfg.bucket }));
           console.log(`  + bucket ${this.cfg.bucket}`);
         }

@@ -28,6 +28,8 @@ x-conditions: &conditions
     S3_ACCESS_KEY_ID: whitelark
     S3_SECRET_ACCESS_KEY: whitelark-local-only
     CACHE_DIR: /tmp/conditions
+    # Models to build, comma-separated; empty: all.
+    BUILD_MODELS: ${BUILD_MODELS:-}
     # Weather stations: keys in infra/.env (FROST_CLIENT_ID, NVE_API_KEY, VEGVESEN_USER and _PASSWORD; not committed). Each empty: that network off.
     FROST_CLIENT_ID: ${FROST_CLIENT_ID:-}
     NVE_API_KEY: ${NVE_API_KEY:-}

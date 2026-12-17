@@ -65,7 +65,7 @@ export const config = {
   memoryMB: num('TILE_MEMORY_MB', 1024),
   build: {
     regions: (process.env.BUILD_REGIONS ?? REGIONS.map((r) => r.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
-    models: (process.env.BUILD_MODELS ?? sourcesFor('weather').map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
+    models: (process.env.BUILD_MODELS || sourcesFor('weather').map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     bbox: process.env.BUILD_BBOX ? (() => {
       const [south, west, north, east] = process.env.BUILD_BBOX!.split(',').map(Number);
       return { south, west, north, east } as BBox;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the web app and deploys it to Cloudflare as Workers static assets (docs/PLAN-hosting-cloudflare.md, step 0).
+# Builds the web app and deploys it to Cloudflare with the Worker that serves the bucket (docs/PLAN-hosting-cloudflare.md).
 # Sign in first, once: pnpm deploy:login. Options are passed to `wrangler deploy` (e.g. --dry-run).
 # WHITELARK_DOMAIN (in infra/.env or the environment, e.g. whitelark.app) adds the custom domain; unset, the app is
 # only at https://whitelark.<account>.workers.dev.
@@ -24,6 +24,8 @@ for index in apps/app/public/data/*/index.json; do
     exit 1
   fi
 done
+# The site's own address, for search engines and link previews (apps/app/vite.config.ts).
+if [[ -n "${WHITELARK_DOMAIN:-}" ]]; then export VITE_SITE_URL="https://$WHITELARK_DOMAIN"; fi
 pnpm --filter @whitelark/app build
 
 args=()

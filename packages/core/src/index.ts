@@ -22,4 +22,5 @@ export * from './stations';
 export * from './sources';
 export * from './atmosphere';
 export * from './weatherSymbol';
+export * from './bucket';
 export * from './pmtiles';

@@ -7,14 +7,14 @@ import { Segmented } from './Segmented';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import {
-  TbBook2, TbChevronDown, TbHelp, TbCpu, TbChevronRight, TbDatabase, TbKeyboard, TbNews, TbAlertTriangle, TbPalette, TbPinned, TbRestore, TbX,
+  TbBook2, TbChevronDown, TbHelp, TbCpu, TbChevronRight, TbDatabase, TbKeyboard, TbNews, TbAlertTriangle, TbBrandGithub, TbPalette, TbPinned, TbRestore, TbX,
 } from 'react-icons/tb';
 import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@whitelark/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
 import { autoSunModel, setPrefs, usePrefs, type MapDetailPref, type SunModelPref } from '../prefs';
-import { markNotesSeen, RELEASES } from '../releaseNotes';
+import { COMMIT, markNotesSeen, RELEASES, SOURCE_URL, VERSION } from '../releaseNotes';
 import { isEdited, resetScale, useScales } from '../scales';
 import { THEMES, type ThemeId } from '../themes';
 import { HOTKEYS } from './hotkeys';
@@ -350,6 +350,10 @@ function Sources() {
 function Notes() {
   return (
     <div className="notes">
+      <p className="version">
+        <b>Whitelark {VERSION}</b>{COMMIT && <> · build <a href={`${SOURCE_URL}/commit/${COMMIT.replace('+', '')}`} target="_blank" rel="noreferrer">{COMMIT}</a></>}
+        <a className="repo" href={SOURCE_URL} target="_blank" rel="noreferrer" title="Source code on GitHub" aria-label="Source code on GitHub"><TbBrandGithub size={20} /></a>
+      </p>
       {RELEASES.map((r) => (
         <section key={r.id}>
           <h4>{r.title} <small>{r.id} · {new Date(r.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small></h4>

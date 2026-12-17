@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { OpenMeteoAdapter, stationSources as makeStations } from '@whitelark/adapters';
 import type { StationSource } from '@whitelark/core';
 import { PointsPool } from './pointsPool';
-import { BASE_LEVEL, finestLevel, sourceInfo, type BBox, type ConditionsManifest } from '@whitelark/core';
+import { BASE_LEVEL, MANIFEST_KEY, finestLevel, sourceInfo, type BBox, type ConditionsManifest } from '@whitelark/core';
 import { buildPlan, config, publicApi } from './config';
 import { Budget } from './budget';
 import { LandMask } from '../products/mask';
@@ -15,7 +15,7 @@ import { StationStore } from '../products/stations';
 import { FsStore, S3Store, getJsonObject, putJsonObject, type ObjectStore } from './store';
 import { createTileStorage } from './tileStorage';
 
-export const MANIFEST = 'manifest.json';
+export const MANIFEST = MANIFEST_KEY;
 const PLACES = 'state/places.json';
 
 /** A model's finest level, from the catalog's grid size (1 km: level 0); BASE_LEVEL with the public API's call limits. */

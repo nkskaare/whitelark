@@ -18,7 +18,7 @@ export interface SyncCompression extends Compression {
 }
 
 async function pipe(bytes: Uint8Array, through: CompressionStream | DecompressionStream) {
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(through);
+  const out = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(through);
   return new Uint8Array(await new Response(out).arrayBuffer());
 }
 

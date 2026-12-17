@@ -77,8 +77,9 @@ left is the cache fetching each tile from its provider the first time, 8 at a ti
 
 `docs/PLAN-hosting-cloudflare.md`. One Cloudflare Worker, `whitelark`, serves the web app as static files
 (`services/edge/wrangler.jsonc`). You deploy it from your own machine with Wrangler, Cloudflare's command-line tool.
-For now that's only the app: weather tiles, the point card, stations and the wind model say they're unavailable until
-the Worker also serves `/api/*` (the plan's later steps). Static files are free on Workers' free plan.
+The same Worker (`src/worker.ts`) answers `/api/conditions/…` from an R2 bucket: the manifest, weather and daily tiles,
+and the avalanche forecasts and observations. The point card's forecast, stations, the wind model and cached map tiles
+need a server of ours and aren't there yet. Static files are free on Workers' free plan.
 
 Once, by hand, in a browser:
 
@@ -107,6 +108,33 @@ bundle with no weather model is not deployed (the app would wait on its loading 
 
 The hosted build reads `apps/app/.env.production`, which wins over a machine's `.env.local`, so a local tile cache
 address never ends up in it. Cache headers for the app's hashed files are in `apps/app/public/_headers`.
+
+### Live weather: the bucket
+
+Once, by hand: in Cloudflare's dashboard, switch on R2 (Storage → R2; it asks for a payment method, also for the free
+10 GB), then make the bucket, before the first `pnpm deploy:web` with the Worker:
+
+```bash
+pnpm --filter @whitelark/edge exec wrangler r2 bucket create whitelark --location weur
+```
+
+In R2 → Manage API tokens, make a token with **Object Read & Write** on this bucket only, and put it in `infra/.env`:
+
+```
+R2_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+R2_ACCESS_KEY_ID=…
+R2_SECRET_ACCESS_KEY=…
+```
+
+Then run the stack with the builder writing to R2 instead of the local bucket (`docker-compose.r2.yml`):
+
+```bash
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.r2.yml --profile sync up -d --build
+```
+
+It builds and uploads while it runs: MET Nordic about 670 MB an hour, the others 15–30 MB a run. For a small first
+try, `BUILD_MODELS=ecmwf` in front of the command (about 15 MB). When the machine sleeps, whitelark.app keeps showing
+the last runs built. Without the second file, the builder is back on the local bucket.
 
 ## How data flows
 

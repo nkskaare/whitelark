@@ -3,8 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>Whitelark</title>
+    <!-- Files in public/, at addresses that never change: search engines keep them. The page's own address and its
+         share picture are added for the hosted build (vite.config.ts, VITE_SITE_URL). -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48 96x96" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Whitelark: mountain weather, avalanche forecast and terrain on one map</title>
+    <meta name="description" content="Plan a day in the mountains: terrain, weather, avalanche forecast and field observations on one 3D map. Free and open source, for Norway, Sweden and Switzerland." />
+    <meta name="application-name" content="Whitelark" />
+    <meta name="apple-mobile-web-app-title" content="Whitelark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Whitelark" />
+    <meta property="og:title" content="Whitelark: mountain weather, avalanche forecast and terrain on one map" />
+    <meta property="og:description" content="Terrain, weather, avalanche forecast and field observations on one 3D map. Free and open source." />
   </head>
   <body>
     <div id="root"></div>

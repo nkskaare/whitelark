@@ -14,10 +14,15 @@
 // Pure: no I/O and no compression of its own. Callers pass in a byte-range source and how to compress, so the
 // conditions service (Node, a bucket or a folder) and a Worker in front of R2 share this code. Our weather lattice in
 // PMTiles' terms is at the end (latticeTileId, LatticeArchive).
-import { Compression, PMTiles, SharedPromiseCache, TileType, tileIdToZxy, zxyToTileId, type Source } from 'pmtiles';
+import {
+  Compression, EtagMismatch, PMTiles, ResolvedValueCache, SharedPromiseCache, TileType, tileIdToZxy, zxyToTileId, type Cache, type Source,
+} from 'pmtiles';
 import { MAX_LEVEL, type TileId } from './tiles';
 
-export { Compression as PmCompression, TileType as PmTileType, type Source as PmSource };
+export {
+  Compression as PmCompression, TileType as PmTileType, EtagMismatch as PmEtagMismatch, ResolvedValueCache as PmResolvedCache,
+  type Source as PmSource,
+};
 
 export const PMTILES_HEADER_BYTES = 127;
 /** The header and the root directory are within the first 16 KB. */
@@ -208,12 +213,13 @@ export function latticeTileOf(tileId: number): TileId | undefined {
  * One archive of our lattice, read with Protomaps' reader over any byte-range source. Tiles come back as stored, still
  * packed (gzip), so they can go to the client as they are and be unpacked there; directories are unpacked here.
  * Errors from the source (an archive that isn't there) reach the caller, and the archive's header is not read again:
- * open a new one to retry.
+ * open a new one to retry. `cache` holds the directories read: the default shares reads under way, which a Worker can't do
+ * between requests (there: one PmResolvedCache for all of them).
  */
 export class LatticeArchive {
   private pm: PMTiles;
-  constructor(private source: Source, cacheEntries = 64) {
-    this.pm = new PMTiles(source, new SharedPromiseCache(cacheEntries), async (b) => b);
+  constructor(private source: Source, cache: Cache = new SharedPromiseCache(64)) {
+    this.pm = new PMTiles(source, cache, async (b) => b);
   }
 
   /** A tile's bytes as stored; undefined when the archive has no such tile. */

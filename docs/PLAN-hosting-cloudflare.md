@@ -225,3 +225,18 @@ Taken as agreed 2026-12-16, when the user added the domain to Cloudflare as step
   the app stayed on its loading screen. `pnpm ingest` now reads `OPEN_METEO_URL` (our own Open-Meteo), and
   `deploy.sh` stops when a bundle has no weather part. Redeployed from the local Open-Meteo: the map, weather and
   avalanche forecast load on whitelark.app (checked in the browser).
+- 2026-12-17, steps 2, 3 and 5 built, waiting for R2 to be switched on (the user):
+  - The bucket's keys are in `packages/core/src/bucket.ts`, used by the service and the Worker.
+  - `infra/docker-compose.r2.yml` points the builder and the API at R2. The S3 client sends checksums only where
+    required, and a token that may not ask about the bucket is accepted. Not yet tried against R2 itself.
+  - `services/edge/src` serves the manifest, weather and daily tiles and core files. `/cells`, stations, wind and map
+    tiles answer 404 until the Tunnel (step 6). Checked in Wrangler's local runtime over one real run of every model:
+    891 addresses, the same content as the service, read from the bucket and then from the cache. Answers are cached
+    without their Content-Encoding: with it, cached ones came out packed twice.
+  - To measure once live: CPU per request (10 ms on the free plan) and the upload time from home.
+- 2026-12-17: the page has a description, icons at fixed addresses (`/favicon.ico`), a share picture, and for the
+  hosted build its canonical address and site name (`VITE_SITE_URL`).
+- 2026-12-17, live: R2 on and the bucket made (the user's account, Western Europe), the Worker deployed, the Mac's
+  builder writing to R2. MET Nordic's run (668 MB) took 321 s to fetch, 158 s to fit and 24 s to write and upload from
+  home. Every model, group and level answered on whitelark.app (105 tiles, median 0.15 s). Left: steps 4 and 6–8, and
+  the CPU per request in Cloudflare's dashboard.

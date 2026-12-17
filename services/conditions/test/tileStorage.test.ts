@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { tilesFor, type TileId } from '@whitelark/core';
+import { tilesFor, type TileId, type TileSet } from '@whitelark/core';
 import { FsStore } from '../src/shared/store';
-import { createTileStorage, type TileSet } from '../src/shared/tileStorage';
+import { createTileStorage } from '../src/shared/tileStorage';
 
 const run = '2026-12-14T06:00:00.000Z';
 const set: TileSet = { kind: 'tiles', model: 'met-nordic', run, group: 'wind' };

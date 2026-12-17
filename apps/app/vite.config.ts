@@ -1,8 +1,38 @@
-import { defineConfig } from 'vite';
+import { execSync } from 'node:child_process';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+/**
+ * What search engines and link previews need to know about the site's own address: the canonical link, the share
+ * picture and the site's name. Only with VITE_SITE_URL (services/edge/deploy.sh sets it from the domain), so a copy
+ * hosted elsewhere never points at ours.
+ */
+const siteTags = (site = process.env.VITE_SITE_URL?.replace(/\/$/, '')): Plugin => ({
+  name: 'site-tags',
+  transformIndexHtml: () => site ? [
+    { tag: 'link', attrs: { rel: 'canonical', href: `${site}/` } },
+    { tag: 'meta', attrs: { property: 'og:url', content: `${site}/` } },
+    { tag: 'meta', attrs: { property: 'og:image', content: `${site}/share.jpg` } },
+    { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+    { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+    { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+    { tag: 'script', attrs: { type: 'application/ld+json' }, children: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Whitelark', url: `${site}/` }) },
+  ] : [],
+});
+
+/** The commit being built, with a "+" when there are changes on top of it; empty without git (a downloaded copy). */
+const commit = () => {
+  const git = (args: string) => execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  try {
+    return git('rev-parse --short HEAD') + (git('status --porcelain --untracked-files=no') ? '+' : '');
+  } catch {
+    return '';
+  }
+};
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), siteTags()],
+  define: { __COMMIT__: JSON.stringify(commit()) },
   // cors: the native app (origin capacitor://localhost) downloads data and packs from this dev server.
   server: {
     port: 5199, host: true, cors: true,

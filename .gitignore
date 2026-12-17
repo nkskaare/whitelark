@@ -13,3 +13,6 @@ apps/app/public/packs/
 
 # The local tile cache's certificate and key (infra/tiles/make-cert.sh)
 infra/tiles/certs/
+
+# Wrangler's local state
+.wrangler/

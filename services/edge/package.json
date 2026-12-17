@@ -6,9 +6,16 @@
   "scripts": {
     "login": "wrangler login",
     "deploy": "./deploy.sh",
-    "dry-run": "./deploy.sh --dry-run"
+    "dry-run": "./deploy.sh --dry-run",
+    "typecheck": "tsc -p .",
+    "test": "tsx --test test/*.test.ts"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "tsx": "^4",
     "wrangler": "^4.174.0"
+  },
+  "dependencies": {
+    "@whitelark/core": "workspace:*"
   }
 }

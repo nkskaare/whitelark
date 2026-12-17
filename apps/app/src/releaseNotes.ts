@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.58', date: '2026-12-17', title: 'Live weather at whitelark.app',
+    items: [
+      'whitelark.app now has live weather: all five models, the daily history, the snow model, and the avalanche forecasts and observations. The point card\'s live forecast, stations and the wind model follow.',
+      'These release notes show the version you are using, and link to the source code on GitHub.',
+    ],
+  },
+  {
     id: '0.57', date: '2026-12-16', title: 'On the web at whitelark.app',
     items: [
       'Whitelark is online at https://whitelark.app, served by Cloudflare. For now the map, packs and the area\'s forecast as of the last update; live weather tiles, the point card, stations and the wind model follow.',
@@ -450,3 +457,11 @@ export const RELEASES: Release[] = [
 const SEEN = 'whitelark.notes.seen';
 export const hasUnseenNotes = () => localStorage.getItem(SEEN) !== RELEASES[0].id;
 export const markNotesSeen = () => localStorage.setItem(SEEN, RELEASES[0].id);
+
+/** The version in use: the newest release, and the commit it was built from (vite.config.ts; empty without git). */
+export const VERSION = RELEASES[0].id;
+export const COMMIT = __COMMIT__;
+/** Where the code is. Anyone hosting a changed copy must offer its own code (AGPL): VITE_SOURCE_URL points there. */
+export const SOURCE_URL: string = import.meta.env.VITE_SOURCE_URL || 'https://github.com/nkskaare/whitelark';
+
+declare const __COMMIT__: string;

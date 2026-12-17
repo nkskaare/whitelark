@@ -1,0 +1,44 @@
+// Cloudflare's entry point (docs/PLAN-hosting-cloudflare.md, step 5). The web app's files never come here: Cloudflare
+// serves them itself. This answers /api/* from the bucket, with Cloudflare's cache in front.
+import { handle } from './conditions';
+
+type Env = { BUCKET: R2Bucket };
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Content-Type' };
+
+/** Marks a cached answer whose bytes are gzip. */
+const PACKED = 'X-Whitelark-Packed';
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (req.method !== 'GET' && req.method !== 'HEAD') return error(405, 'read only');
+    // The address alone is the cache's key: our answers don't depend on the query or the headers.
+    const key = new Request(url.origin + url.pathname), cache = caches.default;
+    const hit = await cache.match(key).catch(() => undefined); // a cache in trouble: read the bucket
+    if (hit) return send(hit.body, hit.headers.get(PACKED) === '1', hit.headers.get('Cache-Control')!);
+    try {
+      const a = await handle(url.pathname, env.BUCKET);
+      if (!a) return error(404, 'not served here');
+      // In the cache as plain bytes, with no Content-Encoding: with one, a cached answer is packed a second time on
+      // its way out (seen in Wrangler's local runtime).
+      ctx.waitUntil(cache.put(key, new Response(a.body, {
+        headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': a.cache, [PACKED]: a.gzip ? '1' : '0' },
+      })));
+      return send(a.body, a.gzip, a.cache);
+    } catch (e) {
+      console.error(url.pathname, e);
+      return error(500, 'could not read the data');
+    }
+  },
+} satisfies ExportedHandler<Env>;
+
+/** Packed bytes go out as they are ('manual') and the browser unpacks them. */
+const send = (body: BodyInit | null, packed: boolean, cache: string) => new Response(body, {
+  headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': cache, ...(packed ? { 'Content-Encoding': 'gzip' } : {}) },
+  encodeBody: packed ? 'manual' : 'automatic',
+});
+
+const error = (status: number, message: string) =>
+  Response.json({ error: message }, { status, headers: { ...CORS, 'Cache-Control': 'no-store' } });

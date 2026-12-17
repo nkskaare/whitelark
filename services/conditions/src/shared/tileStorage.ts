@@ -13,16 +13,11 @@ import { mkdir, open, readFile, rm, type FileHandle } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import {
-  LatticeArchive, PmCompression, PmTileType, TILE_FORMAT, dayKey, encodeArchiveHead, latticeTileId, latticeTileOf, runKey,
-  tileBBox, type TileGroup, type TileId,
+  LatticeArchive, PmCompression, PmTileType, TILE_FORMAT, archiveKey, encodeArchiveHead, latticeTileId, latticeTileOf, tileBBox,
+  tileFileKey, timeFolder, type TileId, type TileSet,
 } from '@whitelark/core';
 import { compression } from './compression';
 import type { ObjectStore } from './store';
-
-/** A set of tiles written together: one model run's group, or one product's day. */
-export type TileSet =
-  | { kind: 'tiles'; model: string; run: string; group: TileGroup }
-  | { kind: 'daily'; product: string; day: string };
 
 /** A set being written by the builder: readable here at once, by others once committed. */
 export interface TileSetWriter {
@@ -48,14 +43,6 @@ export interface TileStorage {
 
 const putOpts = { contentType: 'application/json', encoding: compression.encoding, cacheControl: 'public, max-age=31536000, immutable' };
 
-/** The folder of a set's run or day, every format in it: tiles/<model>/<run>/, daily/<product>/<day>/. */
-const timeFolder = (kind: TileSet['kind'], name: string, time: string) =>
-  kind === 'tiles' ? `tiles/${name}/${runKey(time)}/` : `daily/${name}/${dayKey(time)}/`;
-/** A set's own folder, in today's format. */
-const setFolder = (s: TileSet) =>
-  s.kind === 'tiles' ? `${timeFolder('tiles', s.model, s.run)}${TILE_FORMAT}/${s.group}/` : `${timeFolder('daily', s.product, s.day)}${TILE_FORMAT}/`;
-export const setKey = (s: TileSet) => setFolder(s).replace(/\/$/, '');
-
 async function prune(store: ObjectStore, kind: TileSet['kind'], name: string, keep: string[]) {
   const prefix = `${kind}/${name}/`;
   const keys = new Set(keep.map((t) => timeFolder(kind, name, t).slice(prefix.length, -1)));
@@ -68,10 +55,9 @@ async function prune(store: ObjectStore, kind: TileSet['kind'], name: string, ke
 export class FileTileStorage implements TileStorage {
   readonly kind = 'files';
   constructor(private store: ObjectStore) {}
-  private key = (s: TileSet, id: TileId) => `${setFolder(s)}${id.level}/${id.x}/${id.y}.json`;
 
-  get(s: TileSet, id: TileId) { return this.store.get(this.key(s, id)); }
-  put(s: TileSet, id: TileId, file: Buffer) { return this.store.put(this.key(s, id), file, putOpts); }
+  get(s: TileSet, id: TileId) { return this.store.get(tileFileKey(s, id)); }
+  put(s: TileSet, id: TileId, file: Buffer) { return this.store.put(tileFileKey(s, id), file, putOpts); }
   begin(s: TileSet): TileSetWriter {
     let tiles = 0, bytes = 0;
     return {
@@ -108,8 +94,6 @@ export class PmTilesStorage implements TileStorage {
     this.files = new FileTileStorage(store);
   }
 
-  private archiveKey = (s: TileSet) => `${setKey(s)}.pmtiles`;
-
   private reader(key: string) {
     let r = this.readers.get(key);
     if (r?.missingAt && Date.now() - r.missingAt > 60e3) r = undefined;
@@ -121,7 +105,7 @@ export class PmTilesStorage implements TileStorage {
   }
 
   async get(s: TileSet, id: TileId) {
-    const key = this.archiveKey(s), r = this.reader(key);
+    const key = archiveKey(s), r = this.reader(key);
     if (!r.missingAt) {
       try {
         const b = await r.archive.tile(id);
@@ -138,7 +122,7 @@ export class PmTilesStorage implements TileStorage {
   put(s: TileSet, id: TileId, file: Buffer) { return this.files.put(s, id, file); }
 
   begin(s: TileSet): TileSetWriter {
-    return new PmTilesWriter(s, this.store, this.tmpDir, this.archiveKey(s), () => this.readers.delete(this.archiveKey(s)));
+    return new PmTilesWriter(s, this.store, this.tmpDir, archiveKey(s), () => this.readers.delete(archiveKey(s)));
   }
 
   prune(kind: TileSet['kind'], name: string, keep: string[]) { return prune(this.store, kind, name, keep); }
