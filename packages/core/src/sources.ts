@@ -60,8 +60,13 @@ const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
-/** ICON-CH's domain, a little inside it (the grid is rotated): the Alps from the Massif Central to Slovenia. */
-const ALPS: BBox = { south: 43.2, west: 1.5, north: 49.5, east: 15.5 };
+const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
+/**
+ * ICON-CH's domain, a little inside it (the grid is rotated): the Alps from the Massif Central to Slovenia and Vienna.
+ * Its east edge runs from 16.4° E (46.3° N) to 16.75° E (49.1° N), probed 2026-12-18: Austria east of 16.3° E (the
+ * Vienna basin, Burgenland: no mountains) gets ICON.
+ */
+const ALPS: BBox = { south: 43.2, west: 1.5, north: 49.5, east: 16.3 };
 /** MET Nordic's domain, roughly: the Nordic countries and the Baltic (outside it, Open-Meteo's blend is ECMWF). */
 const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 
@@ -153,6 +158,15 @@ export const REGIONS: Region[] = [
       aloft: ['icon', 'ecmwf', 'gfs'],
       avalanche: ['slf'],
       stations: ['meteoswiss', 'imis'],
+      radar: ['rainviewer'],
+    },
+  },
+  {
+    // docs/PLAN-austria.md. Step 1: weather only; avalanche forecasts, stations and SNOWGRID come next.
+    id: 'at', name: 'Austria', bbox: AUSTRIA, outline: OUTLINES.at,
+    prefer: {
+      weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
+      aloft: ['icon', 'ecmwf', 'gfs'],
       radar: ['rainviewer'],
     },
   },

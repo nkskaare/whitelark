@@ -62,15 +62,16 @@ services:
   # The variables are what the API derives ours from: each data set stores different ones (ECMWF keeps wind as east
   # and north parts, snow as water equivalent); names a data set doesn't have are skipped (ICON-CH has no pressure
   # levels). Pressure levels 1000–500 hPa: freezing level, cloud base and wind aloft.
-  # Boxes (lat1,lon1,lat2,lon2): Nordic (Norway and Sweden) 55.3,4.2,71.5,31.5; Alps 43.2,1.5,49.5,15.5; both
-  # 43.2,1.5,71.5,31.5.
+  # Boxes (lat1,lon1,lat2,lon2): Nordic (Norway and Sweden) 55.3,4.2,71.5,31.5; Alps (Switzerland, Austria: ICON-CH's
+  # domain ends near 16.75° E) 43.2,1.5,49.5,16.8;
+  # both 43.2,1.5,71.5,31.5. Widening a box: infra/README.md, "Sync notes".
   open-meteo-sync-metno:
     <<: *sync
     command: [sync, "metno_nordic_pp", *variables, --bounding-box, "55.3,4.2,71.5,31.5", --past-days, "1", --repeat-interval, "10"]
 
   open-meteo-sync-icon-ch:
     <<: *sync
-    command: [sync, "meteoswiss_icon_ch1,meteoswiss_icon_ch2", *variables, --bounding-box, "43.2,1.5,49.5,15.5", --past-days, "1", --repeat-interval, "10"]
+    command: [sync, "meteoswiss_icon_ch1,meteoswiss_icon_ch2", *variables, --bounding-box, "43.2,1.5,49.5,16.8", --past-days, "1", --repeat-interval, "10"]
 
   # ICON's blend: ICON-D2 (2 km, south of 58 °N), ICON-EU (7 km), global (13 km).
   open-meteo-sync-icon:

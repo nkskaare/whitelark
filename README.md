@@ -51,7 +51,7 @@ graphs follow.
 ![Wind speed and direction on the 3D terrain at Gjende and Bessvatnet, Jotunheimen: stronger over the ridges, calmer along the lakes and valleys](docs/img/wind-terrain.jpg)
 
 - **Weather on the terrain.** Wind, temperature, precipitation, snow, cloud and sun from the finest open model where
-  you are (1 km in the Nordic countries and Switzerland). Heights are drawn against the real terrain: where the
+  you are (1 km in the Nordic countries and the Alps). Heights are drawn against the real terrain: where the
   freezing level and the cloud base cut the slopes, where rain turns to snow, which slopes are in sun or in shadow.
 - **Wind** as arrows, barbs or drifting particles, in 3D up to 6000 m, and a local wind model that shows how the
   terrain bends the wind in a box of a few kilometres.
@@ -69,22 +69,22 @@ How each feature works, and where its code is: [apps/app/README.md](apps/app/REA
 
 ## Countries and data sources
 
-Supported today: **Norway**, **Sweden** and **Switzerland**. Elsewhere, the app shows a world map and global weather
+Supported today: **Norway**, **Sweden** and **Switzerland**; **Austria** is under way (`docs/PLAN-austria.md`). Elsewhere, the app shows a world map and global weather
 models. Each country has its own list of preferred sources (`packages/core/src/sources.ts`, `REGIONS`; maps in
 `basemaps.ts`). Where a country's own source is missing, the global one fills in.
 
-| Data | Norway | Sweden | Switzerland | Elsewhere |
-|---|---|---|---|---|
-| Topo map | Kartverket (colour and grey) | OpenTopoMap | swisstopo (colour, grey, and a winter map with SAC ski and snowshoe routes) | OpenTopoMap |
-| Satellite | Esri, Sentinel-2 (EOX) | same | same | same |
-| Terrain (3D, slope) | Kartverket's DTM 10 m (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | swissALTI3D (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles |
-| Weather forecast | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS | ECMWF, ICON, GFS |
-| Weather history (daily) | MET Nordic | MET Nordic | – | – |
-| Snow model | seNorge (NVE, MET Norway) | – | – | – |
-| Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | – |
-| Field observations | Regobs (NVE) | Regobs (few) | – (no open feed) | – |
-| Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | – |
-| Rain radar | RainViewer | RainViewer | RainViewer | RainViewer |
+| Data | Norway | Sweden | Switzerland | Austria | Elsewhere |
+|---|---|---|---|---|---|
+| Topo map | Kartverket (colour and grey) | OpenTopoMap | swisstopo (colour, grey, and a winter map with SAC ski and snowshoe routes) | OpenTopoMap (BEV's 1:50 000 map to come) | OpenTopoMap |
+| Satellite | Esri, Sentinel-2 (EOX) | same | same | same | same |
+| Terrain (3D, slope) | Kartverket's DTM 10 m (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | swissALTI3D (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | Mapzen terrain tiles |
+| Weather forecast | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS | ICON-CH 1 km (MeteoSwiss), ICON east of 16.3° E, then ECMWF, GFS | ECMWF, ICON, GFS |
+| Weather history (daily) | MET Nordic | MET Nordic | – | – | – |
+| Snow model | seNorge (NVE, MET Norway) | – | – | – (SNOWGRID to come) | – |
+| Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | – (the states' services, to come) | – |
+| Field observations | Regobs (NVE) | Regobs (few) | – (no open feed) | – (no open feed) | – |
+| Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | – (GeoSphere TAWES, LWD Tirol to come) | – |
+| Rain radar | RainViewer | RainViewer | RainViewer | RainViewer | RainViewer |
 
 **Notes:**
 - **Weather models:** served through our own Open-Meteo server (`infra/open-meteo`).

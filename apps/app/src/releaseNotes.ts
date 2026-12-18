@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.60', date: '2026-12-18', title: 'Austria, first: the weather',
+    items: [
+      'Austria is a region of its own. On Auto, the weather there comes from MeteoSwiss\'s ICON-CH at 1 km, as in Switzerland (DWD\'s ICON east of Vienna, past ICON-CH\'s edge).',
+      'Avalanche forecasts, weather stations, the snow model and Austria\'s national map follow.',
+    ],
+  },
+  {
     id: '0.59', date: '2026-12-17', title: 'See what you picked',
     items: [
       'The observation or station you open gets a white ring and a soft halo on the map.',
