@@ -71,7 +71,7 @@ test('Austria: ICON-CH where its domain reaches, ICON east of it; wind aloft fro
   assert.equal(pick('weather', { lat: 47.7, lon: 15.75 })?.id, 'icon-ch', 'Rax');
   assert.equal(pick('weather', { lat: 47.8, lon: 16.9 })?.id, 'icon', 'Neusiedl, past ICON-CH\'s edge');
   assert.equal(pick('aloft', innsbruck)?.id, 'icon');
-  assert.equal(pick('avalanche', innsbruck), undefined, 'not yet (step 2)');
+  assert.equal(pick('avalanche', innsbruck)?.id, 'eaws-at');
 });
 
 test('an unavailable source falls through to the next one', () => {

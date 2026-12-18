@@ -1,7 +1,7 @@
 // Fields at a time: precipitation per hour (rain and snow), and amounts over past or coming hours.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldAt } from '../src/conditions';
+import { fieldAt, forecastDay } from '../src/conditions';
 import type { AreaBundle, WeatherGrid } from '../src/domain';
 
 const H = 3600e3, T0 = Date.parse('2026-12-09T12:00:00Z');
@@ -110,4 +110,10 @@ test('wind aloft from tile values: speed, direction, heights per cell; read at a
   const at = windAloftAt(grid, Date.parse('2026-12-09T12:00:00Z'), [1500], () => 0, 100);
   assert.equal(at.length, 2);
   assert.ok(at.every((x) => Math.abs(x.speed - 10) < 0.01 && Math.round(x.fromDeg) === 270));
+});
+
+test('a forecast\'s day: the middle of its validity, for 17:00-to-17:00 bulletins and midnight-to-midnight ones', () => {
+  assert.equal(forecastDay({ validFrom: '2026-12-17T16:00:00+00:00', validTo: '2026-12-18T16:00:00+00:00' }), '2026-12-18', 'EAWS, SLF');
+  assert.equal(forecastDay({ validFrom: '2026-12-18T07:00:00Z', validTo: '2026-12-18T16:00:00Z' }), '2026-12-18', 'SLF\'s 08:00 update');
+  assert.equal(forecastDay({ validFrom: '2026-12-18T00:00:00', validTo: '2026-12-18T23:59:59' }), '2026-12-18', 'Varsom');
 });

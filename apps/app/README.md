@@ -115,7 +115,9 @@ One switch in the view (`avalanche`), on by default November to May. It turns on
 danger, observations and regions map features, the danger for the picked slope and along a route, and observations on
 the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbols.tsx`).
 
-- **Forecasts** from each region's service: Varsom in Norway, SLF in Switzerland. Texts stay in the service's words.
+- **Forecasts** from each region's service: Varsom in Norway, SLF in Switzerland, the states' services in Austria
+  (with South Tyrol and Trentino). Texts stay in the service's words. A forecast's day is the middle of its validity
+  (`forecastDay`): SLF's and Austria's run from 17:00 the day before.
 - **Observation card**: danger signs, avalanches, the observer's assessment, weather, snow profile and tests, and
   photos, which open big inside the app (`ui/PhotoViewer.tsx`: the whole screen on a phone, a box on a computer).
   Free text is never translated.

@@ -61,6 +61,8 @@ const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
+/** The Euregio's Italian side, South Tyrol and Trentino: Tirol's avalanche bulletin covers them too. */
+const EUREGIO_SOUTH: BBox = { south: 45.6, west: 10.3, north: 47.1, east: 12.5 };
 /**
  * ICON-CH's domain, a little inside it (the grid is rotated): the Alps from the Massif Central to Slovenia and Vienna.
  * Its east edge runs from 16.4° E (46.3° N) to 16.75° E (49.1° N), probed 2026-12-18: Austria east of 16.3° E (the
@@ -97,6 +99,10 @@ export const SOURCES: SourceInfo[] = [
   { id: 'slf', name: 'SLF avalanche bulletin', provider: 'WSL Institute for Snow and Avalanche Research SLF', ports: ['avalanche'],
     coverage: [SWITZERLAND], access: 'open', licence: 'free, with attribution', attribution: 'SLF',
     note: 'CAAML v6; region shapes from EAWS (CC0).' },
+  { id: 'eaws-at', name: 'Austrian avalanche bulletins', provider: 'The avalanche warning services of the Austrian states and the Euregio, via avalanche.report',
+    ports: ['avalanche'], coverage: [AUSTRIA, EUREGIO_SOUTH], access: 'open', licence: 'free, with attribution',
+    attribution: 'Lawinenwarndienste Kärnten, Niederösterreich, Oberösterreich, Salzburg, Steiermark, Tirol, Vorarlberg; Euregio',
+    note: 'CAAML v6, one file per service and day (EAWS); with Tirol, South Tyrol and Trentino. Region shapes from EAWS (CC0).' },
   // Station networks: all of a region's networks are used together, not only the first.
   { id: 'frost', name: 'Frost', provider: 'MET Norway', ports: ['stations'], coverage: [NORWAY, SVALBARD],
     access: 'key', licence: 'CC BY 4.0', attribution: 'MET Norway', note: 'Free client id, registered with an e-mail.' },
@@ -162,11 +168,12 @@ export const REGIONS: Region[] = [
     },
   },
   {
-    // docs/PLAN-austria.md. Step 1: weather only; avalanche forecasts, stations and SNOWGRID come next.
+    // docs/PLAN-austria.md. Stations and SNOWGRID come next.
     id: 'at', name: 'Austria', bbox: AUSTRIA, outline: OUTLINES.at,
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
+      avalanche: ['eaws-at'],
       radar: ['rainviewer'],
     },
   },

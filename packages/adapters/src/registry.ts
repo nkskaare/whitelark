@@ -12,6 +12,7 @@ import { RegobsAdapter } from './norway/regobs';
 import { SeNorgeAdapter } from './norway/senorge';
 import { SmhiAdapter } from './sweden/smhi';
 import { SlfAdapter } from './switzerland/slf';
+import { EawsAdapter } from './austria/eaws';
 import { MeteoSwissAdapter } from './switzerland/meteoswiss';
 import { ImisAdapter } from './switzerland/imis';
 import { VarsomAdapter } from './norway/varsom';
@@ -31,6 +32,7 @@ export type SourceKeys = {
 const AVALANCHE: Record<string, (k: SourceKeys) => AvalancheForecastSource | undefined> = {
   varsom: () => new VarsomAdapter(),
   slf: () => new SlfAdapter(),
+  'eaws-at': () => new EawsAdapter(),
 };
 const OBSERVATIONS: Record<string, (k: SourceKeys) => ObservationSource | undefined> = {
   regobs: (k) => new RegobsAdapter(k.regobsMax),

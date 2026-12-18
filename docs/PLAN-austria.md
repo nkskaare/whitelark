@@ -123,3 +123,15 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
   answer empty). The ICON-CH sync's box is now 16.8° E (`infra/open-meteo/docker-compose.yml`); per the infra
   README's sync notes, delete ICON-CH's data set folders and restart its sync. Until then, Austria east of 15.5° E
   has no ICON-CH tiles.
+- 2026-12-18: step 2 built. SLF's CAAML reading moved to `adapters/src/common/caaml.ts`; `austria/eaws.ts` reads the
+  nine services' files (Austria's seven, South Tyrol, Trentino) for today and tomorrow, each bulletin once (the
+  Euregio's files list each other's). Run over today's live data: 190 regions, 190 forecasts, each with a shape,
+  levels 1–3, every problem with aspects. Found on the way: (1) a day split in two (earlier, later) repeats its
+  problems: now once each, also for SLF; (2) the shapes made Austria's core file 400 KB gzipped: simplified to about
+  15 m and rounded to 4 decimals in the shared reader, 120 KB; (3) the app filed a forecast under the day it starts,
+  so SLF's and Austria's (17:00 the day before) showed as the day before, and were hidden when Varsom had one for the
+  day: now the middle of its validity (`forecastDay` in core). Checked in the browser: levels and names over Tirol,
+  Salzburg and South Tyrol, shading on the slopes, "Avalanche forecast · Fri 18", the point card in the Tuxer Alps.
+  Not done: the card doesn't name the service (Varsom and SLF don't either); the services' reuse terms beyond the
+  Euregio's CC BY 4.0 still to read.
+

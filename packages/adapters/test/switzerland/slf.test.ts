@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { band, forecastsFromCaaml, regionsFromEaws, type CaamlDocument, type EawsRegions } from '../../src/switzerland/slf';
+import { band, forecastsFromCaaml, regionsFromEaws, type CaamlDocument, type EawsRegions } from '../../src/common/caaml';
 
 const load = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8'));
 const doc = load<CaamlDocument>('slf-bulletin.json');
@@ -9,7 +9,7 @@ const geo = load<EawsRegions>('eaws-ch-regions.json');
 const SWITZERLAND = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 
 test('SLF bulletin: one forecast per region, the highest danger rating, problems as ours', () => {
-  const fc = forecastsFromCaaml(doc, '2026-12-10T20:00:00Z');
+  const fc = forecastsFromCaaml(doc, '2026-12-10T20:00:00Z', 'slf');
   assert.equal(fc.length, 3);
   const davos = fc.find((f) => f.regionName === 'Davos')!;
   assert.equal(davos.regionId, 'CH-5123');

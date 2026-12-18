@@ -4,6 +4,13 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.61', date: '2026-12-18', title: 'Avalanche forecasts in Austria',
+    items: [
+      'The avalanche forecasts of the seven Austrian states with a warning service, and with Tirol\'s, South Tyrol and Trentino: danger levels on the map, the forecast in the side panel and for the slope you pick.',
+      'The forecast list now shows the day a forecast is for. Swiss forecasts, which start at 17:00 the day before, were listed under that day, and hidden when Norway had one for the day.',
+    ],
+  },
+  {
     id: '0.60', date: '2026-12-18', title: 'Austria, first: the weather',
     items: [
       'Austria is a region of its own. On Auto, the weather there comes from MeteoSwiss\'s ICON-CH at 1 km, as in Switzerland (DWD\'s ICON east of Vienna, past ICON-CH\'s edge).',

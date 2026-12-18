@@ -81,7 +81,7 @@ models. Each country has its own list of preferred sources (`packages/core/src/s
 | Weather forecast | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS | ICON-CH 1 km (MeteoSwiss), ICON east of 16.3° E, then ECMWF, GFS | ECMWF, ICON, GFS |
 | Weather history (daily) | MET Nordic | MET Nordic | – | – | – |
 | Snow model | seNorge (NVE, MET Norway) | – | – | – (SNOWGRID to come) | – |
-| Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | – (the states' services, to come) | – |
+| Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | The states' avalanche warning services, with South Tyrol and Trentino (Euregio) | – |
 | Field observations | Regobs (NVE) | Regobs (few) | – (no open feed) | – (no open feed) | – |
 | Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | – (GeoSphere TAWES, LWD Tirol to come) | – |
 | Rain radar | RainViewer | RainViewer | RainViewer | RainViewer | RainViewer |

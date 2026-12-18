@@ -1,7 +1,7 @@
 // The route's avalanche page (docs/PLAN-sheet-pages.md): the forecast for each region the route passes through, on
 // the day you get there, and the stretches where a slope of 30° or more meets a problem's aspects and heights (the ⚠
 // row of the profile, as a list). A tap on a stretch puts the profile's cursor there, on the map too.
-import { aspectSector, type AvalancheForecast } from '@whitelark/core';
+import { aspectSector, forecastDay, type AvalancheForecast } from '@whitelark/core';
 import { useMemo } from 'react';
 import type { Along } from './along';
 import type { RouteProfilePoint } from './profile';
@@ -51,7 +51,7 @@ export function RouteAvalanche({ profile, along, start, onCursor }: {
   }, [profile, along]);
 
   if (!regions.length) return <p className="hint">No avalanche forecast covers this route.</p>;
-  const day = (fc: AvalancheForecast) => new Date(fc.validFrom).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const day = (fc: AvalancheForecast) => new Date(`${forecastDay(fc)}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   return (
     <>
       {regions.map(({ fc, from, to }) => (

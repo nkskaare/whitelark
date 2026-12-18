@@ -7,7 +7,8 @@ Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country
 - `norway/`: `varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`
 - `sweden/`: `smhi`
 - `switzerland/`: `slf`, `meteoswiss`, `imis`
-- `common/`: `http`, `xml`, `grid`
+- `austria/`: `eaws` (the Austrian services' and the Euregio's avalanche bulletins)
+- `common/`: `http`, `xml`, `grid`, `caaml` (the CAAML v6 bulletin format, for `slf` and `eaws`)
 
 `registry.ts` makes them. Tests in `test/<folder>/`, with saved real responses in `test/fixtures/` (personal names
 removed).
@@ -47,8 +48,12 @@ Frost comes first; a station of a later network within 300 m of one already list
 
 ## Avalanche forecasts and observations
 
-- **Varsom** (`norway/varsom.ts`) and **SLF** (`switzerland/slf.ts`: the CAAML v6 bulletin, one per micro-region,
-  region shapes from EAWS). Texts stay in the service's words.
+- **Varsom** (`norway/varsom.ts`), **SLF** (`switzerland/slf.ts`) and the **Austrian services** (`austria/eaws.ts`).
+  SLF and Austria are CAAML v6, read by `common/caaml.ts`: per bulletin the highest danger rating, problems with
+  aspects and a height band (repeats of a day split in two dropped), the headline as summary where there is one;
+  region shapes from EAWS, simplified to about 15 m. Austria: one file per service and day on avalanche.report
+  (`eaws_bulletins/<day>/<day>-AT-0N.json`), today's and tomorrow's (404 until 17:00); Tirol's comes with South Tyrol
+  and Trentino. Texts stay in the service's words.
 - **Regobs** (`norway/regobs.ts`) maps every part of a registration into `ObservationDetail` and the snow profile model
   in core. Units: depths and snow depth in metres, grain size ×100 → mm, aspects as an 8-bit string from N clockwise,
   `ExposedHeightComboTID` 1 above / 2 below / 3 outside / 4 between. Free text is never translated; fixed keywords

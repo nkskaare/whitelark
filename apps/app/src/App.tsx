@@ -29,6 +29,7 @@ import {
   type Route,
   type TileGroup,
   type WeatherVariable,
+  forecastDay,
   pick as pickSource,
   sourceInfo,
 } from '@whitelark/core';
@@ -388,10 +389,10 @@ export function App() {
   const t = Math.floor(tExact / HOUR) * HOUR;
 
   // The avalanche forecast for the slider's day (nearest day with a forecast).
-  const fcDays = useMemo(() => [...new Set(bundle?.forecasts.map((f) => f.validFrom.slice(0, 10)))].sort(), [bundle]);
+  const fcDays = useMemo(() => [...new Set(bundle?.forecasts.map(forecastDay))].sort(), [bundle]);
   const day = dayOf(t);
   const fcDay = fcDays.includes(day) ? day : day < fcDays[0] ? fcDays[0] : fcDays[fcDays.length - 1];
-  const forecasts = useMemo(() => (look.avalanche ? bundle?.forecasts.filter((f) => f.validFrom.startsWith(fcDay ?? '')) ?? [] : []), [bundle, fcDay, look.avalanche]);
+  const forecasts = useMemo(() => (look.avalanche ? bundle?.forecasts.filter((f) => forecastDay(f) === fcDay) ?? [] : []), [bundle, fcDay, look.avalanche]);
 
   // Weather stations: on the map with the value the weather layer shows, at the slider's hour (or the latest).
   const st = useStations(layers.stations || !!stationId || !!pick, !!pack, t);
