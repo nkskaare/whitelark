@@ -15,6 +15,7 @@ import { SlfAdapter } from './switzerland/slf';
 import { EawsAdapter } from './austria/eaws';
 import { TawesAdapter } from './austria/tawes';
 import { LwdTirolAdapter } from './austria/lwdtirol';
+import { SnowgridAdapter } from './austria/snowgrid';
 import { MeteoSwissAdapter } from './switzerland/meteoswiss';
 import { ImisAdapter } from './switzerland/imis';
 import { VarsomAdapter } from './norway/varsom';
@@ -52,6 +53,7 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),
   senorge: () => new SeNorgeAdapter(),
+  snowgrid: () => new SnowgridAdapter(),
 };
 
 /**

@@ -159,4 +159,10 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
   old directory and served wrong bytes). The app never asks a provider for an own set, and never counts it as filling
   the map under it: without the file, OpenTopoMap shows instead of a blank Austria. Checked in the browser with the
   Innsbruck file: KM250-R and KM50-R in Topo, OpenTopoMap east of the file's edge. Full build running.
+- 2026-12-18: step 5, SNOWGRID (`austria/snowgrid.ts`): GeoSphere's point time series, a tile's points in one request
+  (256; a point outside the grid's box fails the whole request, so those are left out), snow depth in metres to cm,
+  to yesterday, no forecast. Run over a 9 km grid of Austria: 833 of 997 points in Austria with a value (the rest in
+  the 10 km around the border), none outside; 2 m on Sonnblick, about 40 cm at Obergurgl, none in Innsbruck and Vienna.
+  The app loads daily products by variable (`DAILY_PRODUCTS` in core): SNOWGRID added there, or the app never asked
+  for it. Checked in the browser: the point card's snow depth line at Kühtai from SNOWGRID.
 

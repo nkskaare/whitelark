@@ -93,6 +93,9 @@ export const SOURCES: SourceInfo[] = [
     resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway' },
   { id: 'senorge', name: 'seNorge snow model', provider: 'NVE / MET Norway', ports: ['snowpack'], coverage: [NORWAY],
     resolutionKm: 1, access: 'open', licence: 'NLOD', attribution: 'NVE, MET Norway' },
+  { id: 'snowgrid', name: 'SNOWGRID', provider: 'GeoSphere Austria', ports: ['snowpack'], coverage: [AUSTRIA],
+    resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'GeoSphere Austria',
+    note: 'Daily snow depth to yesterday; no forecast.' },
   // Avalanche forecasts and observations.
   { id: 'varsom', name: 'Varsom', provider: 'NVE', ports: ['avalanche'], coverage: [NORWAY, SVALBARD],
     access: 'open', licence: 'NLOD', attribution: 'NVE / Varsom' },
@@ -174,12 +177,13 @@ export const REGIONS: Region[] = [
     },
   },
   {
-    // docs/PLAN-austria.md. SNOWGRID comes next.
+    // docs/PLAN-austria.md.
     id: 'at', name: 'Austria', bbox: AUSTRIA, outline: OUTLINES.at,
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
       avalanche: ['eaws-at'],
+      snowpack: ['snowgrid'],
       stations: ['tawes', 'lwd-tirol'],
       radar: ['rainviewer'],
     },

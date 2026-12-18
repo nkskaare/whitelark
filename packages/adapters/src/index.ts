@@ -12,6 +12,7 @@ export { SlfAdapter } from './switzerland/slf';
 export { EawsAdapter } from './austria/eaws';
 export { TawesAdapter } from './austria/tawes';
 export { LwdTirolAdapter } from './austria/lwdtirol';
+export { SnowgridAdapter } from './austria/snowgrid';
 export { MeteoSwissAdapter } from './switzerland/meteoswiss';
 export { ImisAdapter } from './switzerland/imis';
 export { avalancheSources, observationSources, stationSources, dailySources, type SourceKeys } from './registry';

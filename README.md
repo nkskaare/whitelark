@@ -80,7 +80,7 @@ models. Each country has its own list of preferred sources (`packages/core/src/s
 | Terrain (3D, slope) | Kartverket's DTM 10 m (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | swissALTI3D (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | Mapzen terrain tiles |
 | Weather forecast | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS | ICON-CH 1 km (MeteoSwiss), ICON east of 16.3° E, then ECMWF, GFS | ECMWF, ICON, GFS |
 | Weather history (daily) | MET Nordic | MET Nordic | – | – | – |
-| Snow model | seNorge (NVE, MET Norway) | – | – | – (SNOWGRID to come) | – |
+| Snow model | seNorge (NVE, MET Norway) | – | – | SNOWGRID (GeoSphere Austria), to yesterday | – |
 | Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | The states' avalanche warning services, with South Tyrol and Trentino (Euregio) | – |
 | Field observations | Regobs (NVE) | Regobs (few) | – (no open feed) | – (no open feed) | – |
 | Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | TAWES (GeoSphere Austria), LWD Tirol | – |

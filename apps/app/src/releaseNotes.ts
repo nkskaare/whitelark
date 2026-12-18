@@ -8,6 +8,7 @@ export const RELEASES: Release[] = [
     items: [
       'About 500 stations in Austria: GeoSphere Austria\'s 285 across the country, and Tirol\'s avalanche service\'s 220, many on ridges and summits with a snow station below.',
       'Austria\'s national map from BEV in Topo and Topo grey: the 1:250 000, and from zoom 13 the 1:50 000 (the ÖK 50), with its contours, paths and huts.',
+      'The snow model in Austria: GeoSphere\'s SNOWGRID, snow depth day by day up to yesterday, on the map and in the point card.',
       'Satellite has an Auto choice, like Topo: Austria\'s own aerial photos (basemap.at, 30 cm) in Austria, Esri elsewhere. The Wind loading view uses it.',
     ],
   },

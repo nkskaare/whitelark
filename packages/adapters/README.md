@@ -7,7 +7,8 @@ Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country
 - `norway/`: `varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`
 - `sweden/`: `smhi`
 - `switzerland/`: `slf`, `meteoswiss`, `imis`
-- `austria/`: `eaws` (the Austrian services' and the Euregio's avalanche bulletins), `tawes`, `lwdtirol`
+- `austria/`: `eaws` (the Austrian services' and the Euregio's avalanche bulletins), `tawes`, `lwdtirol`, `snowgrid`
+  (GeoSphere's daily snow model: snow depth at points, to yesterday)
 - `common/`: `http`, `xml`, `grid`, `caaml` (the CAAML v6 bulletin format, for `slf` and `eaws`)
 
 `registry.ts` makes them. Tests in `test/<folder>/`, with saved real responses in `test/fixtures/` (personal names

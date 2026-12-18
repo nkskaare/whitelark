@@ -13,7 +13,7 @@ export const WEATHER_INFO: Record<WeatherLayerId, LayerInfo> = {
   precipTerrain: { scale: 'snowRate', text: `All precipitation in the hour before the time shown, split into snow (blues, cm/h) and rain (greens, mm/h) on the real terrain instead of at the model’s ground height; the dark line is the snow line where something falls. ${phaseEstimator().note}` },
   snow: { scale: 'snow', text: 'New snow summed over the chosen window, cm: past (the hours before the time) or coming (the hours after it). The bracket by the time arrow marks the window.' },
   rain: { scale: 'rain', text: 'Rain summed over the chosen window, past or coming, mm. Rain on snow weakens it quickly.' },
-  snowDepth: { scale: 'snowDepth', text: 'All the snow on the ground, a daily value from the snow model (seNorge), cm.' },
+  snowDepth: { scale: 'snowDepth', text: 'All the snow on the ground, a daily value from the snow model (seNorge in Norway, SNOWGRID in Austria), cm.' },
   wetness: { scale: 'wetness', text: 'Liquid water in the snow, %, daily from the snow model. Wet snow: wet-snow avalanches and heavy going.' },
   cloud: { scale: 'cloud', text: 'Total cloud cover, %.' },
   freezingLevel: { scale: 'freezingLevel', text: 'The height where the air is 0 °C, drawn on the terrain: terrain above it is shaded, and the line is where the terrain crosses it.' },

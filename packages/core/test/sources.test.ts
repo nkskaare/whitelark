@@ -94,7 +94,7 @@ test('all station networks of a region, in order', () => {
 
 test('sourcesFor lists what the services build', () => {
   assert.deepEqual(sourcesFor('weather').map((s) => s.id), ['met-nordic', 'ecmwf', 'icon', 'gfs', 'icon-ch']);
-  assert.deepEqual([...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id), ['met-nordic-daily', 'senorge']);
+  assert.deepEqual([...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id), ['met-nordic-daily', 'senorge', 'snowgrid']);
 });
 
 test('boxInRegion: a box wholly inside Norway, and not across the border, in Sweden or at sea', () => {
