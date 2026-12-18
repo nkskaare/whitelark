@@ -134,7 +134,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
   saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.
-- **Settings** (the gear at the top of the right rail, or `,`; `ui/Settings.tsx`): themes (light, dark, paper, and night: red on black), the legend
+- **Settings** (the gear at the top of the right rail, or `,`; `ui/Settings.tsx`): themes (light, dark, paper, ink, and night: red on black), the legend
   with editable colour scales, which buttons stay on the rail, the sun model and map detail, hotkeys, release notes
   (`releaseNotes.ts`).
 - **Hotkeys** (`ui/hotkeys.ts`, one list for the keys and the help): Space play · ←/→ an hour (Shift: a day) · N now ·

@@ -25,6 +25,11 @@
   --bg: #f3efe6; --fg: #1d1b16; --muted: #5d574a; --line: #1d1b16; --soft: #ddd6c6; --faint: #ebe5d8;
   --hatch: rgba(60, 40, 0, 0.08); --accent: #c2410c;
 }
+/* Paper's dark twin: its text and background swapped, the dark one a blue-black ink. */
+[data-theme='ink'] {
+  --bg: #131a2a; --fg: #f3efe6; --muted: #b3b4b8; --line: #f3efe6; --soft: #333c50; --faint: #1c2436;
+  --hatch: rgba(243, 239, 230, 0.11); --accent: #ff9a5c;
+}
 .maplibregl-canvas { filter: var(--map-filter, none); }
 
 /* Frame lines: 1.5 px on every screen, so frames read clearly outdoors and look the same everywhere. Light dividers (--soft) stay 1 px. */

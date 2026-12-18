@@ -205,7 +205,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
 4. ✅ **Routes:** drawing, GPX, profile, distance, Munter timing, weather along route. Code: `packages/core/src/route.ts`,
    `apps/app/src/route/`. Not yet: inserting a point mid-route, snapping to trails, separate pace for flat/foot.
 5. ✅ **Wind rendering options** (arrows, barbs, animated particles) and the customisation UI (colour scale editor,
-   themes: light, dark, night, paper; which layer buttons sit on the rail). Code: `apps/app/src/map/wind.ts`,
+   themes: light, dark, night, paper, ink; which layer buttons sit on the rail). Code: `apps/app/src/map/wind.ts`,
    `apps/app/src/{scales,themes,rail}.ts`, `apps/app/src/ui/{Customise,ScaleEditor}.tsx`.
    ✅ Also: layout for small screens. Side panel folds to an icon rail; the footer holds the time slider, the legend
    (right corner) and a drawer with the point or route graphs at full width, the point's on the slider's own time

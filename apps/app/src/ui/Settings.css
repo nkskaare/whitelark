@@ -58,7 +58,7 @@
   &.on { background: var(--fg); color: var(--bg); }
 }
 /* Themes: a tile each, with a swatch of the theme's colours. */
-.themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .tile.theme { min-width: 0; }
 .swatch2 {
   position: relative; display: grid; place-items: center; width: 34px; height: 22px; border: 1px solid; border-radius: 2px;
