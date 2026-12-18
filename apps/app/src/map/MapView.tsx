@@ -14,6 +14,7 @@ import {
   basemap,
   boxInRegion,
   REGIONS,
+  isOwnTiles,
   TERRAIN_TILES,
   type TileSource,
   sampleFieldCubic,
@@ -788,16 +789,19 @@ function steadyCentre(m: MlMap) {
  * fetches the rest. "Fills": Kartverket's maps Norway's land (its outline, with a margin for the outline's
  * coarseness), swisstopo's its box. On a first load in Norway this halves the base map's downloads.
  */
-const rasters = new Map<string, { tiles: TileSource; filled?: (b: BBox) => boolean }>();
+const rasters = new Map<string, { tiles: TileSource; filled?: (b: BBox, z: number) => boolean }>();
 const FILL_MARGIN_KM = 3;
-function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox) => boolean) | undefined {
-  const tests = above.filter((p) => p.tiles).flatMap((p): ((b: BBox) => boolean)[] => {
+function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) => boolean) | undefined {
+  // A map above fills only from its minzoom. Our own tile sets never count: a tile service without the file answers
+  // 404, and the map under it must show then.
+  const tests = above.filter((p) => p.tiles && !isOwnTiles(p.tiles)).flatMap((p): ((b: BBox, z: number) => boolean)[] => {
+    const minzoom = p.tiles!.minzoom ?? 0;
     const region = p.fills ? REGIONS.find((r) => r.id === p.fills) : undefined;
-    if (region) return [(b) => boxInRegion(region, b, FILL_MARGIN_KM)];
+    if (region) return [(b, z) => z >= minzoom && boxInRegion(region, b, FILL_MARGIN_KM)];
     const o = p.bounds;
-    return o ? [(b) => b.west >= o.west && b.east <= o.east && b.south >= o.south && b.north <= o.north] : [];
+    return o ? [(b, z) => z >= minzoom && b.west >= o.west && b.east <= o.east && b.south >= o.south && b.north <= o.north] : [];
   });
-  return tests.length ? (b) => tests.some((t) => t(b)) : undefined;
+  return tests.length ? (b, z) => tests.some((t) => t(b, z)) : undefined;
 }
 /** The box around a map's coverage; none when it reaches round the world. */
 function coverageBox(c: BBox[]): BBox | undefined {
@@ -829,7 +833,7 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
   const [id, z, x, y] = params.url.slice('whitelark-tile://'.length).split('/');
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
-  if (r.filled?.(mercatorBox(+z, +x, +y))) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
+  if (r.filled?.(mercatorBox(+z, +x, +y), +z)) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
   const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
   return { data };
@@ -855,7 +859,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
   const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = []) => {
-    if (!p.tiles) return;
+    if (!p.tiles || (isOwnTiles(p.tiles) && !viaCache(p.tiles))) return; // our own tiles come only through the cache
     // Tiles only where the map has data: its bounds, else the box around its coverage (Kartverket: Norway and Svalbard,
     // not asked for over Switzerland). A map for the whole world has none.
     const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);

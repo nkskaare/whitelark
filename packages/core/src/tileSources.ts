@@ -5,7 +5,11 @@
 import { BASEMAPS } from './basemaps';
 
 export type TileSource = {
-  /** The provider's tiles: {z}, {x}, {y} in its own order; {key} for an API key, which only the cache's origin adds. */
+  /**
+   * The provider's tiles: {z}, {x}, {y} in its own order; {key} for an API key, which only the cache's origin adds.
+   * `own:<name>`: a tile set we build ourselves (pipeline/packs/build_bev_map.py), a PMTiles file only our tile
+   * service has (services/tiles, OWN_TILES): no provider to fall back to.
+   */
   url: string;
   tileSize: number;
   minzoom?: number;
@@ -43,6 +47,9 @@ export function cachedTileSources(): Map<string, TileSource> {
   }
   return out;
 }
+
+/** One of our own tile sets: only through our tile cache. */
+export const isOwnTiles = (t: TileSource) => t.url.startsWith('own:');
 
 /** A tile's address at the provider. `key` fills {key}. */
 export const providerTileUrl = (t: TileSource, z: number, x: number, y: number, key = '') =>

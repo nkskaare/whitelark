@@ -75,7 +75,7 @@ models. Each country has its own list of preferred sources (`packages/core/src/s
 
 | Data | Norway | Sweden | Switzerland | Austria | Elsewhere |
 |---|---|---|---|---|---|
-| Topo map | Kartverket (colour and grey) | OpenTopoMap | swisstopo (colour, grey, and a winter map with SAC ski and snowshoe routes) | OpenTopoMap (BEV's 1:50 000 map to come) | OpenTopoMap |
+| Topo map | Kartverket (colour and grey) | OpenTopoMap | swisstopo (colour, grey, and a winter map with SAC ski and snowshoe routes) | BEV's national map (1:250 000, and the 1:50 000 from zoom 13; colour and grey), from our tile service | OpenTopoMap |
 | Satellite | Esri, Sentinel-2 (EOX) | same | same | basemap.at orthophoto (30 cm), then the same | same |
 | Terrain (3D, slope) | Kartverket's DTM 10 m (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | swissALTI3D (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | Mapzen terrain tiles |
 | Weather forecast | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS | ICON-CH 1 km (MeteoSwiss), ICON east of 16.3° E, then ECMWF, GFS | ECMWF, ICON, GFS |

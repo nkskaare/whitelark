@@ -6,8 +6,13 @@
 //   PER_PROVIDER         requests at once to one provider's server (8; AWS's S3, built for many, 64); more wait in line
 //   CONTACT_URL          a page about the project, sent in the User-Agent (default https://whitelark.app)
 //   TILE_KEY_<NAME>      an API key for a source whose URL has {key} (NAME: its cache name, upper case, _ for -)
+//   OWN_TILES            where our own tile sets are (`own:<name>` sources): a folder or an https:// base holding
+//                        <name>.pmtiles (default: pipeline/packs/cache, where build_bev_map.py writes)
+import { open } from 'node:fs/promises';
 import { createServer, type ServerResponse } from 'node:http';
-import { cachedTileSources, providerTileUrl, type TileSource } from '@whitelark/core';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PmEtagMismatch, PmTiles, cachedTileSources, isOwnTiles, providerTileUrl, type PmSource, type TileSource } from '@whitelark/core';
 
 const PORT = Number(process.env.PORT ?? 5203);
 const PER_PROVIDER = Number(process.env.PER_PROVIDER ?? 8);
@@ -36,11 +41,56 @@ async function inLine<T>(host: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
+const OWN_TILES = process.env.OWN_TILES ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../pipeline/packs/cache');
+
+/**
+ * A PMTiles file on this machine, read by byte range. Its modification time is its etag: a file built anew while the
+ * service runs is read anew (the reader keeps the old directory otherwise, and answers with the wrong bytes).
+ */
+class FileSource implements PmSource {
+  constructor(private path: string) {}
+  getKey() { return this.path; }
+  async getBytes(offset: number, length: number, _signal?: AbortSignal, etag?: string) {
+    const f = await open(this.path);
+    try {
+      const now = String((await f.stat()).mtimeMs);
+      if (etag && etag !== now) throw new PmEtagMismatch();
+      const buf = Buffer.alloc(length);
+      const { bytesRead } = await f.read(buf, 0, length, offset);
+      return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + bytesRead) as ArrayBuffer, etag: now };
+    } finally {
+      await f.close();
+    }
+  }
+}
+const archives = new Map<string, PmTiles>();
+const archive = (name: string) => {
+  let a = archives.get(name);
+  if (!a) {
+    const at = `${OWN_TILES}/${name}.pmtiles`;
+    archives.set(name, (a = new PmTiles(/^https?:/.test(OWN_TILES) ? at : new FileSource(at))));
+  }
+  return a;
+};
+
 type Answer = { status: number; type?: string; body?: Buffer; maxAge: number };
 /** The same tile asked for twice at once is fetched once. */
 const fetching = new Map<string, Promise<Answer>>();
 
+/** A tile of one of our own sets; none there (outside the map, or the file missing): 404. */
+async function ownTile(name: string, z: number, x: number, y: number): Promise<Answer> {
+  try {
+    const t = await archive(name).getZxy(z, x, y);
+    return t ? { status: 200, type: 'image/webp', body: Buffer.from(t.data), maxAge: YEAR } : { status: 404, maxAge: 24 * 3600 };
+  } catch (e) {
+    archives.delete(name); // read again next time: the file may come
+    console.warn(`${name}/${z}/${x}/${y}: ${(e as Error).message}`);
+    return { status: 404, maxAge: 60 };
+  }
+}
+
 function fetchTile(name: string, s: TileSource, z: number, x: number, y: number): Promise<Answer> {
+  if (isOwnTiles(s)) return ownTile(name, z, x, y);
   const id = `${name}/${z}/${x}/${y}`;
   let p = fetching.get(id);
   if (p) return p;

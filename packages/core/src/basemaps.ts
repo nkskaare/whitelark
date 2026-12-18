@@ -65,12 +65,13 @@ const kartverket = (layer: string) => `https://cache.kartverket.no/v1/wmts/1.0.0
 export const BASEMAPS: BasemapProvider[] = [
   {
     id: 'topo', name: 'Topo', label: 'Auto', kind: 'topo', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
-    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'swisstopo' }, { id: 'kartverket' }],
-    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland; OpenTopoMap elsewhere',
+    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'swisstopo' }, { id: 'bev' }, { id: 'kartverket' }],
+    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria; OpenTopoMap elsewhere',
   },
   {
     id: 'grey', name: 'Topo grey', label: 'Auto', kind: 'grey', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
-    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'kartverket-greyscale' }],
+    hillshade: true, packable: false,
+    under: [{ id: 'opentopomap', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'bev', saturation: -1 }, { id: 'kartverket-greyscale' }],
     note: 'Greyscale: weather colours stand out. The national map where there is one',
   },
   {
@@ -134,6 +135,21 @@ export const BASEMAPS: BasemapProvider[] = [
     ],
     attribution: '© swisstopo, routes with SAC', hillshade: false, packable: false,
     note: 'Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green). Online only',
+  },
+  {
+    // Austria's national map from BEV (CC BY 4.0): the 1:250 000 (KM250-R) to zoom 12, the 1:50 000 (KM50-R, the ÖK 50)
+    // from 13, where its text gets readable. Cut into one tile file by pipeline/packs/build_bev_map.py and served by
+    // our tile service only (`own:`). Relief drawn in. Grey: the same tiles, drawn grey. Never counted as filling the
+    // map under it: a tile service without the file (not built yet) answers 404, and OpenTopoMap must show then.
+    id: 'bev', name: 'BEV', label: 'BEV', kind: 'topo', coverage: [AUSTRIA], bounds: AUSTRIA,
+    tiles: { url: 'own:bev-oek', tileSize: 256, minzoom: 8, maxzoom: 15, cache: 'bev-oek' },
+    attribution: '© BEV (CC BY 4.0)', hillshade: false, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }],
+    note: 'Austria\'s national map: 1:250 000, and 1:50 000 from zoom 13',
+  },
+  {
+    id: 'bev-grey', name: 'BEV grey', label: 'BEV', kind: 'grey', coverage: [AUSTRIA], attribution: '© BEV (CC BY 4.0)',
+    hillshade: false, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'bev', saturation: -1 }],
+    note: 'Austria\'s national map, greyscale',
   },
   {
     // Austria's open base map (CC BY 4.0, credit basemap.at): only its orthophoto, 30 cm, the best of its layers for

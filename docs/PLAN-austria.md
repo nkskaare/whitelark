@@ -148,4 +148,15 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
   Checked in the browser: the Nordkette at zoom 15 in basemap.at's photo, the border at Reutte with Esri north of it.
   On the way: a tile service running older code answers 404 for a cache name it doesn't know, which the app takes as
   "no tile" (blank, and Esri under it skipped as filled): deploy the tile service with the app. KM50-R next.
+- 2026-12-18: step 4, BEV's map. Decided: the 1:250 000 (KM250-R) below the 1:50 000, served by our tile service, the
+  40 GB of downloads never in git. `pipeline/packs/build_bev_map.py` finds the newest edition of each sheet in BEV's
+  catalogue (63 KM50-R sheets; KM250-R in a UTM 33 and a UTM 32 set, as zips), downloads them to `cache/bev/`, warps
+  zoom 15 from KM50-R (Lanczos, in parallel bands), makes the coarser zooms from the finer, and writes one PMTiles,
+  WebP with transparency. The handover is zoom 13, not 10 as first thought: looked at side by side around Innsbruck,
+  KM50-R shrunk to zoom 12 is unreadable, KM250-R at 11–12 reads well. Innsbruck's sheet: 1 424 tiles, 28 KB each,
+  1 min once downloaded. The tile service serves `own:` sources from PMTiles files (`OWN_TILES`, a folder or an https
+  base); the file's modification time is its etag, so a rebuilt file is read anew (without it the reader kept the
+  old directory and served wrong bytes). The app never asks a provider for an own set, and never counts it as filling
+  the map under it: without the file, OpenTopoMap shows instead of a blank Austria. Checked in the browser with the
+  Innsbruck file: KM250-R and KM50-R in Topo, OpenTopoMap east of the file's edge. Full build running.
 
