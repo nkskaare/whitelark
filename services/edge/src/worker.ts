@@ -1,4 +1,4 @@
-// Cloudflare's entry point (docs/PLAN-hosting-cloudflare.md, step 5). The web app's files never come here: Cloudflare
+// Cloudflare's entry point (README.md). The web app's files never come here: Cloudflare
 // serves them itself. This answers /api/* from the bucket, with Cloudflare's cache in front.
 import { handle } from './conditions';
 

@@ -75,66 +75,8 @@ left is the cache fetching each tile from its provider the first time, 8 at a ti
 
 ## The web app on Cloudflare
 
-`docs/PLAN-hosting-cloudflare.md`. One Cloudflare Worker, `whitelark`, serves the web app as static files
-(`services/edge/wrangler.jsonc`). You deploy it from your own machine with Wrangler, Cloudflare's command-line tool.
-The same Worker (`src/worker.ts`) answers `/api/conditions/…` from an R2 bucket: the manifest, weather and daily tiles,
-and the avalanche forecasts and observations. The point card's forecast, stations, the wind model and cached map tiles
-need a server of ours and aren't there yet. Static files are free on Workers' free plan.
-
-Once, by hand, in a browser:
-
-1. A Cloudflare account (free).
-2. For your own domain: add it in the dashboard (Account home → Add a domain, Free plan), switch DNSSEC off at your
-   registrar if it's on, then set the two name servers Cloudflare shows. Once it says Active, put the domain in
-   `infra/.env` (not a secret): `WHITELARK_DOMAIN=whitelark.app`. Without it the app is at
-   `https://whitelark.<your account>.workers.dev`.
-3. Sign Wrangler in. It opens the browser; the sign-in is kept in your home folder, not in the repo:
-
-```bash
-pnpm deploy:login
-```
-
-Then, each time you want to put the app up:
-
-```bash
-pnpm deploy:web
-```
-
-It runs `pnpm ingest` (so the area bundle in the build is as fresh as the deploy), builds the app and uploads what
-changed. Ingest asks Open-Meteo's public API unless `OPEN_METEO_URL` is set (in `infra/.env` or the environment, e.g.
-`http://localhost:8080/v1/forecast` while this stack runs); the public API's hourly limit runs out after a few runs. A
-bundle with no weather model is not deployed (the app would wait on its loading screen). With `WHITELARK_DOMAIN` set, Cloudflare adds the domain's DNS record and certificate the first time.
-`SKIP_INGEST=1 pnpm deploy:web` keeps the last bundle; `pnpm deploy:web --dry-run` builds and checks without uploading.
-
-The hosted build reads `apps/app/.env.production`, which wins over a machine's `.env.local`, so a local tile cache
-address never ends up in it. Cache headers for the app's hashed files are in `apps/app/public/_headers`.
-
-### Live weather: the bucket
-
-Once, by hand: in Cloudflare's dashboard, switch on R2 (Storage → R2; it asks for a payment method, also for the free
-10 GB), then make the bucket, before the first `pnpm deploy:web` with the Worker:
-
-```bash
-pnpm --filter @whitelark/edge exec wrangler r2 bucket create whitelark --location weur
-```
-
-In R2 → Manage API tokens, make a token with **Object Read & Write** on this bucket only, and put it in `infra/.env`:
-
-```
-R2_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
-R2_ACCESS_KEY_ID=…
-R2_SECRET_ACCESS_KEY=…
-```
-
-Then run the stack with the builder writing to R2 instead of the local bucket (`docker-compose.r2.yml`):
-
-```bash
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.r2.yml --profile sync up -d --build
-```
-
-It builds and uploads while it runs: MET Nordic about 670 MB an hour, the others 15–30 MB a run. For a small first
-try, `BUILD_MODELS=ecmwf` in front of the command (about 15 MB). When the machine sleeps, whitelark.app keeps showing
-the last runs built. Without the second file, the builder is back on the local bucket.
+`services/edge` is a Cloudflare Worker that serves the built web app and answers `/api/conditions/…` straight from an
+S3 bucket on Cloudflare (R2), so a server is only needed for the builds. See its README.
 
 ## How data flows
 
@@ -151,7 +93,7 @@ the last runs built. Without the second file, the builder is back on the local b
    and the core file at `core/<time>/core.json.gz`. These never change, so the CDN and the device keep them for good.
    Those are the API's addresses, not the bucket's: in the bucket each model run's group is one PMTiles archive,
    `tiles/<model>/<run>/<format>/<group>.pmtiles`, read by byte range, with tiles made on request as single files
-   beside it (`TILE_STORAGE`, `services/conditions/src/shared/tileStorage.ts`; `docs/PLAN-hosting.md`).
+   beside it (`TILE_STORAGE`, `services/conditions/src/shared/tileStorage.ts`).
 4. Once a day (MET Nordic daily from 06:00 Oslo time, seNorge from 12:00) the builder makes the daily tiles: 14 days
    back and 2 ahead, all levels, at `daily/<product>/<day>/<level>/<x>/<y>.json`, and keeps the last three days' builds.
    A build with failed tiles is tried again an hour later. Each model and product in the manifest carries its tiles'
@@ -228,30 +170,10 @@ may write.
   service only uses plain S3 calls, so any S3-compatible store works.
 - `packageManager` in the root `package.json` pins pnpm, so the image installs the way the host does.
 
-## The box: builds when the Mac is off
+## On a server
 
-`docs/PLAN-hosting-box.md`. A small always-on server (Oracle Cloud's free Ampere machine: Ubuntu 24.04, 2 cores,
-12 GB) runs our Open-Meteo, its syncs and the builder, writing to R2 as the Mac does with `docker-compose.r2.yml`.
-`docker-compose.box.yml` sizes it for that machine and leaves out the API and the map tile cache for now. It opens no
-ports.
-
-Once, on the box (after logging in with SSH as `ubuntu`):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/nkskaare/whitelark/main/infra/box/setup.sh | bash
-```
-
-Then from the Mac, with the box's address in `infra/.env` (`WHITELARK_BOX=ubuntu@<address>`). **Stop the Mac's
-builder first**: only one builder may write to the bucket.
-
-```bash
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.r2.yml stop conditions-builder
-```
-
-```bash
-infra/box/deploy.sh --env
-```
-
-`--env` sends `infra/.env` (the keys) over SSH, once or when it changes; without it, `deploy.sh` pulls `main` on the
-box and rebuilds what changed (push first). `infra/box/deploy.sh logs` follows the builder, `infra/box/deploy.sh ps`
-shows what runs. On the first start the syncs fill the disk (about 15 GB, a while), so the first builds are slow.
+The same stack runs on any Linux machine with Docker (ARM or x86, about 8 GB of memory and 40 GB of disk for Norway's
+data), so the weather keeps coming when your own computer is off: clone the repo, put `infra/.env` there, and run the
+command above. To write to a bucket elsewhere (any S3 interface: R2, AWS, Google Cloud Storage), add a Compose file
+of your own that sets the builder's and API's `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` and keys from `infra/.env`.
+**Only one builder may write to a bucket.** How whitelark.app itself is hosted is kept apart from this repo.

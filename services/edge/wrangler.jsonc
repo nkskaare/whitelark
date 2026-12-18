@@ -1,4 +1,4 @@
-// The Cloudflare Worker in front of Whitelark (docs/PLAN-hosting-cloudflare.md, "How it gets deployed").
+// The Cloudflare Worker in front of Whitelark (README.md).
 // Cloudflare serves the web app's files; the script (src/worker.ts) answers /api/* from the bucket.
 // The custom domain is not here: deploy.sh passes WHITELARK_DOMAIN from infra/.env, so a self-hoster edits nothing.
 {
@@ -8,7 +8,7 @@
   "compatibility_date": "2026-12-01",
   // https://whitelark.<account>.workers.dev, also before (or without) a domain of one's own.
   "workers_dev": true,
-  // Where the conditions builder writes (infra/docker-compose.r2.yml). Made once: pnpm --filter @whitelark/edge exec
+  // Where the conditions builder writes (infra/README.md, "On a server"). Made once: pnpm --filter @whitelark/edge exec
   // wrangler r2 bucket create whitelark --location weur
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "whitelark" }],
   "observability": { "enabled": true },
