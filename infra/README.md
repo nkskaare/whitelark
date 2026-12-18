@@ -227,3 +227,31 @@ may write.
 - MinIO no longer publishes container images, so the local bucket is SeaweedFS (Apache 2.0, S3 interface). The
   service only uses plain S3 calls, so any S3-compatible store works.
 - `packageManager` in the root `package.json` pins pnpm, so the image installs the way the host does.
+
+## The box: builds when the Mac is off
+
+`docs/PLAN-hosting-box.md`. A small always-on server (Oracle Cloud's free Ampere machine: Ubuntu 24.04, 2 cores,
+12 GB) runs our Open-Meteo, its syncs and the builder, writing to R2 as the Mac does with `docker-compose.r2.yml`.
+`docker-compose.box.yml` sizes it for that machine and leaves out the API and the map tile cache for now. It opens no
+ports.
+
+Once, on the box (after logging in with SSH as `ubuntu`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nkskaare/whitelark/main/infra/box/setup.sh | bash
+```
+
+Then from the Mac, with the box's address in `infra/.env` (`WHITELARK_BOX=ubuntu@<address>`). **Stop the Mac's
+builder first**: only one builder may write to the bucket.
+
+```bash
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.r2.yml stop conditions-builder
+```
+
+```bash
+infra/box/deploy.sh --env
+```
+
+`--env` sends `infra/.env` (the keys) over SSH, once or when it changes; without it, `deploy.sh` pulls `main` on the
+box and rebuilds what changed (push first). `infra/box/deploy.sh logs` follows the builder, `infra/box/deploy.sh ps`
+shows what runs. On the first start the syncs fill the disk (about 15 GB, a while), so the first builds are slow.

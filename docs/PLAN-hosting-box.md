@@ -124,3 +124,9 @@ The user orders and pays; Claude doesn't.
 - 2026-12-15: decision E: Oracle's free tier first, Contabo as the fallback.
 - 2026-12-15: under €10: Contabo Cloud VPS 4 (€7.20, 4 vCPU, 8 GB) or Oracle's free tier (2 ARM cores, 12 GB). A
   Raspberry Pi pays back in ~3 years at today's prices.
+- 2026-12-18: the user has an Oracle Cloud account. Steps 2–4 written: `infra/box/setup.sh` (Docker from Docker's
+  repository, nightly security updates with reboot, log rotation, a 4 GB swap file, the repo in `/opt/whitelark`),
+  `infra/docker-compose.box.yml` (Open-Meteo with 3 GB cache and its syncs, the builder writing to R2 with 2 source
+  workers; the API, map tiles and local bucket left out until the Tunnel), `infra/box/deploy.sh` (from the Mac: send
+  `infra/.env` with `--env`, pull, rebuild; `logs`, `ps`). The ingest loop, `cloudflared`, the wind service and the
+  heartbeat wait for steps 6–7. Not yet run on a box.
