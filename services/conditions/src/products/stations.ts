@@ -116,7 +116,7 @@ let fetchedTo = 0;
 /** The network of a station id, by its prefix (Frost's have none). */
 // Each network's ids start with its prefix; Frost's (SN…) have none. A new network needs its prefix here, or its
 // stations are asked of Frost.
-const PREFIX: Record<string, string> = { 'NVE:': 'nve', 'SVV:': 'vegvesen', 'SMHI:': 'smhi', 'MCH:': 'meteoswiss', 'IMIS:': 'imis' };
+const PREFIX: Record<string, string> = { 'NVE:': 'nve', 'SVV:': 'vegvesen', 'SMHI:': 'smhi', 'MCH:': 'meteoswiss', 'IMIS:': 'imis', 'TAWES:': 'tawes', 'LWDT:': 'lwd-tirol' };
 const networkOf = (id: string) => Object.entries(PREFIX).find(([p]) => id.startsWith(p))?.[1] ?? 'frost';
 
 /** Fetch one network's values into the day files: how many station-hours, or undefined when it failed. */

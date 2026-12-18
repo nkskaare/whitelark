@@ -13,6 +13,8 @@ import { SeNorgeAdapter } from './norway/senorge';
 import { SmhiAdapter } from './sweden/smhi';
 import { SlfAdapter } from './switzerland/slf';
 import { EawsAdapter } from './austria/eaws';
+import { TawesAdapter } from './austria/tawes';
+import { LwdTirolAdapter } from './austria/lwdtirol';
 import { MeteoSwissAdapter } from './switzerland/meteoswiss';
 import { ImisAdapter } from './switzerland/imis';
 import { VarsomAdapter } from './norway/varsom';
@@ -44,6 +46,8 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
   smhi: () => new SmhiAdapter(),
   meteoswiss: () => new MeteoSwissAdapter(),
   imis: () => new ImisAdapter(),
+  tawes: () => new TawesAdapter(),
+  'lwd-tirol': () => new LwdTirolAdapter(),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),

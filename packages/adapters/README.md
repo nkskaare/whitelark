@@ -7,7 +7,7 @@ Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country
 - `norway/`: `varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`
 - `sweden/`: `smhi`
 - `switzerland/`: `slf`, `meteoswiss`, `imis`
-- `austria/`: `eaws` (the Austrian services' and the Euregio's avalanche bulletins)
+- `austria/`: `eaws` (the Austrian services' and the Euregio's avalanche bulletins), `tawes`, `lwdtirol`
 - `common/`: `http`, `xml`, `grid`, `caaml` (the CAAML v6 bulletin format, for `slf` and `eaws`)
 
 `registry.ts` makes them. Tests in `test/<folder>/`, with saved real responses in `test/fixtures/` (personal names
@@ -42,6 +42,8 @@ unit tests alone miss most of a decoder's problems.
 | SMHI | `sweden/smhi.ts` | ~180 stations hourly, ~400 with snow depth daily. Ids `SMHI:…` |
 | SwissMetNet (MeteoSwiss) | `switzerland/meteoswiss.ts` | 155 stations, hourly. Ids `MCH:…` |
 | IMIS (SLF) | `switzerland/imis.ts` | ~200 stations high in the Alps: snow stations on flat plots and wind stations on ridges. Ids `IMIS:…` |
+| TAWES (GeoSphere Austria) | `austria/tawes.ts` | ~285 stations, 10-minute values made hourly; the Data Hub's "historical" set reaches to the last 10 minutes, so past days fill too. Ids `TAWES:…` |
+| LWD Tirol | `austria/lwdtirol.ts` | ~220 stations of Tirol's avalanche service and hydrology office, wind stations on ridges with snow stations below. A snapshot (the latest hour), no past days. Ids `LWDT:…` (the station number) |
 
 Frost comes first; a station of a later network within 300 m of one already listed is the same one and is left out
 (`mergeStations` in core).

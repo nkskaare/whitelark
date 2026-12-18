@@ -134,4 +134,13 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
   Salzburg and South Tyrol, shading on the slopes, "Avalanche forecast · Fri 18", the point card in the Tuxer Alps.
   Not done: the card doesn't name the service (Varsom and SLF don't either); the services' reuse terms beyond the
   Euregio's CC BY 4.0 still to read.
+- 2026-12-18: step 3 built. `austria/tawes.ts`: GeoSphere's "historical" TAWES set reaches to the last 10 minutes
+  (and three months back), so one call gives all stations' last hours (3 s for 3 hours, 10 s for a day), made hourly
+  as IMIS's; the "current" set has only each station's latest value. `austria/lwdtirol.ts`: Tirol's OGD file, a
+  snapshot per station (wind in km/h; times with +01:00, taken to the nearest hour). Run over the live data: TAWES
+  283 stations (snow depth at 116), values in range, gusts to 35 m/s on Patscherkofel in today's foehn; Tirol 221
+  stations, gusts to 41.5 m/s on Elferspitze; merged 503 (Hochfilzen in both, 55 m apart, counted once). Found: the
+  snapshot's times carry their zone, and rounding up put 13:10 UTC in the 14:00 hour, in the future: now the nearest
+  hour. Checked in the browser: the point card's nearby stations at Patscherkofel and at Hafelekar/Seegrube (Tirol's
+  LWD and hydrology stations at Seegrube, 11 m apart, both shown as Tirol publishes them).
 

@@ -61,6 +61,8 @@ const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
+/** Tirol (North and East Tyrol), for its avalanche service's stations. */
+const TIROL: BBox = { south: 46.6, west: 10.0, north: 47.8, east: 13.0 };
 /** The Euregio's Italian side, South Tyrol and Trentino: Tirol's avalanche bulletin covers them too. */
 const EUREGIO_SOUTH: BBox = { south: 45.6, west: 10.3, north: 47.1, east: 12.5 };
 /**
@@ -116,6 +118,10 @@ export const SOURCES: SourceInfo[] = [
     access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss', note: 'One file per station: the last day, hourly.' },
   { id: 'imis', name: 'IMIS', provider: 'SLF', ports: ['stations'], coverage: [SWITZERLAND],
     access: 'open', licence: 'CC BY 4.0', attribution: 'SLF', note: 'About 200 stations high in the Alps: snow, ridge wind. The last day, half-hourly.' },
+  { id: 'tawes', name: 'TAWES', provider: 'GeoSphere Austria', ports: ['stations'], coverage: [AUSTRIA],
+    access: 'open', licence: 'CC BY 4.0', attribution: 'GeoSphere Austria', note: 'About 285 stations, every 10 minutes; snow depth at about 115.' },
+  { id: 'lwd-tirol', name: 'LWD Tirol stations', provider: 'Land Tirol (avalanche warning service, hydrology office)', ports: ['stations'],
+    coverage: [TIROL], access: 'open', licence: 'CC BY 4.0', attribution: 'Land Tirol', note: 'About 220 stations, many on ridges and summits: the latest hour only.' },
   // Radar.
   { id: 'rainviewer', name: 'RainViewer', provider: 'RainViewer', ports: ['radar'], coverage: 'world',
     access: 'open', licence: 'free, with attribution', attribution: 'RainViewer' },
@@ -168,12 +174,13 @@ export const REGIONS: Region[] = [
     },
   },
   {
-    // docs/PLAN-austria.md. Stations and SNOWGRID come next.
+    // docs/PLAN-austria.md. SNOWGRID comes next.
     id: 'at', name: 'Austria', bbox: AUSTRIA, outline: OUTLINES.at,
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
       avalanche: ['eaws-at'],
+      stations: ['tawes', 'lwd-tirol'],
       radar: ['rainviewer'],
     },
   },

@@ -72,6 +72,8 @@ test('Austria: ICON-CH where its domain reaches, ICON east of it; wind aloft fro
   assert.equal(pick('weather', { lat: 47.8, lon: 16.9 })?.id, 'icon', 'Neusiedl, past ICON-CH\'s edge');
   assert.equal(pick('aloft', innsbruck)?.id, 'icon');
   assert.equal(pick('avalanche', innsbruck)?.id, 'eaws-at');
+  assert.deepEqual(ranked('stations', innsbruck).map((s) => s.id), ['tawes', 'lwd-tirol']);
+  assert.deepEqual(ranked('stations', { lat: 47.8, lon: 13.05 }).map((s) => s.id), ['tawes'], 'Salzburg: no Tirol stations');
 });
 
 test('an unavailable source falls through to the next one', () => {

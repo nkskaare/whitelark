@@ -4,6 +4,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.62', date: '2026-12-18', title: 'Weather stations in Austria',
+    items: [
+      'About 500 stations in Austria: GeoSphere Austria\'s 285 across the country, and Tirol\'s avalanche service\'s 220, many on ridges and summits with a snow station below.',
+    ],
+  },
+  {
     id: '0.61', date: '2026-12-18', title: 'Avalanche forecasts in Austria',
     items: [
       'The avalanche forecasts of the seven Austrian states with a warning service, and with Tirol\'s, South Tyrol and Trentino: danger levels on the map, the forecast in the side panel and for the slope you pick.',

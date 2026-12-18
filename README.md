@@ -83,7 +83,7 @@ models. Each country has its own list of preferred sources (`packages/core/src/s
 | Snow model | seNorge (NVE, MET Norway) | – | – | – (SNOWGRID to come) | – |
 | Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | The states' avalanche warning services, with South Tyrol and Trentino (Euregio) | – |
 | Field observations | Regobs (NVE) | Regobs (few) | – (no open feed) | – (no open feed) | – |
-| Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | – (GeoSphere TAWES, LWD Tirol to come) | – |
+| Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | TAWES (GeoSphere Austria), LWD Tirol | – |
 | Rain radar | RainViewer | RainViewer | RainViewer | RainViewer | RainViewer |
 
 **Notes:**
