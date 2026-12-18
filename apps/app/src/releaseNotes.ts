@@ -7,6 +7,7 @@ export const RELEASES: Release[] = [
     id: '0.62', date: '2026-12-18', title: 'Weather stations in Austria',
     items: [
       'About 500 stations in Austria: GeoSphere Austria\'s 285 across the country, and Tirol\'s avalanche service\'s 220, many on ridges and summits with a snow station below.',
+      'Satellite has an Auto choice, like Topo: Austria\'s own aerial photos (basemap.at, 30 cm) in Austria, Esri elsewhere. The Wind loading view uses it.',
     ],
   },
   {

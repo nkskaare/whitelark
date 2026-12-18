@@ -52,6 +52,7 @@ const NORWAY: BBox = { south: 57.9, west: 4.0, north: 71.3, east: 31.2 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
+const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
 /**
  * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
  * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck.
@@ -93,7 +94,12 @@ export const BASEMAPS: BasemapProvider[] = [
     note: 'Open topo map for everywhere; Kartverket is finer in Norway',
   },
   {
-    id: 'esri-imagery', name: 'Satellite', label: 'Esri', kind: 'satellite', coverage: [WORLD],
+    id: 'satellite', name: 'Satellite', label: 'Auto', kind: 'satellite', coverage: [WORLD], attribution: 'Each country\'s own imagery, Esri elsewhere',
+    hillshade: false, packable: false, under: [{ id: 'esri-imagery' }, { id: 'basemap-ortho' }],
+    note: 'The national imagery where there is one: basemap.at in Austria; Esri elsewhere',
+  },
+  {
+    id: 'esri-imagery', name: 'Esri imagery', label: 'Esri', kind: 'satellite', coverage: [WORLD],
     tiles: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', tileSize: 256, maxzoom: 19 },
     attribution: 'Imagery © Esri, Maxar, Earthstar Geographics', hillshade: false, packable: true,
     note: 'High resolution; free for development only',
@@ -128,6 +134,14 @@ export const BASEMAPS: BasemapProvider[] = [
     ],
     attribution: '© swisstopo, routes with SAC', hillshade: false, packable: false,
     note: 'Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green). Online only',
+  },
+  {
+    // Austria's open base map (CC BY 4.0, credit basemap.at): only its orthophoto, 30 cm, the best of its layers for
+    // us. Tiles are 404 outside Austria, so the imagery under shows through.
+    id: 'basemap-ortho', name: 'basemap.at orthophoto', label: 'basemap.at', kind: 'satellite', coverage: [AUSTRIA], bounds: AUSTRIA,
+    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', tileSize: 256, maxzoom: 19, cache: 'basemap-ortho' },
+    attribution: 'Imagery: basemap.at', hillshade: false, packable: true, fills: 'at', under: [{ id: 'esri-imagery' }],
+    note: 'Austria\'s aerial photos, 30 cm',
   },
   {
     id: 'lantmateriet-topowebb', name: 'Lantmäteriet', label: 'Lantmäteriet', kind: 'topo', coverage: [SWEDEN],

@@ -132,7 +132,8 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 
 - **Base maps** (`packages/core/src/basemaps.ts`): **Topo** and **Topo grey** stack each country's own map
   (Kartverket over swisstopo over OpenTopoMap), so there is no choice to make. Tiles a map above fills are never
-  downloaded. Satellite and swisstopo's winter map with ski routes can be picked too.
+  downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria over Esri). swisstopo's
+  winter map with ski routes can be picked too.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
   saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.

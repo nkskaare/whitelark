@@ -143,4 +143,9 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
   snapshot's times carry their zone, and rounding up put 13:10 UTC in the 14:00 hour, in the future: now the nearest
   hour. Checked in the browser: the point card's nearby stations at Patscherkofel and at Hafelekar/Seegrube (Tirol's
   LWD and hydrology stations at Seegrube, 11 m apart, both shown as Tirol publishes them).
+- 2026-12-18: step 4, first part: Satellite is a stack like Topo (`satellite`, Auto): basemap.at's orthophoto (30 cm,
+  CC BY 4.0, through our tile cache as `basemap-ortho`) over Austria, Esri elsewhere; the Wind loading view uses it.
+  Checked in the browser: the Nordkette at zoom 15 in basemap.at's photo, the border at Reutte with Esri north of it.
+  On the way: a tile service running older code answers 404 for a cache name it doesn't know, which the app takes as
+  "no tile" (blank, and Esri under it skipped as filled): deploy the tile service with the app. KM50-R next.
 
