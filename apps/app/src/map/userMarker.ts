@@ -30,7 +30,7 @@ export function attachUserMarker(map: MlMap, geo: GeolocateControl): () => void 
   // and the accuracy circle lie flat on the ground, the heading turned from north.
   const el = document.createElement('div');
   el.className = 'user-loc';
-  el.innerHTML = '<i class="dot"></i>';
+  el.innerHTML = '<i class="user-dot"></i>';
   const coneEl = document.createElement('div');
   let shown: string | undefined;
   const look = () => {

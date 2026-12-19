@@ -9,6 +9,7 @@ export const RELEASES: Release[] = [
       'The map opens where you left it. On a first visit it guesses your country from the clock\'s time zone (no location needed), and goes to where you are if you have already allowed location.',
       'Your location is a dot in the theme\'s accent, with a cone towards where the phone faces. On an iPhone the first tap on location also asks for the compass.',
       'Location works in the iPhone app: it was refused without a word. If it is turned off, the location button says so.',
+      'Your location dot sits in the middle of its ring again: it was drawn a little small and off to one side.',
     ],
   },
   {
