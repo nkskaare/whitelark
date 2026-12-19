@@ -19,8 +19,14 @@ export type SunModel = Exclude<SunModelPref, 'auto'>;
  */
 export type MapDetailPref = 'screen' | 'standard';
 
-export type Prefs = { sunModel: SunModelPref; mapDetail: MapDetailPref };
-const DEFAULTS: Prefs = { sunModel: 'auto', mapDetail: 'screen' };
+/**
+ * Your place on the map (map/userMarker): beacon (a dot, a cone towards where you face) or arrow (the wind direction
+ * button's arrow). Not in settings yet: set it from the console with setPrefs.
+ */
+export type LocationMarkerPref = 'beacon' | 'arrow';
+
+export type Prefs = { sunModel: SunModelPref; mapDetail: MapDetailPref; locationMarker: LocationMarkerPref };
+const DEFAULTS: Prefs = { sunModel: 'auto', mapDetail: 'screen', locationMarker: 'beacon' };
 const KEY = 'whitelark.prefs';
 
 let prefs: Prefs = (() => {
@@ -38,8 +44,9 @@ export function setPrefs(p: Partial<Prefs>) {
   localStorage.setItem(KEY, JSON.stringify(prefs));
   subs.forEach((f) => f());
 }
-export const usePrefs = () =>
-  useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), getPrefs);
+/** Calls `f` after each change; returns the unsubscribe. */
+export const subscribePrefs = (f: () => void) => (subs.add(f), () => void subs.delete(f));
+export const usePrefs = () => useSyncExternalStore(subscribePrefs, getPrefs);
 
 /** What "auto" means on this device. */
 export const autoSunModel = (): SunModel =>

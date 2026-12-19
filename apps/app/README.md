@@ -30,6 +30,14 @@ The map fills the screen; the middle stays free.
   - **Left** (`ui/SidePanel.tsx`): the panel's tabs (weather and data, map layers, the wind model, the picked point,
     the route) and the layer buttons you pinned there. A tab opens the panel beside it.
   - **Right** (`App.tsx`, `map/MapButtons.tsx`): settings, 3D, location, the map's sources, compass. No zoom buttons.
+- **Where the map opens** (`map/startCamera.ts`): where it was last time on this device; on a first visit, a guess
+  from the time zone (`guessStartPlace` in core: no permission, no network), then the device's position if location
+  is already allowed. It never asks for location at start.
+- **Your location** (`map/userMarker.ts`, `map/heading.ts`): a dot in the theme's accent, the accuracy circle, and a
+  cone towards where the phone faces, from its compass (on an iPhone asked for with the first tap on location), else
+  the direction you move in. A second look, the wind direction arrow in the accent, is built in but not in settings
+yet (`locationMarker` in `prefs.ts`). MapLibre's GeolocateControl does the watching and following, its own dot turned
+off.
 - **Footer** along the bottom (`ui/Footer.tsx`): the time track, the legend, and when big (F, or drag it up) the graphs
   for the picked point or route. On a phone it is a bottom sheet, and picks open in it as pages you swipe between
   (`ui/SheetPages.tsx`).
@@ -178,7 +186,9 @@ The app shell is bundled into the iOS app, so it starts without network. Data an
    Management), and allow Whitelark on the local network.
 
 Notes: MapLibre 6 only finds its worker on http(s) pages, so the app starts it from a `blob:` URL (`map/MapView.tsx`);
-without that, terrain and pack mode silently do nothing on iOS. OPFS works in WKWebView, so packs need no native
+without that, terrain and pack mode silently do nothing on iOS. Location needs `NSLocationWhenInUseUsageDescription`
+in `ios/App/App/Info.plist`: without it iOS refuses the position without asking. On a phone's browser, location
+and the compass need https (whitelark.app, not the Mac's `http://<ip>:5199`). OPFS works in WKWebView, so packs need no native
 plugin. `index.html` shows uncaught errors on screen, since a phone has no console.
 
 ## Known shortcuts

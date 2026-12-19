@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.64', date: '2026-12-19', title: 'The map opens where you are',
+    items: [
+      'The map opens where you left it. On a first visit it guesses your country from the clock\'s time zone (no location needed), and goes to where you are if you have already allowed location.',
+      'Your location is a dot in the theme\'s accent, with a cone towards where the phone faces. On an iPhone the first tap on location also asks for the compass.',
+      'Location works in the iPhone app: it was refused without a word. If it is turned off, the location button says so.',
+    ],
+  },
+  {
     id: '0.63', date: '2026-12-19', title: 'Each country\'s map up to its border',
     items: [
       'In Topo and Topo grey, each country gets its own map: swisstopo\'s in Switzerland, Austria\'s in Austria, with no gap between them. Near the border, swisstopo\'s map (which shows its neighbours in full) carries on a few km into Austria.',

@@ -49,6 +49,8 @@ import type { AloftView } from '../windAloft';
 import type { WindModelResult } from '../windModel';
 import { getScales, scalesVersion, solid } from '../scales';
 import { detailScale } from '../prefs';
+import { quietPosition, saveCamera, startCamera } from './startCamera';
+import { attachUserMarker, watchState } from './userMarker';
 
 export type LayerToggles = {
   slope: boolean;
@@ -274,12 +276,14 @@ export function MapView(p: Props) {
 
   // Create the map once.
   useEffect(() => {
-    const { bundle } = props.current;
+    // Where the map was last time on this device, else a guess from the time zone (startCamera).
+    const start = startCamera();
     const m = new maplibregl.Map({
       container: el.current!,
-      center: [bundle.area.center.lon, bundle.area.center.lat],
-      zoom: 10,
-      pitch: 55,
+      center: start.camera.center,
+      zoom: start.camera.zoom,
+      pitch: start.camera.pitch,
+      bearing: start.camera.bearing,
       maxPitch: 80,
       attributionControl: false, // added top-right: the footer covers the bottom
       style: {
@@ -300,8 +304,20 @@ export function MapView(p: Props) {
     // The buttons on the right rail are our own (MapButtons, drawn by App). MapLibre's location control is added for its
     // work (the dot, following), its button hidden (MapButtons.css); its attribution text is shown beside our "i". No zoom buttons: pinch,
     // scroll or + and − zoom.
-    const geo = new maplibregl.GeolocateControl({ trackUserLocation: true });
+    // Its dot is replaced by ours (userMarker: the theme's accent and a cone towards where the phone faces). GPS
+    // accuracy, and time for a cold start out in the mountains.
+    const geo = new maplibregl.GeolocateControl({
+      trackUserLocation: true, showUserLocation: false, showAccuracyCircle: false,
+      positionOptions: { enableHighAccuracy: true, maximumAge: 10e3, timeout: 20e3 },
+    });
     m.addControl(geo, 'top-right');
+    const detachMarker = attachUserMarker(m, geo);
+    // Only a guess (first visit): the device's own position, if location is already allowed (no prompt).
+    let touched = false; // the user moved the map first: leave it where they put it
+    m.on('movestart', (e) => { if (e.originalEvent) touched = true; });
+    if (start.guess) quietPosition().then((p) => {
+      if (p && !touched && map.current === m && watchState(geo) === 'OFF') m.jumpTo({ center: [p.lon, p.lat], zoom: 10, pitch: 55 });
+    });
     const attribution = new maplibregl.AttributionControl({ compact: false }).onAdd(m);
     attribution.remove();
     props.current.onControls?.({ map: m, geo, attribution });
@@ -318,7 +334,7 @@ export function MapView(p: Props) {
         bounds: { south: r(b.getSouth()), west: r(b.getWest()), north: r(b.getNorth()), east: r(b.getEast()) },
       };
     };
-    m.on('moveend', () => props.current.onCameraChange?.(camera()));
+    m.on('moveend', () => { const c = camera(); props.current.onCameraChange?.(c); saveCamera(c); });
     m.once('idle', () => props.current.onCameraChange?.(camera()));
     m.on('sourcedata', (e) => {
       if (e.sourceId === 'sun' && m.getSource('sun') && m.isSourceLoaded('sun') && m.getLayoutProperty('sun', 'visibility') === 'visible')
@@ -433,6 +449,7 @@ export function MapView(p: Props) {
     if (props.current.cameraRef) props.current.cameraRef.current = camera;
     if (import.meta.env.DEV) (window as unknown as { __whitelarkMap: MlMap }).__whitelarkMap = m; // debugging
     return () => {
+      detachMarker();
       windGl.current?.remove();
       windGl.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'

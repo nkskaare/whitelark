@@ -24,3 +24,4 @@ export * from './atmosphere';
 export * from './weatherSymbol';
 export * from './bucket';
 export * from './pmtiles';
+export * from './startPlace';

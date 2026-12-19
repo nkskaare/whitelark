@@ -749,7 +749,7 @@ export function App() {
     <>
       <header>
         <div className="title">
-          <h1>Whitelark <small title="The avalanche region at the map centre">{placeInView ?? bundle.area.name}</small></h1>
+          <h1>Whitelark <small title="The avalanche region at the map centre">{placeInView}</small></h1>
           <div className={stale ? 'stamp stale' : 'stamp'}>
             {loaded!.from === 'offline-copy' && <TbWifiOff title="Offline copy" />}
             data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
