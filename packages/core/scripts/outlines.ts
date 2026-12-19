@@ -1,17 +1,21 @@
 // Writes src/outlines.ts: the source registry's country outlines (docs/PLAN-regions.md), from Natural Earth's Admin 0
-// countries at 1:10 m (public domain). Each ring simplified (Douglas–Peucker, 0.015°, about 1.5 km) and rounded to
-// 0.001°; rings that simplify to fewer than four points are dropped. Run from packages/core, with the GeoJSON downloaded:
+// countries at 1:10 m (public domain). Each ring simplified (Douglas–Peucker, 0.015°, about 1.5 km; 0.005° for the
+// Alpine countries, whose national maps meet at their border in Auto) and rounded to 0.001°; rings that simplify to
+// fewer than four points are dropped. Run from packages/core, with the GeoJSON downloaded:
 //
 //   curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
 //   npx tsx scripts/outlines.ts ne_10m_admin_0_countries.geojson [ids...]
 //
 // With ids (`at`), only those countries are rewritten and the others kept as they are: Norway's and Sweden's came from
 // an older Natural Earth download, and today's differs by a point here and there (Switzerland's is the same).
-// To add a country: its region id and Natural Earth's ADM0_A3 code below.
+// To add a country: its region id and Natural Earth's ADM0_A3 codes below. Liechtenstein goes with Switzerland: its
+// sources (SLF, MeteoSwiss, swisstopo) cover it, and the Swiss map must reach Austria's border there.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const COUNTRIES: Record<string, string> = { no: 'NOR', se: 'SWE', ch: 'CHE', at: 'AUT' };
+const COUNTRIES: Record<string, string[]> = { no: ['NOR'], se: ['SWE'], ch: ['CHE', 'LIE'], at: ['AUT'] };
 const TOLERANCE = 0.015;
+/** Finer outlines where two national maps meet (basemaps.ts `area`): at 0.015°, Austria's cut 3 km off at Feldkirch. */
+const FINE: Record<string, number> = { ch: 0.005, at: 0.005 };
 
 type Pt = [number, number];
 
@@ -43,10 +47,12 @@ const out: Record<string, Pt[][]> = JSON.parse(body.trim().replace(/;$/, ''));
 const only = process.argv.slice(3);
 for (const [id, a3] of Object.entries(COUNTRIES)) {
   if (only.length && !only.includes(id)) continue;
-  const f = ne.features.find((x) => x.properties.ADM0_A3 === a3);
-  if (!f) throw new Error(`${a3} not in ${file}`);
-  const polys = (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]) as Pt[][][];
-  out[id] = polys.flat().map((ring) => simplify(ring, TOLERANCE).map(round)).filter((ring) => ring.length >= 4);
+  out[id] = a3.flatMap((code) => {
+    const f = ne.features.find((x) => x.properties.ADM0_A3 === code);
+    if (!f) throw new Error(`${code} not in ${file}`);
+    const polys = (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]) as Pt[][][];
+    return polys.flat().map((ring) => simplify(ring, FINE[id] ?? TOLERANCE).map(round)).filter((ring) => ring.length >= 4);
+  });
   console.log(id, out[id].length, 'rings', out[id].reduce((n, r) => n + r.length, 0), 'points');
 }
 

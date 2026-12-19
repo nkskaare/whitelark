@@ -170,6 +170,26 @@ the builder in one process with a folder as the store (`services/conditions/.cac
 The bucket's keys in `seaweedfs/s3.json` are for local use only; anyone may read (as through a CDN), only the service
 may write.
 
+## Reading production data
+
+To try the app against the data of a hosted copy (its bucket grows past what a laptop builds), point only the local
+API at that bucket. In `infra/.env`:
+
+```bash
+API_S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+API_S3_REGION=auto
+API_S3_BUCKET=<bucket>
+API_S3_ACCESS_KEY_ID=<a read-only R2 token's key id>
+API_S3_SECRET_ACCESS_KEY=<its secret>
+```
+
+Then recreate the API (`docker compose -f infra/docker-compose.yml up -d conditions-api`); without them it reads the
+local bucket again. Use a **read-only** token: the builder still writes to the local bucket, never to this one, and
+the API's own writes fail instead of changing production. So tiles outside the hosted builder's boxes (which the API
+makes on request) and kept places don't work this way; everything the hosted builder made does. Stop the local
+builder meanwhile if you like (`docker compose -f infra/docker-compose.yml stop conditions-builder`): its work isn't
+shown.
+
 ## Notes
 
 - MinIO no longer publishes container images, so the local bucket is SeaweedFS (Apache 2.0, S3 interface). The

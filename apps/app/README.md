@@ -132,9 +132,15 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 
 - **Base maps** (`packages/core/src/basemaps.ts`): **Topo** and **Topo grey** stack each country's own map
   (Kartverket, BEV in Austria, swisstopo, over OpenTopoMap), so there is no choice to make. BEV's map is one we cut
-  into tiles ourselves (`pipeline/packs/build_bev_map.py`) and only our tile service has (`own:` in `tileSources.ts`);
-  without it, OpenTopoMap shows. Tiles a map above fills are never
-  downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria over Esri). swisstopo's
+  into tiles ourselves (`pipeline/packs/build_bev_map.py`) and only our tile service has (`own:` in `tileSources.ts`),
+  from zoom 8; under it lies basemap.at's web map (no contour lines), for the coarser zooms and wherever BEV's file is
+  missing. In the stack, each national map is drawn only in its own country (`area`;
+  `map/tileMask.ts` clips the tiles across the border and never fetches those outside): swisstopo in Switzerland and
+  Liechtenstein and 5 km past their border, BEV and basemap.at in Austria up to 1.5 km short of its border (past it
+  their tiles are blank or white). swisstopo, which draws its neighbours as fully as Switzerland, lies above the
+  Austrian maps, so it is favoured where they meet and no place is left to neither (a test walks the border); along
+  Austria's other borders, OpenTopoMap shows the last stretch. Tiles a
+  map above fills are never downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria over Esri). swisstopo's
   winter map with ski routes can be picked too.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are

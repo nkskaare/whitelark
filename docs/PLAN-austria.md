@@ -168,6 +168,24 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
 - 2026-12-18: full BEV build: 63 KM50-R sheets and KM250-R (33 GB downloaded to `pipeline/packs/cache/bev/`), one
   file `cache/bev-oek.pmtiles`, 4.65 GB, 268 099 tiles. Zoom 15 took 85 min, KM250-R at zoom 12 82 min (read through
   the zips: unzip them first next time), about 3 h in all on 12 cores.
+- 2026-12-19: the border with Switzerland. In Auto, each national map is drawn only in its country (`area` in
+  `basemaps.ts`, clipped per tile in `apps/app/src/map/tileMask.ts`): BEV inside Austria's outline, swisstopo inside
+  Switzerland's grown by 4 km, below BEV, so the slivers between the two outlines get swisstopo, never nothing. A test
+  walks the border every 300 m (`packages/core/test/basemaps.test.ts`; it fails with no margin, passes from 1 km).
+  Liechtenstein joins region `ch` (the outline script takes several countries per region). Switzerland's and
+  Austria's outlines are now simplified to 0.005° (about 500 m): at 0.015° Austria's cut 3 km off at Feldkirch.
+  Checked in the browser with stand-in tiles in BEV's place (no BEV file here): Liechtenstein in swisstopo, the
+  stand-in from the border east, no blank between. Not checked with BEV's own tiles.
+- 2026-12-19: D revised: basemap.at's web map (`bmaphidpi`, grey `bmapgrau`; cache names `basemap-hidpi`,
+  `basemap-grau`) lies under BEV in Topo and Topo grey, at every zoom: BEV starts at zoom 8 and is missing wherever the
+  tile service has no file. Both Austrian maps stop 1.5 km inside Austria's outline (basemap.at is white past the
+  border). Checked in the browser: basemap.at over all of Austria at zoom 7 and in Innsbruck at 13. Found: Natural
+  Earth's Liechtenstein lacks its north (Ruggell, Schellenberg, Mauren), so there basemap.at's white shows 2–3 km into
+  Liechtenstein.
+- 2026-12-19: decided: favour swisstopo at the border, rather than finer border data. swisstopo's maps draw their
+  neighbours in full, so in Topo and Topo grey swisstopo now lies above the Austrian maps, grown 5 km past
+  Switzerland's outline: it takes the first 5 km of Austria and all of Liechtenstein, Natural Earth's missing north
+  included. Checked in the browser: Ruggell and Schellenberg in swisstopo, basemap.at from east of Feldkirch.
 
 ## Handover: what is left
 

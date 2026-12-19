@@ -12,6 +12,7 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
+  boxAgainstRegion,
   boxInRegion,
   REGIONS,
   isOwnTiles,
@@ -34,6 +35,7 @@ import {
 } from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { fetchTile, viaCache } from './tileFetch';
+import { clipTile, tileArea, type TileArea } from './tileMask';
 import { dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
 import { pictureSize, WeatherGl, type WeatherPicture } from './weatherGl';
@@ -787,9 +789,9 @@ function steadyCentre(m: MlMap) {
  * A map underneath only shows where the maps above it are empty, so its tiles that a map above fills wholly are
  * skipped: `whitelark-tile://<layer>/{z}/{x}/{y}` answers those with an empty tile at once, without a download, and
  * fetches the rest. "Fills": Kartverket's maps Norway's land (its outline, with a margin for the outline's
- * coarseness), swisstopo's its box. On a first load in Norway this halves the base map's downloads.
+ * coarseness), swisstopo's Switzerland's. On a first load in Norway this halves the base map's downloads.
  */
-const rasters = new Map<string, { tiles: TileSource; filled?: (b: BBox, z: number) => boolean }>();
+const rasters = new Map<string, { tiles: TileSource; filled?: (b: BBox, z: number) => boolean; area?: TileArea }>();
 const FILL_MARGIN_KM = 3;
 function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) => boolean) | undefined {
   // A map above fills only from its minzoom. Our own tile sets never count: a tile service without the file answers
@@ -798,8 +800,10 @@ function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) =>
     const minzoom = p.tiles!.minzoom ?? 0;
     const region = p.fills ? REGIONS.find((r) => r.id === p.fills) : undefined;
     if (region) return [(b, z) => z >= minzoom && boxInRegion(region, b, FILL_MARGIN_KM)];
-    const o = p.bounds;
-    return o ? [(b, z) => z >= minzoom && b.west >= o.west && b.east <= o.east && b.south >= o.south && b.north <= o.north] : [];
+    // A map kept to its country (`area`, all maps above are in a stack) fills nothing outside it.
+    const o = p.bounds, area = tileArea(p);
+    return o ? [(b, z) => z >= minzoom && b.west >= o.west && b.east <= o.east && b.south >= o.south && b.north <= o.north
+      && (!area || boxInRegion(area.region, b, FILL_MARGIN_KM))] : [];
   });
   return tests.length ? (b, z) => tests.some((t) => t(b, z)) : undefined;
 }
@@ -828,19 +832,24 @@ maplibregl.addProtocol('whitelark-dem', async (params, abort) => {
   if (!data) throw new Error(`No elevation tile ${z}/${x}/${y}`);
   return { data };
 });
-/** Base map tiles that go through our tile cache (tileFetch.ts) or are skipped under a map that fills them. */
+/**
+ * Base map tiles that go through our tile cache (tileFetch.ts), are skipped under a map that fills them, or are kept
+ * to their country in Auto (tileMask.ts: none outside it, clipped across its border).
+ */
 maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
   const [id, z, x, y] = params.url.slice('whitelark-tile://'.length).split('/');
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
-  if (r.filled?.(mercatorBox(+z, +x, +y), +z)) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
+  const box = mercatorBox(+z, +x, +y);
+  const place = r.area ? boxAgainstRegion(r.area.region, box, r.area.growKm) : 'inside';
+  if (place === 'outside' || r.filled?.(box, +z)) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
   const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
-  return { data };
+  return { data: place === 'edge' ? await clipTile(data, r.area!, box) : data };
 });
 
 /** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
-const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base', 'base-over-0', 'base-over-1'];
+const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base-under-4', 'base', 'base-over-0', 'base-over-1'];
 
 /**
  * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
@@ -858,19 +867,20 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   rasters.clear();
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
-  const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = []) => {
+  // `stacked`: one of a stack's maps underneath (Auto), drawn only in its area.
+  const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = [], stacked = false) => {
     if (!p.tiles || (isOwnTiles(p.tiles) && !viaCache(p.tiles))) return; // our own tiles come only through the cache
     // Tiles only where the map has data: its bounds, else the box around its coverage (Kartverket: Norway and Svalbard,
     // not asked for over Switzerland). A map for the whole world has none.
     const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);
-    const filled = fillTest(above), own = !!filled || viaCache(p.tiles);
-    if (own) rasters.set(id, { tiles: p.tiles, filled });
+    const filled = fillTest(above), area = stacked ? tileArea(p) : undefined, own = !!filled || !!area || viaCache(p.tiles);
+    if (own) rasters.set(id, { tiles: p.tiles, filled, area });
     m.addSource(id, { type: 'raster', tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url], tileSize: tileSize / detail, minzoom, maxzoom,
       attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
     m.addLayer({ id, type: 'raster', source: id }, before);
   };
   const under = provider.under?.map((u) => basemap(u.id)) ?? [];
-  under.forEach((p, i) => add(`base-under-${i}`, p, [...under.slice(i + 1), provider]));
+  under.forEach((p, i) => add(`base-under-${i}`, p, [...under.slice(i + 1), provider], true));
   add('base', provider);
   provider.over?.forEach((o, i) => add(`base-over-${i}`, { ...provider, tiles: o.tiles }));
 }

@@ -4,6 +4,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.63', date: '2026-12-19', title: 'Each country\'s map up to its border',
+    items: [
+      'In Topo and Topo grey, each country gets its own map: swisstopo\'s in Switzerland, Austria\'s in Austria, with no gap between them. Near the border, swisstopo\'s map (which shows its neighbours in full) carries on a few km into Austria.',
+      'Liechtenstein gets swisstopo\'s map, and Switzerland\'s weather, avalanche forecast and stations.',
+      'Austria has its own map at every zoom: basemap.at\'s web map when zoomed out (and wherever BEV\'s map is missing), BEV\'s from zoom 8.',
+    ],
+  },
+  {
     id: '0.62', date: '2026-12-18', title: 'Weather stations in Austria',
     items: [
       'About 500 stations in Austria: GeoSphere Austria\'s 285 across the country, and Tirol\'s avalanche service\'s 220, many on ridges and summits with a snow station below.',
