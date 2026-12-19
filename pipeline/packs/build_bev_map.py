@@ -1,4 +1,4 @@
-"""Austria's national map from BEV, as one PMTiles file for our tile service (`bev-oek`).
+"""Austria's national map from BEV, as one of our prebuilt tile sets (`bev-oek`, docs/PLAN-tilesets.md).
 
 BEV (Bundesamt für Eich- und Vermessungswesen) publishes its maps as free data under CC BY 4.0 (credit: BEV):
 
@@ -11,7 +11,8 @@ cache/bev/ (about 40 GB for KM50; kept, so a second run downloads nothing) and t
   zooms 8 … 12   KM250-R, the coarsest from the finest
   zooms 13 … 15  KM50-R: zoom 15 warped from the sheets (about 3.3 m a pixel at 47° N), the others from it
 
-Tiles are WebP with transparency: where BEV's sheets end, the map under it (OpenTopoMap) shows. Never in git.
+Tiles are WebP with transparency: where BEV's sheets end, the map under it (basemap.at) shows. Never in git. The local
+tile service serves the file as it is; to host it for everyone, put it in the bucket: `pnpm tilesets:upload bev-oek`.
 
 Usage:
   uv run build_bev_map.py                                   # all of Austria
@@ -253,6 +254,7 @@ def write(db: sqlite3.Connection, path: Path, bbox):
         )
     tmp.rename(path)
     print(f"Wrote {path} ({path.stat().st_size / 1e9:.2f} GB, {len(ids)} tiles)")
+    print(f"To host it (replaces the file in the bucket): pnpm tilesets:upload bev-oek {path}")
 
 
 def main():

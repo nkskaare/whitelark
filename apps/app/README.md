@@ -139,10 +139,11 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 ## Maps, views and settings
 
 - **Base maps** (`packages/core/src/basemaps.ts`): **Topo** and **Topo grey** stack each country's own map
-  (Kartverket, BEV in Austria, swisstopo, over OpenTopoMap), so there is no choice to make. BEV's map is one we cut
-  into tiles ourselves (`pipeline/packs/build_bev_map.py`) and only our tile service has (`own:` in `tileSources.ts`),
-  from zoom 8; under it lies basemap.at's web map (no contour lines), for the coarser zooms and wherever BEV's file is
-  missing. In the stack, each national map is drawn only in its own country (`area`;
+  (Kartverket, BEV in Austria, swisstopo, over OpenTopoMap), so there is no choice to make. BEV's map is a tile set we
+  cut ourselves (`pipeline/packs/build_bev_map.py`) and host (`tileset` in `tileSources.ts`, `docs/PLAN-tilesets.md`):
+  `map/tileFetch.ts` asks the tile cache when it runs, else the host (`VITE_TILESETS_URL`, default the app's own
+  `/api/tilesets`; the dev and native builds use whitelark.app's), from zoom 8; under it lies basemap.at's web map (no
+  contour lines), for the coarser zooms and wherever BEV has no tile or its host can't be reached. In the stack, each national map is drawn only in its own country (`area`;
   `map/tileMask.ts` clips the tiles across the border and never fetches those outside): swisstopo in Switzerland and
   Liechtenstein and 5 km past their border, BEV and basemap.at in Austria up to 1.5 km short of its border (past it
   their tiles are blank or white). swisstopo, which draws its neighbours as fully as Switzerland, lies above the

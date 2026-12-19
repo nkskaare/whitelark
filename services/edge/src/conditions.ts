@@ -2,34 +2,14 @@
 // core files, at the same paths as services/conditions (src/api.ts). What that service makes on request (/cells,
 // /stations, /places, a tile outside the built boxes) isn't here: those answer 404, and the app does without.
 import {
-  LatticeArchive, MANIFEST_KEY, MAX_LEVEL, MIN_LEVEL, PREBUILT_GROUPS, PmEtagMismatch, PmResolvedCache, TILE_GROUPS, archiveKey, dayKey,
-  encodeTile, runKey, streamGzip, tileBBox, tileFileKey, tileGeometry, type BBox, type ConditionsManifest, type PmSource,
-  type TileGroup, type TileId, type TileSet,
+  LatticeArchive, MANIFEST_KEY, MAX_LEVEL, MIN_LEVEL, PREBUILT_GROUPS, PmResolvedCache, TILE_GROUPS, archiveKey, dayKey, encodeTile,
+  runKey, streamGzip, tileBBox, tileFileKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup, type TileId, type TileSet,
 } from '@whitelark/core';
+import { ArchiveMissing, BucketSource, type Answer, type Bucket } from './bucket';
 
-/** The part of an R2 bucket used here (the tests pass a folder). */
-export interface Bucket {
-  get(key: string, options?: { range?: { offset: number; length: number }; onlyIf?: { etagMatches: string } }): Promise<BucketObject | null>;
-}
-/** `arrayBuffer` is missing when `onlyIf` didn't hold. */
-type BucketObject = { httpEtag: string; etag: string; arrayBuffer?: () => Promise<ArrayBuffer> };
-
-export type Answer = { body: ArrayBuffer | Uint8Array<ArrayBuffer>; gzip: boolean; cache: string };
+export type { Answer, Bucket };
 
 const IMMUTABLE = 'public, max-age=31536000, immutable', MINUTE = 'public, max-age=60';
-
-/** An archive in the bucket as a byte-range source. The etag guards against an archive replaced between two reads. */
-class BucketSource implements PmSource {
-  constructor(private bucket: Bucket, private key: string) {}
-  getKey() { return this.key; }
-  async getBytes(offset: number, length: number, _signal?: AbortSignal, etag?: string) {
-    const o = await this.bucket.get(this.key, { range: { offset, length }, onlyIf: etag ? { etagMatches: etag } : undefined });
-    if (!o) throw new ArchiveMissing(this.key);
-    if (!o.arrayBuffer) throw new PmEtagMismatch();
-    return { data: await o.arrayBuffer(), etag: o.etag };
-  }
-}
-class ArchiveMissing extends Error {}
 
 // Kept between requests in the same Worker instance. Results only, never reads under way: a Worker may not wait for
 // another request's read.
