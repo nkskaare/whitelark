@@ -230,6 +230,26 @@ export function boxInRegion(r: Region, b: BBox, marginKm: number): boolean {
   return true;
 }
 
+/**
+ * Where a box (a map tile) lies against the region's outline grown by `growKm` (shrunk, when negative): wholly inside
+ * the grown outline, wholly outside it, or across its edge. For drawing a national map only inside its country
+ * (MapView's mask): inside, the tile is drawn as it is; outside, not fetched; across, clipped.
+ */
+export function boxAgainstRegion(r: Region, b: BBox, growKm: number): 'inside' | 'outside' | 'edge' {
+  if (!r.outline) return 'inside'; // no outline, no mask
+  if (boxInRegion(r, b, Math.max(0, -growKm))) return 'inside';
+  growKm = Math.max(0, growKm); // shrunk: outside the outline is outside
+  const mid = (b.south + b.north) / 2;
+  const dLat = growKm / 110.57, dLon = growKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
+  const g: BBox = { south: b.south - dLat, north: b.north + dLat, west: b.west - dLon, east: b.east + dLon };
+  for (const { box, ring } of ringsOf.get(r) ?? []) { // built by boxInRegion
+    if (box.north < g.south || box.south > g.north || box.east < g.west || box.west > g.east) continue;
+    for (let i = 0; i + 1 < ring.length; i++) if (segmentMeetsBox(ring[i], ring[i + 1], g)) return 'edge';
+  }
+  // No edge near: the box is wholly inside or wholly outside, as its centre.
+  return inRegion(r, { lat: mid, lon: (b.west + b.east) / 2 }) ? 'inside' : 'outside';
+}
+
 /** Does the segment a–b ([lon, lat]) touch the box? Liang–Barsky clipping. */
 function segmentMeetsBox(a: [number, number], b: [number, number], g: BBox): boolean {
   const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -263,6 +283,16 @@ function kmToOutline(r: Region, p: LatLon, within: number): number {
     }
   }
   return best;
+}
+
+/**
+ * Is the place inside the region's outline, or within `growKm` of it? Negative: inside, and at least that far from
+ * the outline. The test for a map's `area` (basemaps.ts).
+ */
+export function inRegionGrown(r: Region, p: LatLon, growKm: number): boolean {
+  if (!r.outline || growKm === 0) return inRegion(r, p);
+  if (growKm < 0) return inRegion(r, p) && kmToOutline(r, p, -growKm) > -growKm;
+  return inRegion(r, p) || kmToOutline(r, p, growKm) <= growKm;
 }
 
 /**

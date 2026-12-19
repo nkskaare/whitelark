@@ -47,6 +47,8 @@ test('regionAt finds Norway by its outline, and the world elsewhere', () => {
   assert.equal(regionAt({ lat: 48.21, lon: 16.37 }).id, 'at', 'Vienna');
   assert.equal(regionAt({ lat: 46.85, lon: 10.1 }).id, 'ch', 'Switzerland, a few km from the Austrian border');
   assert.equal(regionAt({ lat: 46.5, lon: 11.35 }).id, 'world', 'Bolzano, South Tyrol (Italy)');
+  assert.equal(regionAt({ lat: 47.14, lon: 9.52 }).id, 'ch', 'Vaduz, Liechtenstein: with Switzerland');
+  assert.equal(regionAt({ lat: 47.115, lon: 9.57 }).id, 'ch', 'Steg, Liechtenstein');
 });
 
 test('the outlines are there for the countries to come', async () => {

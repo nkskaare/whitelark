@@ -40,6 +40,14 @@ export type BasemapProvider = {
   under?: { id: string; saturation?: number }[];
   /** The region (sources.ts) whose whole land the map fills: a map underneath it is skipped there (no download). */
   fills?: string;
+  /**
+   * Where the map is drawn in a stack of national maps (Auto, as one of its `under`): inside this region's outline,
+   * grown by `growKm` (shrunk, when negative). Picked by name, a map is drawn wherever it has tiles. Where two
+   * countries meet, the favoured map lies above and is grown past its border, the other below it, so no place between
+   * them is left to neither (a test in basemaps.test.ts walks the border). A map whose tiles are blank past its border
+   * is shrunk. Shrink less than MapView's FILL_MARGIN_KM (3 km), or a map underneath is skipped where this one isn't.
+   */
+  area?: { region: string; growKm: number };
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
   over?: { name: string; tiles: TileSource }[];
   /** Needs an API key we don't have yet: listed as an example of scaling out, not selectable. */
@@ -55,9 +63,23 @@ const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
 /**
  * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
- * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck.
+ * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck. In Auto, only Switzerland and
+ * Liechtenstein, and a few km past their border (SWISS_AREA).
  */
 const SWISSTOPO_TILES = SWITZERLAND;
+/**
+ * swisstopo's maps in Auto: Switzerland's outline (with Liechtenstein), grown by 5 km, and above the Austrian maps.
+ * swisstopo draws its neighbours as fully as Switzerland, so where it and an Austrian map meet, swisstopo is favoured:
+ * it takes the first 5 km of Austria. That also covers the slivers between the two outlines and Natural Earth's
+ * errors there (its Liechtenstein lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline).
+ */
+const SWISS_AREA = { region: 'ch', growKm: 5 };
+/**
+ * BEV's map and basemap.at's in Auto: Austria's outline, shrunk by 1.5 km. Past the border, BEV's sheets are empty and
+ * basemap.at's white, and Natural Earth's border is off by a kilometre or more in places: the map under them shows
+ * the last stretch instead (OpenTopoMap along Germany, Italy and the east; along Switzerland, swisstopo is on top).
+ */
+const AUSTRIAN_AREA = { region: 'at', growKm: -1.5 };
 
 const swisstopo = (layer: string, ext = 'jpeg') => `https://wmts.geo.admin.ch/1.0.0/ch.${layer.includes('karto') ? '' : 'swisstopo.'}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
 const kartverket = (layer: string) => `https://cache.kartverket.no/v1/wmts/1.0.0/${layer}/default/webmercator/{z}/{y}/{x}.png`;
@@ -65,13 +87,14 @@ const kartverket = (layer: string) => `https://cache.kartverket.no/v1/wmts/1.0.0
 export const BASEMAPS: BasemapProvider[] = [
   {
     id: 'topo', name: 'Topo', label: 'Auto', kind: 'topo', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
-    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'swisstopo' }, { id: 'bev' }, { id: 'kartverket' }],
-    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria; OpenTopoMap elsewhere',
+    hillshade: true, packable: false,
+    under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'basemap-at' }, { id: 'bev' }, { id: 'swisstopo' }, { id: 'kartverket' }],
+    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria (basemap.at where BEV has no tiles, as below zoom 8); OpenTopoMap elsewhere',
   },
   {
     id: 'grey', name: 'Topo grey', label: 'Auto', kind: 'grey', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
     hillshade: true, packable: false,
-    under: [{ id: 'opentopomap', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'bev', saturation: -1 }, { id: 'kartverket-greyscale' }],
+    under: [{ id: 'opentopomap', saturation: -1 }, { id: 'basemap-at-grey' }, { id: 'bev', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'kartverket-greyscale' }],
     note: 'Greyscale: weather colours stand out. The national map where there is one',
   },
   {
@@ -114,12 +137,12 @@ export const BASEMAPS: BasemapProvider[] = [
   // Other countries' national maps, by name. Hidden where they don't cover. swisstopo's maps have their own relief.
   {
     id: 'swisstopo', name: 'swisstopo', label: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-farbe' },
+    tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-farbe' }, fills: 'ch', area: SWISS_AREA,
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only',
   },
   {
     id: 'swisstopo-grey', name: 'swisstopo grey', label: 'swisstopo', kind: 'grey', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-grau' },
+    tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-grau' }, fills: 'ch', area: SWISS_AREA,
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only, greyscale',
   },
   {
@@ -142,14 +165,30 @@ export const BASEMAPS: BasemapProvider[] = [
     // our tile service only (`own:`). Relief drawn in. Grey: the same tiles, drawn grey. Never counted as filling the
     // map under it: a tile service without the file (not built yet) answers 404, and OpenTopoMap must show then.
     id: 'bev', name: 'BEV', label: 'BEV', kind: 'topo', coverage: [AUSTRIA], bounds: AUSTRIA,
-    tiles: { url: 'own:bev-oek', tileSize: 256, minzoom: 8, maxzoom: 15, cache: 'bev-oek' },
-    attribution: '© BEV (CC BY 4.0)', hillshade: false, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }],
-    note: 'Austria\'s national map: 1:250 000, and 1:50 000 from zoom 13',
+    tiles: { url: 'own:bev-oek', tileSize: 256, minzoom: 8, maxzoom: 15, cache: 'bev-oek' }, area: AUSTRIAN_AREA,
+    attribution: '© BEV (CC BY 4.0)', hillshade: false, packable: false,
+    under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'basemap-at' }],
+    note: 'Austria\'s national map: 1:250 000, and 1:50 000 from zoom 13; basemap.at where BEV has no tiles',
   },
   {
     id: 'bev-grey', name: 'BEV grey', label: 'BEV', kind: 'grey', coverage: [AUSTRIA], attribution: '© BEV (CC BY 4.0)',
-    hillshade: false, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'bev', saturation: -1 }],
+    hillshade: false, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'basemap-at-grey' }, { id: 'bev', saturation: -1 }],
     note: 'Austria\'s national map, greyscale',
+  },
+  {
+    // Austria's open web map (CC BY 4.0, credit basemap.at), under BEV: it has every zoom, BEV only 8 to 15, and only
+    // where our tile service has BEV's file (not on a machine that hasn't built it). No contour lines; streets, paths,
+    // names, rock and glacier. The sharp version (512 px tiles drawn at 256). White outside Austria: kept to it (`area`).
+    id: 'basemap-at', name: 'basemap.at', label: 'basemap.at', kind: 'topo', coverage: [AUSTRIA], bounds: AUSTRIA,
+    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmaphidpi/normal/google3857/{z}/{y}/{x}.jpeg', tileSize: 256, maxzoom: 19, cache: 'basemap-hidpi' },
+    area: AUSTRIAN_AREA, fills: 'at', attribution: 'Map: basemap.at (CC BY 4.0)', hillshade: true, packable: true,
+    under: [{ id: 'opentopomap', saturation: -0.5 }], note: 'Austria\'s open web map: streets, paths and names, no contour lines',
+  },
+  {
+    id: 'basemap-at-grey', name: 'basemap.at grey', label: 'basemap.at', kind: 'grey', coverage: [AUSTRIA], bounds: AUSTRIA,
+    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', tileSize: 256, maxzoom: 19, cache: 'basemap-grau' },
+    area: AUSTRIAN_AREA, fills: 'at', attribution: 'Map: basemap.at (CC BY 4.0)', hillshade: true, packable: true,
+    under: [{ id: 'opentopomap', saturation: -1 }], note: 'Austria\'s open web map in grey, no contour lines',
   },
   {
     // Austria's open base map (CC BY 4.0, credit basemap.at): only its orthophoto, 30 cm, the best of its layers for
