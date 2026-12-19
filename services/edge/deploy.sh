@@ -33,4 +33,13 @@ if [[ -n "${WHITELARK_DOMAIN:-}" ]]; then args+=(--domain "$WHITELARK_DOMAIN"); 
 cd services/edge
 # Wrangler 4.174 advertises Cloudflare's newer `cf` CLI on every run; Wrangler stays the tool for Workers (plan, decision K).
 export WRANGLER_HIDE_BANNER=true
+# The script reads its bucket with these secrets (README.md, step 5): without them every /api answer fails.
+if secrets="$(pnpm exec wrangler secret list --format json 2>/dev/null)"; then
+  for k in S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY; do
+    if ! grep -q "\"$k\"" <<<"$secrets"; then
+      echo "The Worker has no secret $k: set it first (services/edge/README.md, step 5). Not deploying." >&2
+      exit 1
+    fi
+  done
+fi
 exec pnpm exec wrangler deploy ${args[@]+"${args[@]}"} "$@"

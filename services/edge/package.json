@@ -19,6 +19,7 @@
     "wrangler": "^4.174.0"
   },
   "dependencies": {
-    "@whitelark/core": "workspace:*"
+    "@whitelark/core": "workspace:*",
+    "aws4fetch": "1.0.20"
   }
 }

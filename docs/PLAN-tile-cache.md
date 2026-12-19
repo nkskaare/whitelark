@@ -116,3 +116,6 @@ licence doesn't allow caching isn't cached. The licences, read 2026-12-13 (`kart
 - 2026-12-14: the iOS simulator too: the certificate added to the simulator (`xcrun simctl keychain … add-root-cert`),
   and the setting moved to `apps/app/.env.local` so the native build has it. Checked on the iPhone 18 Pro simulator:
   every tile it asked for came over HTTP/2.
+- 2026-12-19: removed (`docs/PLAN-local-stack.md`). Locally it added nothing (the dev server's own latency is near
+  zero), and on whitelark.app the app already went straight to the providers. Its origin, nginx, the HTTPS
+  certificate script and every source's `cache` name are gone. The measurements above stay as history.

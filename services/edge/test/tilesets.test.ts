@@ -18,7 +18,7 @@ const bucket = (f: Map<string, Uint8Array>): Bucket => ({
     const b = f.get(key);
     if (!b) return null;
     const part = o?.range ? b.slice(o.range.offset, o.range.offset + o.range.length) : b.slice();
-    return { etag: 'e', httpEtag: '"e"', arrayBuffer: async () => part.buffer as ArrayBuffer };
+    return { etag: 'e', arrayBuffer: async () => part.buffer as ArrayBuffer };
   },
 });
 

@@ -8,7 +8,7 @@ pnpm dev      # http://localhost:5199, from the repo root
 ```
 
 The dev server proxies `/api/conditions` to the conditions service (5201, or `CONDITIONS_URL`), `/api/wind` to the
-wind service (5200) and `/api/tiles` to the tile cache (5202).
+wind service (5200) and `/api/tilesets` to the Worker (8787, `services/edge` in Docker Compose).
 
 ## Where the data comes from
 
@@ -17,8 +17,8 @@ wind service (5200) and `/api/tiles` to the tile cache (5202).
   the finest cells around them.
 - **The area's bundle** from `pnpm ingest` ([services/ingest](../../services/ingest/README.md)): kept in the Cache API,
   it answers offline and in pack mode.
-- **Map and terrain tiles** through our tile cache (`map/tileFetch.ts`, `/api/tiles/<name>/{z}/{x}/{y}`), straight
-  from the provider when the cache can't answer.
+- **Map and terrain tiles** straight from each provider (`map/tileFetch.ts`); our prebuilt tile sets from our own
+  `/api/tilesets/<name>/{z}/{x}/{y}` (the Worker).
 - **Offline packs** in OPFS (`data/packStore.ts`). In pack mode nothing goes to the network.
 
 ## Screen
@@ -141,9 +141,8 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 - **Base maps** (`packages/core/src/basemaps.ts`): **Topo** and **Topo grey** stack each country's own map
   (Kartverket, BEV in Austria, swisstopo, over OpenTopoMap), so there is no choice to make. BEV's map is a tile set we
   cut ourselves (`pipeline/packs/build_bev_map.py`) and host (`tileset` in `tileSources.ts`, `docs/PLAN-tilesets.md`):
-  `map/tileFetch.ts` asks the tile cache when it runs, else the host (`VITE_TILESETS_URL`, default the app's own
-  `/api/tilesets`; the dev and native builds use whitelark.app's), from zoom 8; under it lies basemap.at's web map (no
-  contour lines), for the coarser zooms and wherever BEV has no tile or its host can't be reached. In the stack, each national map is drawn only in its own country (`area`;
+  `map/tileFetch.ts` asks the app's own `/api/tilesets`, from zoom 8; under it lies basemap.at's web map (no contour
+  lines), for the coarser zooms and wherever BEV has no tile or the API can't be reached. In the stack, each national map is drawn only in its own country (`area`;
   `map/tileMask.ts` clips the tiles across the border and never fetches those outside): swisstopo in Switzerland and
   Liechtenstein and 5 km past their border, BEV and basemap.at in Austria up to 1.5 km short of its border (past it
   their tiles are blank or white). swisstopo, which draws its neighbours as fully as Switzerland, lies above the

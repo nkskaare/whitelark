@@ -323,7 +323,7 @@ function Hotkeys() {
 
 /** Every source and map, with who makes it, its licence and the credit it asks for: from the catalogs in core. */
 function Sources() {
-  const maps = BASEMAPS.filter((b) => b.tiles && !b.needsKey);
+  const maps = BASEMAPS.filter((b) => b.tiles);
   return (
     <div className="notes">
       <p className="hint">Whitelark shows data from these sources. Each one's licence asks for the credit given here.</p>

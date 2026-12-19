@@ -57,8 +57,8 @@ export default defineConfig(({ mode }) => ({
       '/api/wind': { target: 'http://localhost:5200', rewrite: (p) => p.replace(/^\/api/, '') },
       // CONDITIONS_URL: another copy of the service (one on its own port, to try a change beside the running stack).
       '/api/conditions': { target: process.env.CONDITIONS_URL ?? 'http://localhost:5201', rewrite: (p) => p.replace(/^\/api\/conditions/, '') },
-      // The tile cache (infra/: nginx before services/tiles); `pnpm tiles` alone is its origin, on 5203, uncached.
-      '/api/tiles': { target: 'http://localhost:5202', rewrite: (p) => p.replace(/^\/api/, '') },
+      // The Worker (services/edge), in Docker Compose (infra/): our prebuilt map tile sets from the bucket.
+      '/api/tilesets': { target: 'http://localhost:8787' },
     },
   },
   // MapLibre 6 loads its worker relative to its own module; pre-bundling breaks that path.

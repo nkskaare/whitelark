@@ -39,8 +39,8 @@ Let these weigh in on design choices:
 | `services/ingest` | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`. |
 | `services/wind` | HTTP service for the wind model (port 5200). |
 | `services/conditions` | Weather tiles, daily products, stations and a core file per region (Norway, Sweden, Switzerland), built ahead by the builder and served by the API (port 5201, `pnpm conditions`). See `docs/PLAN-norway.md` and `docs/PLAN-regions.md`. |
-| `services/tiles` | The tile cache's origin: map and terrain tiles by cache name, from `@whitelark/core` (`docs/PLAN-tile-cache.md`), behind nginx on port 5202 (HTTP) and 5204 (HTTPS with HTTP/2, `infra/tiles/make-cert.sh`). |
-| `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the API (`infra/README.md`). |
+| `services/edge` | The Cloudflare Worker: the hosted app's files, and `/api/conditions` (built ahead) and `/api/tilesets` (our prebuilt map tile sets) from the bucket over the S3 API. Also runs locally in Docker Compose (port 8787). |
+| `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder, the API and the Worker (`infra/README.md`). `API_S3_*` in `infra/.env` points the readers at another bucket. |
 | `apps/app` | The UI. All MapLibre code in `src/map/`; storage in `src/data/`. |
 | `pipeline/packs` | Python (uv) offline pack builder. |
 

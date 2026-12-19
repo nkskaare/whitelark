@@ -1,10 +1,13 @@
-// Cloudflare's entry point (README.md). The web app's files never come here: Cloudflare
-// serves them itself. This answers /api/* from the bucket, with Cloudflare's cache in front: the conditions
-// (conditions.ts) and our prebuilt map tiles (tilesets.ts).
+// Cloudflare's entry point (README.md); locally the same script runs in Wrangler's runtime (infra/docker-compose.yml,
+// `worker`). The web app's files never come here: Cloudflare serves them itself. This answers /api/* from the bucket
+// (bucket.ts, over the S3 API), with Cloudflare's cache in front: the conditions (conditions.ts) and our prebuilt map
+// tiles (tilesets.ts).
+import { S3Bucket, type S3Env } from './bucket';
 import { handle } from './conditions';
 import { handleTileset } from './tilesets';
 
-type Env = { BUCKET: R2Bucket };
+/** One client per Worker instance: its settings don't change while it runs. */
+let bucket: S3Bucket | undefined;
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Content-Type' };
 
@@ -23,7 +26,8 @@ export default {
       return send(hit.body, { gzip: hit.headers.get(PACKED) === '1', cache: hit.headers.get('Cache-Control')!, type: hit.headers.get(TYPE) ?? undefined, status: hit.status });
     }
     try {
-      const a = url.pathname.startsWith('/api/tilesets/') ? await handleTileset(url.pathname, env.BUCKET) : await handle(url.pathname, env.BUCKET);
+      bucket ??= new S3Bucket(env);
+      const a = url.pathname.startsWith('/api/tilesets/') ? await handleTileset(url.pathname, bucket) : await handle(url.pathname, bucket);
       if (!a) return error(404, 'not served here');
       // In the cache as plain bytes, with no Content-Encoding: with one, a cached answer is packed a second time on
       // its way out (seen in Wrangler's local runtime).
@@ -37,7 +41,7 @@ export default {
       return error(500, 'could not read the data');
     }
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<S3Env>;
 
 /** Packed bytes go out as they are ('manual') and the browser unpacks them. */
 const send = (body: BodyInit | null, a: { gzip: boolean; cache: string; type?: string; status?: number }) => new Response(body, {

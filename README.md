@@ -136,7 +136,8 @@ level, then **Download → Use offline map**. More, and Switzerland: [pipeline/p
 | `services/conditions` | Weather tiles, daily products, stations and each region's core file, built ahead and served | [README](services/conditions/README.md) |
 | `services/ingest` | Writes one area's conditions bundle, for offline and for running without the stack | [README](services/ingest/README.md) |
 | `services/wind` | HTTP service that runs the wind model for a box | [README](packages/windmodel/README.md#the-service) |
-| `services/tiles`, `infra` | The tile cache, and Docker Compose for the whole conditions stack | [README](infra/README.md) |
+| `services/edge` | The Worker: the hosted app, and `/api/*` straight from the bucket (also run locally) | [README](services/edge/README.md) |
+| `infra` | Docker Compose for the whole conditions stack | [README](infra/README.md) |
 | `pipeline/packs` | Python (uv): builds offline area packs | [README](pipeline/packs/README.md) |
 
 Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·

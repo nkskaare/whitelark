@@ -34,7 +34,7 @@ const bucket: Bucket = {
     const f = files.get(key);
     if (!f) return null;
     const b = o?.range ? f.slice(o.range.offset, o.range.offset + o.range.length) : f.slice();
-    return { etag: 'e', httpEtag: '"e"', arrayBuffer: async () => b.buffer as ArrayBuffer };
+    return { etag: 'e', arrayBuffer: async () => b.buffer as ArrayBuffer };
   },
 };
 const ask = (path: string) => handle(`/api/conditions/${path}`, bucket);

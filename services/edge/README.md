@@ -2,11 +2,15 @@
 
 A Cloudflare Worker for hosting Whitelark without a web server of your own. Cloudflare serves the built web app
 (`apps/app/dist`) as static files; the script (`src/worker.ts`, `src/conditions.ts`) answers `/api/conditions/…`
-from an R2 bucket that the conditions builder writes to: the manifest, weather and daily tiles, the avalanche
+from the bucket that the conditions builder writes to: the manifest, weather and daily tiles, the avalanche
 forecasts and observations. It also answers `/api/tilesets/<name>/{z}/{x}/{y}` (`src/tilesets.ts`): our prebuilt map
 tile sets (Austria's BEV map, `docs/PLAN-tilesets.md`), read by byte range from `tilesets/<name>.pmtiles` in the same
-bucket, kept a week in Cloudflare's cache and the browser. The point card's forecast, the stations list, the wind model and cached map tiles still
-need a server and aren't served here. Static files are free on Workers' free plan; R2 is free up to 10 GB.
+bucket, kept a week in Cloudflare's cache and the browser. The point card's forecast, the stations list and the wind
+model still need a server and aren't served here. Static files are free on Workers' free plan; R2 is free up to 10 GB.
+
+The script reads the bucket over the S3 API (`src/bucket.ts`, signed with `aws4fetch`), so any S3-compatible store
+works: R2 on Cloudflare, the local SeaweedFS in Docker Compose, where the same script runs in Wrangler's local runtime
+(`worker` in `infra/docker-compose.yml`, port 8787).
 
 Once:
 
@@ -15,17 +19,26 @@ Once:
 3. Your own domain, if you want one: add it to Cloudflare, then put `WHITELARK_DOMAIN=<domain>` in `infra/.env`.
    Without it the app is at `https://whitelark.<your account>.workers.dev`.
 4. Sign Wrangler in (it opens the browser; the sign-in is kept in your home folder): `pnpm deploy:login`.
+5. The bucket's address and a **read-only** key for the script, as secrets: an R2 API token with Object Read only on
+   this bucket. Each command asks for its value (`S3_ENDPOINT` is `https://<account id>.r2.cloudflarestorage.com`,
+   `S3_REGION` is `auto`, `S3_BUCKET` the bucket's name):
+
+   ```bash
+   cd services/edge
+   for k in S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY; do pnpm exec wrangler secret put $k; done
+   ```
 
 Then `pnpm deploy:web`: it runs `pnpm ingest` (set `OPEN_METEO_URL` to your own Open-Meteo, the public API's hourly
 limit runs out), builds the app and uploads what changed. A bundle with no weather model is not deployed.
-`SKIP_INGEST=1` keeps the last bundle; `--dry-run` checks without uploading. The hosted build reads
-`apps/app/.env.production`; cache headers for the app's files are in `apps/app/public/_headers`.
+`SKIP_INGEST=1` keeps the last bundle; `--dry-run` checks without uploading. Cache headers for the app's files are in
+`apps/app/public/_headers`.
 
 For the builder to fill the bucket, point it at R2 (`infra/README.md`, "On a server"): an R2 API token with Object
 Read & Write on this bucket only, endpoint `https://<account id>.r2.cloudflarestorage.com`, region `auto`.
 
 To put a prebuilt tile set in the bucket (Austria's BEV map, 4.6 GB, once built by `pipeline/packs/build_bev_map.py`):
-`pnpm tilesets:upload bev-oek [file]`. It reads the same `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`
-from `infra/.env` (and `R2_BUCKET`, default `whitelark`), uploads in 16 MB parts, and skips a file of the same size
-already there. A new build replaces the old file; tiles already cached go stale within a week. The file counts
-towards R2's free 10 GB. BEV's maps are CC BY 4.0: serving copies is allowed with the credit the map shows.
+`pnpm tilesets:upload bev-oek [file] --remote`. It reads a key that may write to the bucket from `infra/.env`:
+`REMOTE_S3_ENDPOINT`, `REMOTE_S3_ACCESS_KEY_ID`, `REMOTE_S3_SECRET_ACCESS_KEY` (and `REMOTE_S3_BUCKET`, default
+`whitelark`; `REMOTE_S3_REGION`, default `auto`), uploads in 16 MB parts, and skips a file of the same size already
+there. Without `--remote` it goes to the local bucket in Docker Compose. A new build replaces the old file; tiles
+already cached go stale within a week. The file counts towards R2's free 10 GB. BEV's maps are CC BY 4.0: serving copies is allowed with the credit the map shows.

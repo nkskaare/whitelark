@@ -4,3 +4,4 @@
 apps
 pipeline
 .git
+**/.wrangler
