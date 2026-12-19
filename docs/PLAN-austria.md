@@ -165,4 +165,27 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
   the 10 km around the border), none outside; 2 m on Sonnblick, about 40 cm at Obergurgl, none in Innsbruck and Vienna.
   The app loads daily products by variable (`DAILY_PRODUCTS` in core): SNOWGRID added there, or the app never asked
   for it. Checked in the browser: the point card's snow depth line at Kühtai from SNOWGRID.
+- 2026-12-18: full BEV build: 63 KM50-R sheets and KM250-R (33 GB downloaded to `pipeline/packs/cache/bev/`), one
+  file `cache/bev-oek.pmtiles`, 4.65 GB, 268 099 tiles. Zoom 15 took 85 min, KM250-R at zoom 12 82 min (read through
+  the zips: unzip them first next time), about 3 h in all on 12 cores.
+
+## Handover: what is left
+
+- **Deploy** (each needs doing on the hosts, not in this repo):
+  - Open-Meteo: the ICON-CH sync box is now 16.8° E; delete ICON-CH's data set folders and restart its sync
+    (`infra/README.md`, "Sync notes"), or Austria east of 15.5° E has no ICON-CH.
+  - Tile service: deploy it with the app (it must know `bev-oek` and `basemap-ortho`, or the app gets 404s), and give
+    it `bev-oek.pmtiles` through `OWN_TILES` (a folder, or an https base such as a bucket). Build the file with
+    `uv run build_bev_map.py` (or copy the one built here), never into git.
+  - Conditions builder: region `at` is in `REGIONS`, so it builds Austria by default (ICON-CH tiles over Austria's
+    box, the core file, TAWES and LWD Tirol stations, SNOWGRID daily tiles). Expect a longer ICON-CH build.
+- **Not checked:** the reuse terms of the Austrian services' bulletins beyond the Euregio's CC BY 4.0;
+  basemap.at's and BEV's attribution wording in Settings → Data sources (listed from the catalogs, not looked at);
+  the BEV file in the browser across all of Austria (only Innsbruck's test file was looked at); Topo grey with BEV
+  drawn grey against the weather colours.
+- **Later (decided, not built):** contour lines from our terrain (`docs/PLAN-contours.md`); LAWIS observations (ask
+  lawis.at for API access); the other states' avalanche-service stations and Euregio's station file with new snow
+  ("Further stations" above); GeoSphere's 1 km NWP as a model; an offline pack for Austria (BEV map, DGM 10 m);
+  SNOWGRID's snow water (`swe_tot`), which has no daily variable yet; the point card does not name the avalanche service.
+- **Build speed:** KM250-R is read through its zip; unzipping first would cut its 82 min to a few.
 
