@@ -4,3 +4,9 @@
 # The version deployed, polled by the hosting's box: always ask again.
 /version.json
   Cache-Control: no-cache
+# Read across origins by the phone app (its pages come from capacitor://localhost, its data from VITE_DATA_BASE): the
+# area bundle and the map packs. Not the HTML pages. /api/* has its own CORS headers, from the Worker.
+/data/*
+  Access-Control-Allow-Origin: *
+/packs/*
+  Access-Control-Allow-Origin: *
