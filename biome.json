@@ -18,7 +18,8 @@
       "!apps/app/android",
       "!packages/core/src/outlines.ts",
       "!packages/adapters/test/fixtures",
-      "!apps/app/release-notes"
+      "!apps/app/release-notes",
+      "!pnpm-lock.yaml"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
