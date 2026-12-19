@@ -17,9 +17,9 @@ import {
   cellsFor, dayKey, decodeTile, encodeTile, runKey, streamGzip, tileBBox, tileFileKey, tileGeometry, unpack,
   type BBox, type ConditionsManifest, type TileGrid, type TileGroup, type TileId, type TileSet,
 } from '@whitelark/core';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { ArchiveMissing, BucketSource, type Answer, type Bucket } from './bucket';
-
-export type { Answer, Bucket };
+import { reply, send, type App } from './http';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable', MINUTE = 'public, max-age=60', FIVE = 'public, max-age=300';
 const HOUR = 3600e3;
@@ -89,76 +89,87 @@ const tileId = (l: string, x: string, y: string): TileId | undefined => {
 
 const touches = (a: BBox, b: BBox) => a.south < b.north && a.north > b.south && a.west < b.east && a.east > b.west;
 
-/** The answer to a path under /api/conditions, or undefined when it isn't in the bucket. */
-export async function handle(url: URL, bucket: Bucket): Promise<Answer | undefined> {
-  const parts = url.pathname.split('/').filter(Boolean);
-  if (parts[0] !== 'api' || parts[1] !== 'conditions') return undefined;
-  const [what, ...rest] = parts.slice(2);
+type C = { Bindings: App['Bindings']; Variables: App['Variables'] & { manifest: ConditionsManifest } };
 
-  if (what === 'core' && rest.length === 3) {
-    if (!rest.every((s) => /^[\w-]+(\.json\.gz)?$/.test(s))) return undefined;
-    const body = await (await bucket.get(`core/${rest.join('/')}`))?.arrayBuffer?.();
-    return body && { body, gzip: packed(body), cache: IMMUTABLE };
-  }
+/** The routes below need the manifest; without one the bucket has nothing built yet. */
+const withManifest: MiddlewareHandler<C> = async (c, next) => {
+  const m = await getManifest(c.var.bucket);
+  if (!m) return c.notFound();
+  c.set('manifest', m);
+  await next();
+};
 
-  const m = await getManifest(bucket);
-  if (!m) return undefined;
-  if (what === 'manifest.json' && !rest.length) return { body: new TextEncoder().encode(JSON.stringify(m)), gzip: false, cache: MINUTE };
+/** A weather tile of a model's run (`latest`: the run the manifest names now). */
+async function weatherTile(c: Context<C>, latest: boolean, runKeyQ: string | undefined): Promise<Answer | undefined> {
+  const { model, level, x, y } = c.req.param() as Record<'model' | 'level' | 'x' | 'y', string>, group = c.req.param('group') as TileGroup;
+  const m = c.var.manifest, id = tileId(level, x, y);
+  const mm = Object.hasOwn(m.models, model) ? m.models[model] : undefined;
+  const run = latest ? mm?.run : mm?.runs.find((r) => runKey(r) === runKeyQ);
+  if (!id || !mm || !run || !Object.hasOwn(TILE_GROUPS, group)) return undefined;
+  const cache = latest ? MINUTE : IMMUTABLE;
+  const body = await stored(c.var.bucket, { kind: 'tiles', model, run, group }, id);
+  if (body) return { body, gzip: packed(body), cache };
+  // The builder leaves out tiles without land; a group or a place it doesn't build is simply not here.
+  const box = tileBBox(id), built = PREBUILT_GROUPS.includes(group) && (mm.builtAll ?? (mm.built ? [mm.built] : [])).some((b) => touches(b, box));
+  return built ? { body: await emptyTile(id, model, mm.builtAt ?? run, run), gzip: true, cache } : undefined;
+}
 
-  // tiles/<model>/<run>/<group>/<l>/<x>/<y>.json, and tile/<model>/<group>/<l>/<x>/<y>: the latest run.
-  if ((what === 'tiles' && rest.length === 6) || (what === 'tile' && rest.length === 5)) {
-    const latest = what === 'tile', model = rest[0], group = rest[latest ? 1 : 2] as TileGroup;
-    const id = tileId(...(rest.slice(-3) as [string, string, string]));
-    const mm = Object.hasOwn(m.models, model) ? m.models[model] : undefined;
-    const run = latest ? mm?.run : mm?.runs.find((r) => runKey(r) === rest[1]);
-    if (!id || !mm || !run || !Object.hasOwn(TILE_GROUPS, group)) return undefined;
-    const cache = latest ? MINUTE : IMMUTABLE;
-    const body = await stored(bucket, { kind: 'tiles', model, run, group }, id);
-    if (body) return { body, gzip: packed(body), cache };
-    // The builder leaves out tiles without land; a group or a place it doesn't build is simply not here.
-    const box = tileBBox(id), built = PREBUILT_GROUPS.includes(group) && (mm.builtAll ?? (mm.built ? [mm.built] : [])).some((b) => touches(b, box));
-    return built ? { body: await emptyTile(id, model, mm.builtAt ?? run, run), gzip: true, cache } : undefined;
-  }
+/** Each segment of a core file's path. */
+const CORE = '{[\\w-]+(?:\\.json\\.gz)?}' as const;
 
-  if (what === 'cells' && !rest.length) {
-    const [south, west, north, east] = (url.searchParams.get('bbox') ?? '').split(',').map(Number);
-    if (![south, west, north, east].every(Number.isFinite) || north < south || east < west) return bad('bbox=south,west,north,east');
+/** The routes under /api/conditions (worker.ts mounts them); a path not here, or not in the bucket, is a 404. */
+export const conditions = new Hono<C>()
+  .get(`/core/:region${CORE}/:time${CORE}/:file${CORE}`, async (c) => {
+    const { region, time, file } = c.req.param();
+    const body = await (await c.var.bucket.get(`core/${region}/${time}/${file}`))?.arrayBuffer?.();
+    return reply(c, body && { body, gzip: packed(body), cache: IMMUTABLE });
+  })
+  .get('/manifest.json', withManifest, (c) => send(new TextEncoder().encode(JSON.stringify(c.var.manifest)), { gzip: false, cache: MINUTE }))
+  .get('/tiles/:model/:run/:group/:level/:x/:y', withManifest, async (c) => reply(c, await weatherTile(c, false, c.req.param('run'))))
+  .get('/tile/:model/:group/:level/:x/:y', withManifest, async (c) => reply(c, await weatherTile(c, true, undefined)))
+  .get('/daily/:product/:day/:level/:x/:y', withManifest, async (c) => {
+    const { product, day: key, level, x, y } = c.req.param(), m = c.var.manifest, id = tileId(level, x, y);
+    const d = m.daily && Object.hasOwn(m.daily, product) ? m.daily[product] : undefined, day = d?.days.find((x) => dayKey(x) === key);
+    if (!id || !d || !day) return c.notFound();
+    const body = await stored(c.var.bucket, { kind: 'daily', product, day }, id);
+    return reply(c, body ? { body, gzip: packed(body), cache: IMMUTABLE } : { body: await emptyTile(id, product, d.builtAt), gzip: true, cache: IMMUTABLE });
+  })
+  .get('/cells', withManifest, async (c) => {
+    const [south, west, north, east] = (c.req.query('bbox') ?? '').split(',').map(Number);
+    if (![south, west, north, east].every(Number.isFinite) || north < south || east < west) return reply(c, bad('bbox=south,west,north,east'));
     try {
-      return json(await cellsFor(m, { south, west, north, east }, (set, id) => decoded(bucket, set, id)), FIVE);
+      return reply(c, json(await cellsFor(c.var.manifest, { south, west, north, east }, (set, id) => decoded(c.var.bucket, set, id)), FIVE));
     } catch (e) {
-      if (e instanceof TooLarge) return bad(e.message);
+      if (e instanceof TooLarge) return reply(c, bad(e.message));
       throw e;
     }
-  }
-
-  if (what === 'stations') {
-    const st = (stationFiles ??= new StationFiles(<T>(key: string) => readJson<T>(bucket, key)));
-    const list = await st.stations();
-    if (!list) return undefined;
-    if (!rest.length) return json(list, 'public, max-age=3600');
-    if (rest[0] === 'latest' && rest.length === 1) return json(await st.latest(), FIVE);
-    if (rest[0] === 'at' && rest.length === 2) {
-      const t = Math.round(Date.parse(rest[1]) / HOUR) * HOUR;
-      if (!Number.isFinite(t)) return bad('at/<ISO hour>');
-      // An hour more than 3 h back no longer changes much (late values and corrections come within that).
-      return json({ time: new Date(t).toISOString(), values: await st.at(t) }, Date.now() - t > 3 * HOUR ? 'public, max-age=86400' : FIVE);
-    }
-    const station = rest.length === 1 ? list.stations.find((x) => x.id === decodeURIComponent(rest[0])) : undefined;
-    if (!station) return undefined;
-    const hours = Math.min(14 * 24, Math.max(1, Number(url.searchParams.get('hours')) || 72));
-    const endQ = url.searchParams.get('end');
+  })
+  .get('/stations', withManifest, async (c) => {
+    const list = await stations(c.var.bucket).stations();
+    return reply(c, list && json(list, 'public, max-age=3600'));
+  })
+  .get('/stations/latest', withManifest, async (c) => {
+    const st = stations(c.var.bucket);
+    return reply(c, (await st.stations()) && json(await st.latest(), FIVE));
+  })
+  .get('/stations/at/:time', withManifest, async (c) => {
+    const st = stations(c.var.bucket);
+    if (!(await st.stations())) return c.notFound();
+    const t = Math.round(Date.parse(c.req.param('time')) / HOUR) * HOUR;
+    if (!Number.isFinite(t)) return reply(c, bad('at/<ISO hour>'));
+    // An hour more than 3 h back no longer changes much (late values and corrections come within that).
+    return reply(c, json({ time: new Date(t).toISOString(), values: await st.at(t) }, Date.now() - t > 3 * HOUR ? 'public, max-age=86400' : FIVE));
+  })
+  .get('/stations/:id', withManifest, async (c) => {
+    const st = stations(c.var.bucket), id = c.req.param('id');
+    const station = (await st.stations())?.stations.find((x) => x.id === id);
+    if (!station) return c.notFound();
+    const hours = Math.min(14 * 24, Math.max(1, Number(c.req.query('hours')) || 72));
+    const endQ = c.req.query('end');
     const end = Math.floor((endQ ? Date.parse(endQ) : Date.now()) / HOUR) * HOUR;
-    if (!Number.isFinite(end)) return bad('end=<ISO hour>');
-    return json(await st.series(station, end, hours), FIVE);
-  }
+    if (!Number.isFinite(end)) return reply(c, bad('end=<ISO hour>'));
+    return reply(c, json(await st.series(station, end, hours), FIVE));
+  });
 
-  // daily/<product>/<day>/<l>/<x>/<y>.json
-  if (what === 'daily' && rest.length === 5) {
-    const [product, key] = rest, id = tileId(...(rest.slice(-3) as [string, string, string]));
-    const d = m.daily && Object.hasOwn(m.daily, product) ? m.daily[product] : undefined, day = d?.days.find((x) => dayKey(x) === key);
-    if (!id || !d || !day) return undefined;
-    const body = await stored(bucket, { kind: 'daily', product, day }, id);
-    return body ? { body, gzip: packed(body), cache: IMMUTABLE } : { body: await emptyTile(id, product, d.builtAt), gzip: true, cache: IMMUTABLE };
-  }
-  return undefined;
-}
+/** The station files, read through the bucket of the first request (the same for every request of an instance). */
+const stations = (bucket: Bucket) => (stationFiles ??= new StationFiles(<T>(key: string) => readJson<T>(bucket, key)));
