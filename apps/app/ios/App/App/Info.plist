@@ -22,13 +22,15 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Whitelark downloads weather, avalanche data and map packs from your computer on the same network while it is in testing.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Whitelark downloads weather, avalanche data and map packs from your computer on the same network while it is in testing.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Whitelark shows where you are on the map, and which way you face, when you tap the location button.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
