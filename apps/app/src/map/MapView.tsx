@@ -15,7 +15,7 @@ import {
   boxAgainstRegion,
   boxInRegion,
   REGIONS,
-  isOwnTiles,
+  isTileset,
   TERRAIN_TILES,
   type TileSource,
   sampleFieldCubic,
@@ -34,7 +34,7 @@ import {
   type WeatherVariable,
 } from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { fetchTile, viaCache } from './tileFetch';
+import { fetchTile, reachable, viaCache } from './tileFetch';
 import { clipTile, tileArea, type TileArea } from './tileMask';
 import { dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
@@ -811,9 +811,9 @@ function steadyCentre(m: MlMap) {
 const rasters = new Map<string, { tiles: TileSource; filled?: (b: BBox, z: number) => boolean; area?: TileArea }>();
 const FILL_MARGIN_KM = 3;
 function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) => boolean) | undefined {
-  // A map above fills only from its minzoom. Our own tile sets never count: a tile service without the file answers
-  // 404, and the map under it must show then.
-  const tests = above.filter((p) => p.tiles && !isOwnTiles(p.tiles)).flatMap((p): ((b: BBox, z: number) => boolean)[] => {
+  // A map above fills only from its minzoom. Our prebuilt tile sets never count: where their host can't be reached,
+  // the map under them must show.
+  const tests = above.filter((p) => p.tiles && !isTileset(p.tiles)).flatMap((p): ((b: BBox, z: number) => boolean)[] => {
     const minzoom = p.tiles!.minzoom ?? 0;
     const region = p.fills ? REGIONS.find((r) => r.id === p.fills) : undefined;
     if (region) return [(b, z) => z >= minzoom && boxInRegion(region, b, FILL_MARGIN_KM)];
@@ -886,13 +886,15 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
   // `stacked`: one of a stack's maps underneath (Auto), drawn only in its area.
   const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = [], stacked = false) => {
-    if (!p.tiles || (isOwnTiles(p.tiles) && !viaCache(p.tiles))) return; // our own tiles come only through the cache
+    if (!p.tiles || !reachable(p.tiles)) return;
     // Tiles only where the map has data: its bounds, else the box around its coverage (Kartverket: Norway and Svalbard,
     // not asked for over Switzerland). A map for the whole world has none.
-    const { url, tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);
-    const filled = fillTest(above), area = stacked ? tileArea(p) : undefined, own = !!filled || !!area || viaCache(p.tiles);
+    const { tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);
+    const filled = fillTest(above), area = stacked ? tileArea(p) : undefined;
+    // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
+    const url = isTileset(p.tiles) ? undefined : p.tiles.url, own = !url || !!filled || !!area || viaCache(p.tiles);
     if (own) rasters.set(id, { tiles: p.tiles, filled, area });
-    m.addSource(id, { type: 'raster', tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url], tileSize: tileSize / detail, minzoom, maxzoom,
+    m.addSource(id, { type: 'raster', tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!], tileSize: tileSize / detail, minzoom, maxzoom,
       attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
     m.addLayer({ id, type: 'raster', source: id }, before);
   };

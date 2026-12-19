@@ -20,7 +20,7 @@ import {
 import { MAX_LEVEL, type TileId } from './tiles';
 
 export {
-  PMTiles as PmTiles, Compression as PmCompression, TileType as PmTileType, EtagMismatch as PmEtagMismatch, ResolvedValueCache as PmResolvedCache,
+  PMTiles as PmTiles, zxyToTileId as pmTileId, Compression as PmCompression, TileType as PmTileType, EtagMismatch as PmEtagMismatch, ResolvedValueCache as PmResolvedCache,
   type Source as PmSource,
 };
 
@@ -232,3 +232,8 @@ export class LatticeArchive {
   /** The metadata: through a plain reader, since ours leaves everything but directories packed. Seldom needed. */
   metadata() { return new PMTiles(this.source).getMetadata(); }
 }
+
+/** The content type of an archive's tiles, from its header's tile type. */
+export const pmTileMime = (t: TileType): string =>
+  ({ [TileType.Mvt]: 'application/vnd.mapbox-vector-tile', [TileType.Png]: 'image/png', [TileType.Jpeg]: 'image/jpeg', [TileType.Webp]: 'image/webp', [TileType.Avif]: 'image/avif' } as Record<number, string>)[t]
+  ?? 'application/octet-stream';

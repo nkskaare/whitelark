@@ -13,6 +13,7 @@
     "tiles": "pnpm --filter @whitelark/tiles dev",
     "deploy:login": "pnpm --filter @whitelark/edge run login",
     "deploy:web": "pnpm --filter @whitelark/edge run deploy",
+    "tilesets:upload": "pnpm --filter @whitelark/edge run upload-tileset",
     "release": "pnpm --filter @whitelark/app run release"
   },
   "devDependencies": {

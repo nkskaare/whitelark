@@ -36,11 +36,14 @@ cache. A source whose URL has `{key}` is served only when `TILE_KEY_<NAME>` is s
 OpenTopoMap, swisstopo (five layers), basemap.at's orthophoto and the AWS terrain. Kartverket waits for its
 permission; Esri and EOX stay direct.
 
-**Our own tile sets** are sources whose URL is `own:<name>`: a PMTiles file `<name>.pmtiles` the origin reads itself
-from `OWN_TILES` (a folder, mounted from `pipeline/packs/cache`, or an `https://` base such as a bucket; read by byte
-range). Today one: Austria's national map from BEV (`bev-oek`), built by `pipeline/packs/build_bev_map.py` (about
-40 GB downloaded once from BEV, a 4–5 GB file, never in git). Without the file the origin answers 404 and the app
-shows OpenTopoMap there. A file built anew is picked up while the origin runs.
+**Our prebuilt tile sets** (`docs/PLAN-tilesets.md`) are sources with a `tileset` name: one PMTiles file
+`<name>.pmtiles` each. Today one: Austria's national map from BEV (`bev-oek`), built by
+`pipeline/packs/build_bev_map.py` (about 40 GB downloaded once from BEV, a 4–5 GB file, never in git). The origin reads
+the file from `TILESETS_DIR` when it is there (mounted from `pipeline/packs/cache`; a file built anew is picked up
+while it runs), else fetches the tile from `TILESETS_URL` (default `https://whitelark.app/api/tilesets`, the hosted
+copy; empty for none), and keeps it a week. Where neither has the tile, it answers 404 and the app shows basemap.at
+there. To host a set yourself: put the file in your bucket with `pnpm tilesets:upload <name>`
+(`services/edge/README.md`) and set `TILESETS_URL` and the app's `VITE_TILESETS_URL` to your own address.
 
 Measured (2026-12-13, a MacBook, a tilted view at zoom 14, a place not loaded before): straight from the providers
 4.3 s until every terrain, relief, slope and map tile is in; through the empty cache 5.1 s (every tile still comes from

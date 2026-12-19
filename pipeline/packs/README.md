@@ -20,19 +20,21 @@ layer (topo and elevation, as WebP) and a manifest. In the app, open **Offline a
   (swisstopo's STAC API, read at 4 m) to z14, about 6 m. swisstopo's map has its own relief, so these packs say
   `hillshade: false`. The manifest carries each file's credit (`attribution`).
 
-## Austria's national map for the tile service
+## Austria's national map, a prebuilt tile set
 
 ```bash
 uv run build_bev_map.py                                   # all of Austria: ≈ 40 GB downloaded once, kept in cache/bev/
 uv run build_bev_map.py --bbox 11.2 47.15 11.6 47.35      # a try around Innsbruck: one sheet, ≈ 1 min
 ```
 
-Not a pack: one PMTiles file, `cache/bev-oek.pmtiles`, that our tile service serves as the map `bev-oek`
-(`infra/README.md`, "Our own tile sets"). From BEV's free maps (CC BY 4.0, found through BEV's catalogue, newest
+Not a pack: one PMTiles file, `cache/bev-oek.pmtiles`, the prebuilt tile set `bev-oek` (`docs/PLAN-tilesets.md`).
+The local tile service serves it from there; `pnpm tilesets:upload bev-oek` puts it in the bucket, where the Worker
+serves it to everyone (`services/edge/README.md`). Without a local file, the tile service and the dev server get it
+from the hosted copy, so there is no need to build it to see it. From BEV's free maps (CC BY 4.0, found through BEV's catalogue, newest
 edition of each sheet): the 1:250 000 (KM250-R) for zooms 8–12, the 1:50 000 (KM50-R, the ÖK 50) for 13–15. Zoom 15 is
 warped from KM50-R's 63 sheets (2.5 m), the zooms above from the ones below. Shrunk to zoom 12 the 1:50 000's text is
 unreadable, hence the 1:250 000 there. WebP with transparency, so the map under it shows past BEV's sheets. The
-downloads and the file stay in `cache/` (git-ignored). Run it again when BEV publishes new sheets.
+downloads and the file stay in `cache/` (git-ignored). Run it again when BEV publishes new sheets, then upload it.
 
 ## Detail levels
 
