@@ -3,14 +3,15 @@
 import { CardHead } from './ui/CardHead';
 import { Button } from './ui/Button';
 import { NearbyList } from './ui/NearbyList';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin } from 'react-icons/tb';
 import type { IconType } from 'react-icons';
 import {
   EXPOSURE_TEXT, nearbyStations, rgbaCss, scaleColor,
   type LatLon, type ScaleId, type Station, type StationElement, type StationLatest, type StationSeries, type TimeRange, type WeatherGrid,
 } from '@whitelark/core';
-import { getStationSeries } from './data/stations';
+import { useQuery } from '@tanstack/react-query';
+import { stationSeriesQuery } from './data/stations';
 import { STALE_H, stationText } from './stations';
 import { StationTimeline } from './ui/StationTimeline';
 import { GraphDrawer } from './ui/GraphDrawer';
@@ -53,17 +54,15 @@ const bare = (el: StationElement, v: number) => stationText(el, v).replace(/\s*(
 
 /** The station's hours over the slider's span up to now (at most the 14 days kept). */
 export function useStationSeries(station: Station | undefined, range: TimeRange | undefined) {
-  const [series, setSeries] = useState<StationSeries>();
   const hours = range ? Math.min(14 * 24, Math.max(24, Math.ceil((range.now - range.start) / HOUR) + 1)) : 0;
   const nowH = range ? Math.floor(range.now / HOUR) : 0;
-  useEffect(() => {
-    if (!station || !hours) return setSeries(undefined);
-    let live = true;
-    setSeries((s) => (s?.station.id === station.id ? s : undefined));
-    getStationSeries(station.id, hours).then((s) => live && s && setSeries(s), () => undefined);
-    return () => { live = false; };
-  }, [station?.id, hours, nowH]);
-  return series?.station.id === station?.id ? series : undefined;
+  const series = useQuery({
+    ...stationSeriesQuery(station?.id ?? '', hours, nowH),
+    enabled: !!station && hours > 0,
+    // The same station's last hours stay while the next load (another station's don't).
+    placeholderData: (last) => (last?.station.id === station?.id ? last : undefined),
+  }).data;
+  return station && series?.station.id === station.id ? series : undefined;
 }
 
 export function StationCard({ station, latest, time, cloud, demKey, onPoint, onClose }: {

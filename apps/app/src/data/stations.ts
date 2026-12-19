@@ -2,7 +2,9 @@
 // at one past hour (the map at the slider's time), and one station's hours (the station card). The list and the latest
 // values are kept in the Cache API, so the last copy shows offline.
 import type { Station, StationLatest, StationSeries, StationValues } from '@whitelark/core';
+import { queryOptions } from '@tanstack/react-query';
 import { CONDITIONS_API } from './conditions';
+import { queryClient } from './query';
 
 const CACHE = 'whitelark-stations-v1';
 
@@ -20,18 +22,44 @@ async function getJson<T>(path: string, keep: boolean): Promise<T | undefined> {
   }
 }
 
-export const getStations = () => getJson<{ builtAt: string; stations: Station[] }>('', true);
-export const getStationsLatest = () => getJson<StationLatest>('/latest', true);
+/** The answer, or a thrown error so the last answer the app holds stays (offline, or the service down). */
+const must = <T>(v: T | undefined, what: string): T => {
+  if (v === undefined) throw new Error(`no ${what}`);
+  return v;
+};
+const FIVE_MIN = 5 * 60e3;
 
-const atCache = new Map<number, Promise<Record<string, StationValues> | undefined>>();
-/** Every station's values in the hour ending at `t` (asked for once per hour in this session). */
-export function getStationsAt(t: number) {
-  if (!atCache.has(t)) {
-    atCache.set(t, getJson<{ values: Record<string, StationValues> }>(`/at/${new Date(t).toISOString()}`, false).then((r) => r?.values));
-    if (atCache.size > 72) atCache.delete(atCache.keys().next().value!);
-  }
-  return atCache.get(t)!;
-}
+/** The stations: asked for again every 5 minutes while the app is in front. */
+export const stationsQuery = queryOptions({
+  queryKey: ['stations'],
+  queryFn: async () => must(await getJson<{ builtAt: string; stations: Station[] }>('', true), 'stations'),
+  refetchInterval: FIVE_MIN,
+  // The same stations (as many as before): the list held stays, so the map points aren't remade.
+  structuralSharing: (old: unknown, next: unknown) =>
+    (old as { stations: Station[] } | undefined)?.stations.length === (next as { stations: Station[] }).stations.length ? old : next,
+});
 
-export const getStationSeries = (id: string, hours: number) =>
-  getJson<StationSeries>(`/${encodeURIComponent(id)}?hours=${Math.round(hours)}`, false);
+/** Each station's latest values: every 5 minutes while the app is in front. */
+export const stationsLatestQuery = queryOptions({
+  queryKey: ['stations', 'latest'],
+  queryFn: async () => must(await getJson<StationLatest>('/latest', true), 'latest values'),
+  refetchInterval: FIVE_MIN,
+});
+
+/**
+ * Every station's values in the hour ending at `t`. Past hours don't change: asked for once per hour (the session's
+ * last 72 hours are kept). Null when the service has none.
+ */
+const hourQuery = (t: number) => queryOptions({
+  queryKey: ['stations', 'hour', t],
+  queryFn: async () => (await getJson<{ values: Record<string, StationValues> }>(`/at/${new Date(t).toISOString()}`, false))?.values ?? null,
+  staleTime: Infinity,
+  gcTime: 72 * 3600e3,
+});
+export const getStationsAt = (t: number) => queryClient.fetchQuery(hourQuery(t));
+
+/** One station's hours up to now. */
+export const stationSeriesQuery = (id: string, hours: number, nowH: number) => queryOptions({
+  queryKey: ['stations', 'series', id, Math.round(hours), nowH],
+  queryFn: async () => must(await getJson<StationSeries>(`/${encodeURIComponent(id)}?hours=${Math.round(hours)}`, false), 'station series'),
+});

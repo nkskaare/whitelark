@@ -102,3 +102,8 @@ Each step: typecheck, tests, the app build, and the browser (map, point card, ro
   changes, the last answer for the same box kept meanwhile) and a plain `withCells` in `App.tsx` replace `cellsAt`,
   which called hooks inside a function. Checked in the browser: the point card reads all four models' cells for each
   tap, and a route's cells follow its box as points are added, with the timing shown.
+- 2026-12-19: step 4 done. Stations (`data/stations.ts`: the list, the latest values, each past hour, a station's
+  series) and the radar frames (`data/radar.ts`) are queries. Past hours are kept for the session's last 72 hours (was:
+  a hand-made map of promises). One change: the radar's 5-minute refresh now pauses while the app is in the
+  background, as the stations' already did. Checked in the browser: 1 485 stations and their latest values, a station
+  card's 14-day series, a past hour (its four hours merged, 489 stations), 13 radar frames.

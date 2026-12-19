@@ -1,24 +1,14 @@
 // Radar frames for the map: fetched when the radar layer is on, refreshed every 5 minutes while it stays on.
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { RainViewerAdapter } from '@whitelark/adapters';
 import type { RadarFrame, RadarSource } from '@whitelark/core';
 
 const source: RadarSource = new RainViewerAdapter();
 
 export function useRadarFrames(active: boolean): { frames: RadarFrame[]; error?: string } {
-  const [state, setState] = useState<{ frames: RadarFrame[]; error?: string }>({ frames: [] });
-  useEffect(() => {
-    if (!active) return;
-    let live = true;
-    const load = () => source.frames().then(
-      (frames) => live && setState({ frames }),
-      (e) => live && setState((s) => ({ frames: s.frames, error: String(e) })),
-    );
-    load();
-    const id = setInterval(load, 5 * 60e3);
-    return () => { live = false; clearInterval(id); };
-  }, [active]);
-  return state;
+  const q = useQuery({ queryKey: ['radar'], queryFn: () => source.frames(), enabled: active, refetchInterval: 5 * 60e3 });
+  // On a failure the last frames stay, with the error.
+  return { frames: q.data ?? [], error: q.error ? String(q.error) : undefined };
 }
 
 /** The frame nearest to t, if one is within 35 minutes (frames are 10 minutes apart; the slider moves by hours). */
