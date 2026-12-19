@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@whitelark/core": "workspace:*",
-    "aws4fetch": "1.0.20"
+    "aws4fetch": "1.0.20",
+    "hono": "5.0.3"
   }
 }
