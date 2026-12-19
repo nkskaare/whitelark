@@ -540,8 +540,6 @@ export type ConditionsManifest = {
   cores?: Record<string, { path: string; generatedAt: string }>;
   /** Daily history and the snow model, by product (met-nordic-daily, senorge). */
   daily?: Record<string, ManifestDaily>;
-  /** Where to fetch tiles and files from (a CDN), when not from the conditions service itself. */
-  base?: string;
   /** The release the builder that last wrote this runs (WHITELARK_VERSION), absent outside a released image. */
   builder?: string;
 };

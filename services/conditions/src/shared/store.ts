@@ -1,6 +1,5 @@
-// Where the service keeps what it makes: tiles, the core file, the manifest, kept places. One interface, two kinds:
-// a folder on disk (one machine, tests) and an S3 bucket (MinIO locally, S3/R2/GCS in the cloud), which every copy of
-// the service shares and a CDN can serve straight to the app.
+// Where the builder keeps what it makes: tiles, the core file, the manifest, the stations. One interface, two kinds:
+// a folder on disk (tests) and an S3 bucket (SeaweedFS locally, S3 or R2 in the cloud), which the Worker serves.
 import { createReadStream } from 'node:fs';
 import { copyFile, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -186,7 +185,7 @@ export class S3Store implements ObjectStore {
   }
 }
 
-/** JSON in the store: small shared state (the manifest, kept places), packed or not. */
+/** JSON in the store: small shared state (the manifest, the station list), packed or not. */
 export async function getJsonObject<T>(store: ObjectStore, key: string): Promise<T | undefined> {
   const b = await store.get(key);
   return b ? (JSON.parse(new TextDecoder().decode(unpackSync(compression, b))) as T) : undefined;

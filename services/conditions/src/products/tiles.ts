@@ -1,11 +1,9 @@
 // Weather tiles, one per model run, group and tile, in the shared store (how they sit there: shared/tileStorage.ts). A
-// tile never changes once written: a new run gets new addresses. Making a tile: read it from the store; else fit it from the finer tiles under it (no calls to
-// the source); else fetch the tile's cells over land from the source. Each model has a finest level (its grid's size:
-// level 0 for 1 km models, 3 for the others). The builder fetches that level, all groups in one call per tile, and
-// fits every coarser level from it. Asked for a tile it didn't build, the service fetches at the level asked (never
-// finer than the model, never coarser than 3) and fits coarser ones from level 3 up.
+// tile never changes once written: a new run gets new addresses. Each model has a finest level (its grid's size: level
+// 0 for 1 km models, 3 for the others). The builder fetches that level, all groups in one call per tile, from the
+// source's cells over land, and fits every coarser level from it (no calls to the source).
 import {
-  BASE_LEVEL, TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
+  TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
   ALOFT_LEVELS, type TileGroup, type TileId, type TileSet, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
   unpackSync,
 } from '@whitelark/core';
@@ -21,7 +19,6 @@ type Stats = ReturnType<typeof newStats>;
 
 /** A tile: its file (packed, shared/compression.ts) and, unpacked when first asked, its grid. */
 export type Tile = { readonly grid: WeatherGrid; file: Buffer; readonly empty: boolean };
-type Priority = 'request' | 'refresh';
 
 const CHUNK = 100; // points per request to the source
 
@@ -39,15 +36,11 @@ class Slots {
     }
   }
 }
-/** A tile never changes: caches may keep it for good. */
-export const IMMUTABLE = 'public, max-age=31536000, immutable';
-
 export class TileStore {
   /** Packed files by the tile's address (tilePath), newest last, within `memoryMB`; unpacked grids apart, a few hundred. */
   private memory = new Map<string, Buffer>();
   private memoryBytes = 0;
   private grids = new Map<string, { grid: WeatherGrid; empty: boolean }>();
-  private inFlight = new Map<string, Promise<Tile>>();
   /** Sets the builder is writing now, by model and run: their tiles go to the set, not one by one to the store. */
   private writing = new Map<string, Map<TileGroup, TileSetWriter>>();
   private requests: Slots;
@@ -67,7 +60,7 @@ export class TileStore {
     private budget: Budget,
     private mask: () => LandMask,
     private fitter: FitPool,
-    private opts: { hours: number; hourlyFor: number; fitOnDemand: boolean; memoryMB?: number; finest: (model: string) => number; requests: number },
+    private opts: { hours: number; hourlyFor: number; memoryMB?: number; requests: number },
   ) {
     this.requests = new Slots(opts.requests);
   }
@@ -165,12 +158,11 @@ export class TileStore {
 
   /**
    * Fit a coarse tile from the finer tiles under it (and their neighbours, where made), all of the same run. The
-   * builder leaves out fine tiles with no land, so for it (`missingIsEmpty`) a missing child is an empty one.
+   * builder leaves out fine tiles with no land, so a missing child is an empty one.
    */
-  private async fit(model: string, run: string, group: TileGroup, id: TileId, priority: Priority, make: boolean, missingIsEmpty = false): Promise<Tile | undefined> {
+  private async fit(model: string, run: string, group: TileGroup, id: TileId): Promise<Tile | undefined> {
     const kids = childrenOf(id);
-    const files = await Promise.all(kids.map(async (k) => (make ? (await this.make(model, run, group, k, priority)).file : this.file(model, run, group, k))));
-    if (files.some((f) => !f) && !missingIsEmpty) return undefined;
+    const files = await Promise.all(kids.map((k) => this.file(model, run, group, k)));
     // Copies of their own size: a Buffer may be a slice of a larger one, and the whole of that would be sent.
     const input = kids.flatMap((k, i) => (files[i] ? [{ id: k, file: new Uint8Array(files[i]!) }] : []));
     // Neighbours' tiles help at the edges, where they are in memory (the 4 × 4 finer tiles around the children).
@@ -192,16 +184,11 @@ export class TileStore {
     return { model: m, source: this.source.id, fetchedAt: new Date().toISOString(), bbox, nx, ny, times: [], values: {} };
   }
 
-  /** Fetch the tile's cells over land. Cells at sea or abroad stay empty (NaN); a tile with none is written empty. */
-  private async fetchTile(model: string, run: string, group: TileGroup, id: TileId, priority: Priority): Promise<Tile> {
-    return (await this.fetchGroups(model, run, [group], id, priority))[0];
-  }
-
   /**
    * Fetch several groups of one tile in one go (one call per 100 cells for all their variables) and write a file
    * per group. The builder's way at a model's finest level: five groups cost the time of one.
    */
-  private async fetchGroups(model: string, run: string, groups: TileGroup[], id: TileId, priority: Priority): Promise<Tile[]> {
+  private async fetchGroups(model: string, run: string, groups: TileGroup[], id: TileId): Promise<Tile[]> {
     // Hourly weather variables, or (the aloft group) the pressure levels whose wind and height the source gives as AloftVariables.
     const all_ = [...new Set(groups.flatMap((g) => TILE_GROUPS[g]))];
     const variables = all_.filter((v): v is WeatherVariable => !v.startsWith('aloft'));
@@ -219,7 +206,7 @@ export class TileStore {
     const chunks = Array.from({ length: Math.ceil(wanted.length / CHUNK) }, (_, c) => wanted.slice(c * CHUNK, (c + 1) * CHUNK));
     const answers = await Promise.all(chunks.map(async (idx) => {
       const cost = this.source.cost(idx.length, variables, aloft);
-      await this.budget.take(cost, priority);
+      await this.budget.take(cost);
       this.count(model, 'calls', cost);
       return this.requests.run(() => this.source.points(model, idx.map((i) => all[i]), { hours: this.opts.hours, hourlyFor: this.opts.hourlyFor, variables, aloft }))
         .catch((e) => {
@@ -253,33 +240,13 @@ export class TileStore {
     if (!this.mask().touches(id)) return;
     const missing: TileGroup[] = [];
     for (const g of groups) if (!(await this.read(model, run, g, id))) missing.push(g);
-    if (missing.length) await this.fetchGroups(model, run, missing, id, 'refresh');
+    if (missing.length) await this.fetchGroups(model, run, missing, id);
   }
 
   /** The builder above a model's finest level: fitted from what it made below. */
   async makeFitted(model: string, run: string, group: TileGroup, id: TileId): Promise<void> {
     if (await this.read(model, run, group, id)) return;
-    await this.fit(model, run, group, id, 'refresh', false, true);
-  }
-
-  /** The tile of this run: read, fitted or fetched. Several asks for one tile share one making. */
-  make(model: string, run: string, group: TileGroup, id: TileId, priority: Priority): Promise<Tile> {
-    const path = tilePath(model, run, group, id);
-    const running = this.inFlight.get(path);
-    if (running) return running;
-    const p = (async () => {
-      const hit = await this.read(model, run, group, id);
-      if (hit) return hit;
-      // Fetched at the level asked, within the model's finest and BASE_LEVEL (9 km); fitted above that.
-      const base = Math.max(this.opts.finest(model), Math.min(id.level, BASE_LEVEL));
-      if (id.level > base) {
-        const fitted = await this.fit(model, run, group, id, priority, this.opts.fitOnDemand);
-        if (fitted) return fitted;
-      }
-      return this.fetchTile(model, run, group, id, priority);
-    })().finally(() => this.inFlight.delete(path));
-    this.inFlight.set(path, p);
-    return p;
+    await this.fit(model, run, group, id);
   }
 
   memorySize() {

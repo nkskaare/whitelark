@@ -106,7 +106,7 @@ A new country or source is a new adapter, not a new app: see
 pnpm install
 pnpm ingest   # Varsom, Regobs, 4 weather models, 14 days of history + seNorge snow → apps/app/public/data/<area>/ (~40 s)
 pnpm dev      # http://localhost:5199
-pnpm wind     # the local wind model service, http://localhost:5200 (optional)
+pnpm wind     # the local wind model service, http://localhost:5200 (optional; reached through the stack's Worker)
 pnpm test     # unit tests (core, adapters): node:test via tsx
 pnpm typecheck
 ```
@@ -133,10 +133,10 @@ level, then **Download → Use offline map**. More, and Switzerland: [pipeline/p
 | `packages/core` | Domain types, ports and pure logic: scales, tiles, terrain, sun, routes, snow profiles | [README](packages/core/README.md) |
 | `packages/adapters` | One file per upstream API, translating it into core types | [README](packages/adapters/README.md) |
 | `packages/windmodel` | The local wind model's solver, pure TypeScript | [README](packages/windmodel/README.md) |
-| `services/conditions` | Weather tiles, daily products, stations and each region's core file, built ahead and served | [README](services/conditions/README.md) |
+| `services/conditions` | The builder: weather tiles, daily products, stations and each region's core file, made ahead into the bucket | [README](services/conditions/README.md) |
 | `services/ingest` | Writes one area's conditions bundle, for offline and for running without the stack | [README](services/ingest/README.md) |
 | `services/wind` | HTTP service that runs the wind model for a box | [README](packages/windmodel/README.md#the-service) |
-| `services/edge` | The Worker: the hosted app, and `/api/*` straight from the bucket (also run locally) | [README](services/edge/README.md) |
+| `services/edge` | The Worker: the hosted app, and the whole `/api`, from the bucket (also run locally) | [README](services/edge/README.md) |
 | `infra` | Docker Compose for the whole conditions stack | [README](infra/README.md) |
 | `pipeline/packs` | Python (uv): builds offline area packs | [README](pipeline/packs/README.md) |
 

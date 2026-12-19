@@ -1,5 +1,6 @@
 // Weather stations: what was measured, hour by hour, next to the models. Our own vocabulary: the adapters translate
 // each network's element names, units, quality codes and special values into this.
+import { STATION_LIST_KEY, stationDayKey } from './bucket';
 import type { BBox, LatLon } from './domain';
 import { distanceM } from './route';
 import { distanceToLine } from './nearby';
@@ -123,4 +124,80 @@ export function nearbyStations(stations: Station[], target: LatLon | LatLon[], {
     if (d.distanceM <= radiusM) out.push({ station: s, distanceM: d.distanceM, ...(d.alongM != null ? { alongM: d.alongM } : {}) });
   }
   return out.sort((a, b) => a.distanceM - b.distanceM).slice(0, limit);
+}
+
+/** The station list as stored: when it was made, from which networks. */
+export type StationList = { builtAt: string; networks?: string[]; stations: Station[] };
+/** One UTC day of values. `whole`: the networks asked for the whole day after it ended; without, maybe only some hours. */
+export type StationDay = { day: string; updatedAt: string; hours: StationHours; whole?: string[] };
+
+const DAY = 24 * HOUR;
+export const utcDay = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/**
+ * The stations' files in the bucket, read: the list, and the values by day. `read` gets a stored JSON file (unpacked)
+ * or undefined. Past days never change and are kept; today's is read again after a minute, the list after ten.
+ * The builder writes the files (services/conditions); the Worker serves these reads (services/edge).
+ */
+export class StationFiles {
+  private days = new Map<string, { at: number; file: StationDay | undefined }>();
+  private list?: { at: number; list: StationList | undefined };
+  constructor(private read: <T>(key: string) => Promise<T | undefined>) {}
+
+  async stations(): Promise<StationList | undefined> {
+    if (!this.list || Date.now() - this.list.at > 10 * 60e3) this.list = { at: Date.now(), list: await this.read<StationList>(STATION_LIST_KEY) };
+    return this.list.list;
+  }
+
+  async day(day: string): Promise<StationDay | undefined> {
+    const c = this.days.get(day), today = day >= utcDay(Date.now() - HOUR);
+    if (c && (!today || Date.now() - c.at < 60e3)) return c.file;
+    const file = await this.read<StationDay>(stationDayKey(day));
+    this.remember(day, file);
+    return file;
+  }
+
+  /** A day just written, so the next read needn't fetch it. */
+  remember(day: string, file: StationDay | undefined) {
+    this.days.set(day, { at: Date.now(), file });
+    if (this.days.size > 40) this.days.delete(this.days.keys().next().value!);
+  }
+
+  /** All hours from `from` to `to` (ms), of all stations. */
+  async hours(from: number, to: number): Promise<StationHours> {
+    const out: StationHours = {};
+    for (let d = Date.parse(utcDay(from)); d <= to; d += DAY) {
+      const f = await this.day(utcDay(d));
+      for (const [id, hs] of Object.entries(f?.hours ?? {})) {
+        const keep = hs.filter((h) => { const t = Date.parse(h.time); return t >= from && t <= to; });
+        if (keep.length) (out[id] ??= []).push(...keep);
+      }
+    }
+    return out;
+  }
+
+  /** The latest value per station and element, at most 6 hours old. */
+  async latest(now = Date.now()) {
+    return latestValues(await this.hours(now - 6 * HOUR, now + HOUR), now);
+  }
+
+  /** Every station's values in the hour ending at `t`. */
+  async at(t: number): Promise<Record<string, StationValues>> {
+    const out: Record<string, StationValues> = {};
+    for (const [id, hs] of Object.entries(await this.hours(t, t))) out[id] = hs[0].values;
+    return out;
+  }
+
+  /** One station, hour by hour, over the `hours` ending at `end`. */
+  async series(station: Station, end: number, hours: number): Promise<StationSeries> {
+    const from = end - (hours - 1) * HOUR;
+    const hs = (await this.hours(from, end))[station.id] ?? [];
+    const values: StationSeries['values'] = {};
+    for (const el of station.elements) values[el] = new Array(hours).fill(null);
+    for (const h of hs) {
+      const i = Math.round((Date.parse(h.time) - from) / HOUR);
+      for (const el of STATION_ELEMENTS) if (h.values[el] !== undefined && values[el]) values[el]![i] = h.values[el]!;
+    }
+    return { station, from: new Date(from).toISOString(), hours, values };
+  }
 }

@@ -3,49 +3,20 @@
 #   open-meteo        weather API over the models' open data (infra/open-meteo)    → a container with a disk
 #   open-meteo-sync   keeps Norway's data on that disk (optional profile "sync")    → the same machine
 #   storage           an S3 bucket (SeaweedFS here)                                → S3, R2 or GCS, a CDN in front
-#   conditions-builder makes tiles for each model run and the core file (one)      → a scheduled or long-running job
-#   conditions-api    manifest, tiles, core file, kept places (any number of copies) → a container service
-#   worker            /api/* straight from the bucket: built conditions, our map tile sets (services/edge) → the Worker
+#   conditions-builder makes tiles for each model run, the core files and stations (one) → a scheduled or long-running job
+#   worker            the app's /api: everything from the bucket (services/edge)   → the Worker on Cloudflare
 #
 #   docker compose -f infra/docker-compose.yml up -d --build
 #   docker compose -f infra/docker-compose.yml --profile sync up -d     # with Norway's data on disk
 #
-# The app's dev server proxies /api/conditions to http://localhost:5201 and /api/tilesets to http://localhost:8787.
+# The app's dev server proxies /api to the worker on http://localhost:8787. The builder is never asked anything.
 #
-# The bucket the readers (conditions-api, worker) read: the local one, or another named by API_S3_* in infra/.env
-# (infra/README.md, "Reading production data"). The builder always writes to the local one.
+# The bucket the worker reads: the local one, or another named by API_S3_* in infra/.env (infra/README.md, "Reading
+# production data"). The builder always writes to the local one.
 name: whitelark
 
 include:
   - open-meteo/docker-compose.yml
-
-x-reader-bucket: &reader-bucket
-  S3_ENDPOINT: ${API_S3_ENDPOINT:-http://storage:8333}
-  S3_REGION: ${API_S3_REGION:-us-east-1}
-  S3_BUCKET: ${API_S3_BUCKET:-whitelark}
-  S3_ACCESS_KEY_ID: ${API_S3_ACCESS_KEY_ID:-whitelark}
-  S3_SECRET_ACCESS_KEY: ${API_S3_SECRET_ACCESS_KEY:-whitelark-local-only}
-
-x-conditions: &conditions
-  build: { context: .., dockerfile: services/conditions/Dockerfile }
-  image: whitelark-conditions
-  environment: &env
-    OPEN_METEO_URL: http://open-meteo:8080/v1/forecast
-    STORE: s3
-    S3_ENDPOINT: http://storage:8333
-    S3_BUCKET: whitelark
-    S3_ACCESS_KEY_ID: whitelark
-    S3_SECRET_ACCESS_KEY: whitelark-local-only
-    CACHE_DIR: /tmp/conditions
-    # Models to build, comma-separated; empty: all.
-    BUILD_MODELS: ${BUILD_MODELS:-}
-    # Weather stations: keys in infra/.env (FROST_CLIENT_ID, NVE_API_KEY, VEGVESEN_USER and _PASSWORD; not committed). Each empty: that network off.
-    FROST_CLIENT_ID: ${FROST_CLIENT_ID:-}
-    NVE_API_KEY: ${NVE_API_KEY:-}
-    VEGVESEN_USER: ${VEGVESEN_USER:-}
-    VEGVESEN_PASSWORD: ${VEGVESEN_PASSWORD:-}
-  depends_on: [storage, open-meteo]
-  restart: unless-stopped
 
 services:
   storage:
@@ -58,22 +29,38 @@ services:
     restart: unless-stopped
 
   conditions-builder:
-    <<: *conditions
+    build: { context: .., dockerfile: services/conditions/Dockerfile }
+    image: whitelark-conditions
     environment:
-      <<: *env
-      ROLE: builder
-
-  conditions-api:
-    <<: *conditions
-    environment:
-      <<: [*reader-bucket, *env]
-      ROLE: api
-    ports: ["${CONDITIONS_PORT:-5201}:5201"]
+      OPEN_METEO_URL: http://open-meteo:8080/v1/forecast
+      STORE: s3
+      S3_ENDPOINT: http://storage:8333
+      S3_BUCKET: whitelark
+      S3_ACCESS_KEY_ID: whitelark
+      S3_SECRET_ACCESS_KEY: whitelark-local-only
+      CACHE_DIR: /tmp/conditions
+      # Models to build, comma-separated; empty: all.
+      BUILD_MODELS: ${BUILD_MODELS:-}
+      # Weather stations: keys in infra/.env (FROST_CLIENT_ID, NVE_API_KEY, VEGVESEN_USER and _PASSWORD; not committed). Each empty: that network off.
+      FROST_CLIENT_ID: ${FROST_CLIENT_ID:-}
+      NVE_API_KEY: ${NVE_API_KEY:-}
+      VEGVESEN_USER: ${VEGVESEN_USER:-}
+      VEGVESEN_PASSWORD: ${VEGVESEN_PASSWORD:-}
+    depends_on: [storage, open-meteo]
+    restart: unless-stopped
 
   worker:
     build: { context: .., dockerfile: services/edge/Dockerfile }
     image: whitelark-worker
-    environment: *reader-bucket
+    environment:
+      # The bucket it reads: the local one, or another named by API_S3_* in infra/.env.
+      S3_ENDPOINT: ${API_S3_ENDPOINT:-http://storage:8333}
+      S3_REGION: ${API_S3_REGION:-us-east-1}
+      S3_BUCKET: ${API_S3_BUCKET:-whitelark}
+      S3_ACCESS_KEY_ID: ${API_S3_ACCESS_KEY_ID:-whitelark}
+      S3_SECRET_ACCESS_KEY: ${API_S3_SECRET_ACCESS_KEY:-whitelark-local-only}
+      # The wind model (services/wind, `pnpm wind` on this machine); unset: /api/wind answers 404, as on whitelark.app.
+      WIND_ORIGIN: ${WIND_ORIGIN:-http://host.docker.internal:5200}
     ports: ["${WORKER_PORT:-8787}:8787"]
     depends_on: [storage]
     restart: unless-stopped

@@ -52,14 +52,9 @@ export default defineConfig(({ mode }) => ({
   // cors: the native app (origin capacitor://localhost) downloads data and packs from this dev server.
   server: {
     port: 5199, host: true, cors: true,
-    // The local wind model runs in its own service (services/wind, `pnpm wind`).
-    proxy: {
-      '/api/wind': { target: 'http://localhost:5200', rewrite: (p) => p.replace(/^\/api/, '') },
-      // CONDITIONS_URL: another copy of the service (one on its own port, to try a change beside the running stack).
-      '/api/conditions': { target: process.env.CONDITIONS_URL ?? 'http://localhost:5201', rewrite: (p) => p.replace(/^\/api\/conditions/, '') },
-      // The Worker (services/edge), in Docker Compose (infra/): our prebuilt map tile sets from the bucket.
-      '/api/tilesets': { target: 'http://localhost:8787' },
-    },
+    // The whole /api is the Worker (services/edge), in Docker Compose (infra/), as on whitelark.app. WORKER_URL: another
+    // one (a second stack on its own port, to try a change beside the running one).
+    proxy: { '/api': { target: process.env.WORKER_URL ?? 'http://localhost:8787' } },
   },
   // MapLibre 6 loads its worker relative to its own module; pre-bundling breaks that path.
   optimizeDeps: { exclude: ['maplibre-gl'] },

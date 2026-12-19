@@ -7,6 +7,8 @@
 //   tiles/<model>/<run>/<format>/<group>/<l>/<x>/<y>.json  a tile made on request, beside the archive
 //   daily/<product>/<day>/<format>.pmtiles              a day's build of a daily product, packed
 //   core/<region>/<time>/core.json.gz                   a region's avalanche forecasts and observations
+//   stations/list.json                                  the weather stations (gzip)
+//   stations/day/<YYYY-MM-DD>.json                      every station's values in one UTC day (gzip)
 import { TILE_FORMAT, dayKey, runKey, type TileGroup, type TileId } from './tiles';
 
 export const MANIFEST_KEY = 'manifest.json';
@@ -29,3 +31,8 @@ export const archiveKey = (s: TileSet) => `${setKey(s)}.pmtiles`;
 
 /** One tile of a set as a file of its own. */
 export const tileFileKey = (s: TileSet, id: TileId) => `${setKey(s)}/${id.level}/${id.x}/${id.y}.json`;
+
+/** The weather stations' list, and their values one UTC day a file (stations.ts, StationFiles). */
+export const STATION_LIST_KEY = 'stations/list.json';
+export const STATION_DAYS = 'stations/day/';
+export const stationDayKey = (day: string) => `${STATION_DAYS}${day}.json`;

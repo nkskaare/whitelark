@@ -13,14 +13,17 @@ docker compose -f infra/docker-compose.yml --profile sync up -d --build
 | `open-meteo-sync` | Keeps the Nordic box's data (Norway and Sweden) on that disk, checked every 10 min (profile `sync`) | the same machine |
 | `open-meteo-sync-alps` | The same for the Alps: ICON-CH, ICON, ECMWF, GFS (profile `sync`) | the same machine |
 | `open-meteo-sync-history` | Keeps 15 days of MET Nordic on that disk for the daily history, hourly (profile `sync`) | the same machine |
-| `storage` | An S3 bucket: tiles, core files, manifest, kept places (SeaweedFS here) | S3, R2 or GCS, a CDN in front |
-| `conditions-builder` | After each model run: all tiles for Norway; every hour: the core file (one copy) | a long-running or scheduled job |
-| `conditions-api` | Manifest, tiles, core file, kept places; makes tiles the builder didn't (any number of copies) | a container service |
-| `worker` | `/api/*` straight from the bucket: the built conditions and our prebuilt map tile sets, on port 8787 (`services/edge`, in Wrangler's local runtime) | the Worker on Cloudflare |
+| `storage` | An S3 bucket: tiles, core files, manifest, stations, map tile sets (SeaweedFS here) | S3, R2 or GCS |
+| `conditions-builder` | After each model run: its tiles over the built regions; every hour: the core files; every 20 min: the stations (one copy). Writes to the bucket, answers nothing | a long-running or scheduled job |
+| `worker` | The app's whole `/api`, on port 8787 (`services/edge`, in Wrangler's local runtime): everything from the bucket, and `/api/wind` passed on to `WIND_ORIGIN` | the Worker on Cloudflare |
 
-The app's dev server proxies `/api/conditions` to the API on http://localhost:5201 and `/api/tilesets` to the Worker on
-http://localhost:8787. Map and terrain tiles from providers (Kartverket, swisstopo, basemap.at, AWS) come straight from
-them, locally as on whitelark.app.
+The app's dev server proxies `/api` to the Worker on http://localhost:8787, as on whitelark.app. Map and terrain tiles
+from providers (Kartverket, swisstopo, basemap.at, AWS) come straight from them, locally as on whitelark.app. Nothing
+reaches the builder: it only writes to the bucket.
+
+The wind model (`services/wind`) isn't in Compose: run it with `pnpm wind` on port 5200, and the Worker passes
+`/api/wind` on to it (`WIND_ORIGIN`, `http://host.docker.internal:5200` here). Where no wind service answers, the app
+hides the wind model (as on whitelark.app for now).
 
 ## Our prebuilt map tile sets
 
@@ -40,8 +43,8 @@ Or read the remote bucket instead (below, "Reading production data"): then nothi
 
 ## The web app on Cloudflare
 
-`services/edge` is a Cloudflare Worker that serves the built web app and answers `/api/conditions/…` and
-`/api/tilesets/…` straight from an S3 bucket (R2 on Cloudflare), so a server is only needed for the builds. The
+`services/edge` is a Cloudflare Worker that serves the built web app and answers the app's `/api` straight from an
+S3 bucket (R2 on Cloudflare), so a server is only needed for the builds. The
 `worker` service above runs the same script locally. See its README.
 
 ## How data flows
@@ -57,20 +60,20 @@ Or read the remote bucket instead (below, "Reading production data"): then nothi
 3. Devices read `manifest.json` (kept for a minute), then tiles at `tiles/<model>/<run>/<group>/<level>/<x>/<y>.json`
    (gzipped JSON)
    and the core file at `core/<time>/core.json.gz`. These never change, so the CDN and the device keep them for good.
-   Those are the API's addresses, not the bucket's: in the bucket each model run's group is one PMTiles archive,
-   `tiles/<model>/<run>/<format>/<group>.pmtiles`, read by byte range, with tiles made on request as single files
-   beside it (`TILE_STORAGE`, `services/conditions/src/shared/tileStorage.ts`).
+   Those are the Worker's addresses, not the bucket's: in the bucket each model run's group is one PMTiles archive,
+   `tiles/<model>/<run>/<format>/<group>.pmtiles`, read by byte range (`TILE_STORAGE`,
+   `services/conditions/src/shared/tileStorage.ts`).
 4. Once a day (MET Nordic daily from 06:00 Oslo time, seNorge from 12:00) the builder makes the daily tiles: 14 days
    back and 2 ahead, all levels, at `daily/<product>/<day>/<level>/<x>/<y>.json`, and keeps the last three days' builds.
    A build with failed tiles is tried again an hour later. Each model and product in the manifest carries its tiles'
    `format` (`TILE_FORMAT`); a run or day built in another format is built again.
-5. The point card and routes ask the API for `/cells?bbox=…`: every model and daily product at the finest cells
-   around a box, cut from the tiles (a point: ~40 KB, under 0.1 s).
-6. The API answers the same paths from the bucket. A tile not in the bucket (outside the build box, or a kept place
-   not built yet) is made on the spot and written there for everyone after.
+5. The point card and routes ask for `/cells?bbox=…`: every model and daily product at the finest cells around a
+   box, cut by the Worker from the built tiles (`cellsFor`, `packages/core/src/cells.ts`; a point: ~200 KB, 50–230 ms
+   of CPU). Outside the built regions there is no weather: nothing is made on request.
+6. The stations (`/stations`, `/stations/latest`, `/stations/at/<hour>`, `/stations/<id>`) are read by the Worker
+   from the builder's day files (`StationFiles`, `packages/core/src/stations.ts`).
 
-Nothing in the API or the builder lives only in its own memory or disk: every copy reads and writes the bucket. The
-call ledger for Open-Meteo's public API is per process; against our own Open-Meteo it isn't needed.
+The call ledger for Open-Meteo's public API is per process; against our own Open-Meteo it isn't needed.
 
 ## Sync notes
 
@@ -102,15 +105,14 @@ call ledger for Open-Meteo's public API is per process; against our own Open-Met
 | Building a MET Nordic run (all of Norway, 3 levels, 5 groups) | 80 s |
 | ECMWF / ICON run | 151 s / 401 s (ICON's blend reads data sets not synced) |
 | All of Norway in the bucket: 4 models, 3 levels, 5 groups | 28 MB, ~3 800 files (6–8 MB per model) |
-| A tile through the API, from the bucket | ~8 ms |
+| A tile through the conditions API of the time, from the bucket | ~8 ms |
 | MET Nordic daily, all of Norway (49 land tiles, 7 018 points, 3 levels) | ~5 min, once a day |
 | Disk with 15 days of MET Nordic history | 2.3 GB in all |
 
 ## Settings
 
-The conditions service reads everything from the environment (`services/conditions/src/shared/config.ts`): `ROLE`
-(`api`, `builder`, `all`), `OPEN_METEO_URL`, `STORE` (`s3`, `disk`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
-`S3_SECRET_ACCESS_KEY`, `TILE_STORAGE` (`pmtiles`, the default: one archive per run and group; `files`: one object per tile), `PUBLIC_BASE` (a URL that answers the API's own paths, such as a CDN in front of it, put in the manifest for devices; not the bucket itself), `BUILD_REGIONS` (the regions
+The builder reads everything from the environment (`services/conditions/src/shared/config.ts`): `OPEN_METEO_URL`, `STORE` (`s3`, `disk`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
+`S3_SECRET_ACCESS_KEY`, `TILE_STORAGE` (`pmtiles`, the default: one archive per run and group; `files`: one object per tile), `BUILD_REGIONS` (the regions
 built ahead, default all in the source registry `packages/core/src/sources.ts`: today `no`), `BUILD_MODELS` (limits
 the regions' models), `BUILD_BBOX` (replaces the regions' boxes, to try one place),
 `BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY` (tiles at once, 16), `SOURCE_REQUESTS` (requests to Open-Meteo at once, all models together, 32), `SOURCE_WORKERS` (threads reading Open-Meteo's answers, 4), `FIT_WORKERS` (threads fitting coarser tiles, 4), `TILE_MEMORY_MB` (tile files kept in memory for the fitting, 1024), `BUILD_DAILY` (met-nordic-daily,senorge), `DAILY_PAST_DAYS`, `DAILY_FORECAST_DAYS`, `KEEP_DAYS`.
@@ -124,16 +126,16 @@ Weather stations, each network on when its key is set:
 - `STATIONS_EVERY_MIN` (20), `STATIONS_KEEP_DAYS` (14).
 Put them in `infra/.env` (ignored by git); Compose passes them on. With none set the builder logs "Stations: off".
 
-Without Docker, for development: `OPEN_METEO_URL=http://localhost:8080/v1/forecast pnpm conditions` runs the API and
-the builder in one process with a folder as the store (`services/conditions/.cache/store`).
+Without Docker, for development: `OPEN_METEO_URL=http://localhost:8080/v1/forecast pnpm conditions` runs the builder
+with a folder as the store (`services/conditions/.cache/store`); nothing serves that folder, so this is for working on
+the builder itself.
 
-The bucket's keys in `seaweedfs/s3.json` are for local use only; anyone may read (as through a CDN), only the service
-may write.
+The bucket's keys in `seaweedfs/s3.json` are for local use only.
 
 ## Reading production data
 
 To try the app against the data of a hosted copy (its bucket grows past what a laptop builds, and holds the map tile
-sets), point the local readers, the API and the Worker, at that bucket. In `infra/.env`:
+sets), point the local Worker at that bucket. In `infra/.env`:
 
 ```bash
 API_S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
@@ -143,22 +145,20 @@ API_S3_ACCESS_KEY_ID=<a read-only token's key id>
 API_S3_SECRET_ACCESS_KEY=<its secret>
 ```
 
-Then recreate both (`docker compose -f infra/docker-compose.yml up -d conditions-api worker`); without them they read
-the local bucket again. Use a **read-only** token: the builder still writes to the local bucket, never to this one, and
-the API's own writes fail instead of changing production. So tiles outside the hosted builder's boxes (which the API
-makes on request) and kept places don't work this way; everything the hosted builder made does. Stop the local
-builder meanwhile if you like (`docker compose -f infra/docker-compose.yml stop conditions-builder`): its work isn't
-shown.
+Then recreate it (`docker compose -f infra/docker-compose.yml up -d worker`); without them it reads the local bucket
+again. Use a **read-only** token: the Worker only reads, and the builder still writes to the local bucket, never to
+this one. Stop the local builder meanwhile if you like (`docker compose -f infra/docker-compose.yml stop
+conditions-builder`): its work isn't shown.
 
 ## Notes
 
 - MinIO no longer publishes container images, so the local bucket is SeaweedFS (Apache 2.0, S3 interface). The
-  service only uses plain S3 calls, so any S3-compatible store works.
+  builder and the Worker only use plain S3 calls, so any S3-compatible store works.
 - `packageManager` in the root `package.json` pins pnpm, so the image installs the way the host does.
 
 ## Use the published image
 
-Each release (a tag `v<id>`, see [AGENTS.md](../AGENTS.md), "Releasing") publishes the conditions service's image
+Each release (a tag `v<id>`, see [AGENTS.md](../AGENTS.md), "Releasing") publishes the conditions builder's image
 for linux/amd64 and linux/arm64: `ghcr.io/nkskaare/whitelark-conditions:<id>`, and `:latest`. Anyone can pull it,
 with no sign-in. With it, a server pulls the image instead of building it (a slow `pnpm install` on a small machine).
 
@@ -171,9 +171,6 @@ services:
   conditions-builder:
     image: ghcr.io/nkskaare/whitelark-conditions:${WHITELARK_VERSION:?set WHITELARK_VERSION}
     build: !reset null
-  conditions-api:
-    image: ghcr.io/nkskaare/whitelark-conditions:${WHITELARK_VERSION:?set WHITELARK_VERSION}
-    build: !reset null
 ```
 
 ```bash
@@ -182,8 +179,8 @@ WHITELARK_VERSION=0.65 docker compose -f infra/docker-compose.yml -f infra/image
 WHITELARK_VERSION=0.65 docker compose -f infra/docker-compose.yml -f infra/image.yml --profile sync up -d
 ```
 
-The API's `/status` then says which release the API runs (`version`) and which the builder last wrote with
-(`builder`); both are `null` in an image built from a checkout.
+The manifest's `builder` (`/api/conditions/manifest.json`) then says which release the builder last wrote with; it is
+absent in an image built from a checkout.
 
 **Check where an image came from.** Each image carries a signed build provenance attestation from the release
 workflow (`.github/workflows/release.yml`), made at the tag. With the GitHub CLI:
@@ -206,5 +203,6 @@ to do by hand.
 The same stack runs on any Linux machine with Docker (ARM or x86, about 8 GB of memory and 40 GB of disk for Norway's
 data), so the weather keeps coming when your own computer is off: clone the repo, put `infra/.env` there, and run the
 command above. To write to a bucket elsewhere (any S3 interface: R2, AWS, Google Cloud Storage), add a Compose file
-of your own that sets the builder's and API's `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` and keys from `infra/.env`.
+of your own that sets the builder's `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` and keys from `infra/.env`, and serve that
+bucket with the Worker (`services/edge`). The server then only writes: nothing needs to reach it.
 **Only one builder may write to a bucket.** How whitelark.app itself is hosted is kept apart from this repo.
