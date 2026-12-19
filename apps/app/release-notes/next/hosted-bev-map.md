@@ -1,1 +1,0 @@
-- Austria's national map from BEV now shows on whitelark.app and in the app, not only where it was built.
