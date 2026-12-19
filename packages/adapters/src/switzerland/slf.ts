@@ -11,7 +11,13 @@
 // matched by id (CH-1232). Texts are SLF's own, in the language asked for; never translated here. The reading is
 // shared with the other CAAML services (common/caaml.ts).
 import type { AvalancheForecast, AvalancheForecastSource, BBox, ForecastRegion } from '@whitelark/core';
-import { eawsRegionsUrl, forecastsFromCaaml, regionsFromEaws, type CaamlDocument, type EawsRegions } from '../common/caaml';
+import {
+  eawsRegionsUrl,
+  forecastsFromCaaml,
+  regionsFromEaws,
+  type CaamlDocument,
+  type EawsRegions,
+} from '../common/caaml';
 import { getJson } from '../common/http';
 
 const BULLETIN = 'https://aws.slf.ch/api/bulletin/caaml';
@@ -26,7 +32,10 @@ export class SlfAdapter implements AvalancheForecastSource {
   }
 
   async regions(bbox: BBox): Promise<ForecastRegion[]> {
-    const [geo, doc] = await Promise.all([getJson<EawsRegions>(REGIONS), this.bulletin().catch(() => ({ bulletins: [] }))]);
+    const [geo, doc] = await Promise.all([
+      getJson<EawsRegions>(REGIONS),
+      this.bulletin().catch(() => ({ bulletins: [] })),
+    ]);
     const names = new Map(doc.bulletins.flatMap((b) => b.regions.map((r) => [r.regionID, r.name] as const)));
     return regionsFromEaws(geo, names, bbox);
   }
@@ -35,6 +44,8 @@ export class SlfAdapter implements AvalancheForecastSource {
   async forecasts(regionIds: string[], from: Date, to: Date): Promise<AvalancheForecast[]> {
     const wanted = new Set(regionIds);
     const all = forecastsFromCaaml(await this.bulletin(), new Date().toISOString(), this.id);
-    return all.filter((f) => wanted.has(f.regionId) && Date.parse(f.validTo) > from.getTime() && Date.parse(f.validFrom) < to.getTime());
+    return all.filter(
+      (f) => wanted.has(f.regionId) && Date.parse(f.validTo) > from.getTime() && Date.parse(f.validFrom) < to.getTime(),
+    );
   }
 }

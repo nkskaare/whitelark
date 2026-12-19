@@ -25,11 +25,21 @@ const BATCH = 20;
 
 type NveParameter = { parameter: number; parameterName?: string; parameterNameEng?: string; unit?: string };
 type NveStation = {
-  stationId: string; stationName?: string; latitude?: number; longitude?: number; masl?: number; owner?: string;
+  stationId: string;
+  stationName?: string;
+  latitude?: number;
+  longitude?: number;
+  masl?: number;
+  owner?: string;
   stationStatusName?: string;
   seriesList?: { parameter: number; resolutionList?: { resTime: number; dataToTime?: string | null }[] }[];
 };
-type NveSeries = { stationId: string; parameter: number; unit?: string; observations?: { time: string; value: number | null; correction?: number; quality?: number }[] };
+type NveSeries = {
+  stationId: string;
+  parameter: number;
+  unit?: string;
+  observations?: { time: string; value: number | null; correction?: number; quality?: number }[];
+};
 
 /** NVE's parameter ids for our elements, from the Parameters list. */
 export function parameterIds(params: NveParameter[]): Partial<Record<StationElement, number>> {
@@ -42,12 +52,18 @@ export function parameterIds(params: NveParameter[]): Partial<Record<StationElem
 }
 
 /** NVE stations as ours: active ones that measure snow hourly, inside the box. */
-export function stationsFromNve(stations: NveStation[], ids: Partial<Record<StationElement, number>>, bbox: BBox): Station[] {
+export function stationsFromNve(
+  stations: NveStation[],
+  ids: Partial<Record<StationElement, number>>,
+  bbox: BBox,
+): Station[] {
   const byId = new Map(Object.entries(ids).map(([el, id]) => [id, el as StationElement]));
   const out: Station[] = [];
   for (const s of stations) {
-    const lat = s.latitude, lon = s.longitude;
-    if (lat == null || lon == null || lat < bbox.south || lat > bbox.north || lon < bbox.west || lon > bbox.east) continue;
+    const lat = s.latitude,
+      lon = s.longitude;
+    if (lat == null || lon == null || lat < bbox.south || lat > bbox.north || lon < bbox.west || lon > bbox.east)
+      continue;
     if (s.stationStatusName && !/^aktiv/i.test(s.stationStatusName)) continue;
     const els = new Set<StationElement>();
     for (const se of s.seriesList ?? []) {
@@ -56,8 +72,13 @@ export function stationsFromNve(stations: NveStation[], ids: Partial<Record<Stat
     }
     if (!SNOW.some((e) => els.has(e))) continue;
     out.push({
-      id: `NVE:${s.stationId}`, name: s.stationName?.trim() || s.stationId, position: { lat, lon }, elevation: s.masl ?? NaN,
-      owners: [s.owner?.trim() || 'NVE'], elements: [...els], source: 'NVE (HydAPI)',
+      id: `NVE:${s.stationId}`,
+      name: s.stationName?.trim() || s.stationId,
+      position: { lat, lon },
+      elevation: s.masl ?? NaN,
+      owners: [s.owner?.trim() || 'NVE'],
+      elements: [...els],
+      source: 'NVE (HydAPI)',
     });
   }
   return out;
@@ -80,7 +101,8 @@ export function hoursFromNve(series: NveSeries[], ids: Partial<Record<StationEle
   for (const s of series) {
     const el = byId.get(s.parameter);
     if (!el) continue;
-    const id = `NVE:${s.stationId}`, hours = acc.get(id) ?? new Map<string, StationValues>();
+    const id = `NVE:${s.stationId}`,
+      hours = acc.get(id) ?? new Map<string, StationValues>();
     acc.set(id, hours);
     for (const o of s.observations ?? []) {
       if (o.value == null || NOT_MEASURED.has(o.correction ?? 0)) continue;
@@ -91,7 +113,9 @@ export function hoursFromNve(series: NveSeries[], ids: Partial<Record<StationEle
     }
   }
   const out: StationHours = {};
-  for (const [id, hours] of acc) if (hours.size) out[id] = [...hours].sort(([a], [b]) => a.localeCompare(b)).map(([time, values]) => ({ time, values }));
+  for (const [id, hours] of acc)
+    if (hours.size)
+      out[id] = [...hours].sort(([a], [b]) => a.localeCompare(b)).map(([time, values]) => ({ time, values }));
   return out;
 }
 
@@ -100,12 +124,17 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 export class HydApiAdapter implements StationSource {
   readonly id = 'nve';
   private ids?: Partial<Record<StationElement, number>>;
-  constructor(private apiKey: string, private base = BASE) {}
+  constructor(
+    private apiKey: string,
+    private base = BASE,
+  ) {}
 
   private async get<T>(path: string, params: Record<string, string> = {}): Promise<T[]> {
     const q = new URLSearchParams(params).toString();
     try {
-      const r = await getJson<{ data?: T[] }>(`${this.base}${path}${q ? `?${q}` : ''}`, { headers: { 'X-API-Key': this.apiKey } });
+      const r = await getJson<{ data?: T[] }>(`${this.base}${path}${q ? `?${q}` : ''}`, {
+        headers: { 'X-API-Key': this.apiKey },
+      });
       return r.data ?? [];
     } catch (e) {
       if (e instanceof HttpError && e.status === 404) return [];
@@ -120,8 +149,9 @@ export class HydApiAdapter implements StationSource {
   async stations(bbox: BBox): Promise<Station[]> {
     const ids = await this.parameters();
     // "Active" is required; the docs show it as OnlyActive, the API description as a number.
-    const list = await this.get<NveStation>('/Stations', { Active: 'OnlyActive' })
-      .catch(() => this.get<NveStation>('/Stations', { Active: '1' }));
+    const list = await this.get<NveStation>('/Stations', { Active: 'OnlyActive' }).catch(() =>
+      this.get<NveStation>('/Stations', { Active: '1' }),
+    );
     return stationsFromNve(list, ids, bbox);
   }
 
@@ -132,7 +162,10 @@ export class HydApiAdapter implements StationSource {
     const nve = stationIds.filter((s) => s.startsWith('NVE:')).map((s) => s.slice(4));
     for (let i = 0; i < nve.length; i += BATCH) {
       const series = await this.get<NveSeries>('/Observations', {
-        StationId: nve.slice(i, i + BATCH).join(','), Parameter: params, ResolutionTime: '60', ReferenceTime: `${iso(from)}/${iso(to)}`,
+        StationId: nve.slice(i, i + BATCH).join(','),
+        Parameter: params,
+        ResolutionTime: '60',
+        ReferenceTime: `${iso(from)}/${iso(to)}`,
       });
       Object.assign(out, hoursFromNve(series, ids));
     }

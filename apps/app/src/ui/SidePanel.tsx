@@ -23,7 +23,15 @@ const TABS: { id: SideTab; icon: IconType; label: string }[] = [
 
 const RAIL_KEY = 'whitelark.rail.hidden';
 
-export function SidePanel({ open, onOpen, tab, onTab, available, pins, children }: {
+export function SidePanel({
+  open,
+  onOpen,
+  tab,
+  onTab,
+  available,
+  pins,
+  children,
+}: {
   open: boolean;
   onOpen: (open: boolean) => void;
   tab: SideTab;
@@ -35,16 +43,30 @@ export function SidePanel({ open, onOpen, tab, onTab, available, pins, children 
   children: ReactNode;
 }) {
   return (
-    <Rail side="left" label="Side panel" open={open} onClose={() => onOpen(false)} hideKey={RAIL_KEY} appear={false}
-      buttons={<>
-        {TABS.filter((t) => available.has(t.id)).map(({ id, icon: Icon, label }) => (
-          <Button key={id} icon={Icon} className="tab" on={open && tab === id}
-            label={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
-            onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))} />
-        ))}
-        <hr />
-        {pins}
-      </>}>
+    <Rail
+      side="left"
+      label="Side panel"
+      open={open}
+      onClose={() => onOpen(false)}
+      hideKey={RAIL_KEY}
+      appear={false}
+      buttons={
+        <>
+          {TABS.filter((t) => available.has(t.id)).map(({ id, icon: Icon, label }) => (
+            <Button
+              key={id}
+              icon={Icon}
+              className="tab"
+              on={open && tab === id}
+              label={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
+              onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))}
+            />
+          ))}
+          <hr />
+          {pins}
+        </>
+      }
+    >
       {children}
     </Rail>
   );

@@ -3,10 +3,36 @@
 // at their address, so once in the Cache API they are kept and work offline; the manifest is asked for again each
 // time and the last copy used when offline.
 import {
-  ALOFT_TOP, BASE_LEVEL, DAILY_PRODUCTS, MAX_LEVEL, NORWAY, TILE_CELLS, cellSize, dailyFromTiles, dailyPath, levelFor, mergeGrids, parentOf,
-  sampleField, tileGeometry, unpack, tileKey, tilePath, tilePoints, tilesFor,
-  type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
-  type TileHeader, type TileId, type TileVariable, type WeatherGrid,
+  ALOFT_TOP,
+  BASE_LEVEL,
+  DAILY_PRODUCTS,
+  MAX_LEVEL,
+  NORWAY,
+  TILE_CELLS,
+  cellSize,
+  dailyFromTiles,
+  dailyPath,
+  levelFor,
+  mergeGrids,
+  parentOf,
+  sampleField,
+  tileGeometry,
+  unpack,
+  tileKey,
+  tilePath,
+  tilePoints,
+  tilesFor,
+  type BBox,
+  type ConditionsManifest,
+  type CorePart,
+  type DailyGrid,
+  type DailyVariable,
+  type TileGrid,
+  type TileGroup,
+  type TileHeader,
+  type TileId,
+  type TileVariable,
+  type WeatherGrid,
 } from '@whitelark/core';
 import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
@@ -60,7 +86,9 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
 export const manifestQuery = queryOptions({
   queryKey: ['manifest'],
   queryFn: async () => {
-    const m = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false).then((r) => r?.json() as Promise<ConditionsManifest> | undefined);
+    const m = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false).then(
+      (r) => r?.json() as Promise<ConditionsManifest> | undefined,
+    );
     if (!m) throw new Error('no manifest');
     return m;
   },
@@ -86,15 +114,25 @@ export const corePaths = (m: ConditionsManifest) => Object.values(m.cores ?? (m.
  * Every region's core file, merged into one: all of them are small (Norway's about 150 KB), so all are loaded. When
  * there are many regions, load only those in view. Core files never change at their address: kept for good.
  */
-const coreQuery = (m: ConditionsManifest | undefined) => queryOptions({
-  queryKey: ['core', m ? corePaths(m).map((c) => c.path).join(',') : ''],
-  queryFn: m ? async () => {
-    const c = await loadCore(m);
-    if (!c) throw new Error('no core file could be read');
-    return c;
-  } : skipToken,
-  staleTime: Infinity,
-});
+const coreQuery = (m: ConditionsManifest | undefined) =>
+  queryOptions({
+    queryKey: [
+      'core',
+      m
+        ? corePaths(m)
+            .map((c) => c.path)
+            .join(',')
+        : '',
+    ],
+    queryFn: m
+      ? async () => {
+          const c = await loadCore(m);
+          if (!c) throw new Error('no core file could be read');
+          return c;
+        }
+      : skipToken,
+    staleTime: Infinity,
+  });
 
 /** The core files the manifest names; while new ones load, the last ones stay. */
 export const useCore = (m: ConditionsManifest | undefined) =>
@@ -106,19 +144,29 @@ export const useCore = (m: ConditionsManifest | undefined) =>
  * then find them in the query client.
  */
 export function startConditions() {
-  void queryClient.fetchQuery(manifestQuery).then((m) => queryClient.prefetchQuery(coreQuery(m))).catch(() => undefined);
+  void queryClient
+    .fetchQuery(manifestQuery)
+    .then((m) => queryClient.prefetchQuery(coreQuery(m)))
+    .catch(() => undefined);
 }
 
 async function loadCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
-  const parts = (await Promise.all(corePaths(m).map(async (c) => {
-    const res = await cachedFetch(`${CONDITIONS_API}/${c.path}`, true).catch(() => undefined);
-    return res ? { ...(await readJson<CorePart>(res)), generatedAt: c.generatedAt } : undefined;
-  }))).filter((c): c is CorePart & { generatedAt: string } => !!c);
+  const parts = (
+    await Promise.all(
+      corePaths(m).map(async (c) => {
+        const res = await cachedFetch(`${CONDITIONS_API}/${c.path}`, true).catch(() => undefined);
+        return res ? { ...(await readJson<CorePart>(res)), generatedAt: c.generatedAt } : undefined;
+      }),
+    )
+  ).filter((c): c is CorePart & { generatedAt: string } => !!c);
   if (!parts.length) return undefined;
   return {
-    regions: parts.flatMap((c) => c.regions), forecasts: parts.flatMap((c) => c.forecasts),
+    regions: parts.flatMap((c) => c.regions),
+    forecasts: parts.flatMap((c) => c.forecasts),
     // The same observation can be in two regions' files (near a border, or in no region): once.
-    observations: [...new Map(parts.flatMap((c) => c.observations).map((o) => [o.id, o])).values()].sort((a, b) => b.time.localeCompare(a.time)),
+    observations: [...new Map(parts.flatMap((c) => c.observations).map((o) => [o.id, o])).values()].sort((a, b) =>
+      b.time.localeCompare(a.time),
+    ),
     generatedAt: parts.map((c) => c.generatedAt).sort()[0],
   };
 }
@@ -132,7 +180,8 @@ async function loadCore(m: ConditionsManifest): Promise<(CorePart & { generatedA
 // The level always follows the zoom: keeping a finer level when zooming out would draw a grid up to four times larger
 // for detail the screen can't show.
 
-let worker: Worker | undefined, nextId = 0;
+let worker: Worker | undefined,
+  nextId = 0;
 const waiting = new Map<number, (r: { grid?: TileGrid; header?: TileHeader; error?: string }) => void>();
 function decode(bytes: ArrayBuffer): Promise<TileGrid | undefined> {
   if (!worker) {
@@ -186,12 +235,18 @@ function fetchTile(url: string): Promise<void> {
 }
 
 const intersect = (a: BBox, b: BBox): BBox | undefined => {
-  const r = { south: Math.max(a.south, b.south), west: Math.max(a.west, b.west), north: Math.min(a.north, b.north), east: Math.min(a.east, b.east) };
+  const r = {
+    south: Math.max(a.south, b.south),
+    west: Math.max(a.west, b.west),
+    north: Math.min(a.north, b.north),
+    east: Math.min(a.east, b.east),
+  };
   return r.north > r.south && r.east > r.west ? r : undefined;
 };
 /** A box grown by one tile at a level on every side. */
 const ring = (b: BBox, level: number): BBox => {
-  const { dLat, dLon } = cellSize(level), n = TILE_CELLS;
+  const { dLat, dLon } = cellSize(level),
+    n = TILE_CELLS;
   return { south: b.south - n * dLat, west: b.west - n * dLon, north: b.north + n * dLat, east: b.east + n * dLon };
 };
 
@@ -209,11 +264,15 @@ type Source = { urls: (id: TileId) => string[]; boxes: BBox[]; key: string; fine
 
 /** Where a source was built ahead, for this view: the region's box that overlaps the view the most. */
 function builtIn(src: Source, view: BBox): BBox | undefined {
-  let best: BBox | undefined, most = 0;
+  let best: BBox | undefined,
+    most = 0;
   for (const b of src.boxes) {
     const i = intersect(view, b);
     const area = i ? (i.north - i.south) * (i.east - i.west) : 0;
-    if (i && area >= most) { best = b; most = area; }
+    if (i && area >= most) {
+      best = b;
+      most = area;
+    }
   }
   return best;
 }
@@ -223,14 +282,21 @@ function weatherSource(m: ConditionsManifest, model: string, groups: TileGroup[]
   if (!mm || !groups.length) return undefined;
   return {
     urls: (id) => groups.map((g) => `${CONDITIONS_API}/${tilePath(model, mm.run, g, id)}`),
-    boxes: mm.builtAll ?? [mm.built ?? NORWAY], key: `${model}/${mm.run}/${groups.join('+')}`, finest: mm.finest ?? BASE_LEVEL,
+    boxes: mm.builtAll ?? [mm.built ?? NORWAY],
+    key: `${model}/${mm.run}/${groups.join('+')}`,
+    finest: mm.finest ?? BASE_LEVEL,
   };
 }
 
 function dailySource(m: ConditionsManifest, product: string): Source | undefined {
   const d = m.daily?.[product];
   if (!d) return undefined;
-  return { urls: (id) => [`${CONDITIONS_API}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}`, finest: BASE_LEVEL };
+  return {
+    urls: (id) => [`${CONDITIONS_API}/${dailyPath(product, d.day, id)}`],
+    boxes: d.builtAll ?? [d.built ?? NORWAY],
+    key: `${product}/${d.day}`,
+    finest: BASE_LEVEL,
+  };
 }
 
 /** A tile with all its files' variables, if every file is in memory. */
@@ -251,12 +317,17 @@ function filled(src: Source, id: TileId): { grid: TileGrid; from: number } | und
     const key = `${src.urls(id).join()}<${up.level}`;
     let grid = filledCache.get(key);
     if (!grid) {
-      const geo = tileGeometry(id), b = from.bbox;
+      const geo = tileGeometry(id),
+        b = from.bbox;
       const pts = tilePoints(id).map(({ lat, lon }) => [
-        Math.min(b.north, Math.max(b.south, lat)), Math.min(b.east, Math.max(b.west, lon))]);
+        Math.min(b.north, Math.max(b.south, lat)),
+        Math.min(b.east, Math.max(b.west, lon)),
+      ]);
       const values: TileGrid['values'] = {};
       for (const [v, steps] of Object.entries(from.values) as [TileVariable, number[][]][]) {
-        values[v] = steps.map((f) => Float32Array.from(pts, ([lat, lon]) => sampleField(from, f, lat, lon)) as unknown as number[]);
+        values[v] = steps.map(
+          (f) => Float32Array.from(pts, ([lat, lon]) => sampleField(from, f, lat, lon)) as unknown as number[],
+        );
       }
       grid = { ...from, ...geo, values };
       filledCache.set(key, grid);
@@ -269,14 +340,15 @@ function filled(src: Source, id: TileId): { grid: TileGrid; from: number } | und
 
 /** The tiles in view from what is in memory, at once, at the zoom's level; missing ones filled from coarser ones. */
 function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | undefined {
-  const built = src && builtIn(src, view), a = built && intersect(view, built);
+  const built = src && builtIn(src, view),
+    a = built && intersect(view, built);
   if (!src || !built || !a) return undefined;
   const level = levelFor(a, SCREEN_TILES, src.finest);
   const ids = tilesFor(intersect(ring(a, level), built)!, level);
   const marks: string[] = [];
   const tiles = ids.flatMap((id) => {
     const g = own(src, id);
-    if (g) return marks.push(tileKey(id)), [{ id, grid: g }];
+    if (g) return (marks.push(tileKey(id)), [{ id, grid: g }]);
     const f = filled(src, id);
     return f ? (marks.push(`${tileKey(id)}<${f.from}`), [{ id, grid: f.grid }]) : [];
   });
@@ -286,7 +358,8 @@ function compose(src: Source | undefined, view: BBox): TileView<TileGrid> | unde
 
 /** Fetch what the view needs: the country at the coarsest level, and the view at the zoom's level. */
 async function load(src: Source | undefined, view: BBox, slot: string): Promise<void> {
-  const built = src && builtIn(src, view), a = built && intersect(view, built);
+  const built = src && builtIn(src, view),
+    a = built && intersect(view, built);
   if (!src || !built || !a) return void needed.delete(slot);
   const level = levelFor(a, SCREEN_TILES, src.finest);
   const ids = [...tilesFor(built, MAX_LEVEL), ...(level < MAX_LEVEL ? tilesFor(a, level) : [])];
@@ -304,21 +377,33 @@ export const ALOFT_COARSEST = ALOFT_TOP;
  * is five times a wind tile. It covers the next two days (ALOFT_HOURS). Undefined when zoomed out further.
  */
 function aloftTiles(m: ConditionsManifest, model: string, view: BBox) {
-  const src = weatherSource(m, model, ['aloft']), built = src && builtIn(src, view), a = built && intersect(view, built);
+  const src = weatherSource(m, model, ['aloft']),
+    built = src && builtIn(src, view),
+    a = built && intersect(view, built);
   if (!src || !a) return undefined;
   const level = levelFor(a, SCREEN_TILES);
   return level > ALOFT_COARSEST ? { src, level, ids: [] } : { src, level, ids: tilesFor(a, level) };
 }
-export function aloftInView(m: ConditionsManifest, model: string, view: BBox): (TileView & { level: number }) | { level: number; grid?: undefined } | undefined {
+export function aloftInView(
+  m: ConditionsManifest,
+  model: string,
+  view: BBox,
+): (TileView & { level: number }) | { level: number; grid?: undefined } | undefined {
   const at = aloftTiles(m, model, view);
   if (!at) return undefined;
   if (!at.ids.length) return { level: at.level };
-  const tiles = at.ids.flatMap((id) => { const g = own(at.src, id); return g ? [{ id, grid: g }] : []; });
+  const tiles = at.ids.flatMap((id) => {
+    const g = own(at.src, id);
+    return g ? [{ id, grid: g }] : [];
+  });
   const grid = mergeGrids(tiles) as WeatherGrid | undefined;
-  return grid ? { grid, level: at.level, key: `${at.src.key}/${tiles.map((t) => tileKey(t.id)).join(',')}` } : { level: at.level };
+  return grid
+    ? { grid, level: at.level, key: `${at.src.key}/${tiles.map((t) => tileKey(t.id)).join(',')}` }
+    : { level: at.level };
 }
 export async function loadAloft(m: ConditionsManifest, model: string, view: BBox) {
-  const at = aloftTiles(m, model, view), urls = at ? at.ids.flatMap(at.src.urls) : [];
+  const at = aloftTiles(m, model, view),
+    urls = at ? at.ids.flatMap(at.src.urls) : [];
   needed.set('aloft', new Set(urls));
   await Promise.all(urls.map(fetchTile));
 }
@@ -331,16 +416,25 @@ export const loadView = (m: ConditionsManifest, model: string, view: BBox, group
 
 /** The daily products holding these variables. */
 export const dailyProductsFor = (vars: DailyVariable[]) =>
-  Object.entries(DAILY_PRODUCTS).filter(([, vs]) => vars.some((v) => vs.includes(v))).map(([p]) => p);
+  Object.entries(DAILY_PRODUCTS)
+    .filter(([, vs]) => vars.some((v) => vs.includes(v)))
+    .map(([p]) => p);
 
 /** Daily history and the snow model in view, one grid per product, from memory. */
-export function dailyInView(m: ConditionsManifest, products: string[], view: BBox): { daily: DailyGrid[]; key: string } | undefined {
+export function dailyInView(
+  m: ConditionsManifest,
+  products: string[],
+  view: BBox,
+): { daily: DailyGrid[]; key: string } | undefined {
   const views = products.flatMap((p) => {
     const v = compose(dailySource(m, p), view);
     return v ? [{ v, forecastFrom: m.daily![p].forecastFrom }] : [];
   });
   if (!views.length) return undefined;
-  return { daily: views.map(({ v, forecastFrom }) => dailyFromTiles(v.grid, forecastFrom)), key: views.map(({ v }) => v.key).join('|') };
+  return {
+    daily: views.map(({ v, forecastFrom }) => dailyFromTiles(v.grid, forecastFrom)),
+    key: views.map(({ v }) => v.key).join('|'),
+  };
 }
 export const loadDaily = (m: ConditionsManifest, products: string[], view: BBox) =>
   Promise.all(products.map((p) => load(dailySource(m, p), view, `daily/${p}`))).then(() => undefined);
@@ -357,20 +451,33 @@ export const loadDaily = (m: ConditionsManifest, products: string[], view: BBox)
  * the last view (a pan into unloaded tiles doesn't blank the map). Undefined when off.
  */
 function useInView<T extends { key?: string; level?: number }>(
-  name: string, key: unknown[], on: boolean, now: () => T | undefined, load: () => Promise<unknown>, keep: boolean,
+  name: string,
+  key: unknown[],
+  on: boolean,
+  now: () => T | undefined,
+  load: () => Promise<unknown>,
+  keep: boolean,
 ): { view: T | undefined; loading: boolean } {
   const queryKey = [name, ...key];
   const hash = JSON.stringify(queryKey);
   // Stable for a key, so the placeholder is worked out once per view, not on every render of the app.
-  const placeholderData = useCallback((last: T | null | undefined) => (on ? now() : undefined) ?? (keep ? last : undefined), [hash, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  const placeholderData = useCallback(
+    (last: T | null | undefined) => (on ? now() : undefined) ?? (keep ? last : undefined),
+    [hash, on],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
   const q = useQuery({
     queryKey,
-    queryFn: on ? async () => { await load().catch(() => undefined); return now() ?? null; } : skipToken,
+    queryFn: on
+      ? async () => {
+          await load().catch(() => undefined);
+          return now() ?? null;
+        }
+      : skipToken,
     // (Query's types can't tell that a generic T is no function.)
     placeholderData: placeholderData as never,
     gcTime: 30e3,
   });
-  const v = on ? (q.data as T | null | undefined) ?? undefined : undefined;
+  const v = on ? ((q.data as T | null | undefined) ?? undefined) : undefined;
   // Same content (key and level), same object.
   const shown = useRef<T | undefined>(undefined);
   const same = (a?: T, b?: T) => !!a && !!b && a.key !== undefined && a.key === b.key && a.level === b.level;
@@ -379,19 +486,48 @@ function useInView<T extends { key?: string; level?: number }>(
 }
 
 /** The weather in view, for these tile groups. */
-export const useWeatherInView = (m: ConditionsManifest | undefined, model: string, view: BBox | undefined, groups: TileGroup[], on: boolean) =>
-  useInView('weather', [m?.generatedAt, model, view, groups.join()], on && !!m && !!view && !!model,
-    () => weatherInView(m!, model, view!, groups), () => loadView(m!, model, view!, groups), true).view;
+export const useWeatherInView = (
+  m: ConditionsManifest | undefined,
+  model: string,
+  view: BBox | undefined,
+  groups: TileGroup[],
+  on: boolean,
+) =>
+  useInView(
+    'weather',
+    [m?.generatedAt, model, view, groups.join()],
+    on && !!m && !!view && !!model,
+    () => weatherInView(m!, model, view!, groups),
+    () => loadView(m!, model, view!, groups),
+    true,
+  ).view;
 
 /** Daily history and the snow model in view, for these products. */
-export const useDailyInView = (m: ConditionsManifest | undefined, products: string[], view: BBox | undefined, on: boolean) =>
-  useInView('daily', [m?.generatedAt, products.join(), view], on && !!m && !!view && products.length > 0,
-    () => dailyInView(m!, products, view!), () => loadDaily(m!, products, view!), true).view;
+export const useDailyInView = (
+  m: ConditionsManifest | undefined,
+  products: string[],
+  view: BBox | undefined,
+  on: boolean,
+) =>
+  useInView(
+    'daily',
+    [m?.generatedAt, products.join(), view],
+    on && !!m && !!view && products.length > 0,
+    () => dailyInView(m!, products, view!),
+    () => loadDaily(m!, products, view!),
+    true,
+  ).view;
 
 /** Wind aloft in view, and whether its tiles are loading. A view with nothing in memory shows nothing. */
 export const useAloftInView = (m: ConditionsManifest | undefined, model: string, view: BBox | undefined, on: boolean) =>
-  useInView('aloft', [m?.generatedAt, model, view], on && !!m && !!view && !!model,
-    () => aloftInView(m!, model, view!), () => loadAloft(m!, model, view!), false);
+  useInView(
+    'aloft',
+    [m?.generatedAt, model, view],
+    on && !!m && !!view && !!model,
+    () => aloftInView(m!, model, view!),
+    () => loadAloft(m!, model, view!),
+    false,
+  );
 
 // ---------- The finest cells around a point or a route (the cards, their graphs, a route's timing) ----------
 
@@ -400,7 +536,10 @@ export type Cells = { generatedAt: string; weather: WeatherGrid[]; daily: DailyG
 /** All models and daily products at the finest cells around a box, from the service; the last copy when offline. */
 async function getCells(b: BBox): Promise<Cells | undefined> {
   const r = (x: number) => x.toFixed(3);
-  const res = await cachedFetch(`${CONDITIONS_API}/cells?bbox=${r(b.south)},${r(b.west)},${r(b.north)},${r(b.east)}`, false);
+  const res = await cachedFetch(
+    `${CONDITIONS_API}/cells?bbox=${r(b.south)},${r(b.west)},${r(b.north)},${r(b.east)}`,
+    false,
+  );
   if (!res) return undefined;
   const c = await res.json().catch(() => undefined);
   return c?.weather ? (c as Cells) : undefined;
@@ -418,5 +557,5 @@ export function useCells(b: BBox | undefined, m: ConditionsManifest | undefined,
     placeholderData: (last, lastQuery) => (lastQuery?.queryKey[1] === box ? last : undefined),
     gcTime: 5 * 60e3,
   });
-  return on && box ? q.data ?? undefined : undefined;
+  return on && box ? (q.data ?? undefined) : undefined;
 }

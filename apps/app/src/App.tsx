@@ -31,7 +31,19 @@ import {
   pick as pickSource,
   sourceInfo,
 } from '@whitelark/core';
-import { TbBuildingBroadcastTower, TbChartLine, TbCloudComputing, TbCube3dSphere, TbMapPin, TbMapPins, TbPointFilled, TbRoute, TbSettings, TbStack2, TbWifiOff } from 'react-icons/tb';
+import {
+  TbBuildingBroadcastTower,
+  TbChartLine,
+  TbCloudComputing,
+  TbCube3dSphere,
+  TbMapPin,
+  TbMapPins,
+  TbPointFilled,
+  TbRoute,
+  TbSettings,
+  TbStack2,
+  TbWifiOff,
+} from 'react-icons/tb';
 import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControls } from './map/MapView';
@@ -41,7 +53,18 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { ALOFT_COARSEST, dailyProductsFor, startConditions, useAloftInView, useCells, useCore, useDailyInView, useManifest, useWeatherInView, type Cells } from './data/conditions';
+import {
+  ALOFT_COARSEST,
+  dailyProductsFor,
+  startConditions,
+  useAloftInView,
+  useCells,
+  useCore,
+  useDailyInView,
+  useManifest,
+  useWeatherInView,
+  type Cells,
+} from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -80,7 +103,17 @@ import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
 import { Legend, type LegendProps } from './ui/Legend';
-import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, WEATHER_GROUPS, layerGroup, isAvalancheFeature, isGridField, type WeatherGroup, type WeatherLayerId } from './ui/symbols';
+import {
+  FIELD_SYMBOLS,
+  OBSERVATION_KINDS,
+  OVERLAY_SYMBOLS,
+  WEATHER_GROUPS,
+  layerGroup,
+  isAvalancheFeature,
+  isGridField,
+  type WeatherGroup,
+  type WeatherLayerId,
+} from './ui/symbols';
 import { Section } from './ui/Section';
 import { Button, ButtonGroup, Chip } from './ui/Button';
 import { usePerfOpen } from './perf/open';
@@ -106,11 +139,16 @@ const ago = (iso: string) => {
 
 function bandText(b: ElevationBand) {
   switch (b.kind) {
-    case 'all': return 'all elevations';
-    case 'above': return `> ${b.m} m`;
-    case 'below': return `< ${b.m} m`;
-    case 'between': return `${b.lower}–${b.upper} m`;
-    case 'outside': return `< ${b.lower} m, > ${b.upper} m`;
+    case 'all':
+      return 'all elevations';
+    case 'above':
+      return `> ${b.m} m`;
+    case 'below':
+      return `< ${b.m} m`;
+    case 'between':
+      return `${b.lower}–${b.upper} m`;
+    case 'outside':
+      return `< ${b.lower} m, > ${b.upper} m`;
   }
 }
 
@@ -129,9 +167,17 @@ function useNarrow() {
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T | null) ?? fallback;
 
 /** The area's bundle with the cells read around a point or route in place of its grids, and the model's grid there. */
-function withCells<B extends { weather: WeatherGrid[] }>(bundle: B | undefined, grid: WeatherGrid | undefined, c: Cells | undefined, modelId: string) {
+function withCells<B extends { weather: WeatherGrid[] }>(
+  bundle: B | undefined,
+  grid: WeatherGrid | undefined,
+  c: Cells | undefined,
+  modelId: string,
+) {
   if (!bundle || !c?.weather.length) return { bundle, grid };
-  return { bundle: { ...bundle, weather: c.weather, daily: c.daily }, grid: c.weather.find((g) => g.model.id === modelId) ?? c.weather[0] };
+  return {
+    bundle: { ...bundle, weather: c.weather, daily: c.daily },
+    grid: c.weather.find((g) => g.model.id === modelId) ?? c.weather[0],
+  };
 }
 
 export function App() {
@@ -141,22 +187,30 @@ export function App() {
   // How the map looks (base map, layers, field, theme): one object, so it can be saved as a view and restored.
   const [look, setLookRaw] = useState<ViewState>(loadCurrent);
   // The terrain filter turned on with no rules starts with one (30–60°, any aspect), so it shows something at once.
-  const setLook: typeof setLookRaw = (u) => setLookRaw((l) => {
-    const n = typeof u === 'function' ? u(l) : u;
-    return n.layers.filter && !l.layers.filter && !n.terrainFilter.length ? { ...n, terrainFilter: [{ slope: [30, 60], aspects: [] }] } : n;
-  });
+  const setLook: typeof setLookRaw = (u) =>
+    setLookRaw((l) => {
+      const n = typeof u === 'function' ? u(l) : u;
+      return n.layers.filter && !l.layers.filter && !n.terrainFilter.length
+        ? { ...n, terrainFilter: [{ slope: [30, 60], aspects: [] }] }
+        : n;
+    });
   const set = (s: Partial<ViewState>) => setLook((l) => ({ ...l, ...s }));
   const { field, windowH, theme } = look;
   // Avalanche insight off: its layers are off too, while the view keeps its own toggles for when it comes back.
   const insight = look.avalanche;
-  const layers = useMemo(() => (insight ? look.layers : { ...look.layers, danger: false, observations: false, regions: false }), [insight, look.layers]);
+  const layers = useMemo(
+    () => (insight ? look.layers : { ...look.layers, danger: false, observations: false, regions: false }),
+    [insight, look.layers],
+  );
   const setModelId = (modelId: string) => set({ modelId });
   // A layer picked: its button remembers it as the option to show next time.
-  const setField = (field: WeatherLayerId | null) => setLook((l) => {
-    const g = layerGroup(field);
-    return { ...l, field, options: g && field ? { ...l.options, [g.id]: field } : l.options };
-  });
-  const pickGroup = (g: WeatherGroup) => setField(layerGroup(field)?.id === g.id ? null : look.options[g.id] ?? g.options[0].id);
+  const setField = (field: WeatherLayerId | null) =>
+    setLook((l) => {
+      const g = layerGroup(field);
+      return { ...l, field, options: g && field ? { ...l.options, [g.id]: field } : l.options };
+    });
+  const pickGroup = (g: WeatherGroup) =>
+    setField(layerGroup(field)?.id === g.id ? null : (look.options[g.id] ?? g.options[0].id));
   /** Amount windows carry a sign for fieldAt: negative is the hours after the time. */
   const signedWindow = look.coming ? -windowH : windowH;
   const setTheme = (theme: ViewState['theme']) => set({ theme });
@@ -170,7 +224,9 @@ export function App() {
   const [phoneSide, setPhoneSide] = useState<'layers' | 'wind' | 'map'>('layers');
   // The wind model only where a wind service answers (windModel.ts).
   const [windOn, setWindOn] = useState(false);
-  useEffect(() => { void windServed().then(setWindOn); }, []);
+  useEffect(() => {
+    void windServed().then(setWindOn);
+  }, []);
   const [footer, setFooter] = useState<FooterMode>(() => footerMode(localStorage.getItem('whitelark.footer')));
   // Phone: the sheet's page (docs/PLAN-sheet-pages.md). Ids are shared by every kind of pick, so the page stays the
   // same from one pick to the next where the next has it.
@@ -181,16 +237,23 @@ export function App() {
   const [settings, setSettings] = useState<SettingsTab>();
   const perfOpen = usePerfOpen();
   const [news, setNews] = useState(hasUnseenNotes);
-  const openSettings = (t: SettingsTab = 'appearance') => { setDetails(false); closeMap(); setSettings(t); };
+  const openSettings = (t: SettingsTab = 'appearance') => {
+    setDetails(false);
+    closeMap();
+    setSettings(t);
+  };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
   // Map layers is a tab of the side panel (`menuOpen`: the panel is open on it). L toggles it; closing it folds the panel.
   const sideTab = narrow ? phoneSide : tab;
   const menuOpen = sideOpen && sideTab === 'map';
-  const closeMap = () => { if (menuOpen) setSideOpen(false); };
+  const closeMap = () => {
+    if (menuOpen) setSideOpen(false);
+  };
   const toggleMap = () => {
     if (menuOpen) return setSideOpen(false);
-    if (narrow) setPhoneSide('map'); else setTab('map');
+    if (narrow) setPhoneSide('map');
+    else setTab('map');
     setSideOpen(true);
   };
   // Phone: the open panel minimises the footer, so the sheet doesn't stand out beside it; the footer's size comes back
@@ -198,8 +261,15 @@ export function App() {
   const footerBeforeMenu = useRef<FooterMode | undefined>(undefined);
   useEffect(() => {
     if (!narrow) return;
-    if (sideOpen) { if (!footerBeforeMenu.current) { footerBeforeMenu.current = footer; setFooter('min'); } }
-    else if (footerBeforeMenu.current) { setFooter(footerBeforeMenu.current); footerBeforeMenu.current = undefined; }
+    if (sideOpen) {
+      if (!footerBeforeMenu.current) {
+        footerBeforeMenu.current = footer;
+        setFooter('min');
+      }
+    } else if (footerBeforeMenu.current) {
+      setFooter(footerBeforeMenu.current);
+      footerBeforeMenu.current = undefined;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sideOpen, narrow]);
   const [views, setViews] = useState<SavedView[]>(loadViews);
@@ -260,14 +330,24 @@ export function App() {
    */
   const closeOnTap = (sheet = true) => {
     if (!narrow) return false;
-    if (sideOpen) { setSideOpen(false); return true; }
-    if (sheet && sheetCard && footer !== 'min') { setFooter('min'); return true; }
+    if (sideOpen) {
+      setSideOpen(false);
+      return true;
+    }
+    if (sheet && sheetCard && footer !== 'min') {
+      setFooter('min');
+      return true;
+    }
     return false;
   };
   const onMapTap = (p: LatLon) => {
     setDetails(false);
-    if (sideOpen && sideTab === 'wind') return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
-    if (route && editing && tab === 'route') { closeMap(); return updateRoute({ ...route, points: [...route.points, p] }); }
+    if (sideOpen && sideTab === 'wind')
+      return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
+    if (route && editing && tab === 'route') {
+      closeMap();
+      return updateRoute({ ...route, points: [...route.points, p] });
+    }
     if (closeOnTap()) return;
     setPick(p);
     setStationId(undefined);
@@ -291,9 +371,13 @@ export function App() {
   const core = useCore(manifest);
 
   // Avalanche regions, forecasts and observations of every region when the core files are in; else the area's.
-  const bundle = useMemo(() => (loaded && core
-    ? { ...loaded.bundle, regions: core.regions, forecasts: core.forecasts, observations: core.observations }
-    : loaded?.bundle), [loaded, core]);
+  const bundle = useMemo(
+    () =>
+      loaded && core
+        ? { ...loaded.bundle, regions: core.regions, forecasts: core.forecasts, observations: core.observations }
+        : loaded?.bundle,
+    [loaded, core],
+  );
   // Auto: the model the registry prefers where the map is (its centre), among the models we have.
   const mapAt = liveCamera ? { lat: liveCamera.center[1], lon: liveCamera.center[0] } : undefined;
   // The models to pick from: the service's (what it builds, any region), then any only the area's bundle has.
@@ -324,11 +408,12 @@ export function App() {
   }, [field, layers.arrows]);
   const view = liveCamera?.bounds;
   // Tiles follow the model picked whenever the service has it, also one the area's bundle doesn't (ICON-CH).
-  const tileModel = manifest?.models[modelId] ? modelId : grid?.model.id ?? modelId;
+  const tileModel = manifest?.models[modelId] ? modelId : (grid?.model.id ?? modelId);
   // Wind aloft from the model in use when it has pressure levels; else the region's source for wind aloft (ICON-CH has
   // none: ICON in Switzerland).
-  const aloftModel = sourceInfo(tileModel)?.ports.includes('aloft') ? tileModel
-    : pickSource('aloft', mapAt, (id) => !!manifest?.models[id])?.id ?? tileModel;
+  const aloftModel = sourceInfo(tileModel)?.ports.includes('aloft')
+    ? tileModel
+    : (pickSource('aloft', mapAt, (id) => !!manifest?.models[id])?.id ?? tileModel);
   // Drawn from what is in memory at once, then again once the missing tiles are in (data/conditions.ts).
   const tiles = useWeatherInView(manifest, tileModel, view, tileGroups, !pack);
   const tileGrid = tiles && tiles.grid.model.id === tileModel ? tiles.grid : undefined;
@@ -366,11 +451,22 @@ export function App() {
   const fcDays = useMemo(() => [...new Set(bundle?.forecasts.map(forecastDay))].sort(), [bundle]);
   const day = dayOf(t);
   const fcDay = fcDays.includes(day) ? day : day < fcDays[0] ? fcDays[0] : fcDays[fcDays.length - 1];
-  const forecasts = useMemo(() => (look.avalanche ? bundle?.forecasts.filter((f) => forecastDay(f) === fcDay) ?? [] : []), [bundle, fcDay, look.avalanche]);
+  const forecasts = useMemo(
+    () => (look.avalanche ? (bundle?.forecasts.filter((f) => forecastDay(f) === fcDay) ?? []) : []),
+    [bundle, fcDay, look.avalanche],
+  );
 
   // Weather stations: on the map with the value the weather layer shows, at the slider's hour (or the latest).
   const st = useStations(layers.stations || !!stationId || !!pick, !!pack, t);
-  const stationsMap = useStationLayer(layers.stations ? st.list : undefined, st.latest, st.at, st.past, field, scales, t);
+  const stationsMap = useStationLayer(
+    layers.stations ? st.list : undefined,
+    st.latest,
+    st.at,
+    st.past,
+    field,
+    scales,
+    t,
+  );
   const station = st.list?.find((s) => s.id === stationId);
   const stationSeries = useStationSeries(station, range);
 
@@ -378,7 +474,13 @@ export function App() {
   const spec = gridField ? FIELDS[gridField] : undefined;
   const scale = spec ? scales[spec.scale] : undefined;
   const fieldGrid = gridFor(spec?.hourly);
-  const fieldFor = useMemo(() => byTime((tt: number) => (mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, tt, signedWindow, estimator) : undefined)), [mapBundle, gridField, fieldGrid, signedWindow]);
+  const fieldFor = useMemo(
+    () =>
+      byTime((tt: number) =>
+        mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, tt, signedWindow, estimator) : undefined,
+      ),
+    [mapBundle, gridField, fieldGrid, signedWindow],
+  );
   const result = fieldFor(t);
   // Weather layers the map draws itself. Precipitation per hour has no forecast before the run: radar there.
   const radarOn = field === 'radar' || (field === 'precip' && !result && t < (range?.forecastStart ?? 0));
@@ -386,32 +488,65 @@ export function App() {
   const radarFrame = radarOn ? frameAt(radar.frames, t) : undefined;
   const sunHour = Math.round(t / HOUR) * HOUR;
   const cloudGrid = gridFor('cloudCover');
-  const sunCloud = useMemo(() => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', cloudGrid, sunHour, 1) : undefined), [bundle, field, cloudGrid, sunHour]);
-  const prefs = usePrefs(), sunModel = sunModelOf(prefs.sunModel);
+  const sunCloud = useMemo(
+    () => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', cloudGrid, sunHour, 1) : undefined),
+    [bundle, field, cloudGrid, sunHour],
+  );
+  const prefs = usePrefs(),
+    sunModel = sunModelOf(prefs.sunModel);
   // The graphics card draws the sun (with or without cast shadows) fast enough to move in minutes.
-  const sunFine = field === 'sun', sunTime = tExact;
-  const mapSun = field === 'sun' ? { key: `${sunTime}/${sunModel}/${modelId}/${tilesKey}/${scalesVersion()}`, time: sunTime, model: sunModel, cloud: sunCloud } : undefined;
+  const sunFine = field === 'sun',
+    sunTime = tExact;
+  const mapSun =
+    field === 'sun'
+      ? {
+          key: `${sunTime}/${sunModel}/${modelId}/${tilesKey}/${scalesVersion()}`,
+          time: sunTime,
+          model: sunModel,
+          cloud: sunCloud,
+        }
+      : undefined;
 
   // Sun through time at one place (the picked point, else the map centre): a strip and hours per day on the timeline.
-  const skyAt = field === 'sun' ? (pick ?? (liveCamera && { lat: liveCamera.center[1], lon: liveCamera.center[0] })) : undefined;
+  const skyAt =
+    field === 'sun' ? (pick ?? (liveCamera && { lat: liveCamera.center[1], lon: liveCamera.center[0] })) : undefined;
   const sky = useSky(skyAt && { lat: +skyAt.lat.toFixed(3), lon: +skyAt.lon.toFixed(3) });
   const sunAlong = useMemo(() => {
     const grid = cloudGrid;
     if (!sky || !range || !grid) return undefined;
-    const times = grid.times.map((x) => Date.parse(x)), cloud = grid.values.cloudCover;
+    const times = grid.times.map((x) => Date.parse(x)),
+      cloud = grid.values.cloudCover;
     const cloudAt = (tt: number) => {
-      let best = -1, dist = Infinity;
-      for (let i = 0; i < times.length; i++) { const d = Math.abs(times[i] - tt); if (d < dist) { dist = d; best = i; } }
+      let best = -1,
+        dist = Infinity;
+      for (let i = 0; i < times.length; i++) {
+        const d = Math.abs(times[i] - tt);
+        if (d < dist) {
+          dist = d;
+          best = i;
+        }
+      }
       return best >= 0 && dist <= 1.5 * HOUR && cloud ? sampleField(grid, cloud[best], sky.lat, sky.lon) : NaN;
     };
-    return { ...sunSeries(sky, range.start, range.end, scales.sun, cloudAt), where: pick ? 'at the picked point' : 'at the map centre' };
+    return {
+      ...sunSeries(sky, range.start, range.end, scales.sun, cloudAt),
+      where: pick ? 'at the picked point' : 'at the map centre',
+    };
   }, [sky, range, cloudGrid, scales.sun, !!pick]);
 
   // The local wind model: a box at a place, fed the forecast wind there at the hour shown (or wind set by hand).
   const [windSetup, setWindSetup] = useState<WindSetup>();
-  const { result: windResult, status: windStatus } = useWindModel(windSetup && {
-    lat: windSetup.lat, lon: windSetup.lon, sizeKm: windSetup.sizeKm, time: t, model: modelId, stable: windSetup.stable, manual: windSetup.manual,
-  });
+  const { result: windResult, status: windStatus } = useWindModel(
+    windSetup && {
+      lat: windSetup.lat,
+      lon: windSetup.lon,
+      sizeKm: windSetup.sizeKm,
+      time: t,
+      model: modelId,
+      stable: windSetup.stable,
+      manual: windSetup.manual,
+    },
+  );
 
   // The sun animation: while playing, the next 10-minute step comes once the map has drawn this one (never ahead
   // of the tiles), or after 1.5 s if a draw never reports.
@@ -428,10 +563,17 @@ export function App() {
   // When each step began: the fallback counts from there, and play starts at once (this time is drawn already).
   const stepBegan = useRef({ time: NaN, at: 0, playing: false });
   if (stepBegan.current.time !== sunTime || stepBegan.current.playing !== playing)
-    stepBegan.current = { time: sunTime, playing, at: playing && !stepBegan.current.playing ? performance.now() - 1400 : performance.now() };
+    stepBegan.current = {
+      time: sunTime,
+      playing,
+      at: playing && !stepBegan.current.playing ? performance.now() - 1400 : performance.now(),
+    };
   useEffect(() => {
     if (!playing || !sunFine) return;
-    const id = window.setTimeout(() => nextSunStep(sunTime), Math.max(0, 1500 - (performance.now() - stepBegan.current.at)));
+    const id = window.setTimeout(
+      () => nextSunStep(sunTime),
+      Math.max(0, 1500 - (performance.now() - stepBegan.current.at)),
+    );
     return () => clearTimeout(id);
   });
   const windGrid = gridFor('windDirection');
@@ -440,31 +582,61 @@ export function App() {
   // Read in the render that turns it on (a state set by an effect would come one render late).
   const windSwitch = useRef({ on: layers.arrows, at: 0 });
   if (windSwitch.current.on !== layers.arrows) windSwitch.current = { on: layers.arrows, at: performance.now() };
-  const windHeld = layers.arrows && performance.now() - windSwitch.current.at < 2000 && !!tileGrid && windGrid !== tileGrid;
+  const windHeld =
+    layers.arrows && performance.now() - windSwitch.current.at < 2000 && !!tileGrid && windGrid !== tileGrid;
   const [, windWaited] = useState(0);
   useEffect(() => {
     if (!windHeld) return;
     const id = window.setTimeout(() => windWaited((n) => n + 1), 2000);
     return () => clearTimeout(id);
   }, [windHeld]);
-  const windFor = useMemo(() => byTime((tt: number) => (mapBundle ? windAt(mapBundle, windGrid, tt) : undefined)), [mapBundle, windGrid]);
+  const windFor = useMemo(
+    () => byTime((tt: number) => (mapBundle ? windAt(mapBundle, windGrid, tt) : undefined)),
+    [mapBundle, windGrid],
+  );
   const wind = windFor(t);
 
   // The map's weather layer and wind for a time: the map asks with the exact time (MapAtTime), at once.
   const mapLayersAt = (raw: number) => {
     const tt = Math.floor((range ? Math.min(range.end, Math.max(range.start, raw)) : raw) / HOUR) * HOUR;
-    const result = fieldFor(tt), wind = windFor(tt);
-    const field_: FieldLayer | undefined = result && scale && gridField && {
-      key: `${field}/${modelId}/${tt}/${signedWindow}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`, layer: gridField,
-      grid: result.grid, values: result.values, upper: result.upper, scale,
-      second: result.second && spec?.second && spec.hourly
-        ? { values: result.second, scale: scales[spec.second.scale], water: waterOf(spec.second.hourly, 1), firstWater: waterOf(spec.hourly, 1) }
-        : undefined,
-      phase: result.inputs && spec?.phase
-        ? { inputs: result.inputs, estimator, time: tt, rain: scales[spec.phase.rainScale], snowCmPerMm: SNOW_CM_PER_MM }
-        : undefined,
-    };
-    const arrows: ArrowLayer | undefined = !wind || windHeld ? undefined : { key: `${modelId}/${wind.kind === 'history' ? dayOf(tt) : tt}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`, ...wind };
+    const result = fieldFor(tt),
+      wind = windFor(tt);
+    const field_: FieldLayer | undefined = result &&
+      scale &&
+      gridField && {
+        key: `${field}/${modelId}/${tt}/${signedWindow}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`,
+        layer: gridField,
+        grid: result.grid,
+        values: result.values,
+        upper: result.upper,
+        scale,
+        second:
+          result.second && spec?.second && spec.hourly
+            ? {
+                values: result.second,
+                scale: scales[spec.second.scale],
+                water: waterOf(spec.second.hourly, 1),
+                firstWater: waterOf(spec.hourly, 1),
+              }
+            : undefined,
+        phase:
+          result.inputs && spec?.phase
+            ? {
+                inputs: result.inputs,
+                estimator,
+                time: tt,
+                rain: scales[spec.phase.rainScale],
+                snowCmPerMm: SNOW_CM_PER_MM,
+              }
+            : undefined,
+      };
+    const arrows: ArrowLayer | undefined =
+      !wind || windHeld
+        ? undefined
+        : {
+            key: `${modelId}/${wind.kind === 'history' ? dayOf(tt) : tt}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`,
+            ...wind,
+          };
     return { field: field_, arrows };
   };
 
@@ -472,10 +644,15 @@ export function App() {
   // about a mountain); else the area's bundle, inside the area.
   const { view: aloftView, loading: aloftLoading } = useAloftInView(manifest, aloftModel, view, !pack && aloftOn);
   const aloftTiles = useMemo(() => {
-    const g = aloftView?.grid, a = g && aloftFromValues(g);
+    const g = aloftView?.grid,
+      a = g && aloftFromValues(g);
     return a ? { ...g, aloft: a } : undefined;
   }, [aloftView]);
-  const camIn = (() => { const cc = liveCamera?.center, b = bundle?.area.bbox; return !cc || !b || (cc[0] >= b.west && cc[0] <= b.east && cc[1] >= b.south && cc[1] <= b.north); })();
+  const camIn = (() => {
+    const cc = liveCamera?.center,
+      b = bundle?.area.bbox;
+    return !cc || !b || (cc[0] >= b.west && cc[0] <= b.east && cc[1] >= b.south && cc[1] <= b.north);
+  })();
   const aloftGrid = aloftTiles ?? (camIn && grid?.aloft ? grid : undefined);
   // The 3D columns stand on the ground arrows' cells, so each ground arrow lifts into its own column.
   const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn, wind);
@@ -488,10 +665,12 @@ export function App() {
   const routeBox = useMemo(() => {
     const ps = route?.points ?? [];
     if (!ps.length) return undefined;
-    const lats = ps.map((p) => p.lat), lons = ps.map((p) => p.lon);
+    const lats = ps.map((p) => p.lat),
+      lons = ps.map((p) => p.lon);
     return { south: Math.min(...lats), west: Math.min(...lons), north: Math.max(...lats), east: Math.max(...lons) };
   }, [route?.points]);
-  const pickRead = useCells(pickBox, manifest, !pack), routeRead = useCells(routeBox, manifest, !pack);
+  const pickRead = useCells(pickBox, manifest, !pack),
+    routeRead = useCells(routeBox, manifest, !pack);
   const pickCells = useMemo(() => withCells(bundle, grid, pickRead, modelId), [bundle, grid, pickRead, modelId]);
   const routeCells = useMemo(() => withCells(bundle, grid, routeRead, modelId), [bundle, grid, routeRead, modelId]);
   const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');
@@ -502,22 +681,35 @@ export function App() {
   const regionsInView = useMemo(() => {
     const v = liveCamera?.bounds;
     if (!v || !bundle) return undefined;
-    return new Set(bundle.regions.filter((r) => r.polygon.some(([lon, lat]) => lat >= v.south && lat <= v.north && lon >= v.west && lon <= v.east)
-      || pointInRing(centre![0], centre![1], r.polygon)).map((r) => r.id));
+    return new Set(
+      bundle.regions
+        .filter(
+          (r) =>
+            r.polygon.some(([lon, lat]) => lat >= v.south && lat <= v.north && lon >= v.west && lon <= v.east) ||
+            pointInRing(centre![0], centre![1], r.polygon),
+        )
+        .map((r) => r.id),
+    );
   }, [bundle, JSON.stringify(liveCamera?.bounds)]);
   const timing = useRouteTiming(route, routeProfile, routeCells.bundle, routeCells.grid, t);
   const setCursor = (i: number | undefined) => {
     setRouteCursorIdx(i);
-    setRouteCursor(i === undefined || !routeProfile ? undefined : { lat: routeProfile[i].lat, lon: routeProfile[i].lon });
+    setRouteCursor(
+      i === undefined || !routeProfile ? undefined : { lat: routeProfile[i].lat, lon: routeProfile[i].lon },
+    );
   };
 
   const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
   // The picked point's avalanche danger, on the footer's one-line row (insight on: `forecasts` is empty when off).
   const pickFc = pickRegion && forecasts.find((f) => f.regionId === pickRegion.id);
   const pickDanger = pickFc && (
-    <span className="level" role="img" style={{ background: dangerBg(pickFc.dangerLevel), color: pickFc.dangerLevel === 5 ? '#fff' : '#000' }}
+    <span
+      className="level"
+      role="img"
+      style={{ background: dangerBg(pickFc.dangerLevel), color: pickFc.dangerLevel === 5 ? '#fff' : '#000' }}
       title={`Avalanche danger at the picked point: ${pickFc.dangerLevel || '–'} (${DANGER_WORDS[pickFc.dangerLevel] ?? DANGER_WORDS[0]}), ${pickFc.regionName}`}
-      aria-label={`Avalanche danger ${pickFc.dangerLevel} (${DANGER_WORDS[pickFc.dangerLevel] ?? DANGER_WORDS[0]}) at the picked point`}>
+      aria-label={`Avalanche danger ${pickFc.dangerLevel} (${DANGER_WORDS[pickFc.dangerLevel] ?? DANGER_WORDS[0]}) at the picked point`}
+    >
       {pickFc.dangerLevel || '–'}
     </span>
   );
@@ -525,26 +717,36 @@ export function App() {
   const focusRegion = pickRegion ?? centreRegion;
   const sortedForecasts = forecasts
     .filter((f) => !regionsInView || regionsInView.has(f.regionId) || f.regionId === focusRegion?.id)
-    .sort((a, b) => a.regionId === focusRegion?.id ? -1 : b.regionId === focusRegion?.id ? 1 : b.dangerLevel - a.dangerLevel);
+    .sort((a, b) =>
+      a.regionId === focusRegion?.id ? -1 : b.regionId === focusRegion?.id ? 1 : b.dangerLevel - a.dangerLevel,
+    );
 
   // Desktop hotkeys (list and help text: ui/hotkeys.ts). Before the early returns: hooks run on every render.
   const groupNow = layerGroup(field);
   useHotkeys((e) => {
     if (!range) return false;
-    const k = e.key, digit = '1234567890'.indexOf(k);
-    const toggleLayer = (id: keyof typeof layers) => setLook((l) => ({ ...l, layers: { ...l.layers, [id]: !l.layers[id] } }));
+    const k = e.key,
+      digit = '1234567890'.indexOf(k);
+    const toggleLayer = (id: keyof typeof layers) =>
+      setLook((l) => ({ ...l, layers: { ...l.layers, [id]: !l.layers[id] } }));
     const hasDrawer = !!pick || !!route;
     if (settings) {
       // The settings dialog has the keyboard: Esc closes it, nothing else reaches the map.
-      if (k === 'Escape') { setSettings(undefined); setNews(hasUnseenNotes()); return; }
+      if (k === 'Escape') {
+        setSettings(undefined);
+        setNews(hasUnseenNotes());
+        return;
+      }
       return false;
     }
     if (k === 'Escape') {
       if (details) setDetails(false);
       else if (menuOpen) closeMap();
       else if (obs && tab === 'obs') closeObs();
-      else if (pick && tab === 'point') { setPick(undefined); setTab('layers'); }
-      else return false;
+      else if (pick && tab === 'point') {
+        setPick(undefined);
+        setTab('layers');
+      } else return false;
     } else if (k === ' ') setPlaying(!playing);
     else if (k === 'ArrowLeft' || k === 'ArrowRight') {
       setPlaying(false);
@@ -552,16 +754,23 @@ export function App() {
       // From the store, not this render's time: steps faster than the app renders still add up.
       const now = Math.floor(Math.min(range.end, Math.max(range.start, getTime())) / HOUR) * HOUR;
       setTime(Math.min(range.end, Math.max(range.start, now + step)));
-    } else if (k === 'n' || k === 'N') { setPlaying(false); setTime(Math.round(range.now / HOUR) * HOUR); }
-    else if (digit >= 0 && digit < WEATHER_GROUPS.length) pickGroup(WEATHER_GROUPS[digit]);
+    } else if (k === 'n' || k === 'N') {
+      setPlaying(false);
+      setTime(Math.round(range.now / HOUR) * HOUR);
+    } else if (digit >= 0 && digit < WEATHER_GROUPS.length) pickGroup(WEATHER_GROUPS[digit]);
     else if (k === '[' || k === ']') {
-      const i = groupNow ? WEATHER_GROUPS.indexOf(groupNow) : -1, n = WEATHER_GROUPS.length;
+      const i = groupNow ? WEATHER_GROUPS.indexOf(groupNow) : -1,
+        n = WEATHER_GROUPS.length;
       pickGroup(WEATHER_GROUPS[(i + (k === ']' ? 1 : i < 0 ? 0 : -1) + n) % n]);
     } else if (k === 'w' || k === 'W') toggleLayer('arrows');
     else if (k === 'e' || k === 'E') toggleLayer('filter');
-    else if (/^[sadorSADOR]$/.test(k) && (insight || /^[saSA]$/.test(k))) toggleLayer(({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's']);
+    else if (/^[sadorSADOR]$/.test(k) && (insight || /^[saSA]$/.test(k)))
+      toggleLayer(
+        ({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's'],
+      );
     else if ((k === 'b' || k === 'B') && bundle && !pack) {
-      const all = basemapsFor(view ?? bundle.area.bbox), i = all.findIndex((b) => b.id === look.basemap);
+      const all = basemapsFor(view ?? bundle.area.bbox),
+        i = all.findIndex((b) => b.id === look.basemap);
       set({ basemap: all[(i + 1) % all.length].id });
     } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
     else if (k === 'l' || k === 'L') toggleMap();
@@ -573,7 +782,13 @@ export function App() {
   });
 
   // Phone: the picked thing's card sits in the bottom sheet; closing it lets the sheet down again.
-  const sheetCard = !!(narrow && ((tab === 'station' && station) || (tab === 'obs' && obs && insight) || (tab === 'route' && route) || (tab === 'point' && pick)));
+  const sheetCard = !!(
+    narrow &&
+    ((tab === 'station' && station) ||
+      (tab === 'obs' && obs && insight) ||
+      (tab === 'route' && route) ||
+      (tab === 'point' && pick))
+  );
   const hadCard = useRef(false);
   useEffect(() => {
     if (hadCard.current && !sheetCard) setFooter('min');
@@ -581,40 +796,66 @@ export function App() {
   }, [sheetCard]);
 
   // Every hook above this line: the early returns below would otherwise skip some (React error #300).
-  if (error) return <div className="panel" style={{ padding: 16 }}>Could not load data: {error}. Run <code>pnpm ingest</code>.</div>;
+  if (error)
+    return (
+      <div className="panel" style={{ padding: 16 }}>
+        Could not load data: {error}. Run <code>pnpm ingest</code>.
+      </div>
+    );
   // The time slider needs a weather model; a bundle made while every weather source failed has none.
-  if (bundle && !bundle.weather.length) return (
-    <div className="panel" style={{ padding: 16 }}>
-      <p>No weather forecast came with the data this time
-        {bundle.errors.length ? ` (failed: ${bundle.errors.map((e) => e.source).join(', ')})` : ''}. Try again in a while.</p>
-      <Chip onClick={() => location.reload()}>Try again</Chip>
-    </div>
-  );
+  if (bundle && !bundle.weather.length)
+    return (
+      <div className="panel" style={{ padding: 16 }}>
+        <p>
+          No weather forecast came with the data this time
+          {bundle.errors.length ? ` (failed: ${bundle.errors.map((e) => e.source).join(', ')})` : ''}. Try again in a
+          while.
+        </p>
+        <Chip onClick={() => location.reload()}>Try again</Chip>
+      </div>
+    );
   if (!bundle || !grid || !range) return <LoadingScreen />;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
 
   // What the chosen model can't show: greyed options, with the reason and a model that can (a click switches to it).
-  const modelName = (id: string) => models.find((m) => m.id === id)?.name ?? bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
+  const modelName = (id: string) =>
+    models.find((m) => m.id === id)?.name ?? bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
   const missing = (id: WeatherLayerId): { why: string; fix?: string } | undefined => {
     const vars = isGridField(id) ? [FIELDS[id].hourly, FIELDS[id].second?.hourly].filter((v) => !!v) : [];
     const lacks = (g: typeof grid) => vars.some((v) => !g.values[v!]);
     if (!lacks(grid)) return undefined;
-    return { why: `${grid.model.name} has no ${FIELD_SYMBOLS[id].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, fix: bundle.weather.find((g) => !lacks(g))?.model.id };
+    return {
+      why: `${grid.model.name} has no ${FIELD_SYMBOLS[id].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`,
+      fix: bundle.weather.find((g) => !lacks(g))?.model.id,
+    };
   };
-  const cc = liveCamera?.center, b0 = bundle.area.bbox;
+  const cc = liveCamera?.center,
+    b0 = bundle.area.bbox;
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
   // Wind aloft comes from the national tiles when zoomed in (levels 3–4), else from the area's bundle inside the area.
   const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
   // The national tiles hold the next two days (ALOFT_HOURS).
   const aloftEnds = aloftTiles?.times.length ? Date.parse(aloftTiles.times[aloftTiles.times.length - 1]) : undefined;
-  const aloftMissing: { why: string; fix?: string } | undefined = aloftEnds !== undefined && t > aloftEnds ? { why: 'Wind aloft covers the next two days' }
-    : aloftGrid ? undefined
-    : aloftLevel !== undefined ? (aloftLevel > ALOFT_COARSEST ? { why: 'Zoom in to a region to see wind aloft' }
-      : aloftLoading ? { why: 'Loading wind aloft…' } : undefined)
-      : !inArea ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
-        : !grid.aloft ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id } : undefined;
-  const DangerIcon = OVERLAY_SYMBOLS.danger.icon, ObsIcon = OVERLAY_SYMBOLS.observations.icon, WindIcon = OVERLAY_SYMBOLS.arrows.icon;
+  const aloftMissing: { why: string; fix?: string } | undefined =
+    aloftEnds !== undefined && t > aloftEnds
+      ? { why: 'Wind aloft covers the next two days' }
+      : aloftGrid
+        ? undefined
+        : aloftLevel !== undefined
+          ? aloftLevel > ALOFT_COARSEST
+            ? { why: 'Zoom in to a region to see wind aloft' }
+            : aloftLoading
+              ? { why: 'Loading wind aloft…' }
+              : undefined
+          : !inArea
+            ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
+            : !grid.aloft
+              ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id }
+              : undefined;
+  const DangerIcon = OVERLAY_SYMBOLS.danger.icon,
+    ObsIcon = OVERLAY_SYMBOLS.observations.icon,
+    WindIcon = OVERLAY_SYMBOLS.arrows.icon;
 
   const openObs = (o: Observation) => {
     setObs(o);
@@ -641,21 +882,68 @@ export function App() {
       moveTo(mapCtl.map, p, { left: panel?.right ?? 0, bottom: footerSpace });
     }, 80);
   };
-  const openNearObs = (o: Observation) => { openObs(o); goTo(o.position); };
-  const closeStation = () => { setStationId(undefined); setTab(pick ? 'point' : 'layers'); };
-  const closeObs = () => { setObs(undefined); setTab(obsFrom === 'obs' ? 'layers' : obsFrom); };
-  const closeRoute = () => { setRouteId(undefined); setEditing(false); setCursor(undefined); setTab('layers'); };
-  const pointTab = tab === 'point' && pick, routeTab = tab === 'route' && route, stationTab = tab === 'station' && station;
+  const openNearObs = (o: Observation) => {
+    openObs(o);
+    goTo(o.position);
+  };
+  const closeStation = () => {
+    setStationId(undefined);
+    setTab(pick ? 'point' : 'layers');
+  };
+  const closeObs = () => {
+    setObs(undefined);
+    setTab(obsFrom === 'obs' ? 'layers' : obsFrom);
+  };
+  const closeRoute = () => {
+    setRouteId(undefined);
+    setEditing(false);
+    setCursor(undefined);
+    setTab('layers');
+  };
+  const pointTab = tab === 'point' && pick,
+    routeTab = tab === 'route' && route,
+    stationTab = tab === 'station' && station;
   // What the map rings: the open card's observation or station, or the last one opened while another tab shows.
   const shown = tab === 'obs' || tab === 'station' ? tab : tab === 'point' || tab === 'route' ? undefined : marked;
-  const selected = shown === 'obs' ? (obs && insight ? { ...obs.position, kind: obs.kinds[0] } : undefined)
-    : shown === 'station' && station ? { lat: station.position.lat, lon: station.position.lon } : undefined;
-  const nearStations = (target: LatLon | LatLon[], elevation?: number) => st.list && (
-    <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => { openStation(s.id); goTo(s.position); }} />
-  );
+  const selected =
+    shown === 'obs'
+      ? obs && insight
+        ? { ...obs.position, kind: obs.kinds[0] }
+        : undefined
+      : shown === 'station' && station
+        ? { lat: station.position.lat, lon: station.position.lon }
+        : undefined;
+  const nearStations = (target: LatLon | LatLon[], elevation?: number) =>
+    st.list && (
+      <NearbyStations
+        stations={st.list}
+        latest={st.latest}
+        target={target}
+        elevation={elevation}
+        onOpen={(s) => {
+          openStation(s.id);
+          goTo(s.position);
+        }}
+      />
+    );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
-  const available = new Set<SideTab>(['layers', 'map', ...(windOn ? ['wind' as const] : []), ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
-  const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
+  const available = new Set<SideTab>([
+    'layers',
+    'map',
+    ...(windOn ? ['wind' as const] : []),
+    ...(narrow
+      ? []
+      : [
+          ...(pick ? ['point' as const] : []),
+          ...(route ? ['route' as const] : []),
+          ...(obs && insight ? ['obs' as const] : []),
+          ...(station ? ['station' as const] : []),
+        ]),
+  ]);
+  const setTimeFromChart = (x: number) => {
+    setPlaying(false);
+    setTime(x);
+  };
 
   // Pinned weather layers exclude each other: each run of them on the rail is one vertical segmented group. Map
   // features switch on and off on their own.
@@ -664,9 +952,20 @@ export function App() {
   const flush = () => {
     if (!run.length) return;
     const ids = run;
-    pins.push(<Segmented key={`fields:${ids.join(',')}`} vertical allowNone label="Weather layer" value={ids.includes(field as WeatherLayerId) ? field : null}
-      items={ids.map((id) => { const sym = FIELD_SYMBOLS[id]; return { id, content: <sym.icon />, title: sym.label }; })}
-      onPick={(id) => setField(id)} />);
+    pins.push(
+      <Segmented
+        key={`fields:${ids.join(',')}`}
+        vertical
+        allowNone
+        label="Weather layer"
+        value={ids.includes(field as WeatherLayerId) ? field : null}
+        items={ids.map((id) => {
+          const sym = FIELD_SYMBOLS[id];
+          return { id, content: <sym.icon />, title: sym.label };
+        })}
+        onPick={(id) => setField(id)}
+      />,
+    );
     run = [];
   };
   for (const item of rail) {
@@ -679,7 +978,15 @@ export function App() {
     const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
     if (!sym || (!insight && isAvalancheFeature(id))) continue;
     const on = layers[id as keyof typeof layers];
-    pins.push(<Button icon={sym.icon} on={on} key={item} label={sym.label} onClick={() => set({ layers: { ...look.layers, [id]: !on } })} />);
+    pins.push(
+      <Button
+        icon={sym.icon}
+        on={on}
+        key={item}
+        label={sym.label}
+        onClick={() => set({ layers: { ...look.layers, [id]: !on } })}
+      />,
+    );
   }
   flush();
 
@@ -687,7 +994,9 @@ export function App() {
     <>
       <header>
         <div className="title">
-          <h1>Whitelark <small title="The avalanche region at the map centre">{placeInView}</small></h1>
+          <h1>
+            Whitelark <small title="The avalanche region at the map centre">{placeInView}</small>
+          </h1>
           <div className={stale ? 'stamp stale' : 'stamp'}>
             {loaded!.from === 'offline-copy' && <TbWifiOff title="Offline copy" />}
             data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
@@ -698,18 +1007,37 @@ export function App() {
       <Section id="weather" title="Weather layers">
         {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
         <div className="ibar">
-          <Segmented className="icons" label="Weather layer" allowNone value={groupNow?.id ?? null}
+          <Segmented
+            className="icons"
+            label="Weather layer"
+            allowNone
+            value={groupNow?.id ?? null}
             items={WEATHER_GROUPS.map((g, i) => ({ id: g.id, content: <g.icon />, title: `${g.label} (${i + 1})` }))}
-            onPick={(id) => { const g = WEATHER_GROUPS.find((w) => w.id === (id ?? groupNow?.id)); if (g) pickGroup(g); }} />
+            onPick={(id) => {
+              const g = WEATHER_GROUPS.find((w) => w.id === (id ?? groupNow?.id));
+              if (g) pickGroup(g);
+            }}
+          />
         </div>
         {groupNow && (groupNow.options.length > 1 || groupNow.id === 'wind') && (
           <div className="seg-row">
-            <Segmented label={`${groupNow.label}: options`} value={field}
+            <Segmented
+              label={`${groupNow.label}: options`}
+              value={field}
               items={groupNow.options.map((o) => {
                 const { icon: Icon, label } = FIELD_SYMBOLS[o.id];
                 const na = missing(o.id);
-                return { id: o.id, na: !!na, content: <><Icon size={15} /><span>{o.short}</span></>,
-                  title: na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label };
+                return {
+                  id: o.id,
+                  na: !!na,
+                  content: (
+                    <>
+                      <Icon size={15} />
+                      <span>{o.short}</span>
+                    </>
+                  ),
+                  title: na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label,
+                };
               })}
               onPick={(id) => {
                 if (!id) return;
@@ -717,113 +1045,210 @@ export function App() {
                 if (na && !na.fix) return;
                 if (na?.fix) setModelId(na.fix);
                 setField(id);
-              }} />
-            {groupNow.id === 'wind' && (() => {
-              // Not one of the options: 3D wind aloft shows on top of whichever wind layer is picked.
-              const na = aloftMissing, on = look.wind3d.on;
-              return (
-                <ButtonGroup className="fill" label="Wind aloft">
-                  <Button on={on} className={na ? 'na' : ''}
-                    label={na ? `${na.why}${na.fix && !on ? `: click to switch to ${modelName(na.fix)}` : ''}`
-                      : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'}
-                    onClick={() => {
-                      if (on) return set({ wind3d: { ...look.wind3d, on: false } });
-                      if (na && !na.fix) return;
-                      set({ ...(na?.fix ? { modelId: na.fix } : {}), wind3d: { ...look.wind3d, on: true }, layers: { ...look.layers, arrows: true, terrain3d: true } });
-                    }}>
-                    <TbCube3dSphere /><span>3D aloft</span>
-                  </Button>
-                </ButtonGroup>
-              );
-            })()}
+              }}
+            />
+            {groupNow.id === 'wind' &&
+              (() => {
+                // Not one of the options: 3D wind aloft shows on top of whichever wind layer is picked.
+                const na = aloftMissing,
+                  on = look.wind3d.on;
+                return (
+                  <ButtonGroup className="fill" label="Wind aloft">
+                    <Button
+                      on={on}
+                      className={na ? 'na' : ''}
+                      label={
+                        na
+                          ? `${na.why}${na.fix && !on ? `: click to switch to ${modelName(na.fix)}` : ''}`
+                          : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'
+                      }
+                      onClick={() => {
+                        if (on) return set({ wind3d: { ...look.wind3d, on: false } });
+                        if (na && !na.fix) return;
+                        set({
+                          ...(na?.fix ? { modelId: na.fix } : {}),
+                          wind3d: { ...look.wind3d, on: true },
+                          layers: { ...look.layers, arrows: true, terrain3d: true },
+                        });
+                      }}
+                    >
+                      <TbCube3dSphere />
+                      <span>3D aloft</span>
+                    </Button>
+                  </ButtonGroup>
+                );
+              })()}
           </div>
         )}
         {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing.why}</p>}
         {groupNow?.id === 'wind' && look.wind3d.on && !aloftMissing && aloftView && aloftModel !== tileModel && (
-          <p className="hint">Wind aloft from {modelName(aloftModel)} ({modelName(tileModel)} has none)</p>
+          <p className="hint">
+            Wind aloft from {modelName(aloftModel)} ({modelName(tileModel)} has none)
+          </p>
         )}
-        {spec?.kind === 'amount' && (() => {
-          // One strip for the totals: left of the dot is before the slider's time, right of it after (like the
-          // bracket on the time slider). One tap sets both the direction and the length.
-          const what = gridField === 'rain' ? 'Rain' : 'New snow';
-          const pick = (h: number, coming: boolean) => set({ windowH: h, coming });
-          const cell = (h: number, coming: boolean) => {
-            const on = windowH === h && look.coming === coming;
+        {spec?.kind === 'amount' &&
+          (() => {
+            // One strip for the totals: left of the dot is before the slider's time, right of it after (like the
+            // bracket on the time slider). One tap sets both the direction and the length.
+            const what = gridField === 'rain' ? 'Rain' : 'New snow';
+            const pick = (h: number, coming: boolean) => set({ windowH: h, coming });
+            const cell = (h: number, coming: boolean) => {
+              const on = windowH === h && look.coming === coming;
+              return (
+                <Button
+                  key={`${coming}${h}`}
+                  on={on}
+                  onClick={() => pick(h, coming)}
+                  label={`${what}, total over the ${coming ? 'next' : 'last'} ${WINDOW_WORDS[h]}`}
+                >
+                  {STRIP_LABEL[h]}
+                </Button>
+              );
+            };
             return (
-              <Button key={`${coming}${h}`} on={on} onClick={() => pick(h, coming)}
-                label={`${what}, total over the ${coming ? 'next' : 'last'} ${WINDOW_WORDS[h]}`}>{STRIP_LABEL[h]}</Button>
+              <>
+                <p className="seg-label">Total over</p>
+                <ButtonGroup className="fill strip" label="Total over">
+                  {[...STRIP_HOURS].reverse().map((h) => cell(h, false))}
+                  <span className="mid" title="The time on the slider">
+                    <TbPointFilled size={10} />
+                  </span>
+                  {STRIP_HOURS.map((h) => cell(h, true))}
+                </ButtonGroup>
+                <p className="seg-cap">
+                  ◂ before the time · after ▸ · {what.toLowerCase()} in the {look.coming ? 'next' : 'last'}{' '}
+                  {WINDOW_WORDS[windowH] ?? `${windowH} h`}
+                </p>
+              </>
             );
-          };
-          return (
-            <>
-              <p className="seg-label">Total over</p>
-              <ButtonGroup className="fill strip" label="Total over">
-                {[...STRIP_HOURS].reverse().map((h) => cell(h, false))}
-                <span className="mid" title="The time on the slider"><TbPointFilled size={10} /></span>
-                {STRIP_HOURS.map((h) => cell(h, true))}
-              </ButtonGroup>
-              <p className="seg-cap">◂ before the time · after ▸ · {what.toLowerCase()} in the {look.coming ? 'next' : 'last'} {WINDOW_WORDS[windowH] ?? `${windowH} h`}</p>
-            </>
-          );
-        })()}
+          })()}
         {field === 'precip' && !radarOn && (
-          <p className="hint">Snow or rain as the model splits it <InfoTip>Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows rain. “On terrain” splits it on the real terrain.</InfoTip></p>
+          <p className="hint">
+            Snow or rain as the model splits it{' '}
+            <InfoTip>
+              Snow or rain is the model’s own split at its ground height; high terrain can get snow where the map shows
+              rain. “On terrain” splits it on the real terrain.
+            </InfoTip>
+          </p>
         )}
         {field === 'precipTerrain' && (
-          <p className="hint">Whitelark’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip></p>
+          <p className="hint">
+            Whitelark’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip>
+          </p>
         )}
         {field === 'uv' && (
-          <p className="hint">The day’s highest, higher on snow and high up <InfoTip>The day’s highest UV index from the model (NOAA GFS, about 25 km), at its own ground, without snow. Snow reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be well above what the map shows. Nothing is drawn under 1.</InfoTip></p>
+          <p className="hint">
+            The day’s highest, higher on snow and high up{' '}
+            <InfoTip>
+              The day’s highest UV index from the model (NOAA GFS, about 25 km), at its own ground, without snow. Snow
+              reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be
+              well above what the map shows. Nothing is drawn under 1.
+            </InfoTip>
+          </p>
         )}
         {radarOn && (
-          <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame
-            ? `Radar at ${new Date(radarFrame.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Covers the last 2 hours only.`
-            : field === 'precip' ? 'No forecast per hour before the model run, and radar covers only the last 2 hours.'
-            : 'Radar covers the last 2 hours only: move the time slider to now.'}</p>
+          <p className="hint">
+            {radar.error
+              ? `Radar not available: ${radar.error}`
+              : radarFrame
+                ? `Radar at ${new Date(radarFrame.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Covers the last 2 hours only.`
+                : field === 'precip'
+                  ? 'No forecast per hour before the model run, and radar covers only the last 2 hours.'
+                  : 'Radar covers the last 2 hours only: move the time slider to now.'}
+          </p>
         )}
         <div className="weather-settings">
-          <Chip on={layers.arrows}
+          <Chip
+            on={layers.arrows}
             title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
-            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}><WindIcon size={14} /> wind direction</Chip>
+            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}
+          >
+            <WindIcon size={14} /> wind direction
+          </Chip>
           <div className="row">
             <TbCloudComputing size={18} title="Forecast model" />
-            <select value={look.modelId === AUTO_MODEL ? AUTO_MODEL : modelId} onChange={(e) => setModelId(e.target.value)}
-              title="Forecast model. Auto: the best model for where the map is">
-              <option value={AUTO_MODEL}>Auto · {models.find((m) => m.id === autoModel)?.name ?? grid.model.name} here</option>
-              {models.map((m) => <option key={m.id} value={m.id}>{m.name}{m.resolutionKm ? ` · ${m.resolutionKm} km` : ''}</option>)}
+            <select
+              value={look.modelId === AUTO_MODEL ? AUTO_MODEL : modelId}
+              onChange={(e) => setModelId(e.target.value)}
+              title="Forecast model. Auto: the best model for where the map is"
+            >
+              <option value={AUTO_MODEL}>
+                Auto · {models.find((m) => m.id === autoModel)?.name ?? grid.model.name} here
+              </option>
+              {models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                  {m.resolutionKm ? ` · ${m.resolutionKm} km` : ''}
+                </option>
+              ))}
             </select>
           </div>
         </div>
       </Section>
 
-      <RoutesPanel routes={routes} activeId={routeId}
-        onSelect={(id) => { setRouteId(id); setEditing(false); show('route'); }}
-        onAdd={(r, edit) => { setRoutes([...routes, r]); setRouteId(r.id); setEditing(edit); show('route'); }} />
+      <RoutesPanel
+        routes={routes}
+        activeId={routeId}
+        onSelect={(id) => {
+          setRouteId(id);
+          setEditing(false);
+          show('route');
+        }}
+        onAdd={(r, edit) => {
+          setRoutes([...routes, r]);
+          setRouteId(r.id);
+          setEditing(edit);
+          show('route');
+        }}
+      />
 
-      <ViewsPanel state={look} views={views} onViews={setViews} onApply={applyView}
-        current={() => { const { bounds: _, ...c } = cameraRef.current?.() ?? ({} as Camera); return { ...look, camera: cameraRef.current ? c : undefined }; }} />
+      <ViewsPanel
+        state={look}
+        views={views}
+        onViews={setViews}
+        onApply={applyView}
+        current={() => {
+          const { bounds: _, ...c } = cameraRef.current?.() ?? ({} as Camera);
+          return { ...look, camera: cameraRef.current ? c : undefined };
+        }}
+      />
 
-      {insight && <Section id="forecast" title={<><DangerIcon size={14} /> Avalanche forecast · {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</>}>
-        {sortedForecasts.map((f) => (
-          <details key={f.regionId} open={f.regionId === (focusRegion?.id ?? sortedForecasts[0]?.regionId)}>
-            <summary>
-              <span className="level" style={{ background: dangerBg(f.dangerLevel), color: f.dangerLevel === 5 ? '#fff' : '#000' }}>{f.dangerLevel || '–'}</span>
-              {f.regionName}
-            </summary>
-            <p>{f.summary}</p>
-            {f.problems.map((pr, i) => (
-              <div className="problem" key={i}>
-                <AspectRose aspects={pr.aspects} />
-                <div>
-                  <b>{pr.label}</b>
-                  <div>{bandText(pr.elevation)}</div>
-                  <div className="muted">{[pr.trigger, pr.probability, pr.size].filter(Boolean).join(' · ')}</div>
+      {insight && (
+        <Section
+          id="forecast"
+          title={
+            <>
+              <DangerIcon size={14} /> Avalanche forecast ·{' '}
+              {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}
+            </>
+          }
+        >
+          {sortedForecasts.map((f) => (
+            <details key={f.regionId} open={f.regionId === (focusRegion?.id ?? sortedForecasts[0]?.regionId)}>
+              <summary>
+                <span
+                  className="level"
+                  style={{ background: dangerBg(f.dangerLevel), color: f.dangerLevel === 5 ? '#fff' : '#000' }}
+                >
+                  {f.dangerLevel || '–'}
+                </span>
+                {f.regionName}
+              </summary>
+              <p>{f.summary}</p>
+              {f.problems.map((pr, i) => (
+                <div className="problem" key={i}>
+                  <AspectRose aspects={pr.aspects} />
+                  <div>
+                    <b>{pr.label}</b>
+                    <div>{bandText(pr.elevation)}</div>
+                    <div className="muted">{[pr.trigger, pr.probability, pr.size].filter(Boolean).join(' · ')}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </details>
-        ))}
-      </Section>}
+              ))}
+            </details>
+          ))}
+        </Section>
+      )}
 
       <OfflinePanel active={pack} onUse={setPack} />
       <DataPanel index={loaded!.index} skip={skip} kept={loaded!.kept} onChange={setSkip} />
@@ -831,59 +1256,140 @@ export function App() {
   );
 
   const windPanel = (
-    <WindModelPanel setup={windSetup} onSetup={setWindSetup} result={windResult} status={windStatus} pick={pick}
-      onCentre={() => liveCamera && setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })} />
+    <WindModelPanel
+      setup={windSetup}
+      onSetup={setWindSetup}
+      result={windResult}
+      status={windStatus}
+      pick={pick}
+      onCentre={() =>
+        liveCamera &&
+        setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: liveCamera.center[1], lon: liveCamera.center[0] })
+      }
+    />
   );
   // With avalanche insight on: the forecast along the open route, and where its slopes meet the day's problems.
-  const routeAvalanche = insight && routeProfile && timing.along
-    ? <RouteAvalanche profile={routeProfile} along={timing.along} start={timing.start} onCursor={setCursor} />
-    : undefined;
+  const routeAvalanche =
+    insight && routeProfile && timing.along ? (
+      <RouteAvalanche profile={routeProfile} along={timing.along} start={timing.start} onCursor={setCursor} />
+    ) : undefined;
   // The point and route cards, built once: stacked in the side panel on a computer, or handing their parts to the
   // phone's sheet pages (`pages`, below).
   const routeCard = (r: NonNullable<typeof route>, pages?: React.ComponentProps<typeof RouteCard>['pages']) => (
-    <RouteCard route={r} profile={routeProfile} timing={timing} onChange={updateRoute} editing={editing} onEditing={setEditing}
-      observations={insight ? bundle.observations : undefined} onObservation={openNearObs} stations={nearStations(r.points)}
-      avalanche={routeAvalanche} onDelete={() => { setRoutes(routes.filter((x) => x.id !== r.id)); closeRoute(); }} onClose={closeRoute} pages={pages} />
+    <RouteCard
+      route={r}
+      profile={routeProfile}
+      timing={timing}
+      onChange={updateRoute}
+      editing={editing}
+      onEditing={setEditing}
+      observations={insight ? bundle.observations : undefined}
+      onObservation={openNearObs}
+      stations={nearStations(r.points)}
+      avalanche={routeAvalanche}
+      onDelete={() => {
+        setRoutes(routes.filter((x) => x.id !== r.id));
+        closeRoute();
+      }}
+      onClose={closeRoute}
+      pages={pages}
+    />
   );
   const pointCard = (p: NonNullable<typeof pick>, pages?: React.ComponentProps<typeof PointCard>['pages']) => (
-    <PointCard onBack={route ? () => setTab('route') : undefined} bundle={pickCells.bundle!} grid={pickCells.grid!} point={p} time={t}
-      windowH={signedWindow} forecasts={forecasts} demKey={pack?.manifest.id ?? 'online'} onClose={() => { setPick(undefined); setTab('layers'); }}
-      observations={insight ? bundle.observations : undefined} onObservation={openNearObs} stations={nearStations(p, terrain?.elevation)}
-      terrainFilter={look.layers.filter ? look.terrainFilter : undefined} pages={pages} />
+    <PointCard
+      onBack={route ? () => setTab('route') : undefined}
+      bundle={pickCells.bundle!}
+      grid={pickCells.grid!}
+      point={p}
+      time={t}
+      windowH={signedWindow}
+      forecasts={forecasts}
+      demKey={pack?.manifest.id ?? 'online'}
+      onClose={() => {
+        setPick(undefined);
+        setTab('layers');
+      }}
+      observations={insight ? bundle.observations : undefined}
+      onObservation={openNearObs}
+      stations={nearStations(p, terrain?.elevation)}
+      terrainFilter={look.layers.filter ? look.terrainFilter : undefined}
+      pages={pages}
+    />
   );
   // The map layers tab: base maps, map features, opacity and colour.
   const mapLayersBody = (
     <>
-      <header><TbStack2 size={16} /><b>Map layers</b></header>
+      <header>
+        <TbStack2 size={16} />
+        <b>Map layers</b>
+      </header>
       <div className="map-layers">
-        <LayerPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack}
-          forecast={insight && centreRegion ? (() => {
-            const f = forecasts.find((x) => x.regionId === centreRegion.id);
-            return f && { region: centreRegion.name, problems: f.problems };
-          })() : undefined} />
+        <LayerPanel
+          area={view ?? bundle.area.bbox}
+          state={look}
+          onChange={set}
+          packMode={!!pack}
+          forecast={
+            insight && centreRegion
+              ? (() => {
+                  const f = forecasts.find((x) => x.regionId === centreRegion.id);
+                  return f && { region: centreRegion.name, problems: f.problems };
+                })()
+              : undefined
+          }
+        />
       </div>
     </>
   );
-  const body = stationTab
-    ? <StationCard station={station} latest={st.latest?.[station.id]} time={t} cloud={pickCells.grid} demKey={pack?.manifest.id ?? 'online'} onPoint={() => setTab('point')} onClose={closeStation} />
-    : tab === 'obs' && obs && insight
-    ? <ObservationCard obs={obs} onPhoto={(list, i) => setPhotos({ photos: list, i })} onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined} onClose={closeObs} />
-    : tab === 'wind'
-    ? windPanel
-    : routeTab
-    ? routeCard(route)
-    : pointTab
-      ? pointCard(pick)
-      : layersBody;
+  const body = stationTab ? (
+    <StationCard
+      station={station}
+      latest={st.latest?.[station.id]}
+      time={t}
+      cloud={pickCells.grid}
+      demKey={pack?.manifest.id ?? 'online'}
+      onPoint={() => setTab('point')}
+      onClose={closeStation}
+    />
+  ) : tab === 'obs' && obs && insight ? (
+    <ObservationCard
+      obs={obs}
+      onPhoto={(list, i) => setPhotos({ photos: list, i })}
+      onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined}
+      onClose={closeObs}
+    />
+  ) : tab === 'wind' ? (
+    windPanel
+  ) : routeTab ? (
+    routeCard(route)
+  ) : pointTab ? (
+    pointCard(pick)
+  ) : (
+    layersBody
+  );
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
-  const drawer = station && range && (stationTab || (!pointTab && !routeTab))
-    ? <StationDrawer station={station} series={stationSeries} grid={pickCells.grid!} range={range} onTime={setTimeFromChart} />
-    : routeTab || (!pointTab && route)
-    ? <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
-    : pick
-      ? <PointDrawer bundle={pickCells.bundle!} grid={pickCells.grid!} range={range} point={pick} elevation={terrain?.elevation} onTime={setTimeFromChart} />
-      : undefined;
+  const drawer =
+    station && range && (stationTab || (!pointTab && !routeTab)) ? (
+      <StationDrawer
+        station={station}
+        series={stationSeries}
+        grid={pickCells.grid!}
+        range={range}
+        onTime={setTimeFromChart}
+      />
+    ) : routeTab || (!pointTab && route) ? (
+      <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
+    ) : pick ? (
+      <PointDrawer
+        bundle={pickCells.bundle!}
+        grid={pickCells.grid!}
+        range={range}
+        point={pick}
+        elevation={terrain?.elevation}
+        onTime={setTimeFromChart}
+      />
+    ) : undefined;
 
   /**
    * Phone: the picked thing as pages in the bottom sheet (ui/SheetPages): what is here, its graphs, the avalanche
@@ -894,48 +1400,99 @@ export function App() {
       <SheetPages pages={pages.filter((p): p is SheetPage => !!p)} page={sheetPage} onPage={setSheetPage} />
     );
     const graphs = (word: string, label: string): SheetPage | undefined =>
-      drawer ? { id: 'graphs', icon: TbChartLine, word, label, node: <div className="sheet-graphs">{drawer}</div> } : undefined;
+      drawer
+        ? { id: 'graphs', icon: TbChartLine, word, label, node: <div className="sheet-graphs">{drawer}</div> }
+        : undefined;
     const nearby = (node: React.ReactNode, label: string): SheetPage | undefined =>
       node ? { id: 'nearby', icon: TbMapPins, word: 'Nearby', label, node } : undefined;
     if (stationTab) {
       return sheet([
-        { id: 'here', icon: TbBuildingBroadcastTower, word: 'Station', label: 'The station: its latest values', node: body },
+        {
+          id: 'here',
+          icon: TbBuildingBroadcastTower,
+          word: 'Station',
+          label: 'The station: its latest values',
+          node: body,
+        },
         graphs('Graphs', 'Measured, then the forecast, over time'),
         nearby(nearStations(station.position, station.elevation), 'Stations nearby'),
       ]);
     }
     // The avalanche page, with avalanche insight on: the forecast here, or why there is none.
     const avalanche = (node: React.ReactNode, label: string, none: string): SheetPage | false =>
-      insight && { id: 'avalanche', icon: DangerIcon, word: 'Avalanche', label, node: node ?? <p className="hint">{none}</p> };
+      insight && {
+        id: 'avalanche',
+        icon: DangerIcon,
+        word: 'Avalanche',
+        label,
+        node: node ?? <p className="hint">{none}</p>,
+      };
     if (routeTab) {
-      return routeCard(route, (p) => sheet([
-        { id: 'here', icon: TbRoute, word: 'Route', label: 'The route: distance, climb, timing, legs', node: p.route },
-        graphs('Profile', 'The profile along the route, at the hour you pass'),
-        avalanche(p.avalanche, 'The avalanche forecast along the route', 'Add two points or more to see the forecast along the route.'),
-        nearby(p.nearby, 'Observations and stations along the route'),
-      ]));
+      return routeCard(route, (p) =>
+        sheet([
+          {
+            id: 'here',
+            icon: TbRoute,
+            word: 'Route',
+            label: 'The route: distance, climb, timing, legs',
+            node: p.route,
+          },
+          graphs('Profile', 'The profile along the route, at the hour you pass'),
+          avalanche(
+            p.avalanche,
+            'The avalanche forecast along the route',
+            'Add two points or more to see the forecast along the route.',
+          ),
+          nearby(p.nearby, 'Observations and stations along the route'),
+        ]),
+      );
     }
     if (pointTab) {
-      return pointCard(pick, (p) => sheet([
-        { id: 'here', icon: TbMapPin, word: 'Here', label: 'Here: the ground and the weather at this hour', node: p.here },
-        graphs('Graphs', 'The weather here over time'),
-        avalanche(p.avalanche, 'The avalanche forecast for this slope', 'No avalanche forecast covers this point.'),
-        nearby(p.nearby, 'Observations and stations nearby'),
-      ]));
+      return pointCard(pick, (p) =>
+        sheet([
+          {
+            id: 'here',
+            icon: TbMapPin,
+            word: 'Here',
+            label: 'Here: the ground and the weather at this hour',
+            node: p.here,
+          },
+          graphs('Graphs', 'The weather here over time'),
+          avalanche(p.avalanche, 'The avalanche forecast for this slope', 'No avalanche forecast covers this point.'),
+          nearby(p.nearby, 'Observations and stations nearby'),
+        ]),
+      );
     }
     return sheet([{ id: 'here', icon: TbMapPin, word: '', label: '', node: body }]);
   };
 
   const legend: LegendProps = {
-    field: gridField && scale && spec && !radarOn
-      ? { id: gridField, scale, result, kind: spec.kind, windowH, coming: look.coming, second: spec.second ? scales[spec.second.scale] : spec.phase && scales[spec.phase.rainScale], renderer: rendererFor(gridField), phase: spec.phase && estimator }
-      : undefined,
+    field:
+      gridField && scale && spec && !radarOn
+        ? {
+            id: gridField,
+            scale,
+            result,
+            kind: spec.kind,
+            windowH,
+            coming: look.coming,
+            second: spec.second ? scales[spec.second.scale] : spec.phase && scales[spec.phase.rainScale],
+            renderer: rendererFor(gridField),
+            phase: spec.phase && estimator,
+          }
+        : undefined,
     radar: radarOn ? { frame: radarFrame, error: radar.error } : undefined,
-    sun: field === 'sun' ? { scale: scales.sun, time: sunTime, clouds: !!sunCloud, shadows: sunModel === 'shadows' } : undefined,
+    sun:
+      field === 'sun'
+        ? { scale: scales.sun, time: sunTime, clouds: !!sunCloud, shadows: sunModel === 'shadows' }
+        : undefined,
     aspect: scales.aspect,
-    windModel: windSetup?.show.speed && windResult ? { scale: scales.wind, agl: Math.round(windResult.surface.agl) } : undefined,
+    windModel:
+      windSetup?.show.speed && windResult ? { scale: scales.wind, agl: Math.round(windResult.surface.agl) } : undefined,
     overlays: layers,
-    filterRules: look.terrainFilter.flatMap((r, i) => (r.off ? [] : [{ name: ruleName(r, i), color: ruleColor(r, i) }])),
+    filterRules: look.terrainFilter.flatMap((r, i) =>
+      r.off ? [] : [{ name: ruleName(r, i), color: ruleColor(r, i) }],
+    ),
     scales: { slope: scales.slope, danger: scales.danger },
     arrowsKind: wind?.kind,
     windStyle: look.windStyle,
@@ -946,12 +1503,28 @@ export function App() {
   return (
     <>
       <LoadingScreen done />
-      <MapAtTime at={mapLayersAt} bundle={bundle} forecasts={forecasts} terrainFilter={look.terrainFilter} filterMix={look.filterMix} radar={radarFrame} sun={mapSun}
-        layers={layers} basemap={look.basemap} opacity={look.opacity} camera={camera} cameraRef={cameraRef} pack={pack}
+      <MapAtTime
+        at={mapLayersAt}
+        bundle={bundle}
+        forecasts={forecasts}
+        terrainFilter={look.terrainFilter}
+        filterMix={look.filterMix}
+        radar={radarFrame}
+        sun={mapSun}
+        layers={layers}
+        basemap={look.basemap}
+        opacity={look.opacity}
+        camera={camera}
+        cameraRef={cameraRef}
+        pack={pack}
         windStyle={look.windStyle}
-        onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} scaleSlot={scaleSlot} onCameraChange={setLiveCamera}
+        onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })}
+        scaleSlot={scaleSlot}
+        onCameraChange={setLiveCamera}
         // A station has its ring: the pin would cover it.
-        pick={shown === 'station' && station ? undefined : pick} selected={selected} onPick={onMapTap}
+        pick={shown === 'station' && station ? undefined : pick}
+        selected={selected}
+        onPick={onMapTap}
         onRouteTap={(p) => {
           // A tap on the open route's line opens its card (while drawing, it adds a point as anywhere else).
           if (editing && tab === 'route') return onMapTap(p);
@@ -959,58 +1532,147 @@ export function App() {
           if (closeOnTap(false)) return;
           show('route');
         }}
-        windModel={windSetup && { result: windResult, show: windSetup.show }} aloft={aloft}
+        windModel={windSetup && { result: windResult, show: windSetup.show }}
+        aloft={aloft}
         onControls={setMapCtl}
-        route={route && { points: route.points, profile: routeProfile, editable: editing && tab === 'route', cursor: routeCursor }}
-        onRoutePointMove={(i, p) => route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })}
-        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })} onObservation={openObs}
-        stations={stationsMap} onStation={openStation}
-        onSunDrawn={nextSunStep} />
+        route={
+          route && {
+            points: route.points,
+            profile: routeProfile,
+            editable: editing && tab === 'route',
+            cursor: routeCursor,
+          }
+        }
+        onRoutePointMove={(i, p) =>
+          route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })
+        }
+        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })}
+        onObservation={openObs}
+        stations={stationsMap}
+        onStation={openStation}
+        onSunDrawn={nextSunStep}
+      />
 
       <div className="ui">
-        <SidePanel open={sideOpen} onOpen={setSideOpen} tab={sideTab} pins={pins} available={available}
-          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'map' ? x : 'layers') : setTab}>
+        <SidePanel
+          open={sideOpen}
+          onOpen={setSideOpen}
+          tab={sideTab}
+          pins={pins}
+          available={available}
+          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'map' ? x : 'layers') : setTab}
+        >
           {sideTab === 'map' ? mapLayersBody : narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
         </SidePanel>
 
         {/* The right rail: settings, then the map's own buttons. The same rail as the side panel's, without a panel. */}
-        <Rail side="right" label="Map" hideKey="whitelark.rail.right.hidden"
-          buttons={<>
-            <Button icon={TbSettings} className="settings-btn" dot={news} label={`Settings (,)${news ? ': new release notes' : ''}`} onClick={() => openSettings()} />
-            {mapCtl && <MapButtons {...mapCtl} terrain3d={layers.terrain3d} onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })} />}
-          </>} />
+        <Rail
+          side="right"
+          label="Map"
+          hideKey="whitelark.rail.right.hidden"
+          buttons={
+            <>
+              <Button
+                icon={TbSettings}
+                className="settings-btn"
+                dot={news}
+                label={`Settings (,)${news ? ': new release notes' : ''}`}
+                onClick={() => openSettings()}
+              />
+              {mapCtl && (
+                <MapButtons
+                  {...mapCtl}
+                  terrain3d={layers.terrain3d}
+                  onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })}
+                />
+              )}
+            </>
+          }
+        />
 
         {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
-        {aloftFade.mounted && <AltitudeBand shown={aloftFade.shown} lo={look.wind3d.lo} hi={look.wind3d.hi} onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })} />}
+        {aloftFade.mounted && (
+          <AltitudeBand
+            shown={aloftFade.shown}
+            lo={look.wind3d.lo}
+            hi={look.wind3d.hi}
+            onChange={(b) => set({ wind3d: { ...look.wind3d, ...b } })}
+          />
+        )}
 
-        <Footer mode={footer} onMode={setFooter} drawer={sheetCard ? undefined : drawer}
-          card={sheetCard ? phoneCard : undefined} onlySmall={narrow && !sheetCard}
+        <Footer
+          mode={footer}
+          onMode={setFooter}
+          drawer={sheetCard ? undefined : drawer}
+          card={sheetCard ? phoneCard : undefined}
+          onlySmall={narrow && !sheetCard}
           slider={(compact) => (
-            <TimeSlider range={range} fine={sunFine} onTime={setTime} playing={playing} onPlay={setPlaying} compact={compact} badge={pickDanger}
-              step={sunFine ? SUN_STEP : HOUR} paced={sunFine} sun={sunAlong}
-              windowH={spec?.kind === 'amount' ? signedWindow : undefined} />
+            <TimeSlider
+              range={range}
+              fine={sunFine}
+              onTime={setTime}
+              playing={playing}
+              onPlay={setPlaying}
+              compact={compact}
+              badge={pickDanger}
+              step={sunFine ? SUN_STEP : HOUR}
+              paced={sunFine}
+              sun={sunAlong}
+              windowH={spec?.kind === 'amount' ? signedWindow : undefined}
+            />
           )}
           // Phone: the legend is one line at the sheet's foot whatever its size; a tap opens Help with the details.
-          legend={<Legend {...legend} minimal={narrow || footer === 'min'} scaleSlot={setScaleSlot} onDetails={() => openSettings('help')} />} />
+          legend={
+            <Legend
+              {...legend}
+              minimal={narrow || footer === 'min'}
+              scaleSlot={setScaleSlot}
+              onDetails={() => openSettings('help')}
+            />
+          }
+        />
       </div>
 
       {settings && (
-        <Settings tab={settings} onTab={setSettings} onClose={() => { setSettings(undefined); setNews(hasUnseenNotes()); }}
-          theme={theme} onTheme={setTheme} windStyle={look.windStyle} onWindStyle={(windStyle) => set({ windStyle })}
-          wind3d={look.wind3d.on} onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
-          avalanche={look.avalanche} onAvalanche={(avalanche) => set(avalanche ? { avalanche, history: true } : { avalanche })}
-          history={look.history} onHistory={(history) => set({ history })}
-          rail={rail} onRail={setRail} legend={legend} />
+        <Settings
+          tab={settings}
+          onTab={setSettings}
+          onClose={() => {
+            setSettings(undefined);
+            setNews(hasUnseenNotes());
+          }}
+          theme={theme}
+          onTheme={setTheme}
+          windStyle={look.windStyle}
+          onWindStyle={(windStyle) => set({ windStyle })}
+          wind3d={look.wind3d.on}
+          onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
+          avalanche={look.avalanche}
+          onAvalanche={(avalanche) => set(avalanche ? { avalanche, history: true } : { avalanche })}
+          history={look.history}
+          onHistory={(history) => set({ history })}
+          rail={rail}
+          onRail={setRail}
+          legend={legend}
+        />
       )}
       {photos && <PhotoViewer photos={photos.photos} start={photos.i} onClose={() => setPhotos(undefined)} />}
-      {perfOpen && <Suspense fallback={null}><PerfPanel /></Suspense>}
-
+      {perfOpen && (
+        <Suspense fallback={null}>
+          <PerfPanel />
+        </Suspense>
+      )}
     </>
   );
 }
 
 /** The map, following the slider's time as fast as it can draw (useTimePaced); the rest of the app follows later. */
-function MapAtTime({ at, ...p }: Omit<Parameters<typeof MapView>[0], 'field' | 'arrows'> & { at: (t: number) => { field?: FieldLayer; arrows?: ArrowLayer } }) {
+function MapAtTime({
+  at,
+  ...p
+}: Omit<Parameters<typeof MapView>[0], 'field' | 'arrows'> & {
+  at: (t: number) => { field?: FieldLayer; arrows?: ArrowLayer };
+}) {
   const time = useTimePaced();
   const { field, arrows } = at(time);
   return <MapView {...p} field={field} arrows={arrows} />;

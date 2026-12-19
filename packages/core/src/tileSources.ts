@@ -32,7 +32,8 @@ export const isTileset = (t: TileSource): t is TilesetTiles => 'tileset' in t;
 export const tilesetKey = (name: string) => `tilesets/${name}.pmtiles`;
 
 /** A tile set's tiles under a host's base (`…/api/tilesets`): `<base>/<name>/{z}/{x}/{y}`. */
-export const tilesetTileUrl = (base: string, name: string, z: number, x: number, y: number) => `${base}/${name}/${z}/${x}/${y}`;
+export const tilesetTileUrl = (base: string, name: string, z: number, x: number, y: number) =>
+  `${base}/${name}/${z}/${x}/${y}`;
 
 /**
  * Elevation (Terrarium PNG) for the whole world: AWS's open terrain tiles. Their sources need credit where they are used
@@ -48,11 +49,12 @@ export const TERRAIN_TILES: ProviderTiles & { attribution: string } = {
 /** The prebuilt tile sets the maps use, by name. */
 export function tilesets(): Map<string, TilesetTiles> {
   const out = new Map<string, TilesetTiles>();
-  for (const p of BASEMAPS) for (const t of [p.tiles, ...(p.over ?? []).map((o) => o.tiles)]) {
-    if (!t || !isTileset(t)) continue;
-    if (!/^[a-z0-9-]+$/.test(t.tileset)) throw new Error(`Bad tile set name ${t.tileset}`);
-    out.set(t.tileset, t);
-  }
+  for (const p of BASEMAPS)
+    for (const t of [p.tiles, ...(p.over ?? []).map((o) => o.tiles)]) {
+      if (!t || !isTileset(t)) continue;
+      if (!/^[a-z0-9-]+$/.test(t.tileset)) throw new Error(`Bad tile set name ${t.tileset}`);
+      out.set(t.tileset, t);
+    }
   return out;
 }
 

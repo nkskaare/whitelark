@@ -1,36 +1,111 @@
 /* An observation's photos (PhotoViewer.tsx): a box over the map; on a phone the whole screen, on black. */
 .photo-viewer {
-  padding: 0; border: none; background: none; color: var(--fg); max-width: none; max-height: none;
-  &::backdrop { background: rgba(0, 0, 0, .5); }
-  @media (max-width: 720px) { width: 100vw; height: 100dvh; margin: 0; }
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg);
+  max-width: none;
+  max-height: none;
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+  }
+  @media (max-width: 720px) {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+  }
 }
 .photo-box {
-  position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; box-sizing: border-box;
-  width: min(820px, calc(100vw - 40px)); height: min(680px, calc(100vh - 40px));
-  background: var(--bg); border: var(--bw) solid var(--line); border-radius: 3px; overflow: hidden;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  width: min(820px, calc(100vw - 40px));
+  height: min(680px, calc(100vh - 40px));
+  background: var(--bg);
+  border: var(--bw) solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
   > header {
-    display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; font-weight: 700; font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 6px 6px 12px;
+    font-weight: 700;
+    font-size: 13px;
   }
   > footer {
-    display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 8px 12px; font-size: 13px; max-height: 22vh; overflow-y: auto;
-    i { white-space: pre-wrap; }
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+    max-height: 22vh;
+    overflow-y: auto;
+    i {
+      white-space: pre-wrap;
+    }
   }
-  .prev, .next { position: absolute; top: 50%; translate: 0 -50%; &:disabled { visibility: hidden; } }
-  .prev { left: 8px; }
-  .next { right: 8px; }
+  .prev,
+  .next {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    &:disabled {
+      visibility: hidden;
+    }
+  }
+  .prev {
+    left: 8px;
+  }
+  .next {
+    right: 8px;
+  }
   @media (max-width: 720px) {
-    width: 100%; height: 100%; border: none; border-radius: 0; background: #000; color: #fff;
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+    background: #000;
+    color: #fff;
     padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
-    .prev, .next { display: none; } /* swipe */
+    .prev,
+    .next {
+      display: none;
+    } /* swipe */
   }
 }
 .photo-strip {
-  grid-row: 2; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: #000; color: #fff;
-  &::-webkit-scrollbar { display: none; }
+  grid-row: 2;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background: #000;
+  color: #fff;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   figure {
-    flex: 0 0 100%; margin: 0; min-width: 0; height: 100%; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always;
+    flex: 0 0 100%;
+    margin: 0;
+    min-width: 0;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
-  img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  p { padding: 0 24px; text-align: center; font-size: 13px; }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  p {
+    padding: 0 24px;
+    text-align: center;
+    font-size: 13px;
+  }
 }

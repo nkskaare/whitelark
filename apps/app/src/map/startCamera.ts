@@ -12,7 +12,9 @@ export function startCamera(): { camera: Camera; guess: boolean } {
     const c = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Camera | null;
     if (c && Array.isArray(c.center) && c.center.every(Number.isFinite) && Number.isFinite(c.zoom))
       return { camera: { center: c.center, zoom: c.zoom, pitch: c.pitch ?? 0, bearing: c.bearing ?? 0 }, guess: false };
-  } catch { /* fall through to the guess */ }
+  } catch {
+    /* fall through to the guess */
+  }
   const g = guessStartPlace(Intl.DateTimeFormat().resolvedOptions().timeZone, -new Date().getTimezoneOffset());
   return { camera: { center: [g.lon, g.lat], zoom: g.zoom, pitch: 0, bearing: 0 }, guess: true };
 }
@@ -23,7 +25,11 @@ export function saveCamera(c: Camera) {
   clearTimeout(timer);
   timer = setTimeout(() => {
     const { center, zoom, pitch, bearing } = c;
-    try { localStorage.setItem(KEY, JSON.stringify({ center, zoom, pitch, bearing })); } catch { /* full or private */ }
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ center, zoom, pitch, bearing }));
+    } catch {
+      /* full or private */
+    }
   }, 500);
 }
 
@@ -38,9 +44,11 @@ export async function quietPosition(): Promise<{ lat: number; lon: number } | un
   } catch {
     return undefined;
   }
-  return new Promise((resolve) => navigator.geolocation.getCurrentPosition(
-    (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
-    () => resolve(undefined),
-    { enableHighAccuracy: false, maximumAge: 30 * 60e3, timeout: 8000 },
-  ));
+  return new Promise((resolve) =>
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      () => resolve(undefined),
+      { enableHighAccuracy: false, maximumAge: 30 * 60e3, timeout: 8000 },
+    ),
+  );
 }

@@ -1,35 +1,82 @@
 /* The user's place (userMarker.ts): an accent dot ringed in the background colour, the accuracy circle, and the cone
    or arrow towards where the device faces (drawn pointing up; MapLibre turns it from north). */
 .user-loc {
-  width: 18px; height: 18px; pointer-events: none;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
   /* Its own class: the legend's global .dot (styles.css) would size it and push it off the centre. */
   .user-dot {
-    position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; margin: 0; border-radius: 50%;
-    background: var(--accent); border: 3px solid var(--bg);
-    box-shadow: 0 0 0 1px var(--fg), 0 1px 4px rgba(0, 0, 0, .35);
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    box-shadow:
+      0 0 0 1px var(--fg),
+      0 1px 4px rgba(0, 0, 0, 0.35);
     animation: user-pulse 2.4s ease-out infinite;
   }
   /* No fresh position: grey, and no pulse. */
-  &.stale .user-dot { background: var(--muted); animation: none; }
+  &.stale .user-dot {
+    background: var(--muted);
+    animation: none;
+  }
 }
-.user-loc.covered { display: none; }
+.user-loc.covered {
+  display: none;
+}
 .user-cone {
-  width: 100px; height: 100px; pointer-events: none; display: none;
-  svg { width: 100%; height: 100%; display: block; }
-  &.facing { display: block; }
-  &.stale { display: none; }
+  width: 100px;
+  height: 100px;
+  pointer-events: none;
+  display: none;
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  &.facing {
+    display: block;
+  }
+  &.stale {
+    display: none;
+  }
   /* The arrow at its drawn size (64 px for its 64-unit box); with no fresh position it stays, grey. */
-  &.arrow { width: 64px; height: 64px; }
-  .fill { fill: var(--accent); }
-  &.arrow.facing.stale { display: block; }
-  &.stale .fill { fill: var(--muted); }
+  &.arrow {
+    width: 64px;
+    height: 64px;
+  }
+  .fill {
+    fill: var(--accent);
+  }
+  &.arrow.facing.stale {
+    display: block;
+  }
+  &.stale .fill {
+    fill: var(--muted);
+  }
 }
 .user-acc {
-  box-sizing: border-box; border-radius: 50%; pointer-events: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  pointer-events: none;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
 }
 @keyframes user-pulse {
-  0% { box-shadow: 0 0 0 1px var(--fg), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
-  70%, 100% { box-shadow: 0 0 0 1px var(--fg), 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent); }
+  0% {
+    box-shadow:
+      0 0 0 1px var(--fg),
+      0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--fg),
+      0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
 }

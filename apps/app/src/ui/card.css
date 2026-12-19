@@ -2,18 +2,80 @@
    head, the terrain row, swatches, avalanche danger here, the grid of values, small headings and keys. */
 .card {
   header {
-    position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 8px 0 6px;
-    border-bottom: var(--bw) solid var(--line); z-index: 1;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0 6px;
+    border-bottom: var(--bw) solid var(--line);
+    z-index: 1;
   }
-  header > .title { flex: 1; min-width: 0; display: flex; align-items: center; }
-  header .title > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .terrain { display: flex; gap: 14px; align-items: center; padding: 8px 0; font-size: 18px; flex-wrap: wrap; row-gap: 4px; }
-  .terrain > div { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .swatch { display: inline-block; width: 10px; height: 14px; border: var(--bw) solid var(--line); }
-  .danger-here { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--soft); font-size: 12px; }
-  .danger-here .hit { font-weight: 700; }
-  .vals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 0 4px; border-top: 1px solid var(--soft); }
-  h3 { margin: 10px 0 2px; }
-  .key { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10px; color: var(--muted); }
-  .key span { display: inline-flex; align-items: center; gap: 4px; }
+  header > .title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+  header .title > b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .terrain {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 18px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .terrain > div {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .swatch {
+    display: inline-block;
+    width: 10px;
+    height: 14px;
+    border: var(--bw) solid var(--line);
+  }
+  .danger-here {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 0;
+    border-top: 1px solid var(--soft);
+    font-size: 12px;
+  }
+  .danger-here .hit {
+    font-weight: 700;
+  }
+  .vals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    padding: 8px 0 4px;
+    border-top: 1px solid var(--soft);
+  }
+  h3 {
+    margin: 10px 0 2px;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
 }

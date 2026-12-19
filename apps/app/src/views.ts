@@ -51,7 +51,17 @@ export const DEFAULT_STATE: ViewState = {
   coming: false,
   options: {},
   modelId: AUTO_MODEL,
-  layers: { slope: false, aspect: false, danger: true, filter: false, arrows: true, observations: true, stations: true, regions: true, terrain3d: true },
+  layers: {
+    slope: false,
+    aspect: false,
+    danger: true,
+    filter: false,
+    arrows: true,
+    observations: true,
+    stations: true,
+    regions: true,
+    terrain3d: true,
+  },
   terrainFilter: [],
   filterMix: false,
   opacity: DEFAULT_OPACITY,
@@ -65,32 +75,75 @@ export const DEFAULT_STATE: ViewState = {
 const L = DEFAULT_STATE.layers;
 export const BUILTIN_VIEWS: SavedView[] = [
   {
-    id: 'touring', name: 'Touring', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: true, field: null, layers: { ...L, slope: true, danger: true, arrows: false }, opacity: { ...DEFAULT_OPACITY, danger: 0.8 } },
+    id: 'touring',
+    name: 'Touring',
+    builtin: true,
+    state: {
+      ...DEFAULT_STATE,
+      avalanche: true,
+      field: null,
+      layers: { ...L, slope: true, danger: true, arrows: false },
+      opacity: { ...DEFAULT_OPACITY, danger: 0.8 },
+    },
   },
   {
-    id: 'trail-running', name: 'Trail running', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: false, basemap: 'topo', field: 'temperature', windStyle: 'arrows',
-      layers: { ...L, slope: true, danger: false, arrows: true, observations: false, regions: false } },
+    id: 'trail-running',
+    name: 'Trail running',
+    builtin: true,
+    state: {
+      ...DEFAULT_STATE,
+      avalanche: false,
+      basemap: 'topo',
+      field: 'temperature',
+      windStyle: 'arrows',
+      layers: { ...L, slope: true, danger: false, arrows: true, observations: false, regions: false },
+    },
   },
   {
-    id: 'wind-loading', name: 'Wind loading', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'satellite', field: 'wind', windStyle: 'particles',
-      layers: { ...L, danger: false, arrows: true, observations: false }, opacity: { ...DEFAULT_OPACITY, weather: 0.8 } },
+    id: 'wind-loading',
+    name: 'Wind loading',
+    builtin: true,
+    state: {
+      ...DEFAULT_STATE,
+      avalanche: true,
+      basemap: 'satellite',
+      field: 'wind',
+      windStyle: 'particles',
+      layers: { ...L, danger: false, arrows: true, observations: false },
+      opacity: { ...DEFAULT_OPACITY, weather: 0.8 },
+    },
   },
   {
-    id: 'snow', name: 'Snow', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'grey', field: 'snowDepth', layers: { ...L, danger: false, arrows: false } },
+    id: 'snow',
+    name: 'Snow',
+    builtin: true,
+    state: {
+      ...DEFAULT_STATE,
+      avalanche: true,
+      basemap: 'grey',
+      field: 'snowDepth',
+      layers: { ...L, danger: false, arrows: false },
+    },
   },
   {
-    id: 'new-snow', name: 'New snow', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'grey', field: 'snow', windowH: 72, layers: { ...L, danger: false, arrows: true } },
+    id: 'new-snow',
+    name: 'New snow',
+    builtin: true,
+    state: {
+      ...DEFAULT_STATE,
+      avalanche: true,
+      basemap: 'grey',
+      field: 'snow',
+      windowH: 72,
+      layers: { ...L, danger: false, arrows: true },
+    },
   },
 ];
 
-const VIEWS_KEY = 'whitelark.views', CURRENT_KEY = 'whitelark.current';
+const VIEWS_KEY = 'whitelark.views',
+  CURRENT_KEY = 'whitelark.current';
 
-const read = <T,>(key: string, fallback: T): T => {
+const read = <T>(key: string, fallback: T): T => {
   try {
     const s = localStorage.getItem(key);
     return s ? (JSON.parse(s) as T) : fallback;
@@ -101,7 +154,9 @@ const read = <T,>(key: string, fallback: T): T => {
 
 /** Fill in fields added after a view was saved (avalanche insight: by the season, today). */
 export const complete = (s: Partial<ViewState>): ViewState => ({
-  ...DEFAULT_STATE, avalanche: avalancheSeason(), ...s,
+  ...DEFAULT_STATE,
+  avalanche: avalancheSeason(),
+  ...s,
   // Views saved before the history setting: history where insight is on, as the track used to show.
   history: s.history ?? s.avalanche ?? avalancheSeason(),
   basemap: (s.basemap && RENAMED_BASEMAPS[s.basemap]) ?? s.basemap ?? DEFAULT_STATE.basemap,
@@ -109,20 +164,27 @@ export const complete = (s: Partial<ViewState>): ViewState => ({
   opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },
 });
 
-export const loadViews = (): SavedView[] => read<SavedView[]>(VIEWS_KEY, []).map((v) => ({ ...v, state: complete(v.state) }));
+export const loadViews = (): SavedView[] =>
+  read<SavedView[]>(VIEWS_KEY, []).map((v) => ({ ...v, state: complete(v.state) }));
 export const saveViews = (v: SavedView[]) => localStorage.setItem(VIEWS_KEY, JSON.stringify(v));
 /** The state the app was left in, restored on start. */
 export const loadCurrent = (): ViewState => complete(read<Partial<ViewState>>(CURRENT_KEY, {}));
 export const saveCurrent = (s: ViewState) => localStorage.setItem(CURRENT_KEY, JSON.stringify(s));
 
 export const sameLook = (a: ViewState, b: ViewState) => {
-  const { camera: _a, ...x } = a, { camera: _b, ...y } = b;
+  const { camera: _a, ...x } = a,
+    { camera: _b, ...y } = b;
   return JSON.stringify(x) === JSON.stringify(y);
 };
 
 export function exportViews(views: SavedView[]) {
-  const blob = new Blob([JSON.stringify({ app: 'whitelark', kind: 'views', version: 1, views }, null, 2)], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'whitelark-views.json' });
+  const blob = new Blob([JSON.stringify({ app: 'whitelark', kind: 'views', version: 1, views }, null, 2)], {
+    type: 'application/json',
+  });
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: 'whitelark-views.json',
+  });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -131,6 +193,7 @@ export async function importViews(file: File): Promise<SavedView[]> {
   const data = JSON.parse(await file.text());
   const list: SavedView[] = Array.isArray(data) ? data : data.views;
   if (!Array.isArray(list)) throw new Error('not a views file');
-  return list.filter((v) => v && typeof v.name === 'string' && v.state)
+  return list
+    .filter((v) => v && typeof v.name === 'string' && v.state)
     .map((v) => ({ id: crypto.randomUUID(), name: v.name, state: complete(v.state) }));
 }

@@ -4,7 +4,13 @@ import type { OverlayId, WeatherLayerId } from './ui/symbols';
 export type RailItem = `field:${WeatherLayerId}` | `overlay:${OverlayId}`;
 
 export const DEFAULT_RAIL: RailItem[] = [
-  'field:wind', 'field:temperature', 'field:snow', 'field:freezingLevel', 'overlay:slope', 'overlay:danger', 'overlay:arrows',
+  'field:wind',
+  'field:temperature',
+  'field:snow',
+  'field:freezingLevel',
+  'overlay:slope',
+  'overlay:danger',
+  'overlay:arrows',
 ];
 
 const KEY = 'whitelark.rail';

@@ -18,11 +18,14 @@ import type { WindStyle } from './wind';
 
 const MISSING = -1e30;
 /** Particles: at most this many, one per this many square CSS pixels (as before). */
-const MAX_PARTICLES = 8000, PX_PER_PARTICLE = 450;
+const MAX_PARTICLES = 8000,
+  PX_PER_PARTICLE = 450;
 /** A particle dies after this many frames (60 a second); it starts at a random age up to SPAWN_AGE. */
-const LIFE = 100, SPAWN_AGE = 80;
+const LIFE = 100,
+  SPAWN_AGE = 80;
 /** Screen speed: px per frame per m/s; a streak is the last TRAIL frames of movement. */
-const PX_PER_MS = 0.12, TRAIL = 10;
+const PX_PER_MS = 0.12,
+  TRAIL = 10;
 const GROUND_N = 256;
 /** The wind fades in and out over this many ms when it is turned on or off. */
 const FADE_MS = 300;
@@ -242,7 +245,8 @@ class Textures {
     let t = k ? this.ground : this.wind;
     if (!t) {
       t = gl.createTexture()!;
-      if (k) this.ground = t; else this.wind = t;
+      if (k) this.ground = t;
+      else this.wind = t;
     }
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -258,14 +262,17 @@ class Textures {
   }
   /** Bind both (wind on unit 0, ground on 1) and set the uniforms they share. */
   bind(pr: Prog, s: WindGl) {
-    const gl = this.gl, w = s.wind!, g = s.groundFor3d();
+    const gl = this.gl,
+      w = s.wind!,
+      g = s.groundFor3d();
     gl.activeTexture(gl.TEXTURE0);
     this.put(0, w.version, w.grid.nx, w.grid.ny, w.data, true);
     gl.activeTexture(gl.TEXTURE1);
     if (g) this.put(1, g.version, GROUND_N, GROUND_N, g.data, false);
     else if (!this.ground) this.put(1, -2, 1, 1, new Float32Array([0]), false);
     else gl.bindTexture(gl.TEXTURE_2D, this.ground);
-    const b = w.grid.bbox, box = s.box!;
+    const b = w.grid.bbox,
+      box = s.box!;
     gl.uniform1i(pr.u.u_wind, 0);
     gl.uniform1i(pr.u.u_ground, 1);
     gl.uniform2i(pr.u.u_n, w.grid.nx, w.grid.ny);
@@ -285,7 +292,8 @@ const mercY = (lat: number) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math
 
 /** The map's matrix for local coordinates: x, y over the wind box (0..1), z in Mercator units. In float64 here. */
 function localMatrix(m: ArrayLike<number>, box: [number, number, number, number]) {
-  const [x0, y0, dx, dy] = box, out = new Float32Array(16);
+  const [x0, y0, dx, dy] = box,
+    out = new Float32Array(16);
   for (let r = 0; r < 4; r++) {
     out[r] = m[r] * dx;
     out[4 + r] = m[4 + r] * dy;
@@ -305,7 +313,10 @@ class ArrowLayer implements CustomLayerInterface {
   private atlasTex?: WebGLTexture;
   private atlasVersion = -1;
   private quad?: WebGLVertexArrayObject;
-  constructor(readonly id: string, private s: WindGl) {}
+  constructor(
+    readonly id: string,
+    private s: WindGl,
+  ) {}
 
   onAdd(_m: MlMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.gl = gl as WebGL2RenderingContext;
@@ -324,11 +335,13 @@ class ArrowLayer implements CustomLayerInterface {
   }
 
   render(_gl: unknown, opts: CustomRenderMethodInput) {
-    const s = this.s, matrix = opts.defaultProjectionData.mainMatrix as ArrayLike<number>;
+    const s = this.s,
+      matrix = opts.defaultProjectionData.mainMatrix as ArrayLike<number>;
     s.camera(matrix);
     const op = s.arrowOpacity();
     if (!s.wind || !s.box || !s.atlas || op <= 0 || s.style === 'particles') return;
-    const gl = this.gl!, pr = this.pr!;
+    const gl = this.gl!,
+      pr = this.pr!;
     gl.useProgram(pr.p);
     this.tex!.bind(pr, s);
     gl.activeTexture(gl.TEXTURE2);
@@ -383,7 +396,12 @@ class Particles {
   private drawnAt = 0;
 
   constructor(private s: WindGl) {
-    Object.assign(this.canvas.style, { position: 'absolute', inset: '0', pointerEvents: 'none', transition: 'opacity 0.9s' });
+    Object.assign(this.canvas.style, {
+      position: 'absolute',
+      inset: '0',
+      pointerEvents: 'none',
+      transition: 'opacity 0.9s',
+    });
     this.canvas.className = 'wind-particles';
     const gl = this.canvas.getContext('webgl2', { antialias: true, depth: false, premultipliedAlpha: true });
     if (!gl) throw new Error('WebGL2 is required');
@@ -394,7 +412,8 @@ class Particles {
     this.tf = gl.createTransformFeedback()!;
     const init = new Float32Array(MAX_PARTICLES * 4);
     for (let k = 0; k < MAX_PARTICLES; k++) init[k * 4 + 2] = 1e9; // dead: they start where the view is
-    const upLoc = gl.getAttribLocation(this.upd.p, 'a_state'), drLoc = gl.getAttribLocation(this.draw.p, 'a_state');
+    const upLoc = gl.getAttribLocation(this.upd.p, 'a_state'),
+      drLoc = gl.getAttribLocation(this.draw.p, 'a_state');
     for (let k = 0; k < 2; k++) {
       const b = gl.createBuffer()!;
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -419,7 +438,8 @@ class Particles {
   }
 
   resize = () => {
-    const r = this.s.map.getContainer().getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    const r = this.s.map.getContainer().getBoundingClientRect(),
+      dpr = devicePixelRatio || 1;
     this.canvas.width = Math.round(r.width * dpr);
     this.canvas.height = Math.round(r.height * dpr);
   };
@@ -441,10 +461,12 @@ class Particles {
 
   /** Move the particles by the time since the last frame and draw them with the map's current camera. */
   frame() {
-    const s = this.s, gl = this.gl;
+    const s = this.s,
+      gl = this.gl;
     this.drawnAt = performance.now();
     if (!this.raf || !s.wind || !s.box || !s.matrix) return;
-    const now = performance.now(), dt = this.last ? Math.min(3, Math.max(0.1, (now - this.last) / (1000 / 60))) : 1;
+    const now = performance.now(),
+      dt = this.last ? Math.min(3, Math.max(0.1, (now - this.last) / (1000 / 60))) : 1;
     this.last = now;
     const { width, height } = s.map.getContainer().getBoundingClientRect();
     const n = Math.min(MAX_PARTICLES, Math.round((width * height) / PX_PER_PARTICLE));
@@ -512,7 +534,11 @@ export class WindGl {
   private fade = { from: 0, to: 0, t0: 0, ms: FADE_MS };
   private stopTimer = 0;
 
-  constructor(readonly map: MlMap, layerId: string, beforeId?: string) {
+  constructor(
+    readonly map: MlMap,
+    layerId: string,
+    beforeId?: string,
+  ) {
     map.addLayer(new ArrowLayer(layerId, this), beforeId);
     this.particles = new Particles(this);
     map.on('resize', this.particles.resize);
@@ -522,9 +548,11 @@ export class WindGl {
 
   /** dir: where the wind comes from (degrees); spd: m/s. */
   setField(grid: GridGeometry, dir: ArrayLike<number | null>, spd: ArrayLike<number | null>) {
-    const n = grid.nx * grid.ny, data = new Float32Array(2 * n);
+    const n = grid.nx * grid.ny,
+      data = new Float32Array(2 * n);
     for (let k = 0; k < n; k++) {
-      const d = dir[k], v = spd[k];
+      const d = dir[k],
+        v = spd[k];
       const ok = d != null && v != null && !Number.isNaN(d) && !Number.isNaN(v);
       data[2 * k] = ok ? d : MISSING;
       data[2 * k + 1] = ok ? v : MISSING;
@@ -540,18 +568,23 @@ export class WindGl {
   show(on: boolean, style: WindStyle, ink: string, opacity: number) {
     if (ink !== this.ink) {
       this.ink = ink;
-      const h = ink.replace('#', ''), c = (i: number) => parseInt(h.length === 3 ? h[i] + h[i] : h.slice(2 * i, 2 * i + 2), 16) / 255;
+      const h = ink.replace('#', ''),
+        c = (i: number) => parseInt(h.length === 3 ? h[i] + h[i] : h.slice(2 * i, 2 * i + 2), 16) / 255;
       this.inkRgb = [c(0), c(1), c(2)];
       this.atlas = { atlas: windAtlas(ink), version: (this.atlas?.version ?? 0) + 1 };
     }
     // Turned on or off, the wind fades in or out (FADE_MS); stepping back under wind aloft eases slower (0.9 s).
-    const target = on ? opacity : 0, toggled = on !== this.on, ms = toggled ? FADE_MS : 900;
-    const now = performance.now(), cur = this.arrowOpacity();
+    const target = on ? opacity : 0,
+      toggled = on !== this.on,
+      ms = toggled ? FADE_MS : 900;
+    const now = performance.now(),
+      cur = this.arrowOpacity();
     if (target !== this.fade.to) this.fade = { from: cur, to: target, t0: now, ms };
     const changed = toggled || style !== this.style;
     this.on = on;
     this.style = style;
-    const pc = this.particles.canvas.style, run = on && style === 'particles' && !!this.wind;
+    const pc = this.particles.canvas.style,
+      run = on && style === 'particles' && !!this.wind;
     clearTimeout(this.stopTimer);
     if (run && pc.display === 'none') {
       // Shown hidden first, so the fade in runs.
@@ -571,7 +604,8 @@ export class WindGl {
 
   /** The arrows' opacity now: eases to a new value (see show). */
   arrowOpacity() {
-    const { from, to, t0, ms } = this.fade, t = Math.min(1, (performance.now() - t0) / ms);
+    const { from, to, t0, ms } = this.fade,
+      t = Math.min(1, (performance.now() - t0) / ms);
     if (t < 1) this.map.triggerRepaint();
     return from + (to - from) * t;
   }
@@ -589,9 +623,13 @@ export class WindGl {
 
   /** Where new particles start: the view, clipped to the wind box and (over 3D terrain) to the loaded ground. Local. */
   spawnBox(): [number, number, number, number] {
-    const b = this.map.getBounds(), w = this.wind!.grid.bbox, g = this.groundFor3d()?.box;
-    const west = Math.max(b.getWest(), w.west, g?.west ?? -180), east = Math.min(b.getEast(), w.east, g?.east ?? 180);
-    const south = Math.max(b.getSouth(), w.south, g?.south ?? -90), north = Math.min(b.getNorth(), w.north, g?.north ?? 90);
+    const b = this.map.getBounds(),
+      w = this.wind!.grid.bbox,
+      g = this.groundFor3d()?.box;
+    const west = Math.max(b.getWest(), w.west, g?.west ?? -180),
+      east = Math.min(b.getEast(), w.east, g?.east ?? 180);
+    const south = Math.max(b.getSouth(), w.south, g?.south ?? -90),
+      north = Math.min(b.getNorth(), w.north, g?.north ?? 90);
     if (this.map.getTerrain() && !g) return [0, 0, 0, 0];
     const [x0, y0, dx, dy] = this.box!;
     return [(mercX(west) - x0) / dx, (mercY(north) - y0) / dy, (mercX(east) - x0) / dx, (mercY(south) - y0) / dy];
@@ -601,10 +639,13 @@ export class WindGl {
   private loadGround = () => {
     const w = this.wind?.grid.bbox;
     if (!w || !this.map.getTerrain()) return;
-    const v = this.map.getBounds(), snap = (x: number, up: boolean) => (up ? Math.ceil(x * 2) : Math.floor(x * 2)) / 2;
+    const v = this.map.getBounds(),
+      snap = (x: number, up: boolean) => (up ? Math.ceil(x * 2) : Math.floor(x * 2)) / 2;
     const box = {
-      west: Math.max(w.west, snap(v.getWest() - 0.25, false)), east: Math.min(w.east, snap(v.getEast() + 0.25, true)),
-      south: Math.max(w.south, snap(v.getSouth() - 0.15, false)), north: Math.min(w.north, snap(v.getNorth() + 0.15, true)),
+      west: Math.max(w.west, snap(v.getWest() - 0.25, false)),
+      east: Math.min(w.east, snap(v.getEast() + 0.25, true)),
+      south: Math.max(w.south, snap(v.getSouth() - 0.15, false)),
+      north: Math.min(w.north, snap(v.getNorth() + 0.15, true)),
     };
     if (box.west >= box.east || box.south >= box.north) return;
     const key = `${box.west},${box.south},${box.east},${box.north}`;
@@ -612,19 +653,23 @@ export class WindGl {
     this.groundKey = key;
     this.groundAbort?.abort();
     const ac = (this.groundAbort = new AbortController());
-    elevationSampler(groundZoom(box), box.west, box.south, box.east, box.north, ac.signal).then((g) => {
-      if (ac.signal.aborted) return;
-      const data = new Float32Array(GROUND_N * GROUND_N);
-      for (let j = 0; j < GROUND_N; j++) {
-        const lat = box.south + (j / (GROUND_N - 1)) * (box.north - box.south);
-        for (let i = 0; i < GROUND_N; i++) {
-          const h = g.at(lat, box.west + (i / (GROUND_N - 1)) * (box.east - box.west));
-          data[j * GROUND_N + i] = Number.isFinite(h) ? h : MISSING;
+    elevationSampler(groundZoom(box), box.west, box.south, box.east, box.north, ac.signal)
+      .then((g) => {
+        if (ac.signal.aborted) return;
+        const data = new Float32Array(GROUND_N * GROUND_N);
+        for (let j = 0; j < GROUND_N; j++) {
+          const lat = box.south + (j / (GROUND_N - 1)) * (box.north - box.south);
+          for (let i = 0; i < GROUND_N; i++) {
+            const h = g.at(lat, box.west + (i / (GROUND_N - 1)) * (box.east - box.west));
+            data[j * GROUND_N + i] = Number.isFinite(h) ? h : MISSING;
+          }
         }
-      }
-      this.ground = { box, data, version: (this.ground?.version ?? 0) + 1 };
-      this.map.triggerRepaint();
-    }).catch(() => { if (this.groundKey === key) this.groundKey = ''; });
+        this.ground = { box, data, version: (this.ground?.version ?? 0) + 1 };
+        this.map.triggerRepaint();
+      })
+      .catch(() => {
+        if (this.groundKey === key) this.groundKey = '';
+      });
   };
 
   remove() {

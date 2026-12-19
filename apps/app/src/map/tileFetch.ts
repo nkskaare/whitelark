@@ -10,7 +10,13 @@ const DOWN_MS = 60_000;
 let downUntil = 0;
 
 /** A tile of one of our sets; undefined for none (a 404, or our API down): the map under it shows. */
-async function fromTileset(name: string, z: number, x: number, y: number, signal: AbortSignal): Promise<ArrayBuffer | undefined> {
+async function fromTileset(
+  name: string,
+  z: number,
+  x: number,
+  y: number,
+  signal: AbortSignal,
+): Promise<ArrayBuffer | undefined> {
   if (performance.now() < downUntil) return undefined;
   try {
     const res = await fetch(tilesetTileUrl(TILESETS_BASE, name, z, x, y), { signal });
@@ -24,7 +30,13 @@ async function fromTileset(name: string, z: number, x: number, y: number, signal
 }
 
 /** A tile's bytes; undefined where there is no tile (404). Throws when the provider fails, or on abort. */
-export async function fetchTile(s: TileSource, z: number, x: number, y: number, signal: AbortSignal): Promise<ArrayBuffer | undefined> {
+export async function fetchTile(
+  s: TileSource,
+  z: number,
+  x: number,
+  y: number,
+  signal: AbortSignal,
+): Promise<ArrayBuffer | undefined> {
   if (isTileset(s)) return fromTileset(s.tileset, z, x, y, signal);
   const res = await fetch(providerTileUrl(s, z, x, y), { signal });
   if (res.status === 404) return undefined;

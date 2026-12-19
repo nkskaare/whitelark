@@ -10,19 +10,19 @@ The app loads its data with about 15 hand-written hooks and effects, each repeat
 old : new)` so an equal answer doesn't redraw, `JSON.stringify(...)` in the dependency list, and for some a
 `setInterval` with a visibility check. Where:
 
-| Data | Where | Extra |
-|---|---|---|
-| Manifest | `App.tsx` (+ `getManifest`'s own 60 s throttle, `startConditions`) | every 5 min while visible |
-| Core files | `App.tsx`, `getCore` (own promise memo) | started before the map |
-| Weather tiles in view | `App.tsx` (`weatherInView` / `loadView`) | draw what is in memory, then again when loaded |
-| Daily tiles in view | `App.tsx` (`dailyInView` / `loadDaily`) | same |
-| Wind aloft in view | `App.tsx` (`aloftInView` / `loadAloft`) | same, plus a loading flag |
-| Cells (point, route) | `App.tsx` `cellsAt`: a function that calls `useState` / `useEffect` | |
-| Local wind model | `App.tsx` | 250 ms wait, abort, running/error state |
-| Stations, latest, an hour | `stations.ts` | every 5 min; keep the last hour while the next loads |
-| A station's series | `StationCard.tsx` | keep while the same station |
-| Radar frames | `data/radar.ts` | every 5 min |
-| Terrain, sky, route profile | `PointCard.tsx`, `sunHours.ts`, `route/profile.ts` | 120–150 ms wait; work in a worker, not the network |
+| Data                        | Where                                                               | Extra                                                |
+| --------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| Manifest                    | `App.tsx` (+ `getManifest`'s own 60 s throttle, `startConditions`)  | every 5 min while visible                            |
+| Core files                  | `App.tsx`, `getCore` (own promise memo)                             | started before the map                               |
+| Weather tiles in view       | `App.tsx` (`weatherInView` / `loadView`)                            | draw what is in memory, then again when loaded       |
+| Daily tiles in view         | `App.tsx` (`dailyInView` / `loadDaily`)                             | same                                                 |
+| Wind aloft in view          | `App.tsx` (`aloftInView` / `loadAloft`)                             | same, plus a loading flag                            |
+| Cells (point, route)        | `App.tsx` `cellsAt`: a function that calls `useState` / `useEffect` |                                                      |
+| Local wind model            | `App.tsx`                                                           | 250 ms wait, abort, running/error state              |
+| Stations, latest, an hour   | `stations.ts`                                                       | every 5 min; keep the last hour while the next loads |
+| A station's series          | `StationCard.tsx`                                                   | keep while the same station                          |
+| Radar frames                | `data/radar.ts`                                                     | every 5 min                                          |
+| Terrain, sky, route profile | `PointCard.tsx`, `sunHours.ts`, `route/profile.ts`                  | 120–150 ms wait; work in a worker, not the network   |
 
 What stays as it is: the storage under it. Tiles and core files live in the Cache API and work offline
 (`cachedFetch`), map packs in OPFS, and decoded tiles in `data/conditions.ts`' own memory (least recently used,
@@ -47,7 +47,10 @@ instead of an effect. The tiles keep their memory layer, and Query sits on top o
 ```ts
 useQuery({
   queryKey: ['weather', manifest?.generatedAt, tileModel, viewKey, groups],
-  queryFn: async () => { await loadView(manifest, tileModel, view, groups); return weatherInView(manifest, tileModel, view, groups); },
+  queryFn: async () => {
+    await loadView(manifest, tileModel, view, groups);
+    return weatherInView(manifest, tileModel, view, groups);
+  },
   placeholderData: (last) => weatherInView(manifest, tileModel, view, groups) ?? last, // what is in memory now
   enabled: !!manifest && !!view && !pack,
 });

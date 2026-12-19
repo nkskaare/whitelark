@@ -4,8 +4,14 @@ import { createReadStream } from 'node:fs';
 import { copyFile, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import {
-  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadBucketCommand, ListObjectsV2Command, NoSuchKey,
-  PutObjectCommand, S3Client,
+  CreateBucketCommand,
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  HeadBucketCommand,
+  ListObjectsV2Command,
+  NoSuchKey,
+  PutObjectCommand,
+  S3Client,
 } from '@aws-sdk/client-s3';
 import { unpackSync } from '@whitelark/core';
 import { asBuffer, compression } from './compression';
@@ -72,7 +78,9 @@ export class FsStore implements ObjectStore {
 
   async children(prefix: string) {
     try {
-      return (await readdir(this.path(prefix), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+      return (await readdir(this.path(prefix), { withFileTypes: true }))
+        .filter((d) => d.isDirectory())
+        .map((d) => d.name);
     } catch {
       return [];
     }
@@ -84,7 +92,14 @@ export class FsStore implements ObjectStore {
   }
 }
 
-export type S3Config = { endpoint?: string; region: string; bucket: string; accessKeyId?: string; secretAccessKey?: string; forcePathStyle: boolean };
+export type S3Config = {
+  endpoint?: string;
+  region: string;
+  bucket: string;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  forcePathStyle: boolean;
+};
 
 export class S3Store implements ObjectStore {
   readonly kind: string;
@@ -92,10 +107,16 @@ export class S3Store implements ObjectStore {
   constructor(private cfg: S3Config) {
     this.kind = `s3://${cfg.bucket}${cfg.endpoint ? ` at ${cfg.endpoint}` : ''}`;
     this.s3 = new S3Client({
-      region: cfg.region, endpoint: cfg.endpoint, forcePathStyle: cfg.forcePathStyle,
+      region: cfg.region,
+      endpoint: cfg.endpoint,
+      forcePathStyle: cfg.forcePathStyle,
       // Checksums only where S3 demands them: R2 and others don't take the SDK's default ones on a streamed upload.
-      requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED',
-      credentials: cfg.accessKeyId && cfg.secretAccessKey ? { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey } : undefined,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
+      credentials:
+        cfg.accessKeyId && cfg.secretAccessKey
+          ? { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey }
+          : undefined,
     });
   }
 
@@ -134,7 +155,9 @@ export class S3Store implements ObjectStore {
 
   async getRange(key: string, offset: number, length: number) {
     try {
-      const r = await this.s3.send(new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key, Range: `bytes=${offset}-${offset + length - 1}` }));
+      const r = await this.s3.send(
+        new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key, Range: `bytes=${offset}-${offset + length - 1}` }),
+      );
       return Buffer.from(await r.Body!.transformToByteArray());
     } catch (e) {
       if (e instanceof NoSuchKey || (e as { name?: string }).name === 'NoSuchKey') return undefined;
@@ -145,25 +168,40 @@ export class S3Store implements ObjectStore {
   }
 
   async put(key: string, body: Buffer, opts: PutOptions) {
-    await this.s3.send(new PutObjectCommand({
-      Bucket: this.cfg.bucket, Key: key, Body: body, ContentType: opts.contentType,
-      ContentEncoding: opts.encoding, CacheControl: opts.cacheControl,
-    }));
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.cfg.bucket,
+        Key: key,
+        Body: body,
+        ContentType: opts.contentType,
+        ContentEncoding: opts.encoding,
+        CacheControl: opts.cacheControl,
+      }),
+    );
   }
 
   async putFile(key: string, path: string, opts: PutOptions) {
     const { size } = await stat(path);
-    await this.s3.send(new PutObjectCommand({
-      Bucket: this.cfg.bucket, Key: key, Body: createReadStream(path), ContentLength: size, ContentType: opts.contentType,
-      ContentEncoding: opts.encoding, CacheControl: opts.cacheControl,
-    }));
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.cfg.bucket,
+        Key: key,
+        Body: createReadStream(path),
+        ContentLength: size,
+        ContentType: opts.contentType,
+        ContentEncoding: opts.encoding,
+        CacheControl: opts.cacheControl,
+      }),
+    );
   }
 
   async children(prefix: string) {
     const out: string[] = [];
     let token: string | undefined;
     do {
-      const r = await this.s3.send(new ListObjectsV2Command({ Bucket: this.cfg.bucket, Prefix: prefix, Delimiter: '/', ContinuationToken: token }));
+      const r = await this.s3.send(
+        new ListObjectsV2Command({ Bucket: this.cfg.bucket, Prefix: prefix, Delimiter: '/', ContinuationToken: token }),
+      );
       for (const p of r.CommonPrefixes ?? []) if (p.Prefix) out.push(p.Prefix.slice(prefix.length).replace(/\/$/, ''));
       token = r.NextContinuationToken;
     } while (token);
@@ -171,12 +209,20 @@ export class S3Store implements ObjectStore {
   }
 
   async deletePrefix(prefix: string) {
-    let n = 0, token: string | undefined;
+    let n = 0,
+      token: string | undefined;
     do {
-      const r = await this.s3.send(new ListObjectsV2Command({ Bucket: this.cfg.bucket, Prefix: prefix, ContinuationToken: token }));
+      const r = await this.s3.send(
+        new ListObjectsV2Command({ Bucket: this.cfg.bucket, Prefix: prefix, ContinuationToken: token }),
+      );
       const keys = (r.Contents ?? []).map((o) => ({ Key: o.Key! }));
       for (let i = 0; i < keys.length; i += 1000) {
-        await this.s3.send(new DeleteObjectsCommand({ Bucket: this.cfg.bucket, Delete: { Objects: keys.slice(i, i + 1000), Quiet: true } }));
+        await this.s3.send(
+          new DeleteObjectsCommand({
+            Bucket: this.cfg.bucket,
+            Delete: { Objects: keys.slice(i, i + 1000), Quiet: true },
+          }),
+        );
       }
       n += keys.length;
       token = r.NextContinuationToken;
@@ -191,9 +237,17 @@ export async function getJsonObject<T>(store: ObjectStore, key: string): Promise
   return b ? (JSON.parse(new TextDecoder().decode(unpackSync(compression, b))) as T) : undefined;
 }
 
-export async function putJsonObject(store: ObjectStore, key: string, value: unknown, cacheControl = 'no-cache', packed = false) {
+export async function putJsonObject(
+  store: ObjectStore,
+  key: string,
+  value: unknown,
+  cacheControl = 'no-cache',
+  packed = false,
+) {
   const json = Buffer.from(JSON.stringify(value));
-  await store.put(key, packed ? asBuffer(compression.compressSync(json)) : json,
-    { contentType: 'application/json', encoding: packed ? compression.encoding : undefined, cacheControl });
+  await store.put(key, packed ? asBuffer(compression.compressSync(json)) : json, {
+    contentType: 'application/json',
+    encoding: packed ? compression.encoding : undefined,
+    cacheControl,
+  });
 }
-

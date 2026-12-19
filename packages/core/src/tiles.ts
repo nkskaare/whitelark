@@ -7,7 +7,16 @@
 //
 // A cell's value stands for the cell's centre, so a set of tiles at one level is a regular grid of cell centres, and
 // tiles stitch into one WeatherGrid (mergeGrids) that the renderers use as before.
-import { ALOFT_VARIABLES, type AloftVariable, type BBox, type DailyGrid, type DailyVariable, type WeatherGrid, type WeatherModel, type WeatherVariable } from './domain';
+import {
+  ALOFT_VARIABLES,
+  type AloftVariable,
+  type BBox,
+  type DailyGrid,
+  type DailyVariable,
+  type WeatherGrid,
+  type WeatherModel,
+  type WeatherVariable,
+} from './domain';
 
 /** Anything a tile holds: hourly weather, wind aloft, or daily values (history and the snow model). */
 export type TileVariable = WeatherVariable | DailyVariable | AloftVariable;
@@ -73,7 +82,8 @@ export const TILE_GROUPS: Record<TileGroup, TileVariable[]> = {
 /** Groups the builder makes at every level, for every model. */
 export const PREBUILT_GROUPS: TileGroup[] = ['temperature', 'wind', 'precipitation', 'cloud', 'freezingLevel'];
 /** Wind aloft is built at level 3 (9 km) and fitted to level 4 (18 km): the levels the 3D wind view shows. */
-export const ALOFT_LEVEL = BASE_LEVEL, ALOFT_TOP = BASE_LEVEL + 1;
+export const ALOFT_LEVEL = BASE_LEVEL,
+  ALOFT_TOP = BASE_LEVEL + 1;
 /** Hours of wind aloft built ahead: the next two days. */
 export const ALOFT_HOURS = 48;
 export const groupOf = (v: WeatherVariable) =>
@@ -102,13 +112,15 @@ export function tileOf(lat: number, lon: number, level: number): TileId {
 /** The area a tile covers (its cells' outer edges). */
 export function tileBBox(t: TileId): BBox {
   const { dLat, dLon } = cellSize(t.level);
-  const south = LATTICE.lat0 + t.y * TILE_CELLS * dLat, west = LATTICE.lon0 + t.x * TILE_CELLS * dLon;
+  const south = LATTICE.lat0 + t.y * TILE_CELLS * dLat,
+    west = LATTICE.lon0 + t.x * TILE_CELLS * dLon;
   return { south, west, north: south + TILE_CELLS * dLat, east: west + TILE_CELLS * dLon };
 }
 
 /** The tiles at a level that touch a box, row by row from the south-west. */
 export function tilesFor(b: BBox, level: number): TileId[] {
-  const sw = tileOf(b.south, b.west, level), ne = tileOf(b.north, b.east, level);
+  const sw = tileOf(b.south, b.west, level),
+    ne = tileOf(b.north, b.east, level);
   const out: TileId[] = [];
   for (let y = sw.y; y <= ne.y; y++) for (let x = sw.x; x <= ne.x; x++) out.push({ level, x, y });
   return out;
@@ -136,7 +148,11 @@ export function tilePoints(t: TileId): { lat: number; lon: number }[] {
 export function tileGeometry(t: TileId) {
   const first = cellCentre(t.x * TILE_CELLS, t.y * TILE_CELLS, t.level);
   const last = cellCentre((t.x + 1) * TILE_CELLS - 1, (t.y + 1) * TILE_CELLS - 1, t.level);
-  return { bbox: { south: first.lat, west: first.lon, north: last.lat, east: last.lon }, nx: TILE_CELLS, ny: TILE_CELLS };
+  return {
+    bbox: { south: first.lat, west: first.lon, north: last.lat, east: last.lon },
+    nx: TILE_CELLS,
+    ny: TILE_CELLS,
+  };
 }
 
 // ---------- Coarser levels from finer ones ----------
@@ -172,25 +188,39 @@ export const AGGREGATION: Record<TileVariable, 'smooth' | 'max' | 'vector'> = {
   driftIndex: 'smooth',
   uvIndexMax: 'smooth',
   // Wind aloft as east and north parts: a smooth fit of each is a fit of the vector.
-  ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, 'smooth'])) as Record<AloftVariable, 'smooth'>,
+  ...(Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, 'smooth'])) as Record<AloftVariable, 'smooth'>),
 };
 
 /** Speed and direction pairs fitted together as a vector. */
-const VECTORS: [TileVariable, TileVariable][] = [['windSpeed', 'windDirection'], ['windSpeedMax', 'windDirectionDominant']];
+const VECTORS: [TileVariable, TileVariable][] = [
+  ['windSpeed', 'windDirection'],
+  ['windSpeedMax', 'windDirectionDominant'],
+];
 
 /** A fit may overshoot near a sharp edge: clamp to what the variable can be. */
 const BOUNDS: Partial<Record<TileVariable, [number, number]>> = {
-  precipitation: [0, Infinity], rain: [0, Infinity], snowfall: [0, Infinity], cloudCover: [0, 100],
-  freezingLevel: [0, Infinity], cloudBase: [0, Infinity], cloudTop: [0, Infinity],
-  snowfallSum: [0, Infinity], rainSum: [0, Infinity], snowDepth: [0, Infinity], newSnowDepth: [0, Infinity],
-  snowWetness: [0, 100], driftIndex: [0, Infinity], uvIndexMax: [0, Infinity],
+  precipitation: [0, Infinity],
+  rain: [0, Infinity],
+  snowfall: [0, Infinity],
+  cloudCover: [0, 100],
+  freezingLevel: [0, Infinity],
+  cloudBase: [0, Infinity],
+  cloudTop: [0, Infinity],
+  snowfallSum: [0, Infinity],
+  rainSum: [0, Infinity],
+  snowDepth: [0, Infinity],
+  newSnowDepth: [0, Infinity],
+  snowWetness: [0, 100],
+  driftIndex: [0, Infinity],
+  uvIndexMax: [0, Infinity],
 };
 
 type Sample = { x: number; y: number; z: number };
 
 /** Solve a small linear system (Gaussian elimination, partial pivoting). Undefined when singular. */
 function solve(A: number[][], b: number[]): number[] | undefined {
-  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  const n = b.length,
+    M = A.map((r, i) => [...r, b[i]]);
   for (let c = 0; c < n; c++) {
     let p = c;
     for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
@@ -221,7 +251,8 @@ export function fitCentre(samples: Sample[]): number {
   const mean = (xs: Sample[]) => xs.reduce((a, s) => a + s.z, 0) / xs.length;
   const fallback = inner.length ? mean(inner) : mean(ok);
   if (ok.length < 8 || inner.length < 2) return fallback;
-  const A = Array.from({ length: 6 }, () => new Array<number>(6).fill(0)), b = new Array<number>(6).fill(0);
+  const A = Array.from({ length: 6 }, () => new Array<number>(6).fill(0)),
+    b = new Array<number>(6).fill(0);
   for (const { x, y, z } of ok) {
     const f = [1, x, y, x * x, x * y, y * y];
     for (let i = 0; i < 6; i++) {
@@ -234,7 +265,12 @@ export function fitCentre(samples: Sample[]): number {
 
 /** The four tiles one level down that make up a tile. */
 export const childrenOf = (t: TileId): TileId[] =>
-  [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => ({ level: t.level - 1, x: 2 * t.x + dx, y: 2 * t.y + dy }));
+  [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ].map(([dx, dy]) => ({ level: t.level - 1, x: 2 * t.x + dx, y: 2 * t.y + dy }));
 
 export const parentOf = (t: TileId): TileId => ({ level: t.level + 1, x: Math.floor(t.x / 2), y: Math.floor(t.y / 2) });
 
@@ -247,12 +283,15 @@ const INNER = WINDOW.flatMap(([di, dj], k) => (di >= 0 && di <= 1 && dj >= 0 && 
  * With all 16 finer cells there, the fitted surface's centre value is a fixed weighted sum of them (least squares is
  * linear in the values): the weights, worked out once from fitCentre itself.
  */
-const FULL_WEIGHTS = WINDOW.map((_, k) => fitCentre(WINDOW.map(([di, dj], m) => ({ x: di - 0.5, y: dj - 0.5, z: m === k ? 1 : 0 }))));
+const FULL_WEIGHTS = WINDOW.map((_, k) =>
+  fitCentre(WINDOW.map(([di, dj], m) => ({ x: di - 0.5, y: dj - 0.5, z: m === k ? 1 : 0 }))),
+);
 /** The centre value from the 16 finer values: the weighted sum when all are there, else the full fit. */
 function fitWindow(zs: number[]): number {
   let sum = 0;
   for (let m = 0; m < zs.length; m++) {
-    if (!Number.isFinite(zs[m])) return fitCentre(WINDOW.map(([di, dj], n) => ({ x: di - 0.5, y: dj - 0.5, z: zs[n] })));
+    if (!Number.isFinite(zs[m]))
+      return fitCentre(WINDOW.map(([di, dj], n) => ({ x: di - 0.5, y: dj - 0.5, z: zs[n] })));
     sum += FULL_WEIGHTS[m] * zs[m];
   }
   return sum;
@@ -263,9 +302,13 @@ function fitWindow(zs: number[]): number {
  * is none). Finer tiles with other times than the first one found are left out.
  */
 export function aggregateTile<G extends TileGrid>(parent: TileId, get: (t: TileId) => G | undefined): G {
-  const any = childrenOf(parent).map(get).find((g) => g);
+  const any = childrenOf(parent)
+    .map(get)
+    .find((g) => g);
   if (!any) throw new Error('aggregateTile: no finer tiles');
-  const N = TILE_CELLS, level = parent.level - 1, run = any.times.join();
+  const N = TILE_CELLS,
+    level = parent.level - 1,
+    run = any.times.join();
   const tiles = new Map<string, G | undefined>();
   const tile = (t: TileId) => {
     const k = tileKey(t);
@@ -281,13 +324,18 @@ export function aggregateTile<G extends TileGrid>(parent: TileId, get: (t: TileI
   const pairs = VECTORS.filter(([s, d]) => values[s] && values[d]);
   // Where each coarse cell's 16 finer cells are (their tile and index), found once for all hours and variables.
   const refs = Array.from({ length: N * N }, (_, k) => {
-    const fi0 = 2 * (parent.x * N + (k % N)), fj0 = 2 * (parent.y * N + Math.floor(k / N));
+    const fi0 = 2 * (parent.x * N + (k % N)),
+      fj0 = 2 * (parent.y * N + Math.floor(k / N));
     return WINDOW.map(([di, dj]) => {
-      const fi = fi0 + di, fj = fj0 + dj, id = { level, x: Math.floor(fi / N), y: Math.floor(fj / N) };
+      const fi = fi0 + di,
+        fj = fj0 + dj,
+        id = { level, x: Math.floor(fi / N), y: Math.floor(fj / N) };
       return { g: tile(id), i: (fj - id.y * N) * N + (fi - id.x * N) };
     });
   });
-  const zs = new Array<number>(WINDOW.length), us = new Array<number>(WINDOW.length), ws = new Array<number>(WINDOW.length);
+  const zs = new Array<number>(WINDOW.length),
+    us = new Array<number>(WINDOW.length),
+    ws = new Array<number>(WINDOW.length);
   for (let t = 0; t < any.times.length; t++) {
     for (let k = 0; k < N * N; k++) {
       const ref = refs[k];
@@ -309,11 +357,14 @@ export function aggregateTile<G extends TileGrid>(parent: TileId, get: (t: TileI
       for (const [sv, dv] of pairs) {
         // Wind blows towards -(sin, cos) of where it comes from; fit east and north parts, then back.
         for (let m = 0; m < ref.length; m++) {
-          const g = ref[m].g, sp = g?.values[sv]?.[t]?.[ref[m].i] ?? NaN, dir = ((g?.values[dv]?.[t]?.[ref[m].i] ?? NaN) * Math.PI) / 180;
+          const g = ref[m].g,
+            sp = g?.values[sv]?.[t]?.[ref[m].i] ?? NaN,
+            dir = ((g?.values[dv]?.[t]?.[ref[m].i] ?? NaN) * Math.PI) / 180;
           us[m] = -sp * Math.sin(dir);
           ws[m] = -sp * Math.cos(dir);
         }
-        const u = fitWindow(us), w = fitWindow(ws);
+        const u = fitWindow(us),
+          w = fitWindow(ws);
         values[sv]![t][k] = Math.hypot(u, w);
         values[dv]![t][k] = ((Math.atan2(-u, -w) * 180) / Math.PI + 360) % 360;
       }
@@ -333,29 +384,43 @@ export function mergeGrids<G extends TileGrid>(tiles: { id: TileId; grid: G }[])
   if (!tiles.length) return undefined;
   const level = tiles[0].id.level;
   if (tiles.some((t) => t.id.level !== level)) throw new Error('mergeGrids: tiles from different levels');
-  const x0 = Math.min(...tiles.map((t) => t.id.x)), x1 = Math.max(...tiles.map((t) => t.id.x));
-  const y0 = Math.min(...tiles.map((t) => t.id.y)), y1 = Math.max(...tiles.map((t) => t.id.y));
-  const N = TILE_CELLS, nx = (x1 - x0 + 1) * N, ny = (y1 - y0 + 1) * N;
+  const x0 = Math.min(...tiles.map((t) => t.id.x)),
+    x1 = Math.max(...tiles.map((t) => t.id.x));
+  const y0 = Math.min(...tiles.map((t) => t.id.y)),
+    y1 = Math.max(...tiles.map((t) => t.id.y));
+  const N = TILE_CELLS,
+    nx = (x1 - x0 + 1) * N,
+    ny = (y1 - y0 + 1) * N;
   // Empty tiles (sea, abroad) have no times: the times come from one that has them.
   const base = tiles.find((t) => t.grid.times.length)?.grid ?? tiles[0].grid;
   const vars = [...new Set(tiles.flatMap((t) => Object.keys(t.grid.values)))] as TileVariable[];
   const values: TileGrid['values'] = {};
   for (const v of vars) values[v] = base.times.map(() => new Float32Array(nx * ny).fill(NaN) as unknown as number[]);
   for (const { id, grid } of tiles) {
-    const ox = (id.x - x0) * N, oy = (id.y - y0) * N;
+    const ox = (id.x - x0) * N,
+      oy = (id.y - y0) * N;
     for (const v of vars) {
       const src = grid.values[v];
       if (!src) continue;
       for (let t = 0; t < base.times.length; t++) {
-        const from = src[t], to = values[v]![t];
+        const from = src[t],
+          to = values[v]![t];
         if (!to) continue;
         if (!from) continue;
         for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) to[(oy + r) * nx + ox + c] = from[r * N + c] ?? NaN;
       }
     }
   }
-  const sw = tileGeometry({ level, x: x0, y: y0 }).bbox, ne = tileGeometry({ level, x: x1, y: y1 }).bbox;
-  return { ...base, bbox: { south: sw.south, west: sw.west, north: ne.north, east: ne.east }, nx, ny, values, aloft: undefined } as G;
+  const sw = tileGeometry({ level, x: x0, y: y0 }).bbox,
+    ne = tileGeometry({ level, x: x1, y: y1 }).bbox;
+  return {
+    ...base,
+    bbox: { south: sw.south, west: sw.west, north: ne.north, east: ne.east },
+    nx,
+    ny,
+    values,
+    aloft: undefined,
+  } as G;
 }
 
 // ---------- The tile file: JSON ----------
@@ -394,7 +459,10 @@ export const TILE_STEP: Record<TileVariable, number> = {
   driftIndex: 0.1,
   uvIndexMax: 0.1,
   // Wind aloft: 0.1 m/s; level heights to the metre.
-  ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, v.startsWith('aloftZ') ? 1 : 0.1])) as Record<AloftVariable, number>,
+  ...(Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, v.startsWith('aloftZ') ? 1 : 0.1])) as Record<
+    AloftVariable,
+    number
+  >),
 };
 
 /**
@@ -419,7 +487,9 @@ export type TileFile = TileHeader & { values: Partial<Record<TileVariable, (numb
 
 /** A tile as a file (UTF-8 JSON): all its variables, or only `only` (the ones a map layer needs). */
 export function encodeTile(id: TileId, g: TileGrid, opts: { run?: string; only?: TileVariable[] } = {}): Uint8Array {
-  const vars = (Object.keys(g.values) as TileVariable[]).filter((v) => g.values[v] && (!opts.only || opts.only.includes(v)));
+  const vars = (Object.keys(g.values) as TileVariable[]).filter(
+    (v) => g.values[v] && (!opts.only || opts.only.includes(v)),
+  );
   const cells = TILE_CELLS * TILE_CELLS;
   const values: TileFile['values'] = {};
   for (const v of vars) {
@@ -432,7 +502,16 @@ export function encodeTile(id: TileId, g: TileGrid, opts: { run?: string; only?:
       });
     });
   }
-  const file: TileFile = { tile: id, model: g.model, source: g.source, fetchedAt: g.fetchedAt, run: opts.run, times: g.times, vars, values };
+  const file: TileFile = {
+    tile: id,
+    model: g.model,
+    source: g.source,
+    fetchedAt: g.fetchedAt,
+    run: opts.run,
+    times: g.times,
+    vars,
+    values,
+  };
   return new TextEncoder().encode(JSON.stringify(file));
 }
 
@@ -441,7 +520,10 @@ export function encodeTile(id: TileId, g: TileGrid, opts: { run?: string; only?:
  * app keeps many tiles), typed as number[] like the rest of WeatherGrid: only read by index and length. Missing values
  * (null in the file) become NaN.
  */
-export function decodeTile<G extends TileGrid = WeatherGrid>(bytes: Uint8Array | string, opts: { compact?: boolean } = {}): { header: TileHeader; grid: G } {
+export function decodeTile<G extends TileGrid = WeatherGrid>(
+  bytes: Uint8Array | string,
+  opts: { compact?: boolean } = {},
+): { header: TileHeader; grid: G } {
   const file = JSON.parse(typeof bytes === 'string' ? bytes : new TextDecoder().decode(bytes)) as TileFile;
   const { values: raw, ...header } = file;
   const values: TileGrid['values'] = {};
@@ -457,7 +539,13 @@ export function decodeTile<G extends TileGrid = WeatherGrid>(bytes: Uint8Array |
     header,
     grid: {
       model: header.model,
-      source: header.source, fetchedAt: header.fetchedAt, bbox, nx, ny, times: header.times, values,
+      source: header.source,
+      fetchedAt: header.fetchedAt,
+      bbox,
+      nx,
+      ny,
+      times: header.times,
+      values,
     } as G,
   };
 }
@@ -478,11 +566,20 @@ export const tilePath = (model: string, run: string, group: TileGroup, t: TileId
 export const dayKey = (day: string) => day.replace(/-/g, '');
 
 /** Path of a daily tile: one file per product and tile with all its variables, written once a day. */
-export const dailyPath = (product: string, day: string, t: TileId) => `daily/${product}/${dayKey(day)}/${t.level}/${t.x}/${t.y}.json`;
+export const dailyPath = (product: string, day: string, t: TileId) =>
+  `daily/${product}/${dayKey(day)}/${t.level}/${t.x}/${t.y}.json`;
 
 /** Which daily product holds which variables (the app loads only the product a layer needs). */
 export const DAILY_PRODUCTS: Record<string, DailyVariable[]> = {
-  'met-nordic-daily': ['snowfallSum', 'rainSum', 'windSpeedMax', 'windGustMax', 'windDirectionDominant', 'temperatureMax', 'temperatureMin'],
+  'met-nordic-daily': [
+    'snowfallSum',
+    'rainSum',
+    'windSpeedMax',
+    'windGustMax',
+    'windDirectionDominant',
+    'temperatureMax',
+    'temperatureMin',
+  ],
   senorge: ['snowDepth', 'newSnowDepth', 'snowWetness'],
   snowgrid: ['snowDepth'],
   'uv-daily': ['uvIndexMax'],
@@ -492,8 +589,15 @@ export const DAILY_PRODUCTS: Record<string, DailyVariable[]> = {
 export function dailyFromTiles(g: TileGrid, forecastFrom?: string): DailyGrid {
   const { id: _id, ...product } = g.model;
   return {
-    source: g.source, fetchedAt: g.fetchedAt, product: { id: g.model.id, ...product }, bbox: g.bbox, nx: g.nx, ny: g.ny,
-    days: g.times, forecastFrom, values: g.values as DailyGrid['values'],
+    source: g.source,
+    fetchedAt: g.fetchedAt,
+    product: { id: g.model.id, ...product },
+    bbox: g.bbox,
+    nx: g.nx,
+    ny: g.ny,
+    days: g.times,
+    forecastFrom,
+    values: g.values as DailyGrid['values'],
   };
 }
 

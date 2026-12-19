@@ -14,14 +14,23 @@ const OGD = 'https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson';
 
 export type TirolFeature = {
   geometry: { coordinates: [number, number, number?] };
-  properties: Record<string, string | number | null | undefined> & { name: string; plot: string; operator: string; date?: string };
+  properties: Record<string, string | number | null | undefined> & {
+    name: string;
+    plot: string;
+    operator: string;
+    date?: string;
+  };
 };
 export type TirolOgd = { features: TirolFeature[] };
 
 /** OGD keys → our elements, with the factor to our unit. */
 const KEYS: [string, StationElement, number][] = [
-  ['LT', 'temperature', 1], ['RH', 'humidity', 1], ['WG', 'windSpeed', 1 / 3.6], ['WG_BOE', 'windGust', 1 / 3.6],
-  ['WR', 'windDirection', 1], ['HS', 'snowDepth', 1],
+  ['LT', 'temperature', 1],
+  ['RH', 'humidity', 1],
+  ['WG', 'windSpeed', 1 / 3.6],
+  ['WG_BOE', 'windGust', 1 / 3.6],
+  ['WR', 'windDirection', 1],
+  ['HS', 'snowDepth', 1],
 ];
 
 const idOf = (p: TirolFeature['properties']) => `LWDT:${p['LWD-Nummer'] ?? p.plot}`;
@@ -29,14 +38,22 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 
 export function stationsFromTirol(doc: TirolOgd, bbox: BBox): Station[] {
   return doc.features.flatMap((f) => {
-    const [lon, lat, elevation] = f.geometry.coordinates, p = f.properties;
+    const [lon, lat, elevation] = f.geometry.coordinates,
+      p = f.properties;
     if (!(lat >= bbox.south && lat <= bbox.north && lon >= bbox.west && lon <= bbox.east)) return [];
     const elements = KEYS.filter(([k]) => num(p[k])).map(([, e]) => e);
     if (!elements.length) return [];
-    return [{
-      id: idOf(p), name: String(p.name), position: { lat, lon }, elevation: elevation ?? NaN,
-      owners: String(p.operator).split('/'), elements, source: 'LWD Tirol',
-    }];
+    return [
+      {
+        id: idOf(p),
+        name: String(p.name),
+        position: { lat, lon },
+        elevation: elevation ?? NaN,
+        owners: String(p.operator).split('/'),
+        elements,
+        source: 'LWD Tirol',
+      },
+    ];
   });
 }
 
@@ -46,7 +63,8 @@ const HOUR = 3600e3;
 export function hoursFromTirol(doc: TirolOgd, from = -Infinity, to = Infinity): StationHours {
   const out: StationHours = {};
   for (const f of doc.features) {
-    const p = f.properties, t = Date.parse(String(p.date ?? ''));
+    const p = f.properties,
+      t = Date.parse(String(p.date ?? ''));
     if (!Number.isFinite(t)) continue;
     const hour = Math.round(t / HOUR) * HOUR;
     if (hour < from || hour > to) continue;

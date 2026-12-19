@@ -18,17 +18,18 @@ export function sunPosition(t: number, lat: number, lon: number): { azimuth: num
   const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
   const dec = Math.asin(Math.sin(e) * Math.sin(L));
   const gmst = (18.697374558 + 24.06570982441908 * d) % 24;
-  const ha = ((gmst * 15 + lon) * RAD - ra); // hour angle
+  const ha = (gmst * 15 + lon) * RAD - ra; // hour angle
   const phi = lat * RAD;
   const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(ha));
   const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(phi) - Math.sin(phi) * Math.cos(ha));
-  return { azimuth: ((az / RAD) + 360) % 360, altitude: alt / RAD };
+  return { azimuth: (az / RAD + 360) % 360, altitude: alt / RAD };
 }
 
 /** How squarely the sun hits a slope: cos of the angle to the slope's normal, 0 when the slope faces away. */
 export function incidence(slopeDeg: number, aspectDeg: number, sun: { azimuth: number; altitude: number }): number {
   if (sun.altitude <= 0) return 0;
-  const s = slopeDeg * RAD, z = (90 - sun.altitude) * RAD;
+  const s = slopeDeg * RAD,
+    z = (90 - sun.altitude) * RAD;
   const c = Math.cos(z) * Math.cos(s) + Math.sin(z) * Math.sin(s) * Math.cos((sun.azimuth - aspectDeg) * RAD);
   return Math.max(0, c);
 }
@@ -37,7 +38,13 @@ export function incidence(slopeDeg: number, aspectDeg: number, sun: { azimuth: n
  * Is a point in the shadow of terrain between it and the sun? Walks towards the sun and checks whether the ground
  * rises above the sun's ray. `elevAt` gives terrain height (m) at a distance (m) along the way; NaN where unknown.
  */
-export function inShadow(elevAt: (distM: number) => number, z0: number, altitudeDeg: number, maxDistM: number, stepM: number): boolean {
+export function inShadow(
+  elevAt: (distM: number) => number,
+  z0: number,
+  altitudeDeg: number,
+  maxDistM: number,
+  stepM: number,
+): boolean {
   if (altitudeDeg <= 0) return true;
   const tanA = Math.tan(altitudeDeg * RAD);
   for (let dist = stepM; dist <= maxDistM; dist += stepM * (1 + dist / 4000)) {
@@ -87,13 +94,17 @@ export const sunContrast = (cover: number) => 1 - Math.min(1, Math.max(0, cover)
 export function sunColor(scale: Scale, v: number, contrast: number): Rgba {
   const c = scaleColor(scale, v);
   if (v < SUN_BANDS.away[0] || contrast >= 1) return c;
-  const d = scaleColor(scale, SUN_BANDS.diffuse), t = Math.max(0, contrast);
+  const d = scaleColor(scale, SUN_BANDS.diffuse),
+    t = Math.max(0, contrast);
   return [0, 1, 2, 3].map((i) => Math.round(d[i] + (c[i] - d[i]) * t)) as Rgba;
 }
 
 /** The whole sun colour table: SUN_CONTRAST_STEPS rows (contrast 0 → 1) of 256 band values, as RGBA words. */
 export function sunTable(scale: Scale): Uint32Array<ArrayBuffer> {
-  const n = SUN_CONTRAST_STEPS, lut = new Uint32Array(256 * n), bytes = new Uint8ClampedArray(lut.buffer);
-  for (let r = 0; r < n; r++) for (let i = 0; i < 256; i++) bytes.set(sunColor(scale, i / 255, r / (n - 1)), 4 * (r * 256 + i));
+  const n = SUN_CONTRAST_STEPS,
+    lut = new Uint32Array(256 * n),
+    bytes = new Uint8ClampedArray(lut.buffer);
+  for (let r = 0; r < n; r++)
+    for (let i = 0; i < 256; i++) bytes.set(sunColor(scale, i / 255, r / (n - 1)), 4 * (r * 256 + i));
   return lut;
 }

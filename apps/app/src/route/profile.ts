@@ -13,16 +13,18 @@ export function useRouteProfile(points: LatLon[], demKey: string): RouteProfileP
   const ask = useSettled(points.length < 2 ? undefined : points, key, 120);
   return useQuery({
     queryKey: ['route-profile', ask && key, demKey],
-    queryFn: ask ? async () => {
-      const samples = densify(ask);
-      const terrain = await Promise.all(samples.map((s) => terrainAt(s.lat, s.lon).catch(() => undefined)));
-      return samples.map((s, i) => ({
-        ...s,
-        elevation: terrain[i]?.elevation ?? NaN,
-        slopeDeg: terrain[i]?.slopeDeg ?? NaN,
-        aspectDeg: terrain[i]?.aspectDeg ?? NaN,
-      }));
-    } : skipToken,
+    queryFn: ask
+      ? async () => {
+          const samples = densify(ask);
+          const terrain = await Promise.all(samples.map((s) => terrainAt(s.lat, s.lon).catch(() => undefined)));
+          return samples.map((s, i) => ({
+            ...s,
+            elevation: terrain[i]?.elevation ?? NaN,
+            slopeDeg: terrain[i]?.slopeDeg ?? NaN,
+            aspectDeg: terrain[i]?.aspectDeg ?? NaN,
+          }));
+        }
+      : skipToken,
     // The last profile stays while the next is worked out.
     placeholderData: ask ? keepPreviousData : undefined,
     staleTime: Infinity,

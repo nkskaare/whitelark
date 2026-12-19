@@ -18,13 +18,17 @@ export function analyseTerrain(r: ElevationRaster): { slope: Float32Array; aspec
   const { width: w, height: h, data, pixelSizeM: s } = r;
   const slope = new Float32Array(w * h);
   const aspect = new Float32Array(w * h);
-  const at = (x: number, y: number) =>
-    data[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  const at = (x: number, y: number) => data[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const a = at(x - 1, y - 1), b = at(x, y - 1), c = at(x + 1, y - 1);
-      const d = at(x - 1, y), f = at(x + 1, y);
-      const g = at(x - 1, y + 1), hh = at(x, y + 1), i = at(x + 1, y + 1);
+      const a = at(x - 1, y - 1),
+        b = at(x, y - 1),
+        c = at(x + 1, y - 1);
+      const d = at(x - 1, y),
+        f = at(x + 1, y);
+      const g = at(x - 1, y + 1),
+        hh = at(x, y + 1),
+        i = at(x + 1, y + 1);
       const dzdx = (c + 2 * f + i - (a + 2 * d + g)) / (8 * s); // + east
       const dzdy = (g + 2 * hh + i - (a + 2 * b + c)) / (8 * s); // + south
       const k = y * w + x;
@@ -43,11 +47,16 @@ export function aspectSector(aspectDeg: number): Aspect {
 
 export function inBand(elevation: number, band: ElevationBand): boolean {
   switch (band.kind) {
-    case 'all': return true;
-    case 'above': return elevation >= band.m;
-    case 'below': return elevation <= band.m;
-    case 'between': return elevation >= band.lower && elevation <= band.upper;
-    case 'outside': return elevation <= band.lower || elevation >= band.upper;
+    case 'all':
+      return true;
+    case 'above':
+      return elevation >= band.m;
+    case 'below':
+      return elevation <= band.m;
+    case 'between':
+      return elevation >= band.lower && elevation <= band.upper;
+    case 'outside':
+      return elevation <= band.lower || elevation >= band.upper;
   }
 }
 
@@ -75,8 +84,13 @@ export function slopeClass(slopeDeg: number): 0 | 1 | 2 | 3 | 4 {
  * of RULE_COLORS), and `off` to keep it without drawing it.
  */
 export type TerrainRule = {
-  slope: [number, number]; aspects: Aspect[]; minM?: number; maxM?: number;
-  name?: string; color?: string; off?: boolean;
+  slope: [number, number];
+  aspects: Aspect[];
+  minM?: number;
+  maxM?: number;
+  name?: string;
+  color?: string;
+  off?: boolean;
 };
 
 /** A rule's colour when it has none of its own, by its place in the filter: colours the map's scales don't use. */
@@ -106,7 +120,8 @@ export function matchesRule(cell: TerrainCell, r: TerrainRule): boolean {
  * The index of the first rule that is on and matches the cell, or −1. A filter highlights a cell when any of its rules
  * match, in the colour of the first (the order in the list decides where rules overlap).
  */
-export const matchingRule = (cell: TerrainCell, rules: TerrainRule[]) => rules.findIndex((r) => !r.off && matchesRule(cell, r));
+export const matchingRule = (cell: TerrainCell, rules: TerrainRule[]) =>
+  rules.findIndex((r) => !r.off && matchesRule(cell, r));
 
 /**
  * The forecast's problems as rules: each problem's aspects and height band, on slopes of 30–60° (avalanche terrain,
@@ -117,16 +132,22 @@ export function rulesFromProblems(problems: AvalancheProblem[]): TerrainRule[] {
   const out: TerrainRule[] = [];
   const add = (r: TerrainRule) => {
     const same = out.find((o) => JSON.stringify({ ...o, name: '' }) === JSON.stringify({ ...r, name: '' }));
-    if (same) { if (!same.name!.includes(r.name!)) same.name += `, ${r.name}`; } else out.push(r);
+    if (same) {
+      if (!same.name!.includes(r.name!)) same.name += `, ${r.name}`;
+    } else out.push(r);
   };
   for (const p of problems) {
-    const aspects = ASPECTS.filter((a) => p.aspects.includes(a)), base = { slope: [30, 60] as [number, number], aspects, name: p.label };
+    const aspects = ASPECTS.filter((a) => p.aspects.includes(a)),
+      base = { slope: [30, 60] as [number, number], aspects, name: p.label };
     const e = p.elevation;
     if (e.kind === 'all') add(base);
     else if (e.kind === 'above') add({ ...base, minM: e.m });
     else if (e.kind === 'below') add({ ...base, maxM: e.m });
     else if (e.kind === 'between') add({ ...base, minM: e.lower, maxM: e.upper });
-    else { add({ ...base, maxM: e.lower }); add({ ...base, minM: e.upper }); }
+    else {
+      add({ ...base, maxM: e.lower });
+      add({ ...base, minM: e.upper });
+    }
   }
   return out.slice(0, MAX_TERRAIN_RULES);
 }

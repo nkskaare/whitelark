@@ -7,15 +7,15 @@ locally:
 docker compose -f infra/docker-compose.yml --profile sync up -d --build
 ```
 
-| Service | What it does | In the cloud |
-|---|---|---|
-| `open-meteo` | Weather API over the models' open data ([open-meteo/](open-meteo/README.md)) | a container with a disk |
-| `open-meteo-sync` | Keeps the Nordic box's data (Norway and Sweden) on that disk, checked every 10 min (profile `sync`) | the same machine |
-| `open-meteo-sync-alps` | The same for the Alps: ICON-CH, ICON, ECMWF, GFS (profile `sync`) | the same machine |
-| `open-meteo-sync-history` | Keeps 15 days of MET Nordic on that disk for the daily history, hourly (profile `sync`) | the same machine |
-| `storage` | An S3 bucket: tiles, core files, manifest, stations, map tile sets (SeaweedFS here) | S3, R2 or GCS |
-| `conditions-builder` | After each model run: its tiles over the built regions; every hour: the core files; every 20 min: the stations (one copy). Writes to the bucket, answers nothing | a long-running or scheduled job |
-| `worker` | The app's whole `/api`, on port 8787 (`services/edge`, in Wrangler's local runtime): everything from the bucket, and `/api/wind` passed on to `WIND_ORIGIN` | the Worker on Cloudflare |
+| Service                   | What it does                                                                                                                                                     | In the cloud                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `open-meteo`              | Weather API over the models' open data ([open-meteo/](open-meteo/README.md))                                                                                     | a container with a disk         |
+| `open-meteo-sync`         | Keeps the Nordic box's data (Norway and Sweden) on that disk, checked every 10 min (profile `sync`)                                                              | the same machine                |
+| `open-meteo-sync-alps`    | The same for the Alps: ICON-CH, ICON, ECMWF, GFS (profile `sync`)                                                                                                | the same machine                |
+| `open-meteo-sync-history` | Keeps 15 days of MET Nordic on that disk for the daily history, hourly (profile `sync`)                                                                          | the same machine                |
+| `storage`                 | An S3 bucket: tiles, core files, manifest, stations, map tile sets (SeaweedFS here)                                                                              | S3, R2 or GCS                   |
+| `conditions-builder`      | After each model run: its tiles over the built regions; every hour: the core files; every 20 min: the stations (one copy). Writes to the bucket, answers nothing | a long-running or scheduled job |
+| `worker`                  | The app's whole `/api`, on port 8787 (`services/edge`, in Wrangler's local runtime): everything from the bucket, and `/api/wind` passed on to `WIND_ORIGIN`      | the Worker on Cloudflare        |
 
 The app's dev server proxies `/api` to the Worker on http://localhost:8787, as on whitelark.app. Map and terrain tiles
 from providers (Kartverket, swisstopo, basemap.at, AWS) come straight from them, locally as on whitelark.app. Nothing
@@ -88,26 +88,26 @@ The call ledger for Open-Meteo's public API is per process; against our own Open
 
 ## Measured (2026-12-11, a MacBook, Docker with 12 cores)
 
-| | |
-|---|---|
-| First sync, all four data set groups at once | a few minutes each; ICON-D2 0.7 GB in 61 s, ICON-EU 2.1 GB in 79 s |
-| On disk | about 4 GB of data sets, plus Open-Meteo's own cache (8 GB) |
+|                                                                                               |                                                                                                                                              |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| First sync, all four data set groups at once                                                  | a few minutes each; ICON-D2 0.7 GB in 61 s, ICON-EU 2.1 GB in 79 s                                                                           |
+| On disk                                                                                       | about 4 GB of data sets, plus Open-Meteo's own cache (8 GB)                                                                                  |
 | Full build from an empty bucket, all models at once (fitting on the main thread, 16 requests) | MET Nordic 1 km over Norway and Sweden 14 min 44 s (fetch 8 min, fit 7 min); ICON-CH 1 km 2 min 42 s; ICON 2 min 40 s; ECMWF, GFS 1 min 47 s |
-| The same with fitting on 4 threads and 32 requests | ICON-CH 1 min 24 s; ICON 2 min 11 s; ECMWF 53 s; GFS 51 s; MET Nordic not yet timed cleanly |
-| Bucket after that build | 634 MB |
-| Our Open-Meteo, 100 points, 168 h, 10 surface variables | about 48 requests a second at 16 at once (about 6 cores busy) |
+| The same with fitting on 4 threads and 32 requests                                            | ICON-CH 1 min 24 s; ICON 2 min 11 s; ECMWF 53 s; GFS 51 s; MET Nordic not yet timed cleanly                                                  |
+| Bucket after that build                                                                       | 634 MB                                                                                                                                       |
+| Our Open-Meteo, 100 points, 168 h, 10 surface variables                                       | about 48 requests a second at 16 at once (about 6 cores busy)                                                                                |
 
 ## Earlier (2026-12-09, a MacBook, home connection)
 
-| | |
-|---|---|
-| First sync of Norway's box, 6 data sets, ~60 variables | ~4 min, 1.2 GB on disk |
-| Building a MET Nordic run (all of Norway, 3 levels, 5 groups) | 80 s |
-| ECMWF / ICON run | 151 s / 401 s (ICON's blend reads data sets not synced) |
-| All of Norway in the bucket: 4 models, 3 levels, 5 groups | 28 MB, ~3 800 files (6–8 MB per model) |
-| A tile through the conditions API of the time, from the bucket | ~8 ms |
-| MET Nordic daily, all of Norway (49 land tiles, 7 018 points, 3 levels) | ~5 min, once a day |
-| Disk with 15 days of MET Nordic history | 2.3 GB in all |
+|                                                                         |                                                         |
+| ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| First sync of Norway's box, 6 data sets, ~60 variables                  | ~4 min, 1.2 GB on disk                                  |
+| Building a MET Nordic run (all of Norway, 3 levels, 5 groups)           | 80 s                                                    |
+| ECMWF / ICON run                                                        | 151 s / 401 s (ICON's blend reads data sets not synced) |
+| All of Norway in the bucket: 4 models, 3 levels, 5 groups               | 28 MB, ~3 800 files (6–8 MB per model)                  |
+| A tile through the conditions API of the time, from the bucket          | ~8 ms                                                   |
+| MET Nordic daily, all of Norway (49 land tiles, 7 018 points, 3 levels) | ~5 min, once a day                                      |
+| Disk with 15 days of MET Nordic history                                 | 2.3 GB in all                                           |
 
 ## Settings
 
@@ -118,13 +118,14 @@ the regions' models), `BUILD_BBOX` (replaces the regions' boxes, to try one plac
 `BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY` (tiles at once, 16), `SOURCE_REQUESTS` (requests to Open-Meteo at once, all models together, 32), `SOURCE_WORKERS` (threads reading Open-Meteo's answers, 4), `FIT_WORKERS` (threads fitting coarser tiles, 4), `TILE_MEMORY_MB` (tile files kept in memory for the fitting, 1024), `BUILD_DAILY` (the daily products; default every one some region uses: met-nordic-daily, senorge, snowgrid, uv-daily), `DAILY_PAST_DAYS`, `DAILY_FORECAST_DAYS`, `KEEP_DAYS`.
 
 Weather stations, each network on when its key is set:
+
 - `FROST_CLIENT_ID`: MET Norway, register with an e-mail at https://frost.met.no/auth/requestCredentials.html.
 - `NVE_API_KEY`: NVE's snow stations, a key from https://hydapi.nve.no/Users (an e-mail; the key is shown once).
 - `VEGVESEN_USER`, `VEGVESEN_PASSWORD`: Statens vegvesen's road weather, from "Request access to DATEX"
   (https://www.vegvesen.no/en/fag/technology/open-data/a-selection-of-open-data/what-is-datex/get-access/; asks for
   an organisation and a fixed IP address or DNS name; free).
 - `STATIONS_EVERY_MIN` (20), `STATIONS_KEEP_DAYS` (14).
-Put them in `infra/.env` (ignored by git); Compose passes them on. With none set the builder logs "Stations: off".
+  Put them in `infra/.env` (ignored by git); Compose passes them on. With none set the builder logs "Stations: off".
 
 Without Docker, for development: `OPEN_METEO_URL=http://localhost:8080/v1/forecast pnpm conditions` runs the builder
 with a folder as the store (`services/conditions/.cache/store`); nothing serves that folder, so this is for working on

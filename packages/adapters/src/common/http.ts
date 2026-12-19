@@ -2,14 +2,22 @@
 export const USER_AGENT = 'whitelark/0.1 (+https://whitelark.app)';
 
 export class HttpError extends Error {
-  constructor(message: string, readonly status: number, readonly body: string) {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly body: string,
+  ) {
     super(message);
   }
 }
 
 /** The source said to wait longer than is worth waiting in one request (its hourly or daily limit). */
 export class RateLimited extends HttpError {
-  constructor(message: string, body: string, readonly retryAfterSec: number) {
+  constructor(
+    message: string,
+    body: string,
+    readonly retryAfterSec: number,
+  ) {
     super(message, 429, body);
   }
 }
@@ -24,14 +32,21 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * most two minutes (the per-minute limit); a longer wait throws RateLimited.
  */
 export async function getJson<T>(url: string, init: RequestInit = {}, retries429 = 2): Promise<T> {
-  return JSON.parse(await getText(url, { ...init, headers: { Accept: 'application/json', ...(init.headers ?? {}) } }, retries429)) as T;
+  return JSON.parse(
+    await getText(url, { ...init, headers: { Accept: 'application/json', ...(init.headers ?? {}) } }, retries429),
+  ) as T;
 }
 
 /**
  * GET text (XML feeds, CSV files), with the same waiting on 429 as getJson. `encoding` for files that are not UTF-8
  * (MeteoSwiss's metadata is Latin-1).
  */
-export async function getText(url: string, init: RequestInit = {}, retries429 = 2, encoding = 'utf-8'): Promise<string> {
+export async function getText(
+  url: string,
+  init: RequestInit = {},
+  retries429 = 2,
+  encoding = 'utf-8',
+): Promise<string> {
   const res = await fetch(url, {
     // Never hang: a source that stops answering fails the request after two minutes (cold reads can take ~45 s).
     signal: AbortSignal.timeout(120_000),
@@ -42,7 +57,11 @@ export async function getText(url: string, init: RequestInit = {}, retries429 = 
     const wait = Number(res.headers.get('retry-after')) || 61;
     if (wait > MAX_WAIT_S || retries429 <= 0) {
       const body = await res.text().catch(() => '');
-      throw new RateLimited(`rate limited by ${new URL(url).host} for ${Math.round(wait / 60)} min: ${body.slice(0, 160)}`, body, wait);
+      throw new RateLimited(
+        `rate limited by ${new URL(url).host} for ${Math.round(wait / 60)} min: ${body.slice(0, 160)}`,
+        body,
+        wait,
+      );
     }
     console.warn(`  rate limited by ${new URL(url).host}, retrying in ${wait} s`);
     await sleep(wait * 1000);
@@ -50,7 +69,11 @@ export async function getText(url: string, init: RequestInit = {}, retries429 = 
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new HttpError(`${res.status} ${res.statusText} for ${url.slice(0, 120)}: ${body.slice(0, 200)}`, res.status, body);
+    throw new HttpError(
+      `${res.status} ${res.statusText} for ${url.slice(0, 120)}: ${body.slice(0, 200)}`,
+      res.status,
+      body,
+    );
   }
   return encoding === 'utf-8' ? res.text() : new TextDecoder(encoding).decode(await res.arrayBuffer());
 }

@@ -2,7 +2,7 @@
 
 The app is becoming a weather and mountain app for the whole year (ski touring, paragliding, hiking), so "Snowy" is
 too tied to winter. It is also crowded: an iOS ski app called "Snowy Winter Tracker" exists, and no snowy domain is
-free. The new name is **Whitelark**: a made-up mountain bird. Larks live high up (the shore lark is *fjellerke* in
+free. The new name is **Whitelark**: a made-up mountain bird. Larks live high up (the shore lark is _fjellerke_ in
 Norwegian), and white stands for light, sky and high places. Chosen 2026-12-14.
 
 ## Checked 2026-12-14
@@ -17,19 +17,19 @@ Norwegian), and white stands for light, sky and high places. Chosen 2026-12-14.
 
 About 280 mentions in 138 files (main at 7ca134f). Most of them (≈ 120) are the package scope `@snowy/…` in imports. The rest:
 
-| What | Where | Seen by |
-|---|---|---|
-| App name and title | `index.html`, `capacitor.config.ts` (`appName`), `Info.plist` (`CFBundleDisplayName`), `App.tsx` header | users |
-| Text in the app | `Disclaimer.tsx`, `Settings.tsx` (sources), `App.tsx` hints, `core/src/phase.ts` ("an estimate made by Snowy"), `Info.plist` (local network reason) | users |
-| iOS bundle id | `no.snowy.poc` in `capacitor.config.ts` and `project.pbxproj` | Apple, test devices |
-| Files the app writes | GPX `creator="Snowy"` (`core/src/route.ts`), views export `app: 'snowy'`, `snowy-views.json` | users, other apps |
-| User agent to upstream APIs | `adapters/src/common/http.ts`, `pipeline/packs/build_pack.py` (`snowy-poc/0.1`) | MET, NVE, Open-Meteo and others |
-| Saved on the device | localStorage `snowy.*` (views, current view, routes, prefs, scales, rail, sections, disclaimer, notes seen, menu, side, footer, parts skip); Cache API `snowy-bundles-v3`, `snowy-conditions-v1`, `snowy-stations-v1` | nobody (internal) |
-| Map protocols | `snowy-slope://`, `-danger`, `-aspect`, `-field`, `-sun`, `-filter`; CSS class `snowy-ctrl` | nobody (internal) |
-| Debug hooks | `window.snowyMap`, `__snowyMap`, `snowyTiles`, `snowyWeather` | developers (AGENTS.md) |
-| Packages | root `package.json` (`snowy`), `@snowy/core`, `adapters`, `windmodel`, `ingest`, `wind`, `conditions`, `tiles`, `app`; `pipeline/packs` (`snowy-packs`) | developers |
-| Conditions stack | Compose project `snowy`, images `snowy-conditions` and `snowy-tiles`, bucket and S3 key `snowy`, volume `snowy-open-meteo_data`; the tile cache's user agent | developers, map servers |
-| Docs | README, AGENTS.md, ARCHITECTURE.md, ROADMAP.md, plans | developers |
+| What                        | Where                                                                                                                                                                                                                 | Seen by                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| App name and title          | `index.html`, `capacitor.config.ts` (`appName`), `Info.plist` (`CFBundleDisplayName`), `App.tsx` header                                                                                                               | users                           |
+| Text in the app             | `Disclaimer.tsx`, `Settings.tsx` (sources), `App.tsx` hints, `core/src/phase.ts` ("an estimate made by Snowy"), `Info.plist` (local network reason)                                                                   | users                           |
+| iOS bundle id               | `no.snowy.poc` in `capacitor.config.ts` and `project.pbxproj`                                                                                                                                                         | Apple, test devices             |
+| Files the app writes        | GPX `creator="Snowy"` (`core/src/route.ts`), views export `app: 'snowy'`, `snowy-views.json`                                                                                                                          | users, other apps               |
+| User agent to upstream APIs | `adapters/src/common/http.ts`, `pipeline/packs/build_pack.py` (`snowy-poc/0.1`)                                                                                                                                       | MET, NVE, Open-Meteo and others |
+| Saved on the device         | localStorage `snowy.*` (views, current view, routes, prefs, scales, rail, sections, disclaimer, notes seen, menu, side, footer, parts skip); Cache API `snowy-bundles-v3`, `snowy-conditions-v1`, `snowy-stations-v1` | nobody (internal)               |
+| Map protocols               | `snowy-slope://`, `-danger`, `-aspect`, `-field`, `-sun`, `-filter`; CSS class `snowy-ctrl`                                                                                                                           | nobody (internal)               |
+| Debug hooks                 | `window.snowyMap`, `__snowyMap`, `snowyTiles`, `snowyWeather`                                                                                                                                                         | developers (AGENTS.md)          |
+| Packages                    | root `package.json` (`snowy`), `@snowy/core`, `adapters`, `windmodel`, `ingest`, `wind`, `conditions`, `tiles`, `app`; `pipeline/packs` (`snowy-packs`)                                                               | developers                      |
+| Conditions stack            | Compose project `snowy`, images `snowy-conditions` and `snowy-tiles`, bucket and S3 key `snowy`, volume `snowy-open-meteo_data`; the tile cache's user agent                                                          | developers, map servers         |
+| Docs                        | README, AGENTS.md, ARCHITECTURE.md, ROADMAP.md, plans                                                                                                                                                                 | developers                      |
 
 The offline packs in OPFS sit in a folder called `packs`, without the name, so they need nothing.
 

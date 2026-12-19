@@ -9,6 +9,14 @@ parentPort!.on('message', async ({ id, args }: { id: number; args: Parameters<Op
     parentPort!.postMessage({ id, result: await adapter.points(...args) });
   } catch (e) {
     const err = e as Error & { retryAfterSec?: number; status?: number };
-    parentPort!.postMessage({ id, error: { message: err.message, rateLimited: e instanceof RateLimited, retryAfterSec: err.retryAfterSec, status: err.status } });
+    parentPort!.postMessage({
+      id,
+      error: {
+        message: err.message,
+        rateLimited: e instanceof RateLimited,
+        retryAfterSec: err.retryAfterSec,
+        status: err.status,
+      },
+    });
   }
 });

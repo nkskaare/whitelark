@@ -13,14 +13,14 @@ Status: proposal, waiting for the decisions below.
 One main layer at a time, as now. The options sit as chips under the buttons (like the Σ windows today); the last
 option picked per button is remembered in the view.
 
-| Button | Options | Today |
-|---|---|---|
-| **Wind** | speed · gusts · 3D wind aloft (with the altitude band) | wind, gust, wind3d setting |
-| **Temperature** | air · freezing level | temperature, freezingLevel |
-| **Precipitation** | per hour (new) · radar | rain (sum), radar |
-| **Snow** | new snow: past Σ 24 h / 72 h / 7 d · coming Σ 24 h / 72 h · snow depth · wet snow | snow, snowDepth, wetness |
-| **Cloud** | cover · cloud base (terrain in cloud) | cloud, cloudBase |
-| **Sun** | sun or shade on the terrain | sun |
+| Button            | Options                                                                           | Today                      |
+| ----------------- | --------------------------------------------------------------------------------- | -------------------------- |
+| **Wind**          | speed · gusts · 3D wind aloft (with the altitude band)                            | wind, gust, wind3d setting |
+| **Temperature**   | air · freezing level                                                              | temperature, freezingLevel |
+| **Precipitation** | per hour (new) · radar                                                            | rain (sum), radar          |
+| **Snow**          | new snow: past Σ 24 h / 72 h / 7 d · coming Σ 24 h / 72 h · snow depth · wet snow | snow, snowDepth, wetness   |
+| **Cloud**         | cover · cloud base (terrain in cloud)                                             | cloud, cloudBase           |
+| **Sun**           | sun or shade on the terrain                                                       | sun                        |
 
 The wind direction chip stays where it is: it works over any layer.
 
@@ -43,12 +43,12 @@ The wind direction chip stays where it is: it works over any layer.
 Every model we use gives all the hourly variables over all of Norway, so no button needs greying out today. The
 differences are in quality and length:
 
-| Model | Rain or snow | Wind aloft | Hourly forecast |
-|---|---|---|---|
+| Model      | Rain or snow                                                                                                                                            | Wind aloft                                             | Hourly forecast      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------- |
 | MET Nordic | **inferred**: a hard split at 0 °C air temperature (2 m). MET's post-processed product has only total precipitation; Open-Meteo splits it. Never mixed. | no levels of its own; Open-Meteo fills from ECMWF/ICON | 2.5 days, then ECMWF |
-| ECMWF IFS | the model's own snowfall: snow seen up to +1.9 °C, rain and snow in the same hour | yes | 7 days+ |
-| DWD ICON | the model's own snow field: snow up to +1.5 °C | yes | 7 days+ |
-| NOAA GFS | the model's own (frozen fraction): often mixed | yes | 7 days+ |
+| ECMWF IFS  | the model's own snowfall: snow seen up to +1.9 °C, rain and snow in the same hour                                                                       | yes                                                    | 7 days+              |
+| DWD ICON   | the model's own snow field: snow up to +1.5 °C                                                                                                          | yes                                                    | 7 days+              |
+| NOAA GFS   | the model's own (frozen fraction): often mixed                                                                                                          | yes                                                    | 7 days+              |
 
 So: the global models decide the phase themselves (in their physics, from the air column); for MET Nordic it is
 inferred from temperature alone. In both cases it is at the **model's ground height**: a 25 km ECMWF cell can be

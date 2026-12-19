@@ -1,23 +1,100 @@
 /* Lists of what is nearby (NearbyList.tsx: observations, stations), and the route's avalanche list
    (route/RouteAvalanche.tsx), which shares the look: a row per item, the name and its note, distance on the right. */
 .kind-dots {
-  display: inline-flex; gap: 2px; flex: none;
-  i { width: 9px; height: 9px; border-radius: 50%; border: var(--bw) solid var(--line); }
+  display: inline-flex;
+  gap: 2px;
+  flex: none;
+  i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: var(--bw) solid var(--line);
+  }
 }
 .nearby-obs {
-  border-top: 1px solid var(--soft); padding-top: 6px; margin-top: 4px;
-  h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  border-top: 1px solid var(--soft);
+  padding-top: 6px;
+  margin-top: 4px;
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0 0 4px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
 }
-.nearby-obs ul, .route-aval { list-style: none; margin: 0; padding: 0; }
-.nearby-obs li + li, .route-aval li + li { border-top: 1px solid var(--soft); }
-.nearby-obs button, .route-aval button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; font-size: 12px; }
-.nearby-obs button:hover, .nearby-obs button:focus-visible, .route-aval button:hover, .route-aval button:focus-visible { background: var(--faint); }
-.nearby-obs .what, .route-aval .what { flex: 1; min-width: 0; display: grid; }
-.nearby-obs .what b, .route-aval .what b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nearby-obs .where, .route-aval .where { display: grid; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.route-aval-head { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 12px; }
-.route-aval .sw { flex: none; width: 10px; height: 10px; border: var(--bw) solid var(--line); }
-.nearby-obs .up, .nearby-obs .down { font-variant-numeric: tabular-nums; }
-.nearby-obs li button > svg { flex: none; }
+.nearby-obs ul,
+.route-aval {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nearby-obs li + li,
+.route-aval li + li {
+  border-top: 1px solid var(--soft);
+}
+.nearby-obs button,
+.route-aval button {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.nearby-obs button:hover,
+.nearby-obs button:focus-visible,
+.route-aval button:hover,
+.route-aval button:focus-visible {
+  background: var(--faint);
+}
+.nearby-obs .what,
+.route-aval .what {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.nearby-obs .what b,
+.route-aval .what b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nearby-obs .where,
+.route-aval .where {
+  display: grid;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.route-aval-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 4px;
+  font-size: 12px;
+}
+.route-aval .sw {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: var(--bw) solid var(--line);
+}
+.nearby-obs .up,
+.nearby-obs .down {
+  font-variant-numeric: tabular-nums;
+}
+.nearby-obs li button > svg {
+  flex: none;
+}
 /* In a card, right under the values: no extra air. */
-.card .nearby-obs { border-top: 1px solid var(--soft); margin-top: 0; padding-top: 0; }
+.card .nearby-obs {
+  border-top: 1px solid var(--soft);
+  margin-top: 0;
+  padding-top: 0;
+}

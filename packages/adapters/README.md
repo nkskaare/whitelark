@@ -35,16 +35,16 @@ unit tests alone miss most of a decoder's problems.
 
 ## Weather stations
 
-| Network | Adapter | Notes |
-|---|---|---|
-| Frost (MET Norway) | `norway/frost.ts` | Also carries NVE's, Statens vegvesen's and Bane NOR's stations. Values MET flags as very uncertain or wrong (quality 5–7) are left out. Ids `SN…` |
-| NVE HydAPI | `norway/hydapi.ts` | The stations that measure snow: depth and the water in the snowpack. Ids `NVE:…` |
-| Statens vegvesen | `norway/vegvesen.ts` | Road weather, DATEX II XML; only the latest 10 minutes, no heights. Ids `SVV:…` |
-| SMHI | `sweden/smhi.ts` | ~180 stations hourly, ~400 with snow depth daily. Ids `SMHI:…` |
-| SwissMetNet (MeteoSwiss) | `switzerland/meteoswiss.ts` | 155 stations, hourly. Ids `MCH:…` |
-| IMIS (SLF) | `switzerland/imis.ts` | ~200 stations high in the Alps: snow stations on flat plots and wind stations on ridges. Ids `IMIS:…` |
-| TAWES (GeoSphere Austria) | `austria/tawes.ts` | ~285 stations, 10-minute values made hourly; the Data Hub's "historical" set reaches to the last 10 minutes, so past days fill too. Ids `TAWES:…` |
-| LWD Tirol | `austria/lwdtirol.ts` | ~220 stations of Tirol's avalanche service and hydrology office, wind stations on ridges with snow stations below. A snapshot (the latest hour), no past days. Ids `LWDT:…` (the station number) |
+| Network                   | Adapter                     | Notes                                                                                                                                                                                            |
+| ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frost (MET Norway)        | `norway/frost.ts`           | Also carries NVE's, Statens vegvesen's and Bane NOR's stations. Values MET flags as very uncertain or wrong (quality 5–7) are left out. Ids `SN…`                                                |
+| NVE HydAPI                | `norway/hydapi.ts`          | The stations that measure snow: depth and the water in the snowpack. Ids `NVE:…`                                                                                                                 |
+| Statens vegvesen          | `norway/vegvesen.ts`        | Road weather, DATEX II XML; only the latest 10 minutes, no heights. Ids `SVV:…`                                                                                                                  |
+| SMHI                      | `sweden/smhi.ts`            | ~180 stations hourly, ~400 with snow depth daily. Ids `SMHI:…`                                                                                                                                   |
+| SwissMetNet (MeteoSwiss)  | `switzerland/meteoswiss.ts` | 155 stations, hourly. Ids `MCH:…`                                                                                                                                                                |
+| IMIS (SLF)                | `switzerland/imis.ts`       | ~200 stations high in the Alps: snow stations on flat plots and wind stations on ridges. Ids `IMIS:…`                                                                                            |
+| TAWES (GeoSphere Austria) | `austria/tawes.ts`          | ~285 stations, 10-minute values made hourly; the Data Hub's "historical" set reaches to the last 10 minutes, so past days fill too. Ids `TAWES:…`                                                |
+| LWD Tirol                 | `austria/lwdtirol.ts`       | ~220 stations of Tirol's avalanche service and hydrology office, wind stations on ridges with snow stations below. A snapshot (the latest hour), no past days. Ids `LWDT:…` (the station number) |
 
 Frost comes first; a station of a later network within 300 m of one already listed is the same one and is left out
 (`mergeStations` in core).

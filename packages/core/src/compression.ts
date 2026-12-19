@@ -37,4 +37,5 @@ export const streamGzip: Compression = {
 export const unpack = (c: Compression, bytes: Uint8Array): Promise<Uint8Array> =>
   c.detect(bytes) ? c.decompress(bytes) : Promise.resolve(bytes);
 
-export const unpackSync = (c: SyncCompression, bytes: Uint8Array): Uint8Array => (c.detect(bytes) ? c.decompressSync(bytes) : bytes);
+export const unpackSync = (c: SyncCompression, bytes: Uint8Array): Uint8Array =>
+  c.detect(bytes) ? c.decompressSync(bytes) : bytes;

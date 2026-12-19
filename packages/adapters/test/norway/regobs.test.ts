@@ -4,18 +4,27 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { regobsObservation, type RegobsRegistration } from '../../src/norway/regobs';
 
-const regs: RegobsRegistration[] = JSON.parse(readFileSync(new URL('../fixtures/regobs.json', import.meta.url), 'utf8'));
+const regs: RegobsRegistration[] = JSON.parse(
+  readFileSync(new URL('../fixtures/regobs.json', import.meta.url), 'utf8'),
+);
 const obs = (id: number) => regobsObservation(regs.find((r) => r.RegId === id)!, 'regobs', 'test');
 
 test('snow profile: layers, temperatures, the test inside it', () => {
-  const o = obs(472998), p = o.detail!.profile!;
+  const o = obs(472998),
+    p = o.detail!.profile!;
   assert.deepEqual(o.kinds.includes('snow-profile'), true);
   assert.equal(p.totalCm, 123);
   assert.equal(p.toGround, true);
   assert.equal(p.slopeDeg, 15);
   // top down, in cm; codes parsed
-  assert.deepEqual(p.layers.slice(0, 3).map((l) => [l.topCm, l.thicknessCm, l.grain?.cls, l.hardness?.from.base, l.wetness?.from]),
-    [[0, 1, 'SH', 'F', 'D'], [1, 15, 'DF', '1F', 'D'], [16, 20, 'RG', 'P', 'D']]);
+  assert.deepEqual(
+    p.layers.slice(0, 3).map((l) => [l.topCm, l.thicknessCm, l.grain?.cls, l.hardness?.from.base, l.wetness?.from]),
+    [
+      [0, 1, 'SH', 'F', 'D'],
+      [1, 15, 'DF', '1F', 'D'],
+      [16, 20, 'RG', 'P', 'D'],
+    ],
+  );
   assert.equal(p.layers[0].grainSizeMm?.avg, 2); // surface hoar, 2 mm
   for (let i = 1; i < p.layers.length; i++) assert.ok(p.layers[i].topCm >= p.layers[i - 1].topCm);
   assert.ok(p.temperatures.length > 5);

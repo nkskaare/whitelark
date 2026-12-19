@@ -6,12 +6,36 @@
 //                   Any number at once. In the map-layers menu, with the base map.
 import type { IconType } from 'react-icons';
 import {
-  TbAlertTriangle, TbAngle, TbBuildingBroadcastTower, TbCloud, TbCloudSnow, TbDroplets, TbMountain, TbCloudFog, TbCloudRain, TbCompass, TbCube3dSphere, TbDropletHalf2, TbEye, TbFilter, TbNavigation,
-  TbPolygon, TbRadar2, TbRuler2, TbSnowflake, TbSun, TbTemperature, TbTemperatureMinus, TbUvIndex, TbWind, TbWindsock,
+  TbAlertTriangle,
+  TbAngle,
+  TbBuildingBroadcastTower,
+  TbCloud,
+  TbCloudSnow,
+  TbDroplets,
+  TbMountain,
+  TbCloudFog,
+  TbCloudRain,
+  TbCompass,
+  TbCube3dSphere,
+  TbDropletHalf2,
+  TbEye,
+  TbFilter,
+  TbNavigation,
+  TbPolygon,
+  TbRadar2,
+  TbRuler2,
+  TbSnowflake,
+  TbSun,
+  TbTemperature,
+  TbTemperatureMinus,
+  TbUvIndex,
+  TbWind,
+  TbWindsock,
 } from 'react-icons/tb';
 import type { FieldLayerId } from '@whitelark/core';
 
-export type OverlayId = 'slope' | 'aspect' | 'danger' | 'filter' | 'arrows' | 'observations' | 'stations' | 'regions' | 'terrain3d';
+export type OverlayId =
+  'slope' | 'aspect' | 'danger' | 'filter' | 'arrows' | 'observations' | 'stations' | 'regions' | 'terrain3d';
 
 /** Weather layers: the gridded forecast fields, plus layers drawn by the map itself (radar tiles, sun on terrain). */
 export type WeatherLayerId = FieldLayerId | 'radar' | 'sun';
@@ -49,16 +73,73 @@ export const FIELD_SYMBOLS: Record<WeatherLayerId, Symbol> = {
  * remembers the option picked last. `short` is the option's chip text under the buttons.
  */
 export type WeatherGroupId = 'wind' | 'temperature' | 'precip' | 'snow' | 'cloud' | 'sun';
-export type WeatherGroup = { id: WeatherGroupId; icon: IconType; label: string; options: { id: WeatherLayerId; short: string }[] };
+export type WeatherGroup = {
+  id: WeatherGroupId;
+  icon: IconType;
+  label: string;
+  options: { id: WeatherLayerId; short: string }[];
+};
 export const WEATHER_GROUPS: WeatherGroup[] = [
-  { id: 'wind', icon: TbWind, label: 'Wind', options: [{ id: 'wind', short: 'speed' }, { id: 'gust', short: 'gusts' }] },
-  { id: 'temperature', icon: TbTemperature, label: 'Temperature', options: [{ id: 'temperature', short: 'air' }, { id: 'freezingLevel', short: 'freezing level' }] },
-  { id: 'precip', icon: TbCloudRain, label: 'Precipitation', options: [{ id: 'precip', short: 'per hour' }, { id: 'precipTerrain', short: 'on terrain' }, { id: 'rain', short: 'rain Σ' }, { id: 'radar', short: 'radar' }] },
-  { id: 'snow', icon: TbSnowflake, label: 'Snow', options: [{ id: 'snow', short: 'new snow Σ' }, { id: 'snowDepth', short: 'depth' }, { id: 'wetness', short: 'wet snow' }] },
-  { id: 'cloud', icon: TbCloud, label: 'Cloud', options: [{ id: 'cloud', short: 'cover' }, { id: 'cloudBase', short: 'terrain in cloud' }] },
-  { id: 'sun', icon: TbSun, label: 'Sun or shade on the terrain', options: [{ id: 'sun', short: 'sun' }, { id: 'uv', short: 'UV' }] },
+  {
+    id: 'wind',
+    icon: TbWind,
+    label: 'Wind',
+    options: [
+      { id: 'wind', short: 'speed' },
+      { id: 'gust', short: 'gusts' },
+    ],
+  },
+  {
+    id: 'temperature',
+    icon: TbTemperature,
+    label: 'Temperature',
+    options: [
+      { id: 'temperature', short: 'air' },
+      { id: 'freezingLevel', short: 'freezing level' },
+    ],
+  },
+  {
+    id: 'precip',
+    icon: TbCloudRain,
+    label: 'Precipitation',
+    options: [
+      { id: 'precip', short: 'per hour' },
+      { id: 'precipTerrain', short: 'on terrain' },
+      { id: 'rain', short: 'rain Σ' },
+      { id: 'radar', short: 'radar' },
+    ],
+  },
+  {
+    id: 'snow',
+    icon: TbSnowflake,
+    label: 'Snow',
+    options: [
+      { id: 'snow', short: 'new snow Σ' },
+      { id: 'snowDepth', short: 'depth' },
+      { id: 'wetness', short: 'wet snow' },
+    ],
+  },
+  {
+    id: 'cloud',
+    icon: TbCloud,
+    label: 'Cloud',
+    options: [
+      { id: 'cloud', short: 'cover' },
+      { id: 'cloudBase', short: 'terrain in cloud' },
+    ],
+  },
+  {
+    id: 'sun',
+    icon: TbSun,
+    label: 'Sun or shade on the terrain',
+    options: [
+      { id: 'sun', short: 'sun' },
+      { id: 'uv', short: 'UV' },
+    ],
+  },
 ];
-export const layerGroup = (id: WeatherLayerId | null | undefined) => (id ? WEATHER_GROUPS.find((g) => g.options.some((o) => o.id === id)) : undefined);
+export const layerGroup = (id: WeatherLayerId | null | undefined) =>
+  id ? WEATHER_GROUPS.find((g) => g.options.some((o) => o.id === id)) : undefined;
 
 export const OVERLAY_SYMBOLS: Record<OverlayId, Symbol> = {
   slope: { icon: TbAngle, label: 'Slope angle' },

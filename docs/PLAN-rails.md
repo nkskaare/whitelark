@@ -31,7 +31,7 @@ This makes them one component, `Rail`, with a `side` setting: the same behaviour
    - an open panel reaches to the other rail, which stays usable;
    - a tap on the map beside the panel or on the other rail's empty space closes it, as does a swipe towards its
      own side.
-   On a computer both panels can be open at once.
+     On a computer both panels can be open at once.
 5. **Swipe away on both sides, on a phone:** the right rail slides off to the right, and a tab at the right edge
    brings it back. Each side remembers this on its own.
 6. **The sources ("i")** stay a small box beside their button, not a panel tab.

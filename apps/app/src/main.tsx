@@ -16,7 +16,13 @@ import './touch.css';
 /** The disclaimer first: nothing of the app runs (no map, no fetching) until it is accepted on this device. */
 function Root() {
   const [ok, setOk] = useState(() => disclaimerAccepted() !== undefined);
-  return ok ? <QueryClientProvider client={queryClient}><App /></QueryClientProvider> : <DisclaimerGate onAccept={() => setOk(true)} />;
+  return ok ? (
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
+  ) : (
+    <DisclaimerGate onAccept={() => setOk(true)} />
+  );
 }
 
 installHaptics();

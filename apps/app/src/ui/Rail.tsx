@@ -14,7 +14,16 @@ import { Drawer } from './Drawer';
 import { useSwipe } from './useSwipe';
 import './Rail.css';
 
-export function Rail({ side, label, open = false, onClose, hideKey, appear = true, buttons, children }: {
+export function Rail({
+  side,
+  label,
+  open = false,
+  onClose,
+  hideKey,
+  appear = true,
+  buttons,
+  children,
+}: {
   side: 'left' | 'right';
   /** The rail's name, for screen readers ("Side panel", "Map"). */
   label: string;
@@ -31,26 +40,51 @@ export function Rail({ side, label, open = false, onClose, hideKey, appear = tru
   children?: ReactNode;
 }) {
   const [hidden, setHidden] = useState(() => localStorage.getItem(hideKey) === '1');
-  const hide = (h: boolean) => { setHidden(h); localStorage.setItem(hideKey, h ? '1' : '0'); };
+  const hide = (h: boolean) => {
+    setHidden(h);
+    localStorage.setItem(hideKey, h ? '1' : '0');
+  };
   const out = side === 'left' ? -1 : 1;
-  const swipe = useSwipe(() => { hide(true); onClose?.(); }, 30, out);
+  const swipe = useSwipe(
+    () => {
+      hide(true);
+      onClose?.();
+    },
+    30,
+    out,
+  );
   const edge = useRef<number | null>(null);
 
   return (
     <aside className={`dock ${side} ${open ? 'open' : 'folded'} ${hidden ? 'rail-hidden' : ''}`}>
-      <nav className="panel rail" aria-label={label} {...swipe.handlers}
-        style={swipe.dx ? { transform: `translateX(${swipe.dx}px)`, transition: 'none' } : undefined}>
+      <nav
+        className="panel rail"
+        aria-label={label}
+        {...swipe.handlers}
+        style={swipe.dx ? { transform: `translateX(${swipe.dx}px)`, transition: 'none' } : undefined}
+      >
         {buttons}
       </nav>
       {/* Phone: the hidden rail's way back, at the screen's edge: a tap, or a swipe inwards. */}
       {hidden && (
-        <button className={`rail-tab ${side}`} title={`Show the ${side} bar`} aria-label={`Show the ${side} bar`}
-          onPointerDown={(e) => { edge.current = e.clientX; }}
-          onPointerUp={(e) => { if (edge.current !== null && (e.clientX - edge.current) * out <= 0) hide(false); edge.current = null; }}
-          onClick={() => hide(false)} />
+        <button
+          className={`rail-tab ${side}`}
+          title={`Show the ${side} bar`}
+          aria-label={`Show the ${side} bar`}
+          onPointerDown={(e) => {
+            edge.current = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            if (edge.current !== null && (e.clientX - edge.current) * out <= 0) hide(false);
+            edge.current = null;
+          }}
+          onClick={() => hide(false)}
+        />
       )}
       {children !== undefined && onClose && (
-        <Drawer open={open} from={side} appear={appear} className="dock-body" onClose={onClose}>{children}</Drawer>
+        <Drawer open={open} from={side} appear={appear} className="dock-body" onClose={onClose}>
+          {children}
+        </Drawer>
       )}
     </aside>
   );

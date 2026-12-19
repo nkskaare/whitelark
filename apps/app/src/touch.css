@@ -2,8 +2,28 @@
    pressed and a little smaller; no grey flash from the browser. The iOS app adds a light haptic tick (ui/haptics.ts).
    Loaded after every component's CSS (main.tsx), as it overrides them on purpose. */
 @media (hover: none) {
-  button, [role="button"], [role="radio"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .ib:active, .chip:active, .tile:active, .choice:active, .segmented > .ib:active, .settings-nav button:active { background: var(--fg) !important; color: var(--bg) !important; transform: scale(.94); }
+  button,
+  [role="button"],
+  [role="radio"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .ib:active,
+  .chip:active,
+  .tile:active,
+  .choice:active,
+  .segmented > .ib:active,
+  .settings-nav button:active {
+    background: var(--fg) !important;
+    color: var(--bg) !important;
+    transform: scale(0.94);
+  }
   /* MapLibre's buttons draw dark icons as images: a grey press keeps them visible. */
-  .ib, .chip, .tile, .choice, .segmented > .ib { transition: transform .06s ease-out; }
+  .ib,
+  .chip,
+  .tile,
+  .choice,
+  .segmented > .ib {
+    transition: transform 0.06s ease-out;
+  }
 }

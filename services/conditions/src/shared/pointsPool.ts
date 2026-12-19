@@ -14,7 +14,11 @@ export class PointsPool implements TileableWeatherSource {
   private pending = new Map<number, Pending>();
   private next = 0;
 
-  constructor(private local: OpenMeteoAdapter, url: string, size: number) {
+  constructor(
+    private local: OpenMeteoAdapter,
+    url: string,
+    size: number,
+  ) {
     this.id = local.id;
     this.workers = Array.from({ length: size }, () => {
       const worker = new Worker(new URL('./pointsWorker.ts', import.meta.url), { workerData: { url } });
@@ -26,7 +30,11 @@ export class PointsPool implements TileableWeatherSource {
         w.busy--;
         if (!error) return p.resolve(result);
         // Rate limits keep their type: the tile store stops the build on them.
-        p.reject(error.rateLimited ? new RateLimited(error.message, '', error.retryAfterSec ?? 60) : Object.assign(new Error(error.message), { status: error.status }));
+        p.reject(
+          error.rateLimited
+            ? new RateLimited(error.message, '', error.retryAfterSec ?? 60)
+            : Object.assign(new Error(error.message), { status: error.status }),
+        );
       });
       worker.on('error', (e) => console.error('points worker:', e));
       worker.unref();
@@ -34,10 +42,18 @@ export class PointsPool implements TileableWeatherSource {
     });
   }
 
-  models() { return this.local.models(); }
-  cost(...args: Parameters<OpenMeteoAdapter['cost']>) { return this.local.cost(...args); }
-  lastRun(modelId: string) { return this.local.lastRun(modelId); }
-  grid(...args: Parameters<OpenMeteoAdapter['grid']>) { return this.local.grid(...args); }
+  models() {
+    return this.local.models();
+  }
+  cost(...args: Parameters<OpenMeteoAdapter['cost']>) {
+    return this.local.cost(...args);
+  }
+  lastRun(modelId: string) {
+    return this.local.lastRun(modelId);
+  }
+  grid(...args: Parameters<OpenMeteoAdapter['grid']>) {
+    return this.local.grid(...args);
+  }
 
   points(modelId: string, points: { lat: number; lon: number }[], req: PointsRequest): Promise<PointSeries> {
     const w = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a));

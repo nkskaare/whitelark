@@ -26,17 +26,24 @@ function inflowOf(p: WindProfile): Inflow {
 const cache = new Map<string, Promise<unknown>>();
 
 async function solve(q: URLSearchParams) {
-  const lat = Number(q.get('lat') ?? NaN), lon = Number(q.get('lon') ?? NaN), sizeM = Math.min(12, Math.max(2, Number(q.get('size') ?? 6))) * 1000;
-  const time = Number(q.get('time') ?? Date.now()), model = q.get('model') ?? 'met-nordic', stable = q.get('stable') === '1';
+  const lat = Number(q.get('lat') ?? NaN),
+    lon = Number(q.get('lon') ?? NaN),
+    sizeM = Math.min(12, Math.max(2, Number(q.get('size') ?? 6))) * 1000;
+  const time = Number(q.get('time') ?? Date.now()),
+    model = q.get('model') ?? 'met-nordic',
+    stable = q.get('stable') === '1';
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('lat and lon are needed');
   const t0 = performance.now();
-  const manual = q.has('from') && q.has('speed') ? { fromDeg: Number(q.get('from')), speed10: Number(q.get('speed')) } : undefined;
+  const manual =
+    q.has('from') && q.has('speed') ? { fromDeg: Number(q.get('from')), speed10: Number(q.get('speed')) } : undefined;
   const profile = manual ? undefined : await windProfile(lat, lon, time, model);
   const inflow = manual ? uniformInflow(manual.fromDeg, manual.speed10) : inflowOf(profile!);
   if (!inflow.z.length) throw new Error('no wind in the forecast here');
 
   // Terrain: sample the centre first to face the box into the wind of the lowest 1.5 km above it.
-  const r = (sizeM / 2) * Math.SQRT2, dLat = r / 111320, dLon = r / (111320 * Math.cos((lat * Math.PI) / 180));
+  const r = (sizeM / 2) * Math.SQRT2,
+    dLat = r / 111320,
+    dLon = r / (111320 * Math.cos((lat * Math.PI) / 180));
   const elev = await elevationSampler(sizeM <= 8000 ? 12 : 11, lon - dLon, lat - dLat, lon + dLon, lat + dLat);
   const centre = elev(lat, lon);
   const { fromDeg } = manual ?? meanWind(inflow, centre, centre + 1500);
@@ -45,7 +52,8 @@ async function solve(q: URLSearchParams) {
   const { domain, surface } = solveBox(box, CELLS, elev);
   const t2 = performance.now();
 
-  let best = 0, maxRatio = 0;
+  let best = 0,
+    maxRatio = 0;
   for (let c = 0; c < surface.speed.length; c++) {
     if (surface.speed[c] > surface.speed[best]) best = c;
     maxRatio = Math.max(maxRatio, surface.ratio[c]);
@@ -54,10 +62,24 @@ async function solve(q: URLSearchParams) {
   return {
     box: { lat, lon, sizeM, fromDeg, stable, corners: boxCorners(box) },
     // The wind that came in, by height (forecast levels, or the hand-set wind).
-    inflow: profile ? { ground: profile.ground, model: profile.model, time: profile.time, levels: profile.levels } : { manual },
-    grid: { n: CELLS, nz: domain.nz, h: domain.h, floor: domain.floor, lid: domain.lid,
-      terrain: { min: Math.min(...domain.terrain), max: Math.max(...domain.terrain) } },
-    surface: { agl: surface.agl, residual: surface.residual, speed: round(surface.speed), u: round(surface.u), v: round(surface.v) },
+    inflow: profile
+      ? { ground: profile.ground, model: profile.model, time: profile.time, levels: profile.levels }
+      : { manual },
+    grid: {
+      n: CELLS,
+      nz: domain.nz,
+      h: domain.h,
+      floor: domain.floor,
+      lid: domain.lid,
+      terrain: { min: Math.min(...domain.terrain), max: Math.max(...domain.terrain) },
+    },
+    surface: {
+      agl: surface.agl,
+      residual: surface.residual,
+      speed: round(surface.speed),
+      u: round(surface.u),
+      v: round(surface.v),
+    },
     lines: streamlines(box, surface),
     max: { speed: surface.speed[best], ratio: maxRatio },
     ms: { input: Math.round(t1 - t0), solve: Math.round(t2 - t1) },
@@ -67,9 +89,14 @@ async function solve(q: URLSearchParams) {
 createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const url = new URL(req.url ?? '/', 'http://localhost');
-  if (url.pathname !== '/wind') { res.writeHead(404).end(); return; }
+  if (url.pathname !== '/wind') {
+    res.writeHead(404).end();
+    return;
+  }
   const q = url.searchParams;
-  const key = ['lat', 'lon', 'size', 'model', 'stable', 'from', 'speed'].map((k) => q.get(k)).join('|') + `|${Math.floor(Number(q.get('time')) / 3600e3)}`;
+  const key =
+    ['lat', 'lon', 'size', 'model', 'stable', 'from', 'speed'].map((k) => q.get(k)).join('|') +
+    `|${Math.floor(Number(q.get('time')) / 3600e3)}`;
   let job = cache.get(key);
   if (!job) {
     job = solve(q);
@@ -81,6 +108,8 @@ createServer(async (req, res) => {
     const body = JSON.stringify(await job);
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(body);
   } catch (e) {
-    res.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: String((e as Error).message ?? e) }));
+    res
+      .writeHead(400, { 'Content-Type': 'application/json' })
+      .end(JSON.stringify({ error: String((e as Error).message ?? e) }));
   }
 }).listen(PORT, () => console.log(`wind service on http://localhost:${PORT}/wind (${CELLS} cells a side)`));

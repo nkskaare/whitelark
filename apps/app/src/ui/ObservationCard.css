@@ -1,35 +1,113 @@
 /* The observation card (ObservationCard.tsx): the head, a part per kind of observation, tests, photos. Observers'
    free text in italics, never translated. */
 .obs-head {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; padding: 4px 0 6px;
-  a { color: inherit; display: inline-flex; }
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12px;
+  padding: 4px 0 6px;
+  a {
+    color: inherit;
+    display: inline-flex;
+  }
 }
 .obs-part {
-  border-top: 1px solid var(--soft); padding: 6px 0; font-size: 12px;
-  h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .plain { list-style: none; margin: 0; padding: 0; }
+  border-top: 1px solid var(--soft);
+  padding: 6px 0;
+  font-size: 12px;
+  h4 {
+    margin: 0 0 4px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .plain {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
 }
 .obs-card {
-  .free { margin: 2px 0 0; white-space: pre-wrap; font-style: italic; color: var(--muted); font-family: inherit; font-size: 12px; }
-  .row-rose { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
-  .lemons { font-weight: 700; }
-  .insight { margin: 4px 0; }
+  .free {
+    margin: 2px 0 0;
+    white-space: pre-wrap;
+    font-style: italic;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .row-rose {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 3px 0;
+  }
+  .lemons {
+    font-weight: 700;
+  }
+  .insight {
+    margin: 4px 0;
+  }
 }
 .lemon-list {
-  list-style: none; margin: 3px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3px 8px;
-  .yes { font-weight: 700; }
-  .no { color: var(--muted); }
+  list-style: none;
+  margin: 3px 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  .yes {
+    font-weight: 700;
+  }
+  .no {
+    color: var(--muted);
+  }
 }
-.obs-card .note { margin: 3px 0; }
-.stab { padding: 0 5px; border-radius: 3px; font-size: 11px; font-weight: 700; }
+.obs-card .note {
+  margin: 3px 0;
+}
+.stab {
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+}
 .test-row {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 3px 0;
-  .said { flex-basis: 100%; }
-  .free { flex-basis: 100%; }
-  .rating { padding: 0 5px; border: var(--bw) solid var(--line); border-radius: 3px; font-size: 11px; }
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 0;
+  .said {
+    flex-basis: 100%;
+  }
+  .free {
+    flex-basis: 100%;
+  }
+  .rating {
+    padding: 0 5px;
+    border: var(--bw) solid var(--line);
+    border-radius: 3px;
+    font-size: 11px;
+  }
 }
 .photos {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px;
-  button { all: unset; cursor: pointer; &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } }
-  img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px;
+  button {
+    all: unset;
+    cursor: pointer;
+    &:focus-visible {
+      outline: 2px solid var(--fg);
+      outline-offset: 2px;
+    }
+  }
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+  }
 }

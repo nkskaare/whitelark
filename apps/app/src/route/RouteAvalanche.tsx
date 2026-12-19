@@ -15,7 +15,12 @@ const GAP = 2;
 
 type Stretch = { from: number; to: number; danger: number; steepest: number; labels: string[]; lo: number; hi: number };
 
-export function RouteAvalanche({ profile, along, start, onCursor }: {
+export function RouteAvalanche({
+  profile,
+  along,
+  start,
+  onCursor,
+}: {
   profile: RouteProfilePoint[];
   along: Along;
   start: number;
@@ -41,25 +46,48 @@ export function RouteAvalanche({ profile, along, start, onCursor }: {
         last.to = i;
         last.danger = Math.max(last.danger, along.danger[i]);
         if (s.slopeDeg > profile[last.steepest].slopeDeg) last.steepest = i;
-        last.lo = Math.min(last.lo, s.elevation); last.hi = Math.max(last.hi, s.elevation);
+        last.lo = Math.min(last.lo, s.elevation);
+        last.hi = Math.max(last.hi, s.elevation);
         for (const p of m) if (!last.labels.includes(p.label)) last.labels.push(p.label);
       } else {
-        stretches.push({ from: i, to: i, danger: along.danger[i], steepest: i, labels: m.map((p) => p.label), lo: s.elevation, hi: s.elevation });
+        stretches.push({
+          from: i,
+          to: i,
+          danger: along.danger[i],
+          steepest: i,
+          labels: m.map((p) => p.label),
+          lo: s.elevation,
+          hi: s.elevation,
+        });
       }
     });
     return { regions, stretches };
   }, [profile, along]);
 
   if (!regions.length) return <p className="hint">No avalanche forecast covers this route.</p>;
-  const day = (fc: AvalancheForecast) => new Date(`${forecastDay(fc)}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const day = (fc: AvalancheForecast) =>
+    new Date(`${forecastDay(fc)}T12:00`).toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
   return (
     <>
       {regions.map(({ fc, from, to }) => (
         <div key={`${fc.regionId}/${fc.validFrom}`} className="danger-here">
-          <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>
+          <span
+            className="level"
+            style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}
+          >
+            {fc.dangerLevel || '–'}
+          </span>
           <div>
-            <div><b>{fc.regionName}</b> <span className="muted">{day(fc)}</span></div>
-            <div className="muted">{regions.length > 1 ? `${km(profile[from].d)} to ${km(profile[to].d)}` : 'The whole route'}</div>
+            <div>
+              <b>{fc.regionName}</b> <span className="muted">{day(fc)}</span>
+            </div>
+            <div className="muted">
+              {regions.length > 1 ? `${km(profile[from].d)} to ${km(profile[to].d)}` : 'The whole route'}
+            </div>
           </div>
         </div>
       ))}
@@ -71,7 +99,9 @@ export function RouteAvalanche({ profile, along, start, onCursor }: {
           line; not an assessment of the slope.
         </InfoTip>
       </div>
-      {!stretches.length ? <p className="hint">None along the route.</p> : (
+      {!stretches.length ? (
+        <p className="hint">None along the route.</p>
+      ) : (
         <ul className="route-aval">
           {stretches.map((s) => {
             const p = profile[s.steepest];
@@ -80,13 +110,22 @@ export function RouteAvalanche({ profile, along, start, onCursor }: {
                 <button onClick={() => onCursor?.(s.steepest)} title="Show on the profile and the map">
                   <i className="sw" style={{ background: dangerBg(s.danger) }} />
                   <span className="what">
-                    <b>{km(profile[s.from].d) === km(profile[s.to].d) ? km(profile[s.from].d) : `${km(profile[s.from].d)} – ${km(profile[s.to].d)}`}</b>
+                    <b>
+                      {km(profile[s.from].d) === km(profile[s.to].d)
+                        ? km(profile[s.from].d)
+                        : `${km(profile[s.from].d)} – ${km(profile[s.to].d)}`}
+                    </b>
                     <span className="muted">{s.labels.join(', ')}</span>
                   </span>
                   <span className="where">
-                    <b>{Math.round(p.slopeDeg)}° {aspectSector(p.aspectDeg)}</b>
+                    <b>
+                      {Math.round(p.slopeDeg)}° {aspectSector(p.aspectDeg)}
+                    </b>
                     <span className="muted">
-                      {Math.round(s.lo) === Math.round(s.hi) ? `${Math.round(s.lo)} m` : `${Math.round(s.lo)}–${Math.round(s.hi)} m`} · {dayClock(along.time[s.from], start)}
+                      {Math.round(s.lo) === Math.round(s.hi)
+                        ? `${Math.round(s.lo)} m`
+                        : `${Math.round(s.lo)}–${Math.round(s.hi)} m`}{' '}
+                      · {dayClock(along.time[s.from], start)}
                     </span>
                   </span>
                 </button>

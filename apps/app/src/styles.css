@@ -6,98 +6,316 @@
 /* Readability outdoors first: black, white, a few greys, thin lines. Colour only where it carries data.
    Themes are just variable sets; add one by adding a [data-theme] block. --accent: the one highlight (the time
    arrow), apart from the text colour and from every data scale. */
-:root, [data-theme='light'] {
-  --bg: #ffffff; --fg: #000000; --muted: #4a4a4a; --line: #000000; --soft: #e6e6e6; --faint: #f4f4f4;
-  --hatch: rgba(0, 0, 0, 0.07); --accent: #ff4f00;
+:root,
+[data-theme="light"] {
+  --bg: #ffffff;
+  --fg: #000000;
+  --muted: #4a4a4a;
+  --line: #000000;
+  --soft: #e6e6e6;
+  --faint: #f4f4f4;
+  --hatch: rgba(0, 0, 0, 0.07);
+  --accent: #ff4f00;
 }
-[data-theme='dark'] {
-  --bg: #000000; --fg: #ffffff; --muted: #b5b5b5; --line: #ffffff; --soft: #333333; --faint: #141414;
-  --hatch: rgba(255, 255, 255, 0.12); --accent: #ffd60a;
+[data-theme="dark"] {
+  --bg: #000000;
+  --fg: #ffffff;
+  --muted: #b5b5b5;
+  --line: #ffffff;
+  --soft: #333333;
+  --faint: #141414;
+  --hatch: rgba(255, 255, 255, 0.12);
+  --accent: #ffd60a;
 }
 /* Red on black keeps night vision; the map is dimmed and tinted to match. */
-[data-theme='night'] {
-  --bg: #000000; --fg: #ff3b30; --muted: #b3291f; --line: #ff3b30; --soft: #3a0d0a; --faint: #140504;
-  --hatch: rgba(255, 59, 48, 0.14); --accent: #ff8a80;
+[data-theme="night"] {
+  --bg: #000000;
+  --fg: #ff3b30;
+  --muted: #b3291f;
+  --line: #ff3b30;
+  --soft: #3a0d0a;
+  --faint: #140504;
+  --hatch: rgba(255, 59, 48, 0.14);
+  --accent: #ff8a80;
   /* grey, inverted (snow goes dark), tinted red, dimmed */
-  --map-filter: grayscale(1) invert(.9) sepia(1) hue-rotate(-50deg) saturate(4) brightness(.4);
+  --map-filter: grayscale(1) invert(0.9) sepia(1) hue-rotate(-50deg) saturate(4) brightness(0.4);
 }
-[data-theme='paper'] {
-  --bg: #f3efe6; --fg: #1d1b16; --muted: #5d574a; --line: #1d1b16; --soft: #ddd6c6; --faint: #ebe5d8;
-  --hatch: rgba(60, 40, 0, 0.08); --accent: #c2410c;
+[data-theme="paper"] {
+  --bg: #f3efe6;
+  --fg: #1d1b16;
+  --muted: #5d574a;
+  --line: #1d1b16;
+  --soft: #ddd6c6;
+  --faint: #ebe5d8;
+  --hatch: rgba(60, 40, 0, 0.08);
+  --accent: #c2410c;
 }
 /* Paper's dark twin: its text and background swapped, the dark one a blue-black ink. */
-[data-theme='ink'] {
-  --bg: #131a2a; --fg: #f3efe6; --muted: #b3b4b8; --line: #f3efe6; --soft: #333c50; --faint: #1c2436;
-  --hatch: rgba(243, 239, 230, 0.11); --accent: #ff9a5c;
+[data-theme="ink"] {
+  --bg: #131a2a;
+  --fg: #f3efe6;
+  --muted: #b3b4b8;
+  --line: #f3efe6;
+  --soft: #333c50;
+  --faint: #1c2436;
+  --hatch: rgba(243, 239, 230, 0.11);
+  --accent: #ff9a5c;
 }
-.maplibregl-canvas { filter: var(--map-filter, none); }
+.maplibregl-canvas {
+  filter: var(--map-filter, none);
+}
 
 /* Frame lines: 1.5 px on every screen, so frames read clearly outdoors and look the same everywhere. Light dividers (--soft) stay 1 px. */
-:root { --bw: 1.5px; }
-:root { font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
-html, body, #root { margin: 0; height: 100%; }
+:root {
+  --bw: 1.5px;
+}
+:root {
+  font:
+    13px / 1.35 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
 /* The app is one screen: nothing scrolls the page itself, and a drawer waiting off the right edge (ui/Rail) doesn't
    widen it. */
-html, body { overflow: hidden; }
-body { color: var(--fg); background: var(--bg); }
-button, select, input { font: inherit; color: inherit; }
+html,
+body {
+  overflow: hidden;
+}
+body {
+  color: var(--fg);
+  background: var(--bg);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
 
-.panel { position: absolute; background: var(--bg); color: var(--fg); border: var(--bw) solid var(--line); border-radius: 3px; }
+.panel {
+  position: absolute;
+  background: var(--bg);
+  color: var(--fg);
+  border: var(--bw) solid var(--line);
+  border-radius: 3px;
+}
 
 /* Layout: the map fills the window; the two rails (left: the side panel, right: the map's rail) and the footer float
    over it in a grid that leaves the rest of the map free. Nothing in the grid's empty cells catches clicks. */
-.ui { position: absolute; inset: 0; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: minmax(0, 1fr) auto;
-  gap: 8px; padding: 10px; pointer-events: none;
+.ui {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px;
+  pointer-events: none;
   /* A rail slid off its edge (ui/Rail) is cut off here, so it can't widen the page on a phone. */
-  overflow: clip; }
-.ui > * { pointer-events: auto; }
+  overflow: clip;
+}
+.ui > * {
+  pointer-events: auto;
+}
 
-h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; } h1 small { font-weight: 400; color: var(--muted); font-size: 12px; }
-h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; font-weight: 600;
-  display: flex; align-items: center; gap: 6px; }
-h3 { font-size: 12px; margin: 10px 0 4px; }
-section { border-bottom: 1px solid var(--soft); padding-bottom: 10px; }
-.muted { color: var(--muted); font-size: 11px; } .hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
+h1 {
+  font-size: 17px;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+h1 small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12px;
+}
+h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 14px 0 6px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+h3 {
+  font-size: 12px;
+  margin: 10px 0 4px;
+}
+section {
+  border-bottom: 1px solid var(--soft);
+  padding-bottom: 10px;
+}
+.muted {
+  color: var(--muted);
+  font-size: 11px;
+}
+.hint {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 4px 0;
+}
 
 /* Button sizes (ui/Button.css); phones: the finger size, below. */
-:root { --btn: 34px; --btn-s: 28px; --btn-icon: 19px; --btn-s-icon: 16px; }
+:root {
+  --btn: 34px;
+  --btn-s: 28px;
+  --btn-icon: 19px;
+  --btn-s-icon: 16px;
+}
 /* Rows of controls, selects and plain buttons, used everywhere. */
-.row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-select { flex: 1; padding: 4px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; }
-.btn { padding: 4px 10px; border: var(--bw) solid var(--line); background: var(--bg); border-radius: 3px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 5px; }
+.row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+select {
+  flex: 1;
+  padding: 4px;
+  border: var(--bw) solid var(--line);
+  background: var(--bg);
+  border-radius: 3px;
+}
+.btn {
+  padding: 4px 10px;
+  border: var(--bw) solid var(--line);
+  background: var(--bg);
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 
 /* Folding details (the avalanche forecast, the data's parts) and the danger level, used in several places. */
-details { border-top: 1px solid var(--soft); padding: 6px 0; }
-summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
-summary::-webkit-details-marker { display: none; }
+details {
+  border-top: 1px solid var(--soft);
+  padding: 6px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
 /* The danger level: always a square, never squeezed by the row it sits in. */
-.level { display: inline-grid; place-items: center; box-sizing: border-box; flex: none; width: 24px; height: 24px; aspect-ratio: 1;
-  border: var(--bw) solid var(--line); font-weight: 800; line-height: 1; color: #000; }
+.level {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  aspect-ratio: 1;
+  border: var(--bw) solid var(--line);
+  font-weight: 800;
+  line-height: 1;
+  color: #000;
+}
 
-table { width: 100%; border-collapse: collapse; font-size: 11px; } th, td { text-align: right; padding: 2px 3px; }
-th { font-weight: 600; color: var(--muted); border-bottom: var(--bw) solid var(--line); }
-th:first-child, td:first-child { text-align: left; } tr.sel { background: var(--fg); color: var(--bg); }
-tr.fc td { color: var(--muted); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+th,
+td {
+  text-align: right;
+  padding: 2px 3px;
+}
+th {
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: var(--bw) solid var(--line);
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+tr.sel {
+  background: var(--fg);
+  color: var(--bg);
+}
+tr.fc td {
+  color: var(--muted);
+}
 
 /* A small round mark (observation kinds in the legend and settings). */
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: var(--bw) solid var(--line); margin-right: 5px; vertical-align: -1px; }
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: var(--bw) solid var(--line);
+  margin-right: 5px;
+  vertical-align: -1px;
+}
 
-.check { display: flex; gap: 8px; align-items: flex-start; } .check input { margin-top: 3px; }
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.check input {
+  margin-top: 3px;
+}
 
 /* ── Phone (docs/PLAN-mobile.md): below 720 px. The map gets the screen; everything sits inside the safe area (clear
    of the status bar, the notch, the rounded corners and the home bar), with bigger buttons and less air. Tune the
    sizes here. */
-:root { --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); }
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
 @media (max-width: 720px) {
-  :root { --tap: 40px; --tap-icon: 20px; --air: 4px; --btn: var(--tap); --btn-s: var(--tap); --btn-icon: var(--tap-icon); --btn-s-icon: var(--tap-icon); }
-  .ui { padding: max(var(--air), var(--safe-t)) max(var(--air), var(--safe-r)) 0 max(var(--air), var(--safe-l)); gap: var(--air); }
-  h2 { margin: 8px 0 4px; } section { padding-bottom: 6px; }
-  :root { --ui-l: max(var(--air), var(--safe-l)); --ui-r: max(var(--air), var(--safe-r)); }
+  :root {
+    --tap: 40px;
+    --tap-icon: 20px;
+    --air: 4px;
+    --btn: var(--tap);
+    --btn-s: var(--tap);
+    --btn-icon: var(--tap-icon);
+    --btn-s-icon: var(--tap-icon);
+  }
+  .ui {
+    padding: max(var(--air), var(--safe-t)) max(var(--air), var(--safe-r)) 0 max(var(--air), var(--safe-l));
+    gap: var(--air);
+  }
+  h2 {
+    margin: 8px 0 4px;
+  }
+  section {
+    padding-bottom: 6px;
+  }
+  :root {
+    --ui-l: max(var(--air), var(--safe-l));
+    --ui-r: max(var(--air), var(--safe-r));
+  }
 }
 
 /* Less motion when the system asks for it: changes stay, without the movement. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

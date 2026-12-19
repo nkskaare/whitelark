@@ -77,60 +77,258 @@ const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 
 export const SOURCES: SourceInfo[] = [
   // Weather models, all through Open-Meteo.
-  { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', ports: ['weather'], coverage: [NORDIC],
-    resolutionKm: 1, horizonH: 66, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway',
-    note: 'Open-Meteo blends it with ECMWF after the first days. No pressure levels: wind aloft from ECMWF.' },
-  { id: 'icon-ch', name: 'ICON-CH (MeteoSwiss)', provider: 'MeteoSwiss via Open-Meteo', ports: ['weather'], coverage: [ALPS],
-    resolutionKm: 1, horizonH: 120, access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss',
-    note: 'ICON-CH1 (1 km) to +33 h, then ICON-CH2 (2 km) to +5 days. No pressure levels: wind aloft from ICON.' },
-  { id: 'ecmwf', name: 'ECMWF IFS', provider: 'ECMWF via Open-Meteo', ports: ['weather', 'aloft'], coverage: 'world',
-    resolutionKm: 25, horizonH: 240, access: 'open', licence: 'CC BY 4.0', attribution: 'ECMWF' },
-  { id: 'icon', name: 'DWD ICON', provider: 'DWD via Open-Meteo', ports: ['weather', 'aloft'], coverage: 'world',
-    resolutionKm: 7, horizonH: 180, access: 'open', licence: 'CC BY 4.0', attribution: 'DWD' },
-  { id: 'gfs', name: 'NOAA GFS', provider: 'NOAA via Open-Meteo', ports: ['weather', 'aloft'], coverage: 'world',
-    resolutionKm: 25, horizonH: 384, access: 'open', licence: 'public domain', attribution: 'NOAA' },
+  {
+    id: 'met-nordic',
+    name: 'MET Nordic (MEPS)',
+    provider: 'MET Norway via Open-Meteo',
+    ports: ['weather'],
+    coverage: [NORDIC],
+    resolutionKm: 1,
+    horizonH: 66,
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'MET Norway',
+    note: 'Open-Meteo blends it with ECMWF after the first days. No pressure levels: wind aloft from ECMWF.',
+  },
+  {
+    id: 'icon-ch',
+    name: 'ICON-CH (MeteoSwiss)',
+    provider: 'MeteoSwiss via Open-Meteo',
+    ports: ['weather'],
+    coverage: [ALPS],
+    resolutionKm: 1,
+    horizonH: 120,
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'MeteoSwiss',
+    note: 'ICON-CH1 (1 km) to +33 h, then ICON-CH2 (2 km) to +5 days. No pressure levels: wind aloft from ICON.',
+  },
+  {
+    id: 'ecmwf',
+    name: 'ECMWF IFS',
+    provider: 'ECMWF via Open-Meteo',
+    ports: ['weather', 'aloft'],
+    coverage: 'world',
+    resolutionKm: 25,
+    horizonH: 240,
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'ECMWF',
+  },
+  {
+    id: 'icon',
+    name: 'DWD ICON',
+    provider: 'DWD via Open-Meteo',
+    ports: ['weather', 'aloft'],
+    coverage: 'world',
+    resolutionKm: 7,
+    horizonH: 180,
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'DWD',
+  },
+  {
+    id: 'gfs',
+    name: 'NOAA GFS',
+    provider: 'NOAA via Open-Meteo',
+    ports: ['weather', 'aloft'],
+    coverage: 'world',
+    resolutionKm: 25,
+    horizonH: 384,
+    access: 'open',
+    licence: 'public domain',
+    attribution: 'NOAA',
+  },
   // Daily history and the snow model.
-  { id: 'met-nordic-daily', name: 'MET Nordic, daily', provider: 'MET Norway via Open-Meteo', ports: ['dailyWeather'], coverage: [NORDIC],
-    resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway' },
-  { id: 'senorge', name: 'seNorge snow model', provider: 'NVE / MET Norway', ports: ['snowpack'], coverage: [NORWAY],
-    resolutionKm: 1, access: 'open', licence: 'NLOD', attribution: 'NVE, MET Norway' },
-  { id: 'uv-daily', name: 'UV index, daily highest', provider: 'NOAA GFS via Open-Meteo', ports: ['uv'], coverage: 'world',
-    resolutionKm: 25, access: 'open', licence: 'public domain', attribution: 'NOAA' },
-  { id: 'snowgrid', name: 'SNOWGRID', provider: 'GeoSphere Austria', ports: ['snowpack'], coverage: [AUSTRIA],
-    resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'GeoSphere Austria',
-    note: 'Daily snow depth to yesterday; no forecast.' },
+  {
+    id: 'met-nordic-daily',
+    name: 'MET Nordic, daily',
+    provider: 'MET Norway via Open-Meteo',
+    ports: ['dailyWeather'],
+    coverage: [NORDIC],
+    resolutionKm: 1,
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'MET Norway',
+  },
+  {
+    id: 'senorge',
+    name: 'seNorge snow model',
+    provider: 'NVE / MET Norway',
+    ports: ['snowpack'],
+    coverage: [NORWAY],
+    resolutionKm: 1,
+    access: 'open',
+    licence: 'NLOD',
+    attribution: 'NVE, MET Norway',
+  },
+  {
+    id: 'uv-daily',
+    name: 'UV index, daily highest',
+    provider: 'NOAA GFS via Open-Meteo',
+    ports: ['uv'],
+    coverage: 'world',
+    resolutionKm: 25,
+    access: 'open',
+    licence: 'public domain',
+    attribution: 'NOAA',
+  },
+  {
+    id: 'snowgrid',
+    name: 'SNOWGRID',
+    provider: 'GeoSphere Austria',
+    ports: ['snowpack'],
+    coverage: [AUSTRIA],
+    resolutionKm: 1,
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'GeoSphere Austria',
+    note: 'Daily snow depth to yesterday; no forecast.',
+  },
   // Avalanche forecasts and observations.
-  { id: 'varsom', name: 'Varsom', provider: 'NVE', ports: ['avalanche'], coverage: [NORWAY, SVALBARD],
-    access: 'open', licence: 'NLOD', attribution: 'NVE / Varsom' },
-  { id: 'regobs', name: 'Regobs', provider: 'NVE', ports: ['observations'], coverage: [NORWAY, SVALBARD, SWEDEN],
-    access: 'open', licence: 'NLOD', attribution: 'Regobs / NVE' },
-  { id: 'slf', name: 'SLF avalanche bulletin', provider: 'WSL Institute for Snow and Avalanche Research SLF', ports: ['avalanche'],
-    coverage: [SWITZERLAND], access: 'open', licence: 'free, with attribution', attribution: 'SLF',
-    note: 'CAAML v6; region shapes from EAWS (CC0).' },
-  { id: 'eaws-at', name: 'Austrian avalanche bulletins', provider: 'The avalanche warning services of the Austrian states and the Euregio, via avalanche.report',
-    ports: ['avalanche'], coverage: [AUSTRIA, EUREGIO_SOUTH], access: 'open', licence: 'free, with attribution',
-    attribution: 'Lawinenwarndienste Kärnten, Niederösterreich, Oberösterreich, Salzburg, Steiermark, Tirol, Vorarlberg; Euregio',
-    note: 'CAAML v6, one file per service and day (EAWS); with Tirol, South Tyrol and Trentino. Region shapes from EAWS (CC0).' },
+  {
+    id: 'varsom',
+    name: 'Varsom',
+    provider: 'NVE',
+    ports: ['avalanche'],
+    coverage: [NORWAY, SVALBARD],
+    access: 'open',
+    licence: 'NLOD',
+    attribution: 'NVE / Varsom',
+  },
+  {
+    id: 'regobs',
+    name: 'Regobs',
+    provider: 'NVE',
+    ports: ['observations'],
+    coverage: [NORWAY, SVALBARD, SWEDEN],
+    access: 'open',
+    licence: 'NLOD',
+    attribution: 'Regobs / NVE',
+  },
+  {
+    id: 'slf',
+    name: 'SLF avalanche bulletin',
+    provider: 'WSL Institute for Snow and Avalanche Research SLF',
+    ports: ['avalanche'],
+    coverage: [SWITZERLAND],
+    access: 'open',
+    licence: 'free, with attribution',
+    attribution: 'SLF',
+    note: 'CAAML v6; region shapes from EAWS (CC0).',
+  },
+  {
+    id: 'eaws-at',
+    name: 'Austrian avalanche bulletins',
+    provider: 'The avalanche warning services of the Austrian states and the Euregio, via avalanche.report',
+    ports: ['avalanche'],
+    coverage: [AUSTRIA, EUREGIO_SOUTH],
+    access: 'open',
+    licence: 'free, with attribution',
+    attribution:
+      'Lawinenwarndienste Kärnten, Niederösterreich, Oberösterreich, Salzburg, Steiermark, Tirol, Vorarlberg; Euregio',
+    note: 'CAAML v6, one file per service and day (EAWS); with Tirol, South Tyrol and Trentino. Region shapes from EAWS (CC0).',
+  },
   // Station networks: all of a region's networks are used together, not only the first.
-  { id: 'frost', name: 'Frost', provider: 'MET Norway', ports: ['stations'], coverage: [NORWAY, SVALBARD],
-    access: 'key', licence: 'CC BY 4.0', attribution: 'MET Norway', note: 'Free client id, registered with an e-mail.' },
-  { id: 'nve', name: 'NVE HydAPI', provider: 'NVE', ports: ['stations'], coverage: [NORWAY],
-    access: 'key', licence: 'NLOD', attribution: 'NVE', note: 'Free key, by e-mail.' },
-  { id: 'vegvesen', name: 'Road weather (DATEX)', provider: 'Statens vegvesen', ports: ['stations'], coverage: [NORWAY],
-    access: 'signup', licence: 'NLOD', attribution: 'Statens vegvesen', note: 'Free DATEX user, by request.' },
-  { id: 'smhi', name: 'SMHI', provider: 'SMHI', ports: ['stations'], coverage: [SWEDEN],
-    access: 'open', licence: 'CC BY 4.0', attribution: 'SMHI', note: 'Latest hour of all stations per call; snow depth daily.' },
-  { id: 'meteoswiss', name: 'SwissMetNet', provider: 'MeteoSwiss', ports: ['stations'], coverage: [SWITZERLAND],
-    access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss', note: 'One file per station: the last day, hourly.' },
-  { id: 'imis', name: 'IMIS', provider: 'SLF', ports: ['stations'], coverage: [SWITZERLAND],
-    access: 'open', licence: 'CC BY 4.0', attribution: 'SLF', note: 'About 200 stations high in the Alps: snow, ridge wind. The last day, half-hourly.' },
-  { id: 'tawes', name: 'TAWES', provider: 'GeoSphere Austria', ports: ['stations'], coverage: [AUSTRIA],
-    access: 'open', licence: 'CC BY 4.0', attribution: 'GeoSphere Austria', note: 'About 285 stations, every 10 minutes; snow depth at about 115.' },
-  { id: 'lwd-tirol', name: 'LWD Tirol stations', provider: 'Land Tirol (avalanche warning service, hydrology office)', ports: ['stations'],
-    coverage: [TIROL], access: 'open', licence: 'CC BY 4.0', attribution: 'Land Tirol', note: 'About 220 stations, many on ridges and summits: the latest hour only.' },
+  {
+    id: 'frost',
+    name: 'Frost',
+    provider: 'MET Norway',
+    ports: ['stations'],
+    coverage: [NORWAY, SVALBARD],
+    access: 'key',
+    licence: 'CC BY 4.0',
+    attribution: 'MET Norway',
+    note: 'Free client id, registered with an e-mail.',
+  },
+  {
+    id: 'nve',
+    name: 'NVE HydAPI',
+    provider: 'NVE',
+    ports: ['stations'],
+    coverage: [NORWAY],
+    access: 'key',
+    licence: 'NLOD',
+    attribution: 'NVE',
+    note: 'Free key, by e-mail.',
+  },
+  {
+    id: 'vegvesen',
+    name: 'Road weather (DATEX)',
+    provider: 'Statens vegvesen',
+    ports: ['stations'],
+    coverage: [NORWAY],
+    access: 'signup',
+    licence: 'NLOD',
+    attribution: 'Statens vegvesen',
+    note: 'Free DATEX user, by request.',
+  },
+  {
+    id: 'smhi',
+    name: 'SMHI',
+    provider: 'SMHI',
+    ports: ['stations'],
+    coverage: [SWEDEN],
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'SMHI',
+    note: 'Latest hour of all stations per call; snow depth daily.',
+  },
+  {
+    id: 'meteoswiss',
+    name: 'SwissMetNet',
+    provider: 'MeteoSwiss',
+    ports: ['stations'],
+    coverage: [SWITZERLAND],
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'MeteoSwiss',
+    note: 'One file per station: the last day, hourly.',
+  },
+  {
+    id: 'imis',
+    name: 'IMIS',
+    provider: 'SLF',
+    ports: ['stations'],
+    coverage: [SWITZERLAND],
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'SLF',
+    note: 'About 200 stations high in the Alps: snow, ridge wind. The last day, half-hourly.',
+  },
+  {
+    id: 'tawes',
+    name: 'TAWES',
+    provider: 'GeoSphere Austria',
+    ports: ['stations'],
+    coverage: [AUSTRIA],
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'GeoSphere Austria',
+    note: 'About 285 stations, every 10 minutes; snow depth at about 115.',
+  },
+  {
+    id: 'lwd-tirol',
+    name: 'LWD Tirol stations',
+    provider: 'Land Tirol (avalanche warning service, hydrology office)',
+    ports: ['stations'],
+    coverage: [TIROL],
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: 'Land Tirol',
+    note: 'About 220 stations, many on ridges and summits: the latest hour only.',
+  },
   // Radar.
-  { id: 'rainviewer', name: 'RainViewer', provider: 'RainViewer', ports: ['radar'], coverage: 'world',
-    access: 'open', licence: 'free, with attribution', attribution: 'RainViewer' },
+  {
+    id: 'rainviewer',
+    name: 'RainViewer',
+    provider: 'RainViewer',
+    ports: ['radar'],
+    coverage: 'world',
+    access: 'open',
+    licence: 'free, with attribution',
+    attribution: 'RainViewer',
+  },
 ];
 
 /**
@@ -138,13 +336,23 @@ export const SOURCES: SourceInfo[] = [
  * over the rest of the Nordic countries, ECMWF beyond). Always last when looking for a source.
  */
 export const WORLD_REGION: Region = {
-  id: 'world', name: 'Elsewhere', bbox: { south: -90, west: -180, north: 90, east: 180 },
-  prefer: { weather: ['met-nordic', 'icon-ch', 'ecmwf', 'icon', 'gfs'], aloft: ['ecmwf', 'icon', 'gfs'], uv: ['uv-daily'], radar: ['rainviewer'] },
+  id: 'world',
+  name: 'Elsewhere',
+  bbox: { south: -90, west: -180, north: 90, east: 180 },
+  prefer: {
+    weather: ['met-nordic', 'icon-ch', 'ecmwf', 'icon', 'gfs'],
+    aloft: ['ecmwf', 'icon', 'gfs'],
+    uv: ['uv-daily'],
+    radar: ['rainviewer'],
+  },
 };
 
 export const REGIONS: Region[] = [
   {
-    id: 'no', name: 'Norway', bbox: NORWAY, outline: OUTLINES.no,
+    id: 'no',
+    name: 'Norway',
+    bbox: NORWAY,
+    outline: OUTLINES.no,
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
       aloft: ['ecmwf', 'icon', 'gfs'],
@@ -159,7 +367,10 @@ export const REGIONS: Region[] = [
   },
   {
     // Open sources first (docs/PLAN-regions.md): no avalanche forecasts yet (no open feed from Naturvårdsverket).
-    id: 'se', name: 'Sweden', bbox: SWEDEN, outline: OUTLINES.se,
+    id: 'se',
+    name: 'Sweden',
+    bbox: SWEDEN,
+    outline: OUTLINES.se,
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
       aloft: ['ecmwf', 'icon', 'gfs'],
@@ -172,7 +383,10 @@ export const REGIONS: Region[] = [
   },
   {
     // Open sources (docs/PLAN-regions.md, step 4). No daily history or snow model yet.
-    id: 'ch', name: 'Switzerland', bbox: SWITZERLAND, outline: OUTLINES.ch,
+    id: 'ch',
+    name: 'Switzerland',
+    bbox: SWITZERLAND,
+    outline: OUTLINES.ch,
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
@@ -184,7 +398,10 @@ export const REGIONS: Region[] = [
   },
   {
     // docs/PLAN-austria.md.
-    id: 'at', name: 'Austria', bbox: AUSTRIA, outline: OUTLINES.at,
+    id: 'at',
+    name: 'Austria',
+    bbox: AUSTRIA,
+    outline: OUTLINES.at,
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
@@ -208,8 +425,10 @@ export const covers = (s: SourceInfo, p: LatLon) => s.coverage === 'world' || s.
 /** Each ring with its box, so most rings are passed over without the full test. */
 const ringsOf = new Map<Region, { box: BBox; ring: [number, number][] }[]>();
 const ringBox = (ring: [number, number][]): BBox => ({
-  south: Math.min(...ring.map((q) => q[1])), north: Math.max(...ring.map((q) => q[1])),
-  west: Math.min(...ring.map((q) => q[0])), east: Math.max(...ring.map((q) => q[0])),
+  south: Math.min(...ring.map((q) => q[1])),
+  north: Math.max(...ring.map((q) => q[1])),
+  west: Math.min(...ring.map((q) => q[0])),
+  east: Math.max(...ring.map((q) => q[0])),
 });
 /** Is the place in the region: inside its outline, or its box where it has none. */
 export function inRegion(r: Region, p: LatLon): boolean {
@@ -226,9 +445,11 @@ export function inRegion(r: Region, p: LatLon): boolean {
  */
 export function boxInRegion(r: Region, b: BBox, marginKm: number): boolean {
   const mid = (b.south + b.north) / 2;
-  const dLat = marginKm / 110.57, dLon = marginKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
+  const dLat = marginKm / 110.57,
+    dLon = marginKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
   const g: BBox = { south: b.south - dLat, north: b.north + dLat, west: b.west - dLon, east: b.east + dLon };
-  if (!r.outline) return g.south >= r.bbox.south && g.north <= r.bbox.north && g.west >= r.bbox.west && g.east <= r.bbox.east;
+  if (!r.outline)
+    return g.south >= r.bbox.south && g.north <= r.bbox.north && g.west >= r.bbox.west && g.east <= r.bbox.east;
   if (!inRegion(r, { lat: mid, lon: (b.west + b.east) / 2 })) return false; // also builds the rings' boxes
   for (const { box, ring } of ringsOf.get(r) ?? []) {
     if (box.north < g.south || box.south > g.north || box.east < g.west || box.west > g.east) continue;
@@ -247,9 +468,11 @@ export function boxAgainstRegion(r: Region, b: BBox, growKm: number): 'inside' |
   if (boxInRegion(r, b, Math.max(0, -growKm))) return 'inside';
   growKm = Math.max(0, growKm); // shrunk: outside the outline is outside
   const mid = (b.south + b.north) / 2;
-  const dLat = growKm / 110.57, dLon = growKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
+  const dLat = growKm / 110.57,
+    dLon = growKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
   const g: BBox = { south: b.south - dLat, north: b.north + dLat, west: b.west - dLon, east: b.east + dLon };
-  for (const { box, ring } of ringsOf.get(r) ?? []) { // built by boxInRegion
+  for (const { box, ring } of ringsOf.get(r) ?? []) {
+    // built by boxInRegion
     if (box.north < g.south || box.south > g.north || box.east < g.west || box.west > g.east) continue;
     for (let i = 0; i + 1 < ring.length; i++) if (segmentMeetsBox(ring[i], ring[i + 1], g)) return 'edge';
   }
@@ -259,13 +482,28 @@ export function boxAgainstRegion(r: Region, b: BBox, growKm: number): 'inside' |
 
 /** Does the segment a–b ([lon, lat]) touch the box? Liang–Barsky clipping. */
 function segmentMeetsBox(a: [number, number], b: [number, number], g: BBox): boolean {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
-  let t0 = 0, t1 = 1;
-  for (const [p, q] of [[-dx, a[0] - g.west], [dx, g.east - a[0]], [-dy, a[1] - g.south], [dy, g.north - a[1]]]) {
-    if (p === 0) { if (q < 0) return false; continue; }
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1];
+  let t0 = 0,
+    t1 = 1;
+  for (const [p, q] of [
+    [-dx, a[0] - g.west],
+    [dx, g.east - a[0]],
+    [-dy, a[1] - g.south],
+    [dy, g.north - a[1]],
+  ]) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
     const t = q / p;
-    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
-    else { if (t < t0) return false; if (t < t1) t1 = t; }
+    if (p < 0) {
+      if (t > t1) return false;
+      if (t > t0) t0 = t;
+    } else {
+      if (t < t0) return false;
+      if (t < t1) t1 = t;
+    }
   }
   return true;
 }
@@ -275,16 +513,23 @@ export const NEAR_KM = 10;
 
 /** Distance in km from a place to a region's outline (an equirectangular approximation: fine at these distances). */
 function kmToOutline(r: Region, p: LatLon, within: number): number {
-  const kx = 111.32 * Math.cos((p.lat * Math.PI) / 180), ky = 110.57;
-  const dLat = within / ky, dLon = within / Math.max(kx, 1);
+  const kx = 111.32 * Math.cos((p.lat * Math.PI) / 180),
+    ky = 110.57;
+  const dLat = within / ky,
+    dLon = within / Math.max(kx, 1);
   let best = Infinity;
   inRegion(r, p); // builds the rings' boxes
   for (const { box, ring } of ringsOf.get(r) ?? []) {
-    if (p.lat < box.south - dLat || p.lat > box.north + dLat || p.lon < box.west - dLon || p.lon > box.east + dLon) continue;
+    if (p.lat < box.south - dLat || p.lat > box.north + dLat || p.lon < box.west - dLon || p.lon > box.east + dLon)
+      continue;
     for (let i = 0; i + 1 < ring.length; i++) {
-      const ax = (ring[i][0] - p.lon) * kx, ay = (ring[i][1] - p.lat) * ky;
-      const bx = (ring[i + 1][0] - p.lon) * kx, by = (ring[i + 1][1] - p.lat) * ky;
-      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      const ax = (ring[i][0] - p.lon) * kx,
+        ay = (ring[i][1] - p.lat) * ky;
+      const bx = (ring[i + 1][0] - p.lon) * kx,
+        by = (ring[i + 1][1] - p.lat) * ky;
+      const dx = bx - ax,
+        dy = by - ay,
+        l2 = dx * dx + dy * dy;
       const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
       best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
     }
@@ -309,11 +554,15 @@ export function inRegionGrown(r: Region, p: LatLon, growKm: number): boolean {
 export function regionAt(p: LatLon): Region {
   const inside = REGIONS.find((r) => inRegion(r, p));
   if (inside) return inside;
-  let best: Region | undefined, bestKm = NEAR_KM;
+  let best: Region | undefined,
+    bestKm = NEAR_KM;
   for (const r of REGIONS) {
     if (!r.outline) continue;
     const km = kmToOutline(r, p, NEAR_KM);
-    if (km <= bestKm) { best = r; bestKm = km; }
+    if (km <= bestKm) {
+      best = r;
+      bestKm = km;
+    }
   }
   return best ?? WORLD_REGION;
 }

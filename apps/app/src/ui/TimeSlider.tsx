@@ -4,7 +4,14 @@
 // a quarter, an eighth of the finger's movement), so an exact hour is easy to hit; back down, full speed again.
 import { Button } from './Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { TbChevronLeft, TbChevronRight, TbClock, TbHistory, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
+import {
+  TbChevronLeft,
+  TbChevronRight,
+  TbClock,
+  TbHistory,
+  TbPlayerPauseFilled,
+  TbPlayerPlayFilled,
+} from 'react-icons/tb';
 import type { TimeRange } from '@whitelark/core';
 import { useWidth } from './useWidth';
 import type { SunSeries } from '../sunHours';
@@ -14,11 +21,21 @@ import './TimeSlider.css';
 const HOUR = 3600e3;
 
 /** Scrubbing speed by how far (px) the finger is above the track: [from, speed, what the label says]. */
-const SCRUB: [number, number, string][] = [[160, 1 / 8, 'Fine'], [100, 1 / 4, '¼ speed'], [44, 1 / 2, '½ speed']];
+const SCRUB: [number, number, string][] = [
+  [160, 1 / 8, 'Fine'],
+  [100, 1 / 4, '¼ speed'],
+  [44, 1 / 2, '½ speed'],
+];
 const scrubRate = (up: number) => SCRUB.find(([from]) => up >= from) ?? null;
 
 const fmtWhen = (t: number) =>
-  new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(t).toLocaleString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 const fmtShort = (t: number) =>
   new Date(t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -26,7 +43,8 @@ const fmtShort = (t: number) =>
 function relative(t: number, now: number) {
   const h = Math.round((t - now) / HOUR);
   if (h === 0) return 'now';
-  const sign = h > 0 ? '+' : '−', a = Math.abs(h);
+  const sign = h > 0 ? '+' : '−',
+    a = Math.abs(h);
   return a < 48 ? `${sign}${a} h` : `${sign}${Math.floor(a / 24)} d ${a % 24 ? `${a % 24} h` : ''}`.trim();
 }
 
@@ -83,7 +101,12 @@ export function TimeSlider(props: {
     if (!frame.current) frame.current = requestAnimationFrame(flush);
   };
   // When the finger lifts, the last time goes to the store first, so the thumb never jumps back.
-  const endDrag = () => { dragging.current = false; flush(); setDrag(undefined); setRate(null); };
+  const endDrag = () => {
+    dragging.current = false;
+    flush();
+    setDrag(undefined);
+    setRate(null);
+  };
   const shownTime = drag ?? p.time;
 
   const fromX = (clientX: number) => {
@@ -121,8 +144,12 @@ export function TimeSlider(props: {
   );
   // The time is also the way back to now (N on a keyboard): a tap on it. Its tooltip says how far from now it is.
   const when = (text: string) => (
-    <button type="button" className="when" onClick={() => set(now)}
-      title={`${fmtWhen(shownTime)}${Math.round((p.time - now) / HOUR) ? ` (${relative(p.time, now)} from now): tap to go to now` : ': now'}`}>
+    <button
+      type="button"
+      className="when"
+      onClick={() => set(now)}
+      title={`${fmtWhen(shownTime)}${Math.round((p.time - now) / HOUR) ? ` (${relative(p.time, now)} from now): tap to go to now` : ': now'}`}
+    >
       {text}
     </button>
   );
@@ -145,7 +172,11 @@ export function TimeSlider(props: {
       aria-valuetext={fmtWhen(shownTime)}
       onPointerDown={(e) => {
         // Capture keeps the drag when the finger leaves the track; a synthetic pointer (the performance check) has none.
-        try { track.current!.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
+        try {
+          track.current!.setPointerCapture(e.pointerId);
+        } catch {
+          /* not a real pointer */
+        }
         dragging.current = true;
         scrub.current = { x: e.clientX, raw: fromX(e.clientX) };
         dragTo(scrub.current.raw);
@@ -157,7 +188,10 @@ export function TimeSlider(props: {
         const r = track.current!.getBoundingClientRect();
         const slow = scrubRate(r.top - e.clientY);
         const s = scrub.current;
-        s.raw = Math.min(end, Math.max(start, s.raw + ((e.clientX - s.x) / r.width) * (end - start) * (slow?.[1] ?? 1)));
+        s.raw = Math.min(
+          end,
+          Math.max(start, s.raw + ((e.clientX - s.x) / r.width) * (end - start) * (slow?.[1] ?? 1)),
+        );
         s.x = e.clientX;
         setRate(slow?.[2] ?? null);
         dragTo(s.raw);
@@ -176,7 +210,13 @@ export function TimeSlider(props: {
       }}
     >
       <div className="past" style={{ left: 0, width: pct(forecastStart) }} />
-      {p.sun && <SunStrip s={p.sun} left={pct(p.sun.start)} width={`${((p.sun.colours.length * p.sun.step) / (end - start)) * 100}%`} />}
+      {p.sun && (
+        <SunStrip
+          s={p.sun}
+          left={pct(p.sun.start)}
+          width={`${((p.sun.colours.length * p.sun.step) / (end - start)) * 100}%`}
+        />
+      )}
       {days.map((d, i) => (
         <div key={d}>
           <div className={`tick ${new Date(d).getDay() === 1 ? 'major' : ''}`} style={{ left: pct(d) }} />
@@ -189,30 +229,57 @@ export function TimeSlider(props: {
           )}
         </div>
       ))}
-      {p.windowH && (() => {
-        // Positive: the hours before the time; negative: the hours after it.
-        const a = Math.max(start, Math.min(shownTime, shownTime - p.windowH * HOUR)), b = Math.min(end, Math.max(shownTime, shownTime - p.windowH * HOUR));
-        return <div className="win" style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }} />;
-      })()}
+      {p.windowH &&
+        (() => {
+          // Positive: the hours before the time; negative: the hours after it.
+          const a = Math.max(start, Math.min(shownTime, shownTime - p.windowH * HOUR)),
+            b = Math.min(end, Math.max(shownTime, shownTime - p.windowH * HOUR));
+          return <div className="win" style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }} />;
+        })()}
       <div className="now" style={{ left: pct(now) }} title="Now" />
       <div className="thumb" style={{ left: pct(shownTime) }} />
-      {rate && drag !== undefined && <div className="scrub-rate" style={{ left: pct(shownTime) }}>{rate}</div>}
+      {rate && drag !== undefined && (
+        <div className="scrub-rate" style={{ left: pct(shownTime) }}>
+          {rate}
+        </div>
+      )}
     </div>
   );
 
   return (
     <div className={p.compact ? 'timebar compact' : 'timebar'}>
-      {p.compact
-        ? <>{play}{when(fmtShort(shownTime))}{p.badge}{trackEl}{src}</>
-        : (<>{trackEl}
+      {p.compact ? (
+        <>
+          {play}
+          {when(fmtShort(shownTime))}
+          {p.badge}
+          {trackEl}
+          {src}
+        </>
+      ) : (
+        <>
+          {trackEl}
           <div className="top">
             {play}
-            <Button small icon={TbChevronLeft} className="step" label="−1 h (shift: −1 day)" onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)} />
-            <Button small icon={TbChevronRight} className="step" label="+1 h (shift: +1 day)" onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)} />
+            <Button
+              small
+              icon={TbChevronLeft}
+              className="step"
+              label="−1 h (shift: −1 day)"
+              onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}
+            />
+            <Button
+              small
+              icon={TbChevronRight}
+              className="step"
+              label="+1 h (shift: +1 day)"
+              onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}
+            />
             {when(fmtWhen(shownTime))}
             {src}
           </div>
-        </>)}
+        </>
+      )}
     </div>
   );
 }
@@ -229,6 +296,12 @@ function SunStrip({ s, left, width }: { s: SunSeries & { where: string }; left: 
     s.colours.forEach(([r, g, b, a], i) => img.data.set([r, g, b, Math.min(255, a * 2)], 4 * i));
     c.getContext('2d')!.putImageData(img, 0, 0);
   }, [s]);
-  return <canvas ref={ref} className="sunstrip" style={{ left, width }}
-    title={`Sun ${s.where}: blue facing away, violet behind terrain, amber in sun; faded under cloud.`} />;
+  return (
+    <canvas
+      ref={ref}
+      className="sunstrip"
+      style={{ left, width }}
+      title={`Sun ${s.where}: blue facing away, violet behind terrain, amber in sun; faded under cloud.`}
+    />
+  );
 }

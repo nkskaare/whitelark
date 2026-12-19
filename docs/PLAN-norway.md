@@ -7,14 +7,14 @@ battery outdoors.
 
 ## What scales and what doesn't (measured 2026-12-08)
 
-| Data | Today (one area) | All of Norway | Verdict |
-|---|---|---|---|
-| Base maps, 3D terrain, slope, aspect, sun, danger overlay (online) | tiles | already nationwide | works now: tiles load on demand |
-| Avalanche regions + 3 days of forecasts (Varsom) | few regions | 23 A regions, 69 forecasts: **20 KB + 3 KB** gzipped | one national file |
-| Observations, 7 days (Regobs) | ~40 | 221 (75 with a snow profile): **128 KB** gzipped, 60 KB without details | one national file now; split details off at the season's peak |
-| Weather, 4 models (Open-Meteo) | 165 grid points, 0.2–0.4 MB per model | ~6 000 points over land and coast: **~7 MB per model** | **tiled, and coarser when zoomed out** |
-| Daily history (Open-Meteo, seNorge) | 165 points, 35 KB | ~6 000 points | tiled with the weather |
-| Offline map packs | built by hand per area | | per place the user keeps |
+| Data                                                               | Today (one area)                      | All of Norway                                                           | Verdict                                                       |
+| ------------------------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Base maps, 3D terrain, slope, aspect, sun, danger overlay (online) | tiles                                 | already nationwide                                                      | works now: tiles load on demand                               |
+| Avalanche regions + 3 days of forecasts (Varsom)                   | few regions                           | 23 A regions, 69 forecasts: **20 KB + 3 KB** gzipped                    | one national file                                             |
+| Observations, 7 days (Regobs)                                      | ~40                                   | 221 (75 with a snow profile): **128 KB** gzipped, 60 KB without details | one national file now; split details off at the season's peak |
+| Weather, 4 models (Open-Meteo)                                     | 165 grid points, 0.2–0.4 MB per model | ~6 000 points over land and coast: **~7 MB per model**                  | **tiled, and coarser when zoomed out**                        |
+| Daily history (Open-Meteo, seNorge)                                | 165 points, 35 KB                     | ~6 000 points                                                           | tiled with the weather                                        |
+| Offline map packs                                                  | built by hand per area                |                                                                         | per place the user keeps                                      |
 
 ## Decisions
 
@@ -47,11 +47,11 @@ battery outdoors.
 The weather grid already uses a fixed step (0.08° × 0.15°, about 9 × 8 km). Anchor it to a national origin and build
 levels on top of it, each with cells twice as large:
 
-| Level | Cell | One tile (16 × 16 cells) | Cells over Norway's land | Shown when |
-|---|---|---|---|---|
-| 0 | 9 km | ~140 km | ~6 000 | a valley to a mountain range |
-| 1 | 18 km | ~280 km | ~1 500 | a region |
-| 2 | 36 km | ~560 km | 516 (measured) | all of Norway: 3 × 3 tiles, about 40 × 45 cells |
+| Level | Cell  | One tile (16 × 16 cells) | Cells over Norway's land | Shown when                                      |
+| ----- | ----- | ------------------------ | ------------------------ | ----------------------------------------------- |
+| 0     | 9 km  | ~140 km                  | ~6 000                   | a valley to a mountain range                    |
+| 1     | 18 km | ~280 km                  | ~1 500                   | a region                                        |
+| 2     | 36 km | ~560 km                  | 516 (measured)           | all of Norway: 3 × 3 tiles, about 40 × 45 cells |
 
 - **Same tile size at every level.** A tile is 16 × 16 cells whatever its level. The app picks the finest level at
   which the screen needs at most the preset's number of tiles (`levelFor`, 16 by default), so the data per screen
@@ -116,13 +116,13 @@ the camera starts where the user left it.
 
 ### Device presets
 
-| | Light | Standard | Full |
-|---|---|---|---|
-| Weather tiles in memory | ~20 (≈ 1 screen + ring) | ~60 | ~150 |
-| Models kept per place | the selected one | 2 | all 4 |
-| Wind | arrows only | arrows, particles when asked | particles, 3D wind aloft |
-| 3D terrain | off by default | on | on, higher detail |
-| Redraw rate while animating | 15 fps | 30 fps | 60 fps |
+|                             | Light                   | Standard                     | Full                     |
+| --------------------------- | ----------------------- | ---------------------------- | ------------------------ |
+| Weather tiles in memory     | ~20 (≈ 1 screen + ring) | ~60                          | ~150                     |
+| Models kept per place       | the selected one        | 2                            | all 4                    |
+| Wind                        | arrows only             | arrows, particles when asked | particles, 3D wind aloft |
+| 3D terrain                  | off by default          | on                           | on, higher detail        |
+| Redraw rate while animating | 15 fps                  | 30 fps                       | 60 fps                   |
 
 The app picks one from the device (memory, cores, phone or desktop) and the user can change it. The saved view's
 choices still apply; a preset only caps them (a view with particles shows arrows on Light).
@@ -157,12 +157,12 @@ Open-Meteo's free tier allows 600 calls a minute, 5 000 an hour and 10 000 a day
 open-meteo.com/en/pricing). A location costs one call per 10 variables. Per tile group, one level-0 tile is at most
 256 calls (temperature, wind, precipitation) or 512 (cloud and freezing level need the temperature profile).
 
-| Fetch | Calls | Fits the free tier? |
-|---|---|---|
-| All of Norway, level 2, one group, one model | 516 | yes |
-| One level-0 tile, one group | up to 256 | yes; the first load takes up to a minute (the per-minute limit) |
-| All of Norway, level 0, 5 groups, one model | ~10 000 | no: needs our own Open-Meteo |
-| The same, hourly, 4 models | ~240 000 a day | no |
+| Fetch                                        | Calls          | Fits the free tier?                                             |
+| -------------------------------------------- | -------------- | --------------------------------------------------------------- |
+| All of Norway, level 2, one group, one model | 516            | yes                                                             |
+| One level-0 tile, one group                  | up to 256      | yes; the first load takes up to a minute (the per-minute limit) |
+| All of Norway, level 0, 5 groups, one model  | ~10 000        | no: needs our own Open-Meteo                                    |
+| The same, hourly, 4 models                   | ~240 000 a day | no                                                              |
 
 On 2026-12-08 Open-Meteo stopped us for the day after about 1 760 calls from the service: the day's earlier ingest
 runs from the same machine count against the same quota. The free tier carries the national coarse view and a few
@@ -171,19 +171,19 @@ Nordic domain plus the global models), which is a change of `OPEN_METEO_URL`.
 
 ## Steps
 
-| Step | What | Size |
-|---|---|---|
-| 1 | Core: tile pyramid (`tileOf`, `tilesFor(bbox, level)`, `levelFor(bbox, maxTiles)`), aggregation per field, `mergeGrids`, the 16-bit tile format; tests | small–medium |
-| 2 | `services/conditions`: hourly job (new-run check per model), national core file, tiles on request with land mask, fitted coarse levels, call budget, kept places; HTTP server with cache; dev proxy | medium–large |
-| 2c | Shared storage: bucket, run-keyed tiles, manifest, separate builder, kept places in the bucket; Docker stack | medium |
-| 2b | Daily history tiles (Open-Meteo daily, seNorge) in the service; new-snow sums stay on the device (measured) | medium |
-| 3 | App: read the manifest; load core + visible tiles for the shown layer at the zoom's level from the manifest's base, stitch, bicubic drawing between nodes, fetch when the map stops, decode in a worker; header shows the place in view | medium–large |
-| 4 | Cells endpoint (a point or a route's box); the point card, its graphs and route timing read from it | small |
-| 5 | Device presets and battery rules (redraw loop, particles, refresh timer) | medium |
-| 6 | Kept places: "Keep this area offline" for the area in view, confirmation with sizes, tiles kept and refreshed (replaces "Conditions data kept offline") | medium |
-| 7 | Map packs built by the service for a kept place's box | medium |
-| 8 | Our own Open-Meteo in Docker (`infra/open-meteo`); level 0 for all of Norway | medium |
-| 9 | Docs, release notes | small |
+| Step | What                                                                                                                                                                                                                                    | Size         |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1    | Core: tile pyramid (`tileOf`, `tilesFor(bbox, level)`, `levelFor(bbox, maxTiles)`), aggregation per field, `mergeGrids`, the 16-bit tile format; tests                                                                                  | small–medium |
+| 2    | `services/conditions`: hourly job (new-run check per model), national core file, tiles on request with land mask, fitted coarse levels, call budget, kept places; HTTP server with cache; dev proxy                                     | medium–large |
+| 2c   | Shared storage: bucket, run-keyed tiles, manifest, separate builder, kept places in the bucket; Docker stack                                                                                                                            | medium       |
+| 2b   | Daily history tiles (Open-Meteo daily, seNorge) in the service; new-snow sums stay on the device (measured)                                                                                                                             | medium       |
+| 3    | App: read the manifest; load core + visible tiles for the shown layer at the zoom's level from the manifest's base, stitch, bicubic drawing between nodes, fetch when the map stops, decode in a worker; header shows the place in view | medium–large |
+| 4    | Cells endpoint (a point or a route's box); the point card, its graphs and route timing read from it                                                                                                                                     | small        |
+| 5    | Device presets and battery rules (redraw loop, particles, refresh timer)                                                                                                                                                                | medium       |
+| 6    | Kept places: "Keep this area offline" for the area in view, confirmation with sizes, tiles kept and refreshed (replaces "Conditions data kept offline")                                                                                 | medium       |
+| 7    | Map packs built by the service for a kept place's box                                                                                                                                                                                   | medium       |
+| 8    | Our own Open-Meteo in Docker (`infra/open-meteo`); level 0 for all of Norway                                                                                                                                                            | medium       |
+| 9    | Docs, release notes                                                                                                                                                                                                                     | small        |
 
 Steps 1–7 work on Open-Meteo's free tier for the coarse national view and the areas being looked at.
 
@@ -242,4 +242,3 @@ Decisions 1–10 confirmed on 2026-12-08 (8 changed the same day: no list of are
   an empty tile instead of a 404; `mergeGrids` takes its times from a tile that has them.
 - Still from the area's bundle: wind aloft (3D), and the model list.
 - Next: step 5 (device presets and battery rules) or 6 (kept places).
-

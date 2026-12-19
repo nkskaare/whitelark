@@ -20,15 +20,25 @@ export function useSwipe(onDone: () => void, far = 60, dir: -1 | 1 = -1) {
         if ((e.target as HTMLElement).closest('input, select, textarea')) return;
         if (e.pointerType === 'touch') start.current = { x: e.clientX, y: e.clientY, on: false };
       },
-      onClickCapture: (e: React.MouseEvent) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } },
+      onClickCapture: (e: React.MouseEvent) => {
+        if (swiped.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          swiped.current = false;
+        }
+      },
       onPointerMove: (e: React.PointerEvent) => {
         const s = start.current;
         if (!s) return;
-        const x = e.clientX - s.x, y = e.clientY - s.y;
+        const x = e.clientX - s.x,
+          y = e.clientY - s.y;
         // Decide once: a mostly sideways move to the left is a swipe; anything else (scrolling) is left alone.
         if (!s.on) {
           if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
-          if (x * dir < 8 || Math.abs(y) > Math.abs(x)) { start.current = null; return; }
+          if (x * dir < 8 || Math.abs(y) > Math.abs(x)) {
+            start.current = null;
+            return;
+          }
           s.on = true;
           swiped.current = true;
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -41,7 +51,10 @@ export function useSwipe(onDone: () => void, far = 60, dir: -1 | 1 = -1) {
         if (s?.on && (e.clientX - s.x) * dir > far) onDone();
         setDx(0);
       },
-      onPointerCancel: () => { start.current = null; setDx(0); },
+      onPointerCancel: () => {
+        start.current = null;
+        setDx(0);
+      },
     },
   };
 }

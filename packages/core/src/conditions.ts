@@ -7,7 +7,19 @@ import type { ScaleId } from './scales';
 import { phaseEstimator, type PhaseEstimator } from './phase';
 
 export type FieldLayerId =
-  | 'wind' | 'gust' | 'temperature' | 'precip' | 'precipTerrain' | 'snow' | 'rain' | 'snowDepth' | 'wetness' | 'cloud' | 'freezingLevel' | 'cloudBase' | 'uv';
+  | 'wind'
+  | 'gust'
+  | 'temperature'
+  | 'precip'
+  | 'precipTerrain'
+  | 'snow'
+  | 'rain'
+  | 'snowDepth'
+  | 'wetness'
+  | 'cloud'
+  | 'freezingLevel'
+  | 'cloudBase'
+  | 'uv';
 
 export type FieldSpec = {
   id: FieldLayerId;
@@ -40,10 +52,25 @@ export const waterOf = (v: WeatherVariable, x: number) => (v === 'snowfall' ? x 
 export const FIELDS: Record<FieldLayerId, FieldSpec> = {
   wind: { id: 'wind', scale: 'wind', kind: 'instant', hourly: 'windSpeed', daily: 'windSpeedMax' },
   gust: { id: 'gust', scale: 'wind', kind: 'instant', hourly: 'windGust', daily: 'windGustMax' },
-  temperature: { id: 'temperature', scale: 'temperature', kind: 'instant', hourly: 'temperature', daily: 'temperatureMax' },
-  precip: { id: 'precip', scale: 'snowRate', kind: 'rate', hourly: 'snowfall', second: { hourly: 'rain', scale: 'rainRate' } },
+  temperature: {
+    id: 'temperature',
+    scale: 'temperature',
+    kind: 'instant',
+    hourly: 'temperature',
+    daily: 'temperatureMax',
+  },
+  precip: {
+    id: 'precip',
+    scale: 'snowRate',
+    kind: 'rate',
+    hourly: 'snowfall',
+    second: { hourly: 'rain', scale: 'rainRate' },
+  },
   precipTerrain: {
-    id: 'precipTerrain', scale: 'snowRate', kind: 'rate', hourly: 'precipitation',
+    id: 'precipTerrain',
+    scale: 'snowRate',
+    kind: 'rate',
+    hourly: 'precipitation',
     phase: { rainScale: 'rainRate' },
   },
   snow: { id: 'snow', scale: 'snow', kind: 'amount', hourly: 'snowfall', daily: 'snowfallSum' },
@@ -56,7 +83,8 @@ export const FIELDS: Record<FieldLayerId, FieldSpec> = {
   uv: { id: 'uv', scale: 'uv', kind: 'instant', daily: 'uvIndexMax' },
 };
 
-const HOUR = 3600e3, DAY = 24 * HOUR;
+const HOUR = 3600e3,
+  DAY = 24 * HOUR;
 
 /** Local midnight that starts a YYYY-MM-DD day. */
 export const dayStart = (d: string) => new Date(`${d}T00:00`).getTime();
@@ -66,7 +94,8 @@ export const dayOf = (t: number) => new Date(t).toLocaleDateString('sv');
  * The day an avalanche forecast is for: the day of the middle of its validity. Varsom's run from midnight to midnight,
  * SLF's and the EAWS services' from 17:00 the day before, so the day it starts on is not its day.
  */
-export const forecastDay = (f: { validFrom: string; validTo: string }) => dayOf((Date.parse(f.validFrom) + Date.parse(f.validTo)) / 2);
+export const forecastDay = (f: { validFrom: string; validTo: string }) =>
+  dayOf((Date.parse(f.validFrom) + Date.parse(f.validTo)) / 2);
 
 export type TimeRange = { start: number; now: number; forecastStart: number; end: number };
 
@@ -75,7 +104,7 @@ export function timeRange(b: AreaBundle, grid?: WeatherGrid): TimeRange {
   const now = Date.now();
   const days = (b.daily ?? []).flatMap((d) => d.days);
   const hourly = grid?.times.map(Date.parse) ?? [];
-  const start = days.length ? Math.min(...days.map(dayStart)) : hourly[0] ?? now;
+  const start = days.length ? Math.min(...days.map(dayStart)) : (hourly[0] ?? now);
   const forecastStart = hourly[0] ?? now;
   const end = Math.max(hourly[hourly.length - 1] ?? now, ...days.map((d) => dayStart(d) + DAY - HOUR));
   return { start, now, forecastStart, end };
@@ -99,7 +128,8 @@ export type FieldResult = {
  * 3-hourly), so "near" means within half the local step.
  */
 export function timeIndex(times: string[], t: number): number {
-  let best = -1, dist = Infinity;
+  let best = -1,
+    dist = Infinity;
   times.forEach((x, i) => {
     const d = Math.abs(Date.parse(x) - t);
     if (d < dist) (dist = d), (best = i);
@@ -140,9 +170,15 @@ const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
   state: ({ spec, t, hist }) => {
     if (!hist) return undefined;
     let di = -1;
-    hist.days.forEach((d, i) => { if (dayStart(d) + 6 * HOUR <= t) di = i; });
+    hist.days.forEach((d, i) => {
+      if (dayStart(d) + 6 * HOUR <= t) di = i;
+    });
     if (di < 0) di = 0;
-    return { grid: hist, values: hist.values[spec.daily!]![di], source: { kind: 'snow-model', name: hist.product.name } };
+    return {
+      grid: hist,
+      values: hist.values[spec.daily!]![di],
+      source: { kind: 'snow-model', name: hist.product.name },
+    };
   },
 
   /** The value at t: the hourly forecast, or the day's value (its extreme) in history. */
@@ -155,7 +191,12 @@ const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
     }
     if (hist) {
       const di = hist.days.indexOf(dayOf(t));
-      if (di >= 0) return { grid: hist, values: hist.values[spec.daily!]![di], source: { kind: 'history', name: hist.product.name } };
+      if (di >= 0)
+        return {
+          grid: hist,
+          values: hist.values[spec.daily!]![di],
+          source: { kind: 'history', name: hist.product.name },
+        };
     }
     return undefined;
   },
@@ -182,7 +223,13 @@ const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
         inputs[v] = Array.from(row as ArrayLike<number>);
       }
     }
-    return { grid, values, second: spec.second && per(spec.second.hourly), inputs, source: { kind: 'forecast', name: grid.model.name } };
+    return {
+      grid,
+      values,
+      second: spec.second && per(spec.second.hourly),
+      inputs,
+      source: { kind: 'forecast', name: grid.model.name },
+    };
   },
 
   /**
@@ -192,7 +239,8 @@ const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
   amount: ({ spec, t, grid, hist, windowH, forecastStart }) => {
     const [from, to] = windowH >= 0 ? [t - windowH * HOUR, t] : [t, t - windowH * HOUR];
     let out: number[] | undefined;
-    let usedHourly = false, usedDaily = false;
+    let usedHourly = false,
+      usedDaily = false;
     const add = (vals: ArrayLike<number | null>, f = 1) => {
       out ??= new Array(vals.length).fill(0);
       for (let k = 0; k < vals.length; k++) {
@@ -211,7 +259,8 @@ const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
     }
     if (hist && (!grid || sameGrid(hist, grid))) {
       hist.days.forEach((d, i) => {
-        const s = dayStart(d), e = s + DAY;
+        const s = dayStart(d),
+          e = s + DAY;
         // The part of this day inside the window and before the hourly forecast starts.
         const overlap = Math.max(0, Math.min(e, to, forecastStart) - Math.max(s, from));
         if (overlap > 0) add(hist.values[spec.daily!]![i], overlap / DAY), (usedDaily = true);
@@ -229,26 +278,41 @@ const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
  * positive, the hours before t (past); negative, the hours after t (coming). The spec's kind picks how it is read
  * (FIELD_KINDS). Returns undefined when no data covers t (e.g. cloud cover in the past).
  */
-export function fieldAt(b: AreaBundle, layer: FieldLayerId, grid: WeatherGrid | undefined, t: number, windowH: number,
-  estimator: PhaseEstimator = phaseEstimator()): FieldResult | undefined {
+export function fieldAt(
+  b: AreaBundle,
+  layer: FieldLayerId,
+  grid: WeatherGrid | undefined,
+  t: number,
+  windowH: number,
+  estimator: PhaseEstimator = phaseEstimator(),
+): FieldResult | undefined {
   const spec = FIELDS[layer];
   const hist = spec.daily ? (b.daily ?? []).find((d) => d.values[spec.daily!]) : undefined;
   const forecastStart = grid ? Date.parse(grid.times[0]) - HOUR : Infinity;
   return FIELD_KINDS[spec.kind]({ spec, t, grid, hist, windowH, estimator, forecastStart });
 }
 
-export type ArrowsResult = { grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null>; kind: 'forecast' | 'history' };
+export type ArrowsResult = {
+  grid: GridGeometry;
+  dir: ArrayLike<number | null>;
+  spd: ArrayLike<number | null>;
+  kind: 'forecast' | 'history';
+};
 
 /** Wind arrows at t: the hourly forecast, or the day's prevailing strong wind in history. */
 export function windAt(b: AreaBundle, grid: WeatherGrid | undefined, t: number): ArrowsResult | undefined {
   if (grid && t >= Date.parse(grid.times[0]) - HOUR) {
     const i = nearestHour(grid, t);
-    const dir = grid.values.windDirection?.[i], spd = grid.values.windSpeed?.[i];
+    const dir = grid.values.windDirection?.[i],
+      spd = grid.values.windSpeed?.[i];
     if (i >= 0 && dir && spd) return { grid, dir, spd, kind: 'forecast' };
   }
-  const wg: DailyGrid | undefined = (b.daily ?? []).find((d) => d.values.windDirectionDominant && d.values.windSpeedMax);
+  const wg: DailyGrid | undefined = (b.daily ?? []).find(
+    (d) => d.values.windDirectionDominant && d.values.windSpeedMax,
+  );
   const di = wg?.days.indexOf(dayOf(t)) ?? -1;
   if (!wg || di < 0) return undefined;
-  const dir = combineDays(wg, 'windDirectionDominant', [di]), spd = combineDays(wg, 'windSpeedMax', [di]);
+  const dir = combineDays(wg, 'windDirectionDominant', [di]),
+    spd = combineDays(wg, 'windSpeedMax', [di]);
   return dir && spd ? { grid: wg, dir, spd, kind: 'history' } : undefined;
 }

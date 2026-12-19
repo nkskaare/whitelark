@@ -28,7 +28,8 @@ export type TerrainPhaseRenderer = { kind: 'terrain-phase' };
 export type FieldRenderer = ColourRenderer | TerrainThresholdRenderer | TerrainPhaseRenderer;
 
 /** Renderers that draw per pixel against the terrain (the whitelark-field tiles), not as one image. */
-export const onTerrain = (r: FieldRenderer | undefined) => r?.kind === 'terrain-threshold' || r?.kind === 'terrain-phase';
+export const onTerrain = (r: FieldRenderer | undefined) =>
+  r?.kind === 'terrain-threshold' || r?.kind === 'terrain-phase';
 
 const COLOUR: ColourRenderer = { kind: 'colour' };
 

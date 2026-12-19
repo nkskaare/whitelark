@@ -10,6 +10,7 @@ ski touring in Norway, usable offline on a phone. First areas: **Jotunheimen** a
 One codebase runs as a web app (PWA) and as iOS and Android apps (Capacitor wraps it in a native shell).
 
 Why this and not React Native, MapLibre Native or Flutter:
+
 - The key feature is the **danger overlay**: colouring the slopes that match today's avalanche problems
   (aspect × elevation × steepness). That requires a custom GPU shader over our own terrain tiles.
   MapLibre GL JS supports custom WebGL layers and has mature 3D terrain. The native SDKs don't
@@ -18,6 +19,7 @@ Why this and not React Native, MapLibre Native or Flutter:
 - Native features (GPS, background tracking, file system, download manager) come through Capacitor plugins.
 
 Risks to watch:
+
 - Rendering performance inside the phone's WebView. Test early on a mid-range Android phone.
 - Background GPS tracking needs a native plugin, not the web geolocation API.
 - Escape hatch: if the WebView fails, the data layer and tiles stay the same and only the map view is rewritten natively.
@@ -26,10 +28,10 @@ Risks to watch:
 
 The app must work with no reception. Two kinds of data:
 
-| Kind | Content | Format on device | Updates |
-|---|---|---|---|
-| **Area packs** (large, static) | Base map, elevation data for 3D terrain (DEM), terrain-analysis tiles | **PMTiles** files on the phone's storage, read by MapLibre via the `pmtiles` protocol | Rarely (months) |
-| **Condition bundles** (small, live) | Avalanche forecast, regObs observations, weather time series | Versioned JSON → **SQLite** on device | Every 15–60 min when online |
+| Kind                                | Content                                                               | Format on device                                                                      | Updates                     |
+| ----------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------- |
+| **Area packs** (large, static)      | Base map, elevation data for 3D terrain (DEM), terrain-analysis tiles | **PMTiles** files on the phone's storage, read by MapLibre via the `pmtiles` protocol | Rarely (months)             |
+| **Condition bundles** (small, live) | Avalanche forecast, regObs observations, weather time series          | Versioned JSON → **SQLite** on device                                                 | Every 15–60 min when online |
 
 - Everything shown carries an "as of" time. Old data is shown, never hidden, but marked stale.
   Example: yesterday's forecast with a warning badge.
@@ -73,11 +75,11 @@ The domain (`packages/core`) defines **ports**: interfaces in our own vocabulary
 **adapter** (`packages/adapters`) that translates its API into those types. Nothing outside an adapter knows
 Varsom field names or Open-Meteo URLs.
 
-| Port | Returns | Adapters now | Adapters later |
-|---|---|---|---|
-| `AvalancheForecastSource` | `AvalancheForecast` (danger level, problems with aspects + elevation band) | Varsom | EAWS / CAAML (Alps), avalanche.org (US) |
-| `ObservationSource` | `Observation` (point, time, kind, summary) | regObs | own observations, Strava/route logs |
-| `WeatherModelSource` | `WeatherGrid` (regular lat/lon grid × times × variables) | Open-Meteo (MET Nordic, ECMWF, ICON, GFS) | MET THREDDS (MEPS direct), seNorge snow grids |
+| Port                      | Returns                                                                    | Adapters now                              | Adapters later                                |
+| ------------------------- | -------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------- |
+| `AvalancheForecastSource` | `AvalancheForecast` (danger level, problems with aspects + elevation band) | Varsom                                    | EAWS / CAAML (Alps), avalanche.org (US)       |
+| `ObservationSource`       | `Observation` (point, time, kind, summary)                                 | regObs                                    | own observations, Strava/route logs           |
+| `WeatherModelSource`      | `WeatherGrid` (regular lat/lon grid × times × variables)                   | Open-Meteo (MET Nordic, ECMWF, ICON, GFS) | MET THREDDS (MEPS direct), seNorge snow grids |
 
 **Weather models are data, not code paths.** One adapter can offer several models (Open-Meteo serves many). Every
 model produces the same `WeatherGrid`, so the UI does model switching and comparisons, like Windy, without knowing
@@ -105,15 +107,15 @@ pipeline/terrain    Python: DEM → terrain-RGB PMTiles + slope/aspect/elevation
 
 ## Data sources (checked 2026-12-07, all reachable)
 
-| Source | Use | Notes |
-|---|---|---|
-| NVE Varsom API v6.3 (`api01.nve.no/hydrology/forecast/avalanche/v6.3.0`) | Daily danger level, avalanche problems, aspects/elevations | Jotunheimen = region 3028. **Hemsedal municipality spans 3028, 3029 (Indre Sogn) and 3032 (Hallingdal)**: assign forecasts by region polygon, not by municipality |
-| regObs API v5 (`api.regobs.no/v5`) | Observations: avalanches, snow profiles, danger signs, photos | Search endpoint, filter by area and time |
-| MET Locationforecast 2.0 | Point forecasts | Requires identifying User-Agent and caching |
-| MET MEPS grids (thredds.met.no) | 2.5 km gridded wind, precipitation, temperature for map layers | Phase 2 |
-| seNorge / Xgeo | Snow depth, new snow, wind drift grids | Phase 2 |
-| Kartverket topo WMTS (`cache.kartverket.no`) | Base map | Raster; pre-render to PMTiles for packs |
-| Kartverket DTM 10 m / 1 m (høydedata) | 3D terrain + slope/aspect analysis | |
+| Source                                                                   | Use                                                            | Notes                                                                                                                                                             |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NVE Varsom API v6.3 (`api01.nve.no/hydrology/forecast/avalanche/v6.3.0`) | Daily danger level, avalanche problems, aspects/elevations     | Jotunheimen = region 3028. **Hemsedal municipality spans 3028, 3029 (Indre Sogn) and 3032 (Hallingdal)**: assign forecasts by region polygon, not by municipality |
+| regObs API v5 (`api.regobs.no/v5`)                                       | Observations: avalanches, snow profiles, danger signs, photos  | Search endpoint, filter by area and time                                                                                                                          |
+| MET Locationforecast 2.0                                                 | Point forecasts                                                | Requires identifying User-Agent and caching                                                                                                                       |
+| MET MEPS grids (thredds.met.no)                                          | 2.5 km gridded wind, precipitation, temperature for map layers | Phase 2                                                                                                                                                           |
+| seNorge / Xgeo                                                           | Snow depth, new snow, wind drift grids                         | Phase 2                                                                                                                                                           |
+| Kartverket topo WMTS (`cache.kartverket.no`)                             | Base map                                                       | Raster; pre-render to PMTiles for packs                                                                                                                           |
+| Kartverket DTM 10 m / 1 m (høydedata)                                    | 3D terrain + slope/aspect analysis                             |                                                                                                                                                                   |
 
 Licences: Kartverket and MET use CC BY 4.0, NVE and regObs use NLOD. **To confirm before release**,
 especially caching and redistributing Kartverket tiles in offline packs, and regObs photos, which may have their own rights.

@@ -6,8 +6,20 @@
 // older than the few it keeps. Each model builds on its own (a long MET Nordic run doesn't hold up ECMWF); requests to
 // the source share one limit (SOURCE_REQUESTS). Each hour it also makes a new core file.
 import {
-  ALOFT_HOURS, ALOFT_LEVEL, ALOFT_TOP, MAX_LEVEL, PREBUILT_GROUPS, TILE_FORMAT, parentOf, runKey, sourceInfo, tileKey, tilesFor,
-  type BBox, type ConditionsManifest, type TileId,
+  ALOFT_HOURS,
+  ALOFT_LEVEL,
+  ALOFT_TOP,
+  MAX_LEVEL,
+  PREBUILT_GROUPS,
+  TILE_FORMAT,
+  parentOf,
+  runKey,
+  sourceInfo,
+  tileKey,
+  tilesFor,
+  type BBox,
+  type ConditionsManifest,
+  type TileId,
 } from '@whitelark/core';
 import { around, boxesUsing, buildPlan, config } from './shared/config';
 import { finestOf } from './shared/context';
@@ -21,29 +33,37 @@ const GROUPS = PREBUILT_GROUPS;
 
 /** Run jobs with at most n at once; stop starting new ones after a budget error. */
 async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
-  let next = 0, stop: unknown;
-  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-    while (next < items.length && !stop) {
-      const item = items[next++];
-      try {
-        await fn(item);
-      } catch (e) {
-        if (e instanceof BudgetExceeded) stop = e;
-        else console.warn(`  ✗ ${(e as Error).message}`);
+  let next = 0,
+    stop: unknown;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length && !stop) {
+        const item = items[next++];
+        try {
+          await fn(item);
+        } catch (e) {
+          if (e instanceof BudgetExceeded) stop = e;
+          else console.warn(`  ✗ ${(e as Error).message}`);
+        }
       }
-    }
-  }));
+    }),
+  );
   if (stop) throw stop;
 }
 
 const unique = (ids: TileId[]) => [...new Map(ids.map((t) => [tileKey(t), t])).values()];
 
 async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[]) {
-  const t0 = Date.now(), before = { ...ctx.tiles.byModel.get(model) ?? { fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 } }, finest = finestOf(model);
+  const t0 = Date.now(),
+    before = { ...(ctx.tiles.byModel.get(model) ?? { fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 }) },
+    finest = finestOf(model);
   // The run's tiles are written as whole sets (shared/tileStorage.ts), readable for everyone once all are made.
   const aloft = !!sourceInfo(model)?.ports.includes('aloft');
   ctx.tiles.beginRun(model, run, aloft ? [...GROUPS, 'aloft'] : GROUPS);
-  let ok = false, tFinest = t0, tFitted = t0, tAloft = t0;
+  let ok = false,
+    tFinest = t0,
+    tFitted = t0,
+    tAloft = t0;
   try {
     // The finest level: every group of a tile in one fetch; tiles without land are left out.
     let level: TileId[] = unique(boxes.flatMap((b) => tilesFor(b, finest)));
@@ -71,11 +91,13 @@ async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[])
     const w = await ctx.tiles.endRun(model, run, ok);
     if (ok) {
       const s = ctx.tiles.byModel.get(model) ?? before;
-      console.log(`  ✓ ${model} ${runKey(run)} (finest level ${finest}): ${s.fetched - before.fetched} fetched, ` +
-        `${s.fitted - before.fitted} fitted, ${s.empty - before.empty} empty, ${s.calls - before.calls} calls, ` +
-        `${((tFinest - t0) / 1000).toFixed(0)} s + ${((tFitted - tFinest) / 1000).toFixed(0)} s` +
-        `${aloft ? ` + aloft ${((tAloft - tFitted) / 1000).toFixed(0)} s` : ''}, ` +
-        `written ${w.tiles} tiles, ${(w.bytes / 1e6).toFixed(0)} MB (${ctx.tileStorage.kind}) in ${((Date.now() - tAloft) / 1000).toFixed(0)} s`);
+      console.log(
+        `  ✓ ${model} ${runKey(run)} (finest level ${finest}): ${s.fetched - before.fetched} fetched, ` +
+          `${s.fitted - before.fitted} fitted, ${s.empty - before.empty} empty, ${s.calls - before.calls} calls, ` +
+          `${((tFinest - t0) / 1000).toFixed(0)} s + ${((tFitted - tFinest) / 1000).toFixed(0)} s` +
+          `${aloft ? ` + aloft ${((tAloft - tFitted) / 1000).toFixed(0)} s` : ''}, ` +
+          `written ${w.tiles} tiles, ${(w.bytes / 1e6).toFixed(0)} MB (${ctx.tileStorage.kind}) in ${((Date.now() - tAloft) / 1000).toFixed(0)} s`,
+      );
     }
   }
 }
@@ -98,7 +120,13 @@ function updateManifest(ctx: Context, change: (m: ConditionsManifest) => void): 
 }
 
 /** A new run of one model: built, then put in the manifest, then older runs deleted. */
-async function buildModel(ctx: Context, model: string, run: string, latest: { availableAt: string; everySec: number }, ahead: BBox[]) {
+async function buildModel(
+  ctx: Context,
+  model: string,
+  run: string,
+  latest: { availableAt: string; everySec: number },
+  ahead: BBox[],
+) {
   building.add(model);
   try {
     await buildRun(ctx, model, run, ahead);
@@ -107,8 +135,15 @@ async function buildModel(ctx: Context, model: string, run: string, latest: { av
       const m = manifest.models[model];
       runs = [run, ...(m?.runs ?? []).filter((r) => r !== run)].slice(0, config.build.keepRuns);
       manifest.models[model] = {
-        run, runs, availableAt: latest.availableAt, everySec: latest.everySec,
-        built: ahead[0], builtAll: ahead.length ? ahead : undefined, builtAt: new Date().toISOString(), finest: finestOf(model), format: TILE_FORMAT,
+        run,
+        runs,
+        availableAt: latest.availableAt,
+        everySec: latest.everySec,
+        built: ahead[0],
+        builtAll: ahead.length ? ahead : undefined,
+        builtAt: new Date().toISOString(),
+        finest: finestOf(model),
+        format: TILE_FORMAT,
       };
     });
     await ctx.tileStorage.prune('tiles', model, runs);
@@ -123,7 +158,10 @@ export async function buildOnce(ctx: Context) {
   if (busy) return;
   busy = true;
   try {
-    const manifest: ConditionsManifest = (await ctx.manifest()) ?? { generatedAt: new Date().toISOString(), models: {} };
+    const manifest: ConditionsManifest = (await ctx.manifest()) ?? {
+      generatedAt: new Date().toISOString(),
+      models: {},
+    };
 
     // A core file per region (its avalanche forecasts and observations), every hour.
     for (const { region } of buildPlan) {
@@ -152,13 +190,16 @@ export async function buildOnce(ctx: Context) {
 
     // Daily history and the snow model: once a day each, over the regions that use it.
     for (const p of dailyProducts()) {
-      const id = p.source.product.id, old = manifest.daily?.[id];
+      const id = p.source.product.id,
+        old = manifest.daily?.[id];
       const ahead = [...boxesUsing('dailyWeather', id), ...boxesUsing('snowpack', id), ...boxesUsing('uv', id)];
       if (!ahead.length || (!dailyDue(p, old) && old?.format === TILE_FORMAT)) continue;
       try {
         const built = await buildDaily(ctx, p, ahead);
         const days = [built.day, ...(old?.days ?? []).filter((d) => d !== built.day)].slice(0, config.build.keepDays);
-        await updateManifest(ctx, (m) => { m.daily = { ...m.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead, format: TILE_FORMAT } }; });
+        await updateManifest(ctx, (m) => {
+          m.daily = { ...m.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead, format: TILE_FORMAT } };
+        });
         await pruneDaily(ctx, id, days);
       } catch (e) {
         console.warn(`  … ${id} stopped: ${(e as Error).message}; tried again next time`);
@@ -170,14 +211,22 @@ export async function buildOnce(ctx: Context) {
 }
 
 export function startBuilder(ctx: Context) {
-  for (const p of buildPlan) console.log(`Builder: ${p.region.name}: ${p.models.join(', ')} over ${JSON.stringify(p.bbox)}`);
+  for (const p of buildPlan)
+    console.log(`Builder: ${p.region.name}: ${p.models.join(', ')} over ${JSON.stringify(p.bbox)}`);
   console.log(`  every ${config.build.everyMin} min, store ${ctx.store.kind}`);
   // Each station network over the regions that use it (Frost over Norway, SMHI over Sweden, …).
   const stationBox = (id: string) => around(boxesUsing('stations', id));
-  console.log(ctx.stationSources.length ? `  Stations: ${ctx.stationSources.map((s) => s.id).join(', ')}` : '  Stations: off (no FROST_CLIENT_ID, NVE_API_KEY or VEGVESEN_USER)');
+  console.log(
+    ctx.stationSources.length
+      ? `  Stations: ${ctx.stationSources.map((s) => s.id).join(', ')}`
+      : '  Stations: off (no FROST_CLIENT_ID, NVE_API_KEY or VEGVESEN_USER)',
+  );
   const tick = () => {
     // Stations on their own: a slow model run must not hold them up.
-    if (ctx.stationSources.length) stationsRound(ctx.store, ctx.stations, ctx.stationSources, stationBox).catch((e) => console.error('stations:', e));
+    if (ctx.stationSources.length)
+      stationsRound(ctx.store, ctx.stations, ctx.stationSources, stationBox).catch((e) =>
+        console.error('stations:', e),
+      );
     buildOnce(ctx).catch((e) => console.error('builder:', e));
   };
   tick();

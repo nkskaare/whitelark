@@ -6,7 +6,12 @@ import type { RadarFrame, RadarSource } from '@whitelark/core';
 const source: RadarSource = new RainViewerAdapter();
 
 export function useRadarFrames(active: boolean): { frames: RadarFrame[]; error?: string } {
-  const q = useQuery({ queryKey: ['radar'], queryFn: () => source.frames(), enabled: active, refetchInterval: 5 * 60e3 });
+  const q = useQuery({
+    queryKey: ['radar'],
+    queryFn: () => source.frames(),
+    enabled: active,
+    refetchInterval: 5 * 60e3,
+  });
   // On a failure the last frames stay, with the error.
   return { frames: q.data ?? [], error: q.error ? String(q.error) : undefined };
 }

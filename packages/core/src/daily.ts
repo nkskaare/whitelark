@@ -41,7 +41,9 @@ export function combineDays(g: DailyGrid, v: DailyVariable, days: number[]): num
   const weight = g.values.windSpeedMax;
   for (let k = 0; k < n; k++) {
     let acc = how === 'max' ? -Infinity : how === 'min' ? Infinity : 0;
-    let x = 0, y = 0, seen = 0;
+    let x = 0,
+      y = 0,
+      seen = 0;
     for (const d of days) {
       const val = series[d]?.[k];
       if (val == null || Number.isNaN(val)) continue;

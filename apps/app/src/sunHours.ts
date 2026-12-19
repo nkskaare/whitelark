@@ -18,15 +18,23 @@ export function sunAtPoint(p: PointSky, t: number) {
   if (sun.altitude <= 0) return { v: twilightValue(sun.altitude), lit: false }; // night, or twilight's shade
   const a = Math.round((sun.azimuth / 360) * HORIZON_STEPS) % HORIZON_STEPS;
   const blocked = Math.tan(sun.altitude * R) < p.tan[a];
-  const sl = p.slopeDeg * R, z = (90 - sun.altitude) * R;
+  const sl = p.slopeDeg * R,
+    z = (90 - sun.altitude) * R;
   const inc = Math.cos(z) * Math.cos(sl) + Math.sin(z) * Math.sin(sl) * Math.cos((sun.azimuth - p.aspectDeg) * R);
   const full = Math.sin((sun.altitude + 30) * R);
   return { v: sunValue(inc, full, blocked && inc > 0), lit: inc > 0 && !blocked };
 }
 
 /** Every 10 minutes from start to end: the colour (band × cloud contrast). */
-export function sunSeries(p: PointSky, start: number, end: number, scale: Scale, cloudAt: (t: number) => number): SunSeries {
-  const step = SUN_SERIES_STEP, colours: Rgba[] = [];
+export function sunSeries(
+  p: PointSky,
+  start: number,
+  end: number,
+  scale: Scale,
+  cloudAt: (t: number) => number,
+): SunSeries {
+  const step = SUN_SERIES_STEP,
+    colours: Rgba[] = [];
   for (let t = start; t <= end; t += step) {
     const cover = cloudAt(t);
     colours.push(sunColor(scale, sunAtPoint(p, t).v, Number.isFinite(cover) ? sunContrast(cover / 100) : 1));
@@ -42,16 +50,21 @@ export function sunHours(p: PointSky, from: number, to: number) {
 }
 
 /** Local midnight before t. */
-export const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+export const dayStart = (t: number) => {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
 
 /** A place's horizon, slope and aspect (to ~10 m): worked out once per place and kept a while. */
-const skyQuery = (lat: number, lon: number) => queryOptions({
-  queryKey: ['sky', lat.toFixed(4), lon.toFixed(4)],
-  // Never cancelled: the route's sun may wait on the same place (as before).
-  queryFn: () => pointHorizon(lat, lon, new AbortController().signal).then((h): PointSky => ({ ...h, lat, lon })),
-  staleTime: Infinity,
-  gcTime: 30 * 60e3,
-});
+const skyQuery = (lat: number, lon: number) =>
+  queryOptions({
+    queryKey: ['sky', lat.toFixed(4), lon.toFixed(4)],
+    // Never cancelled: the route's sun may wait on the same place (as before).
+    queryFn: () => pointHorizon(lat, lon, new AbortController().signal).then((h): PointSky => ({ ...h, lat, lon })),
+    staleTime: Infinity,
+    gcTime: 30 * 60e3,
+  });
 export const skyAt = (lat: number, lon: number) => queryClient.fetchQuery(skyQuery(lat, lon));
 
 /** The horizon of a place, once it is known; asked for once the place has held for 150 ms. */

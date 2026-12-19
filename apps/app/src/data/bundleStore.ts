@@ -1,7 +1,15 @@
 // Client-side port for condition bundles: network first, the kept copy when offline.
 // A bundle comes in parts (core + one per weather model + one per daily product); the user picks which parts to
 // download and keep. POC uses the browser Cache API; on phones this becomes SQLite behind the same interface.
-import { unpack, type AreaBundle, type BundleIndex, type BundlePart, type CorePart, type DailyGrid, type WeatherGrid } from '@whitelark/core';
+import {
+  unpack,
+  type AreaBundle,
+  type BundleIndex,
+  type BundlePart,
+  type CorePart,
+  type DailyGrid,
+  type WeatherGrid,
+} from '@whitelark/core';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
 
@@ -47,7 +55,7 @@ async function readJson<T>(res: Response): Promise<T> {
 }
 
 function assemble(index: BundleIndex, parts: Map<BundlePart, unknown>): AreaBundle {
-  const of = <T,>(kind: BundlePart['kind']) => [...parts].filter(([p]) => p.kind === kind).map(([, d]) => d as T);
+  const of = <T>(kind: BundlePart['kind']) => [...parts].filter(([p]) => p.kind === kind).map(([, d]) => d as T);
   const core = of<CorePart>('core')[0];
   if (!core) throw new Error('core part missing');
   return {
@@ -71,18 +79,21 @@ export const cacheApiBundleStore: BundleStore = {
       if (!res.ok) throw new Error(`${res.status}`);
       const index: BundleIndex = await res.clone().json();
       const parts = new Map<BundlePart, unknown>();
-      await Promise.all(wanted(index).map(async (p) => {
-        const url = `${base}/${p.file}`;
-        const r = await fetch(url, { cache: 'no-cache' });
-        if (!r.ok) throw new Error(`${p.id}: ${r.status}`);
-        await cache.put(url, r.clone());
-        parts.set(p, await readJson(r));
-      }));
+      await Promise.all(
+        wanted(index).map(async (p) => {
+          const url = `${base}/${p.file}`;
+          const r = await fetch(url, { cache: 'no-cache' });
+          if (!r.ok) throw new Error(`${p.id}: ${r.status}`);
+          await cache.put(url, r.clone());
+          parts.set(p, await readJson(r));
+        }),
+      );
       // Only now that every part is in: the new index, and drop what is no longer kept or no longer exists.
       await cache.put(`${base}/index.json`, res);
       const abs = (u: string) => new URL(u, location.href).href;
       const keep = new Set([abs(`${base}/index.json`), ...[...parts.keys()].map((p) => abs(`${base}/${p.file}`))]);
-      for (const req of await cache.keys()) if (req.url.includes(`/data/${areaId}/`) && !keep.has(req.url)) await cache.delete(req);
+      for (const req of await cache.keys())
+        if (req.url.includes(`/data/${areaId}/`) && !keep.has(req.url)) await cache.delete(req);
       return { bundle: assemble(index, parts), from: 'network', index, kept: [...parts.keys()].map((p) => p.id) };
     } catch (e) {
       const hit = await cache.match(`${base}/index.json`);

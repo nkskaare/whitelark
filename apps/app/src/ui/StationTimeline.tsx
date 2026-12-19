@@ -3,14 +3,34 @@
 // dashed lines and the snow and rain colours; where both cover the same hours (the start of the forecast), both are
 // drawn, so you see how well the model matched. Rows: temperature, wind direction, wind (gusts dotted), precipitation
 // (mm of water per hour, snow and rain alike), snow depth (measured only).
-import { Arrow, arrowWeight, Days, Label, LX, NowLine, PrecipBar, RowSymbol, ScaleGradient, TimeChart } from './TimeChart';
-import { SNOW_CM_PER_MM, sampleGrid, type StationElement, type StationSeries, type TimeRange, type WeatherGrid, type WeatherVariable } from '@whitelark/core';
+import {
+  Arrow,
+  arrowWeight,
+  Days,
+  Label,
+  LX,
+  NowLine,
+  PrecipBar,
+  RowSymbol,
+  ScaleGradient,
+  TimeChart,
+} from './TimeChart';
+import {
+  SNOW_CM_PER_MM,
+  sampleGrid,
+  type StationElement,
+  type StationSeries,
+  type TimeRange,
+  type WeatherGrid,
+  type WeatherVariable,
+} from '@whitelark/core';
 import { useMemo } from 'react';
 import { useScales, solid } from '../scales';
 import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './symbols';
 import { areaPath, finite, lin, linePath, niceCeil } from './chart';
 
-const HOUR = 3600e3, DAY = 24 * HOUR;
+const HOUR = 3600e3,
+  DAY = 24 * HOUR;
 const ROWS = { temp: [4, 56], dir: [62, 76], wind: [78, 120], prec: [126, 160], depth: [166, 198] } as const;
 const H = 202;
 
@@ -37,18 +57,29 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
     const mt = series ? Array.from({ length: series.hours }, (_, i) => t0 + i * HOUR) : [];
     const mx = mt.map(x);
     const m = (el: StationElement) => (series?.values[el] ?? []).map((v) => (v == null ? NaN : v));
-    const mTemp = m('temperature'), mWind = m('windSpeed'), mGust = m('windGust'), mDir = m('windDirection'), mPrec = m('precipitation'), mDepth = m('snowDepth');
+    const mTemp = m('temperature'),
+      mWind = m('windSpeed'),
+      mGust = m('windGust'),
+      mDir = m('windDirection'),
+      mPrec = m('precipitation'),
+      mDepth = m('snowDepth');
 
     // Forecast at the station.
-    const ft = grid.times.map(Date.parse), fx = ft.map(x);
+    const ft = grid.times.map(Date.parse),
+      fx = ft.map(x);
     const f = (v: WeatherVariable) => (pos ? grid.times.map((_, i) => sampleGrid(grid, v, i, pos.lat, pos.lon)) : []);
-    const fTemp = f('temperature'), fWind = f('windSpeed'), fGust = f('windGust'), fDir = f('windDirection');
-    const fSnow = f('snowfall').map((v) => v / SNOW_CM_PER_MM), fRain = f('rain');
+    const fTemp = f('temperature'),
+      fWind = f('windSpeed'),
+      fGust = f('windGust'),
+      fDir = f('windDirection');
+    const fSnow = f('snowfall').map((v) => v / SNOW_CM_PER_MM),
+      fRain = f('rain');
     const step = (i: number) => (i === 0 ? HOUR : ft[i] - ft[i - 1]);
     const rate = (v: number, i: number) => (Number.isFinite(v) ? v / (step(i) / HOUR) : 0);
 
     const allT = finite([...mTemp, ...fTemp]);
-    const tLo = Math.floor(Math.min(0, ...allT) / 5) * 5, tHi = Math.ceil(Math.max(0, ...allT) / 5) * 5 || 5;
+    const tLo = Math.floor(Math.min(0, ...allT) / 5) * 5,
+      tHi = Math.ceil(Math.max(0, ...allT) / 5) * 5 || 5;
     const yT = lin(tLo, tHi, ROWS.temp[1], ROWS.temp[0]);
     const wMax = niceCeil(Math.max(10, ...finite([...mWind, ...mGust, ...fWind, ...fGust])), 10);
     const yW = lin(0, wMax, ROWS.wind[1], ROWS.wind[0]);
@@ -56,7 +87,8 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
     const yP = lin(0, pMax, ROWS.prec[1], ROWS.prec[0]);
     const dMax = niceCeil(Math.max(50, ...finite(mDepth)), 50);
     const yD = lin(0, dMax, ROWS.depth[1], ROWS.depth[0]);
-    const SNOW = solid(S.snow.stops[3][1]), RAIN = solid(S.rain.stops[3][1]);
+    const SNOW = solid(S.snow.stops[3][1]),
+      RAIN = solid(S.rain.stops[3][1]);
 
     const hourPx = Math.max(0.5, x(start + HOUR) - x(start));
     const every = Math.max(1, Math.ceil(26 / hourPx));
@@ -74,21 +106,53 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
         <Days x={x} start={start} end={end} pastEnd={now} height={H} />
 
         {/* temperature */}
-        <rect x={0} y={ROWS.temp[0]} width={W} height={ROWS.temp[1] - ROWS.temp[0]} fill="url(#st-temp)" opacity={0.3} />
+        <rect
+          x={0}
+          y={ROWS.temp[0]}
+          width={W}
+          height={ROWS.temp[1] - ROWS.temp[0]}
+          fill="url(#st-temp)"
+          opacity={0.3}
+        />
         <line x1={0} x2={W} y1={yT(0)} y2={yT(0)} className="zero" />
         <path d={linePath(fx, fTemp.map(yT))} className="main fc" />
         <path d={linePath(mx, mTemp.map(yT))} className="main" />
-        <Label x={LX} y={ROWS.temp[0] + 8} text={`${tHi}°`} /><Label x={LX} y={yT(0) - 2} text="0°" />{tLo < 0 && <Label x={LX} y={ROWS.temp[1] - 1} text={`${tLo}°`} />}
+        <Label x={LX} y={ROWS.temp[0] + 8} text={`${tHi}°`} />
+        <Label x={LX} y={yT(0) - 2} text="0°" />
+        {tLo < 0 && <Label x={LX} y={ROWS.temp[1] - 1} text={`${tLo}°`} />}
 
         {/* wind direction: measured up to now, forecast after */}
-        {mt.map((t, i) => i % every === 0 && visible(t) && Number.isFinite(mDir[i]) && <Arrow key={t} x={mx[i]} y={dirY} dir={mDir[i]} weight={arrowWeight(mWind[i])} />)}
-        {ft.map((t, i) => i % every === 0 && t > now && visible(t) && Number.isFinite(fDir[i]) && <Arrow key={t} x={fx[i]} y={dirY} dir={fDir[i]} weight={arrowWeight(fWind[i])} />)}
+        {mt.map(
+          (t, i) =>
+            i % every === 0 &&
+            visible(t) &&
+            Number.isFinite(mDir[i]) && (
+              <Arrow key={t} x={mx[i]} y={dirY} dir={mDir[i]} weight={arrowWeight(mWind[i])} />
+            ),
+        )}
+        {ft.map(
+          (t, i) =>
+            i % every === 0 &&
+            t > now &&
+            visible(t) &&
+            Number.isFinite(fDir[i]) && (
+              <Arrow key={t} x={fx[i]} y={dirY} dir={fDir[i]} weight={arrowWeight(fWind[i])} />
+            ),
+        )}
 
         {/* wind: measured as an area, forecast dashed, gusts dotted */}
         <path d={areaPath(mx, mWind.map(yW), yW(0))} fill="url(#st-wind)" />
         <path d={linePath(mx, mWind.map(yW))} className="main thin" />
         <path d={linePath(mx, mGust.map(yW))} className="dots" />
-        <path d={areaPath(fx.filter((_, i) => ft[i] >= now), fWind.filter((_, i) => ft[i] >= now).map(yW), yW(0))} fill="url(#st-wind)" opacity={0.5} />
+        <path
+          d={areaPath(
+            fx.filter((_, i) => ft[i] >= now),
+            fWind.filter((_, i) => ft[i] >= now).map(yW),
+            yW(0),
+          )}
+          fill="url(#st-wind)"
+          opacity={0.5}
+        />
         <path d={linePath(fx, fWind.map(yW))} className="main thin fc" />
         <path d={linePath(fx, fGust.map(yW))} className="dots fc" />
         <line x1={0} x2={W} y1={yW(0)} y2={yW(0)} className="base" />
@@ -96,14 +160,37 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
 
         {/* precipitation per hour: measured (all as water) dark, the forecast's snow and rain in their colours */}
         {ft.map((t, i) => {
-          const sr = rate(fSnow[i], i), rr = rate(fRain[i], i);
+          const sr = rate(fSnow[i], i),
+            rr = rate(fRain[i], i);
           if (t < now) return null;
           const xa = x(t - step(i));
-          return <PrecipBar key={t} x={xa} w={Math.max(0.6, x(t) - xa - 0.4)} snow={sr} rain={rr} y={yP} snowColor={SNOW} rainColor={RAIN} />;
+          return (
+            <PrecipBar
+              key={t}
+              x={xa}
+              w={Math.max(0.6, x(t) - xa - 0.4)}
+              snow={sr}
+              rain={rr}
+              y={yP}
+              snowColor={SNOW}
+              rainColor={RAIN}
+            />
+          );
         })}
-        {mt.map((t, i) => mPrec[i] > 0 && visible(t) && (
-          <rect key={t} x={x(t - HOUR)} y={yP(mPrec[i])} width={Math.max(0.6, hourPx - 0.4)} height={yP(0) - yP(mPrec[i])} className="measured-bar" />
-        ))}
+        {mt.map(
+          (t, i) =>
+            mPrec[i] > 0 &&
+            visible(t) && (
+              <rect
+                key={t}
+                x={x(t - HOUR)}
+                y={yP(mPrec[i])}
+                width={Math.max(0.6, hourPx - 0.4)}
+                height={yP(0) - yP(mPrec[i])}
+                className="measured-bar"
+              />
+            ),
+        )}
         <line x1={0} x2={W} y1={yP(0)} y2={yP(0)} className="base" />
         <Label x={LX} y={ROWS.prec[0] + 8} text={`${pMax} mm/h`} />
 
@@ -112,15 +199,39 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
         <path d={linePath(mx, mDepth.map(yD))} className="main thin" />
         <line x1={0} x2={W} y1={yD(0)} y2={yD(0)} className="base" />
         <Label x={LX} y={ROWS.depth[0] + 8} text={`${dMax} cm`} />
-        {!finite(mDepth).length && <text x={W / 2} y={(ROWS.depth[0] + ROWS.depth[1]) / 2 + 3} className="ax nodata" textAnchor="middle">{series ? 'no snow depth measured here' : ''}</text>}
+        {!finite(mDepth).length && (
+          <text x={W / 2} y={(ROWS.depth[0] + ROWS.depth[1]) / 2 + 3} className="ax nodata" textAnchor="middle">
+            {series ? 'no snow depth measured here' : ''}
+          </text>
+        )}
 
-        {noData && <text x={x(now) / 2} y={H / 2} className="ax nodata" textAnchor="middle">{series ? 'nothing measured in this span' : 'loading measurements…'}</text>}
-        {start < now - 14 * DAY && <text x={x(now - 14 * DAY) / 2} y={14} className="ax nodata" textAnchor="middle">kept 14 days</text>}
+        {noData && (
+          <text x={x(now) / 2} y={H / 2} className="ax nodata" textAnchor="middle">
+            {series ? 'nothing measured in this span' : 'loading measurements…'}
+          </text>
+        )}
+        {start < now - 14 * DAY && (
+          <text x={x(now - 14 * DAY) / 2} y={14} className="ax nodata" textAnchor="middle">
+            kept 14 days
+          </text>
+        )}
 
-        <RowSymbol icon={FIELD_SYMBOLS.temperature.icon} title="Temperature: measured (solid), forecast (dashed)" row={ROWS.temp} />
+        <RowSymbol
+          icon={FIELD_SYMBOLS.temperature.icon}
+          title="Temperature: measured (solid), forecast (dashed)"
+          row={ROWS.temp}
+        />
         <RowSymbol icon={OVERLAY_SYMBOLS.arrows.icon} title="Wind direction: where the wind blows to" row={ROWS.dir} />
-        <RowSymbol icon={FIELD_SYMBOLS.wind.icon} title="Wind: measured (solid, shaded), forecast (dashed); gusts dotted" row={ROWS.wind} />
-        <RowSymbol icon={FIELD_SYMBOLS.precip.icon} title="Precipitation per hour, mm of water: measured (dark), forecast snow and rain (colours)" row={ROWS.prec} />
+        <RowSymbol
+          icon={FIELD_SYMBOLS.wind.icon}
+          title="Wind: measured (solid, shaded), forecast (dashed); gusts dotted"
+          row={ROWS.wind}
+        />
+        <RowSymbol
+          icon={FIELD_SYMBOLS.precip.icon}
+          title="Precipitation per hour, mm of water: measured (dark), forecast snow and rain (colours)"
+          row={ROWS.prec}
+        />
         <RowSymbol icon={FIELD_SYMBOLS.snowDepth.icon} title="Snow depth, measured" row={ROWS.depth} />
 
         <NowLine x={x(now)} height={H} />
@@ -128,5 +239,15 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
     );
   }, [W, range, series, grid, S]);
 
-  return <TimeChart width={W} height={H} range={range} label="Measured at the station, then the forecast there" onTime={onTime}>{body}</TimeChart>;
+  return (
+    <TimeChart
+      width={W}
+      height={H}
+      range={range}
+      label="Measured at the station, then the forecast there"
+      onTime={onTime}
+    >
+      {body}
+    </TimeChart>
+  );
 }

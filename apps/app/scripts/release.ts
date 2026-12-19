@@ -17,7 +17,8 @@ const fail = (message: string): never => {
 if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'main') fail('Release from main: switch to it first.');
 if (git('status', '--porcelain')) fail('There are changes in the checkout: commit or put them aside first.');
 git('fetch', '--quiet', '--tags', 'origin', 'main');
-if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main')) fail('main is not the same as origin/main: pull (or push) first.');
+if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main'))
+  fail('main is not the same as origin/main: pull (or push) first.');
 
 const fragments = readFragments();
 if (!fragments.length) fail(`Nothing to release: no notes in ${NEXT_DIR}.`);
@@ -29,12 +30,18 @@ if (compareIds(id, newest) <= 0) fail(`${id} is not after the newest release, ${
 if (existsSync(`${NOTES_DIR}${id}.md`) || git('tag', '--list', `v${id}`)) fail(`v${id} exists already.`);
 
 // Oldest note first: by the commit that added it.
-const added = (file: string) => Number(git('log', '--diff-filter=A', '--format=%ct', '-1', '--', `${NEXT_DIR}${file}`)) || 0;
+const added = (file: string) =>
+  Number(git('log', '--diff-filter=A', '--format=%ct', '-1', '--', `${NEXT_DIR}${file}`)) || 0;
 fragments.sort((a, b) => added(a.file) - added(b.file) || a.file.localeCompare(b.file));
 
 const now = new Date();
 const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-const preview = joinFragments(fragments.map((f) => f.fragment), id, date, '');
+const preview = joinFragments(
+  fragments.map((f) => f.fragment),
+  id,
+  date,
+  '',
+);
 console.log(`Release ${id}, ${date}, from ${fragments.length} note(s):\n\n${releaseBody(preview)}`);
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -42,7 +49,12 @@ const title = (await rl.question('Title (a few words, for users): ')).trim();
 rl.close();
 if (!title) fail('No title: nothing done.');
 
-const r = joinFragments(fragments.map((f) => f.fragment), id, date, title);
+const r = joinFragments(
+  fragments.map((f) => f.fragment),
+  id,
+  date,
+  title,
+);
 writeFileSync(`${NOTES_DIR}${id}.md`, formatRelease(r));
 for (const f of fragments) rmSync(NEXT_DIR + f.file);
 git('add', '--all', '--', NOTES_DIR);

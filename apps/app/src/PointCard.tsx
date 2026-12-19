@@ -6,8 +6,26 @@ import { NearbyObservations } from './ui/NearbyObservations';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useMemo, useRef } from 'react';
 import {
-  FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, weatherSymbolText, rgbaCss, sampleField, scaleColor, windAt,
-  type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type TerrainRule, type WeatherGrid,
+  FIELDS,
+  aspectSector,
+  fieldAt,
+  matchingProblems,
+  matchingRule,
+  pointInRing,
+  ruleColor,
+  ruleName,
+  weatherSymbolText,
+  rgbaCss,
+  sampleField,
+  scaleColor,
+  windAt,
+  type AreaBundle,
+  type AvalancheForecast,
+  type FieldLayerId,
+  type Observation,
+  type TerrainCell,
+  type TerrainRule,
+  type WeatherGrid,
 } from '@whitelark/core';
 import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute } from 'react-icons/tb';
 import { useSky } from './sunHours';
@@ -59,12 +77,33 @@ export type PointParts = { here: React.ReactNode; avalanche?: React.ReactNode; n
 export function useTerrain(point: { lat: number; lon: number } | undefined, demKey: string) {
   return useQuery({
     queryKey: ['terrain', point?.lat, point?.lon, demKey],
-    queryFn: point ? () => terrainAt(point.lat, point.lon).then((t) => t ?? null, () => null) : skipToken,
+    queryFn: point
+      ? () =>
+          terrainAt(point.lat, point.lon).then(
+            (t) => t ?? null,
+            () => null,
+          )
+      : skipToken,
     staleTime: Infinity,
   }).data as TerrainCell | null | undefined;
 }
 
-export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation, stations, terrainFilter, pages }: Props) {
+export function PointCard({
+  bundle,
+  grid,
+  point,
+  time,
+  windowH,
+  forecasts,
+  demKey,
+  onClose,
+  onBack,
+  observations,
+  onObservation,
+  stations,
+  terrainFilter,
+  pages,
+}: Props) {
   const S = useScales();
   const terrain = useTerrain(point, demKey);
   const sky = useSky(point);
@@ -81,13 +120,24 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
   };
   const wind = windAt(bundle, grid, time);
   const windDir = wind ? sampleField(wind.grid, wind.dir, point.lat, point.lon) : NaN;
-  const temp = at('temperature'), ws = at('wind'), gust = at('gust'), snow = at('snow'), fl = at('freezingLevel'), depth = at('snowDepth');
+  const temp = at('temperature'),
+    ws = at('wind'),
+    gust = at('gust'),
+    snow = at('snow'),
+    fl = at('freezingLevel'),
+    depth = at('snowDepth');
   const past = time < Date.parse(grid.times[0]) - 3600e3;
   const cloudAt = fieldAt(bundle, 'cloudBase', grid, time, windowH);
   const cb = cloudAt ? sampleField(cloudAt.grid, cloudAt.values, point.lat, point.lon) : NaN;
   const ct = cloudAt?.upper ? sampleField(cloudAt.grid, cloudAt.upper, point.lat, point.lon) : NaN;
-  const cloudRel = !terrain || !Number.isFinite(cb) ? undefined
-    : terrain.elevation < cb ? 'below' : Number.isFinite(ct) && terrain.elevation > ct ? 'above' : 'in cloud';
+  const cloudRel =
+    !terrain || !Number.isFinite(cb)
+      ? undefined
+      : terrain.elevation < cb
+        ? 'below'
+        : Number.isFinite(ct) && terrain.elevation > ct
+          ? 'above'
+          : 'in cloud';
 
   const wx = symbolAt(grid, point.lat, point.lon, time, cloudRel === 'in cloud');
   const CloudIcon = FIELD_SYMBOLS.cloudBase.icon;
@@ -96,12 +146,24 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
    * function, not a component of its own: one defined in here would be a new component on every render, and React
    * would build the cells again from scratch on every time step.
    */
-  const value = (id: FieldLayerId, v: number | undefined, rest: Omit<React.ComponentProps<typeof ValueCell>, 'icon' | 'label' | 'color' | 'value'>) => (
-    <ValueCell key={id} icon={FIELD_SYMBOLS[id].icon} label={FIELD_SYMBOLS[id].label} value={v}
-      color={v != null && Number.isFinite(v) ? rgbaCss(scaleColor(S[FIELDS[id].scale], v)) : undefined} {...rest} />
+  const value = (
+    id: FieldLayerId,
+    v: number | undefined,
+    rest: Omit<React.ComponentProps<typeof ValueCell>, 'icon' | 'label' | 'color' | 'value'>,
+  ) => (
+    <ValueCell
+      key={id}
+      icon={FIELD_SYMBOLS[id].icon}
+      label={FIELD_SYMBOLS[id].label}
+      value={v}
+      color={v != null && Number.isFinite(v) ? rgbaCss(scaleColor(S[FIELDS[id].scale], v)) : undefined}
+      {...rest}
+    />
   );
   const z = terrain?.elevation;
-  const source = past ? 'Past: daily values, model grid' : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`;
+  const source = past
+    ? 'Past: daily values, model grid'
+    : `${grid.model.name}, at the model's ground height (${grid.model.resolutionKm} km grid)`;
 
   // What doesn't change with the time (the filter, the forecast for this slope, observations nearby): built again only
   // when its own inputs do, so an hour step redraws just the values. The handler is read from a ref: App makes a new
@@ -109,60 +171,116 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
   const onObs = useRef(onObservation);
   onObs.current = onObservation;
   const canOpen = !!onObservation;
-  const still = useMemo(() => ({
-    filter: terrain && terrainFilter && terrainFilter.length > 0 && (() => {
-      const i = matchingRule(terrain, terrainFilter);
-      return (
-        <div className={i >= 0 ? 'filter-here' : 'filter-here muted'}>
-          <i className="swatch" style={{ background: i >= 0 ? ruleColor(terrainFilter[i], i) : 'transparent' }} />
-          {i >= 0 ? `Matches your terrain filter: ${ruleName(terrainFilter[i], i)} (${ruleText(terrainFilter[i])})` : 'Outside your terrain filter'}
-        </div>
-      );
-    })(),
-    danger: fc && (
-      <div className="danger-here">
-        <span className="level" style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}>{fc.dangerLevel || '–'}</span>
-        <div>
-          <div><b>{fc.regionName}</b></div>
-          {!terrain ? null : matches.length === 0
-            ? <div className="muted">No avalanche problem for this aspect and elevation</div>
-            : (
+  const still = useMemo(
+    () => ({
+      filter:
+        terrain &&
+        terrainFilter &&
+        terrainFilter.length > 0 &&
+        (() => {
+          const i = matchingRule(terrain, terrainFilter);
+          return (
+            <div className={i >= 0 ? 'filter-here' : 'filter-here muted'}>
+              <i className="swatch" style={{ background: i >= 0 ? ruleColor(terrainFilter[i], i) : 'transparent' }} />
+              {i >= 0
+                ? `Matches your terrain filter: ${ruleName(terrainFilter[i], i)} (${ruleText(terrainFilter[i])})`
+                : 'Outside your terrain filter'}
+            </div>
+          );
+        })(),
+      danger: fc && (
+        <div className="danger-here">
+          <span
+            className="level"
+            style={{ background: dangerBg(fc.dangerLevel), color: fc.dangerLevel === 5 ? '#fff' : '#000' }}
+          >
+            {fc.dangerLevel || '–'}
+          </span>
+          <div>
+            <div>
+              <b>{fc.regionName}</b>
+            </div>
+            {!terrain ? null : matches.length === 0 ? (
+              <div className="muted">No avalanche problem for this aspect and elevation</div>
+            ) : (
               <div className={steep ? 'hit' : 'muted'}>
-                {steep ? 'This slope matches: ' : `${Math.round(terrain.slopeDeg)}°, not avalanche terrain. Aspect and elevation match: `}
+                {steep
+                  ? 'This slope matches: '
+                  : `${Math.round(terrain.slopeDeg)}°, not avalanche terrain. Aspect and elevation match: `}
                 {matches.map((m) => m.label).join(', ')}
               </div>
             )}
+          </div>
         </div>
-      </div>
-    ),
-    observations: observations && canOpen && (
-      <NearbyObservations observations={observations} target={point} elevation={terrain?.elevation} onOpen={(o) => onObs.current?.(o)} />
-    ),
-  }), [terrain, terrainFilter, fc, matches, steep, observations, canOpen, point, S]);
+      ),
+      observations: observations && canOpen && (
+        <NearbyObservations
+          observations={observations}
+          target={point}
+          elevation={terrain?.elevation}
+          onOpen={(o) => onObs.current?.(o)}
+        />
+      ),
+    }),
+    [terrain, terrainFilter, fc, matches, steep, observations, canOpen, point, S],
+  );
 
   const here = (
     <>
-      <CardHead icon={TbMapPin} title={<span className="coords">{point.lat.toFixed(4)}, {point.lon.toFixed(4)}</span>}
-        back={onBack && { icon: TbRoute, label: 'Back to the route', onClick: onBack }} onClose={onClose} />
+      <CardHead
+        icon={TbMapPin}
+        title={
+          <span className="coords">
+            {point.lat.toFixed(4)}, {point.lon.toFixed(4)}
+          </span>
+        }
+        back={onBack && { icon: TbRoute, label: 'Back to the route', onClick: onBack }}
+        onClose={onClose}
+      />
 
       {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size, its words beside it. */}
       <TerrainRow terrain={terrain} />
 
       {/* The weather here: a summary symbol heads the values; where they come from behind the "i". */}
       <div className="vals-head">
-        {wx ? <><WeatherIcon symbol={wx} size={20} /><b>{weatherSymbolText(wx)}</b></> : <b>Weather</b>}
+        {wx ? (
+          <>
+            <WeatherIcon symbol={wx} size={20} />
+            <b>{weatherSymbolText(wx)}</b>
+          </>
+        ) : (
+          <b>Weather</b>
+        )}
         <InfoTip>{source}</InfoTip>
       </div>
       <div className="vals">
         {value('temperature', temp?.v, { unit: '°C', digits: 1 })}
-        {value('wind', ws?.v, { unit: 'm/s', gust: gust?.v, direction: Number.isFinite(windDir) ? (windDir + 180) % 360 : undefined })}
-        {value('snow', snow?.v, { unit: 'cm', digits: 1, accum: WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h` })}
+        {value('wind', ws?.v, {
+          unit: 'm/s',
+          gust: gust?.v,
+          direction: Number.isFinite(windDir) ? (windDir + 180) % 360 : undefined,
+        })}
+        {value('snow', snow?.v, {
+          unit: 'cm',
+          digits: 1,
+          accum: WINDOW_TEXT[Math.abs(windowH)] ?? `${Math.abs(windowH)} h`,
+        })}
         {value('freezingLevel', fl?.v, { unit: 'm', diff: z != null && fl ? fl.v - z : undefined })}
         {value('snowDepth', depth?.v, { unit: 'cm' })}
-        <ValueCell icon={CloudIcon} color={null} unit="m"
-          label={Number.isFinite(cb) ? `Lowest cloud layer: base ${Math.round(cb)} m${Number.isFinite(ct) ? `, top ${Math.round(ct)} m` : ''}` : 'Lowest cloud layer'}
-          value={Number.isFinite(cb) ? cb : undefined} text={cloudAt ? 'no low cloud' : undefined}
-          diff={cloudRel === 'in cloud' || z == null ? undefined : cb - z} details={cloudRel === 'in cloud' ? 'in cloud' : undefined} />
+        <ValueCell
+          icon={CloudIcon}
+          color={null}
+          unit="m"
+          label={
+            Number.isFinite(cb)
+              ? `Lowest cloud layer: base ${Math.round(cb)} m${Number.isFinite(ct) ? `, top ${Math.round(ct)} m` : ''}`
+              : 'Lowest cloud layer'
+          }
+          value={Number.isFinite(cb) ? cb : undefined}
+          text={cloudAt ? 'no low cloud' : undefined}
+          diff={cloudRel === 'in cloud' || z == null ? undefined : cb - z}
+          details={cloudRel === 'in cloud' ? 'in cloud' : undefined}
+        />
       </div>
       <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
 
@@ -171,14 +289,34 @@ export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKe
   );
   if (pages) {
     // Each page is a card of its own, so the card's styles hold on every page.
-    const nearby = still.observations || stations ? <div className="card point-card">{still.observations}{stations}</div> : undefined;
-    return pages({ here: <div className="card point-card">{here}</div>, avalanche: still.danger ? <div className="card point-card">{still.danger}</div> : undefined, nearby });
+    const nearby =
+      still.observations || stations ? (
+        <div className="card point-card">
+          {still.observations}
+          {stations}
+        </div>
+      ) : undefined;
+    return pages({
+      here: <div className="card point-card">{here}</div>,
+      avalanche: still.danger ? <div className="card point-card">{still.danger}</div> : undefined,
+      nearby,
+    });
   }
   return (
     <div className="card point-card">
       {here}
       {still.danger && (
-        <Section id="card-danger" title={<><DangerIcon size={14} /> Avalanche forecast</>} extra={fc?.dangerLevel || undefined}>{still.danger}</Section>
+        <Section
+          id="card-danger"
+          title={
+            <>
+              <DangerIcon size={14} /> Avalanche forecast
+            </>
+          }
+          extra={fc?.dangerLevel || undefined}
+        >
+          {still.danger}
+        </Section>
       )}
       {still.observations}
       {stations}

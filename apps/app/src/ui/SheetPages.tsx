@@ -18,13 +18,20 @@ export type SheetPage = {
   node: ReactNode;
 };
 
-export function SheetPages({ pages, page, onPage }: {
+export function SheetPages({
+  pages,
+  page,
+  onPage,
+}: {
   pages: SheetPage[];
   page: string;
   onPage: (id: string) => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
-  const at = Math.max(0, pages.findIndex((p) => p.id === page));
+  const at = Math.max(
+    0,
+    pages.findIndex((p) => p.id === page),
+  );
   // The page in view while swiping: the tabs follow the finger, the caller hears of it when the swipe settles.
   const [shown, setShown] = useState(at);
   const smooth = useRef(false);
@@ -43,12 +50,24 @@ export function SheetPages({ pages, page, onPage }: {
       clearTimeout(settle.current);
       if (jump.current) clearTimeout(jump.current.timer);
       // If the slide is cut short (or never runs), land there anyway.
-      jump.current = { left, timer: setTimeout(() => { jump.current = null; el.scrollTo({ left, behavior: 'instant' }); }, 700) };
+      jump.current = {
+        left,
+        timer: setTimeout(() => {
+          jump.current = null;
+          el.scrollTo({ left, behavior: 'instant' });
+        }, 700),
+      };
       el.scrollTo({ left, behavior: smooth.current ? 'smooth' : 'instant' });
     }
     smooth.current = false;
   }, [at, ids]);
-  useEffect(() => () => { clearTimeout(settle.current); if (jump.current) clearTimeout(jump.current.timer); }, []);
+  useEffect(
+    () => () => {
+      clearTimeout(settle.current);
+      if (jump.current) clearTimeout(jump.current.timer);
+    },
+    [],
+  );
 
   const go = (id: string) => {
     smooth.current = true;
@@ -57,22 +76,34 @@ export function SheetPages({ pages, page, onPage }: {
 
   return (
     <div className="sheet-pages">
-      {pages.length > 1 && (() => {
-        const cur = pages[shown] ?? pages[0];
-        return (
-          <div className="sheet-nav">
-            {/* The name says what the page is (UI principle 2: no symbol without its words). */}
-            <span className="sheet-name" aria-live="polite"><cur.icon size={15} /><b>{cur.word}</b></span>
-            <div className="sheet-dots" role="tablist" aria-label="Pages">
-              {pages.map((p, k) => (
-                <Button key={p.id} role="tab" aria-selected={k === shown} label={p.label} className={`page-dot ${k === shown ? 'on' : ''}`}
-                  onClick={() => go(p.id)} />
-              ))}
+      {pages.length > 1 &&
+        (() => {
+          const cur = pages[shown] ?? pages[0];
+          return (
+            <div className="sheet-nav">
+              {/* The name says what the page is (UI principle 2: no symbol without its words). */}
+              <span className="sheet-name" aria-live="polite">
+                <cur.icon size={15} />
+                <b>{cur.word}</b>
+              </span>
+              <div className="sheet-dots" role="tablist" aria-label="Pages">
+                {pages.map((p, k) => (
+                  <Button
+                    key={p.id}
+                    role="tab"
+                    aria-selected={k === shown}
+                    label={p.label}
+                    className={`page-dot ${k === shown ? 'on' : ''}`}
+                    onClick={() => go(p.id)}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        );
-      })()}
-      <div ref={row} className="sheet-row"
+          );
+        })()}
+      <div
+        ref={row}
+        className="sheet-row"
         onScroll={(e) => {
           const el = e.currentTarget;
           if (jump.current) {
@@ -86,10 +117,18 @@ export function SheetPages({ pages, page, onPage }: {
           clearTimeout(settle.current);
           settle.current = setTimeout(() => {
             const id = pages[k]?.id;
-            if (id && id !== pages[at]?.id) { tick(); onPage(id); }
+            if (id && id !== pages[at]?.id) {
+              tick();
+              onPage(id);
+            }
           }, 120);
-        }}>
-        {pages.map((p) => <section key={p.id} className="sheet-page" aria-label={p.label}>{p.node}</section>)}
+        }}
+      >
+        {pages.map((p) => (
+          <section key={p.id} className="sheet-page" aria-label={p.label}>
+            {p.node}
+          </section>
+        ))}
       </div>
     </div>
   );

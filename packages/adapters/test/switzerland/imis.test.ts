@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hoursFromImis, stationsFromImis, type ImisMeasurement, type ImisPrecipitation, type ImisStation } from '../../src/switzerland/imis';
+import {
+  hoursFromImis,
+  stationsFromImis,
+  type ImisMeasurement,
+  type ImisPrecipitation,
+  type ImisStation,
+} from '../../src/switzerland/imis';
 
 const load = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf-8'));
 const SWITZERLAND = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
@@ -49,7 +55,11 @@ test('IMIS hours: two half-hours make an hour, snow depth on the hour, six 10-mi
 });
 
 test('IMIS hours: only inside the span', () => {
-  const from = Date.parse('2026-12-11T10:00:00Z'), to = Date.parse('2026-12-11T12:00:00Z');
+  const from = Date.parse('2026-12-11T10:00:00Z'),
+    to = Date.parse('2026-12-11T12:00:00Z');
   const h = hoursFromImis(rows, precip, from, to);
-  assert.deepEqual(h['IMIS:DAV2'].map((x) => x.time), ['2026-12-11T10:00:00.000Z', '2026-12-11T11:00:00.000Z', '2026-12-11T12:00:00.000Z']);
+  assert.deepEqual(
+    h['IMIS:DAV2'].map((x) => x.time),
+    ['2026-12-11T10:00:00.000Z', '2026-12-11T11:00:00.000Z', '2026-12-11T12:00:00.000Z'],
+  );
 });

@@ -2,18 +2,53 @@
    avalanche problems, and the weather section (options as one bar of equal parts, the totals strip, then the settings
    under a divider). */
 .stamp {
-  font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px;
-  &.stale { color: var(--fg); font-weight: 700; }
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  &.stale {
+    color: var(--fg);
+    font-weight: 700;
+  }
 }
-.problem { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
-.ibar + .seg-row { margin-top: 10px; }
+.problem {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+}
+.ibar + .seg-row {
+  margin-top: 10px;
+}
 .seg-row {
-  display: flex; gap: 6px; margin-bottom: 10px;
-  > .btn-group:last-child:not(:first-child) { flex: 0 0 auto; }
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  > .btn-group:last-child:not(:first-child) {
+    flex: 0 0 auto;
+  }
 }
-.seg-label { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
-.seg-cap { margin: 4px 0 10px; font-size: 11px; color: var(--muted); }
+.seg-label {
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.seg-cap {
+  margin: 4px 0 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
 .weather-settings {
-  border-top: var(--bw) solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
-  .row { margin-top: 0; align-self: stretch; }
+  border-top: var(--bw) solid var(--line);
+  margin-top: 10px;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  .row {
+    margin-top: 0;
+    align-self: stretch;
+  }
 }

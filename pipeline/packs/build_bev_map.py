@@ -64,8 +64,11 @@ def search(query: str) -> list[dict]:
 
 
 def downloads(rec: dict) -> list[str]:
-    return [(l.get("urlObject") or {}).get("default", "") for l in rec.get("link", [])
-            if "download" in l.get("protocol", "").lower()]
+    return [
+        (l.get("urlObject") or {}).get("default", "")
+        for l in rec.get("link", [])
+        if "download" in l.get("protocol", "").lower()
+    ]
 
 
 def stichtag(title: str) -> str:
@@ -132,7 +135,7 @@ def sources_in(paths: list[str], bbox) -> list[tuple[str, tuple]]:
 
 
 def tile_bounds(z: int, x: int, y: int) -> tuple[float, float, float, float]:
-    size = 2 * MERC / 2 ** z
+    size = 2 * MERC / 2**z
     return (-MERC + x * size, MERC - (y + 1) * size, -MERC + (x + 1) * size, MERC - y * size)
 
 
@@ -152,14 +155,23 @@ _open: dict[tuple[str, int], WarpedVRT] = {}
 def warped(path: str, z: int) -> WarpedVRT:
     v = _open.get((path, z))
     if v is None:
-        n = 256 * 2 ** z
-        v = WarpedVRT(rasterio.open(path), crs="EPSG:3857", transform=from_origin(-MERC, MERC, 2 * MERC / n, 2 * MERC / n),
-                      width=n, height=n, resampling=Resampling.lanczos, add_alpha=True)
+        n = 256 * 2**z
+        v = WarpedVRT(
+            rasterio.open(path),
+            crs="EPSG:3857",
+            transform=from_origin(-MERC, MERC, 2 * MERC / n, 2 * MERC / n),
+            width=n,
+            height=n,
+            resampling=Resampling.lanczos,
+            add_alpha=True,
+        )
         _open[(path, z)] = v
     return v
 
 
-def render_rows(z: int, rows: list[int], xs: tuple[int, int], sources: list[tuple[str, tuple]]) -> list[tuple[int, bytes]]:
+def render_rows(
+    z: int, rows: list[int], xs: tuple[int, int], sources: list[tuple[str, tuple]]
+) -> list[tuple[int, bytes]]:
     """Tiles of some rows at a zoom, warped from the rasters under each; empty ones left out."""
     out = []
     with rasterio.Env(GDAL_CACHEMAX=1024, GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
@@ -189,7 +201,7 @@ def tile_range(z: int, bbox) -> tuple[tuple[int, int], tuple[int, int]]:
 def render(db: sqlite3.Connection, z: int, sources, bbox, workers: int, label: str):
     (x0, x1), (y0, y1) = tile_range(z, bbox)
     rows = list(range(y0, y1 + 1))
-    bands = [rows[i:i + 2] for i in range(0, len(rows), 2)]
+    bands = [rows[i : i + 2] for i in range(0, len(rows), 2)]
     t0, n = time.time(), 0
     with ProcessPoolExecutor(workers) as pool:
         futs = [pool.submit(render_rows, z, b, (x0, x1), sources) for b in bands]
@@ -216,8 +228,13 @@ def parents(db: sqlite3.Connection, z: int, bbox):
     for y in range(y0, y1 + 1):
         batch = []
         for x in range(x0, x1 + 1):
-            kids = [db.execute("SELECT data FROM tiles WHERE id = ?", (zxy_to_tileid(z + 1, 2 * x + dx, 2 * y + dy),)).fetchone()
-                    for dy in (0, 1) for dx in (0, 1)]
+            kids = [
+                db.execute(
+                    "SELECT data FROM tiles WHERE id = ?", (zxy_to_tileid(z + 1, 2 * x + dx, 2 * y + dy),)
+                ).fetchone()
+                for dy in (0, 1)
+                for dx in (0, 1)
+            ]
             if not any(kids):
                 continue
             q = [decode(k[0] if k else None) for k in kids]
@@ -244,11 +261,17 @@ def write(db: sqlite3.Connection, path: Path, bbox):
         west, south, east, north = bbox
         w.finalize(
             {
-                "tile_type": TileType.WEBP, "tile_compression": Compression.NONE,
-                "min_zoom": zs[0], "max_zoom": zs[1],
-                "min_lon_e7": int(west * 1e7), "min_lat_e7": int(south * 1e7),
-                "max_lon_e7": int(east * 1e7), "max_lat_e7": int(north * 1e7),
-                "center_zoom": 10, "center_lon_e7": int((west + east) / 2 * 1e7), "center_lat_e7": int((south + north) / 2 * 1e7),
+                "tile_type": TileType.WEBP,
+                "tile_compression": Compression.NONE,
+                "min_zoom": zs[0],
+                "max_zoom": zs[1],
+                "min_lon_e7": int(west * 1e7),
+                "min_lat_e7": int(south * 1e7),
+                "max_lon_e7": int(east * 1e7),
+                "max_lat_e7": int(north * 1e7),
+                "center_zoom": 10,
+                "center_lon_e7": int((west + east) / 2 * 1e7),
+                "center_lat_e7": int((south + north) / 2 * 1e7),
             },
             {"name": "BEV: Austria's national map (KM250-R, KM50-R)", "attribution": ATTRIBUTION},
         )

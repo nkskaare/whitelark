@@ -15,12 +15,26 @@
 // conditions service (Node, a bucket or a folder) and a Worker in front of R2 share this code. Our weather lattice in
 // PMTiles' terms is at the end (latticeTileId, LatticeArchive).
 import {
-  Compression, EtagMismatch, PMTiles, ResolvedValueCache, SharedPromiseCache, TileType, tileIdToZxy, zxyToTileId, type Cache, type Source,
+  Compression,
+  EtagMismatch,
+  PMTiles,
+  ResolvedValueCache,
+  SharedPromiseCache,
+  TileType,
+  tileIdToZxy,
+  zxyToTileId,
+  type Cache,
+  type Source,
 } from 'pmtiles';
 import { MAX_LEVEL, type TileId } from './tiles';
 
 export {
-  PMTiles as PmTiles, zxyToTileId as pmTileId, Compression as PmCompression, TileType as PmTileType, EtagMismatch as PmEtagMismatch, ResolvedValueCache as PmResolvedCache,
+  PMTiles as PmTiles,
+  zxyToTileId as pmTileId,
+  Compression as PmCompression,
+  TileType as PmTileType,
+  EtagMismatch as PmEtagMismatch,
+  ResolvedValueCache as PmResolvedCache,
   type Source as PmSource,
 };
 
@@ -29,16 +43,30 @@ export const PMTILES_HEADER_BYTES = 127;
 export const PMTILES_ROOT_BYTES = 16384;
 
 export type PmHeader = {
-  rootDirectoryOffset: number; rootDirectoryLength: number;
-  jsonMetadataOffset: number; jsonMetadataLength: number;
-  leafDirectoryOffset: number; leafDirectoryLength: number;
-  tileDataOffset: number; tileDataLength: number;
-  numAddressedTiles: number; numTileEntries: number; numTileContents: number;
+  rootDirectoryOffset: number;
+  rootDirectoryLength: number;
+  jsonMetadataOffset: number;
+  jsonMetadataLength: number;
+  leafDirectoryOffset: number;
+  leafDirectoryLength: number;
+  tileDataOffset: number;
+  tileDataLength: number;
+  numAddressedTiles: number;
+  numTileEntries: number;
+  numTileContents: number;
   clustered: boolean;
-  internalCompression: Compression; tileCompression: Compression; tileType: TileType;
-  minZoom: number; maxZoom: number;
-  minLon: number; minLat: number; maxLon: number; maxLat: number;
-  centerZoom: number; centerLon: number; centerLat: number;
+  internalCompression: Compression;
+  tileCompression: Compression;
+  tileType: TileType;
+  minZoom: number;
+  maxZoom: number;
+  minLon: number;
+  minLat: number;
+  maxLon: number;
+  maxLat: number;
+  centerZoom: number;
+  centerLon: number;
+  centerLat: number;
 };
 
 /** A directory entry: `runLength` tiles from `tileId` on share these bytes; 0 means a leaf directory. */
@@ -65,7 +93,9 @@ class Bytes {
     }
     this.buf[this.length++] = v;
   }
-  bytes() { return this.buf.slice(0, this.length); }
+  bytes() {
+    return this.buf.slice(0, this.length);
+  }
 }
 
 /** A directory as bytes (before compression): the count, then each column in turn. */
@@ -73,7 +103,10 @@ export function serializeDirectory(entries: PmEntry[]): Uint8Array {
   const out = new Bytes();
   out.varint(entries.length);
   let last = 0;
-  for (const e of entries) { out.varint(e.tileId - last); last = e.tileId; }
+  for (const e of entries) {
+    out.varint(e.tileId - last);
+    last = e.tileId;
+  }
   for (const e of entries) out.varint(e.runLength);
   for (const e of entries) out.varint(e.length);
   entries.forEach((e, i) => {
@@ -89,22 +122,36 @@ export function serializeDirectory(entries: PmEntry[]): Uint8Array {
 const MAGIC = [0x50, 0x4d, 0x54, 0x69, 0x6c, 0x65, 0x73]; // "PMTiles"
 
 export function encodeHeader(h: PmHeader): Uint8Array {
-  const b = new Uint8Array(PMTILES_HEADER_BYTES), v = new DataView(b.buffer);
+  const b = new Uint8Array(PMTILES_HEADER_BYTES),
+    v = new DataView(b.buffer);
   b.set(MAGIC, 0);
   b[7] = 3;
   const u64 = (at: number, x: number) => v.setBigUint64(at, BigInt(x), true);
-  u64(8, h.rootDirectoryOffset); u64(16, h.rootDirectoryLength);
-  u64(24, h.jsonMetadataOffset); u64(32, h.jsonMetadataLength);
-  u64(40, h.leafDirectoryOffset); u64(48, h.leafDirectoryLength);
-  u64(56, h.tileDataOffset); u64(64, h.tileDataLength);
-  u64(72, h.numAddressedTiles); u64(80, h.numTileEntries); u64(88, h.numTileContents);
+  u64(8, h.rootDirectoryOffset);
+  u64(16, h.rootDirectoryLength);
+  u64(24, h.jsonMetadataOffset);
+  u64(32, h.jsonMetadataLength);
+  u64(40, h.leafDirectoryOffset);
+  u64(48, h.leafDirectoryLength);
+  u64(56, h.tileDataOffset);
+  u64(64, h.tileDataLength);
+  u64(72, h.numAddressedTiles);
+  u64(80, h.numTileEntries);
+  u64(88, h.numTileContents);
   b[96] = h.clustered ? 1 : 0;
-  b[97] = h.internalCompression; b[98] = h.tileCompression; b[99] = h.tileType;
-  b[100] = h.minZoom; b[101] = h.maxZoom;
+  b[97] = h.internalCompression;
+  b[98] = h.tileCompression;
+  b[99] = h.tileType;
+  b[100] = h.minZoom;
+  b[101] = h.maxZoom;
   const e7 = (at: number, deg: number) => v.setInt32(at, Math.round(deg * 1e7), true);
-  e7(102, h.minLon); e7(106, h.minLat); e7(110, h.maxLon); e7(114, h.maxLat);
+  e7(102, h.minLon);
+  e7(106, h.minLat);
+  e7(110, h.maxLon);
+  e7(114, h.maxLat);
   b[118] = h.centerZoom;
-  e7(119, h.centerLon); e7(123, h.centerLat);
+  e7(119, h.centerLon);
+  e7(123, h.centerLat);
   return b;
 }
 
@@ -140,27 +187,47 @@ export function encodeArchiveHead(o: PmArchiveOptions): Uint8Array {
   for (const t of tiles) {
     const last = entries[entries.length - 1];
     if (last && last.tileId === t.tileId) throw new Error(`tile ${t.tileId} twice`);
-    if (last && last.offset === t.offset && last.length === t.length && last.tileId + last.runLength === t.tileId) last.runLength++;
+    if (last && last.offset === t.offset && last.length === t.length && last.tileId + last.runLength === t.tileId)
+      last.runLength++;
     else entries.push({ ...t, runLength: 1 });
   }
   const { root, leaves } = directories(entries, o.compress);
   const metadata = o.compress(new TextEncoder().encode(JSON.stringify(o.metadata ?? {})));
   const zooms = tiles.map((t) => tileIdToZxy(t.tileId)[0]);
-  const minZoom = zooms.length ? Math.min(...zooms) : 0, maxZoom = zooms.length ? Math.max(...zooms) : 0;
-  const rootAt = PMTILES_HEADER_BYTES, metaAt = rootAt + root.length, leavesAt = metaAt + metadata.length, dataAt = leavesAt + leaves.length;
+  const minZoom = zooms.length ? Math.min(...zooms) : 0,
+    maxZoom = zooms.length ? Math.max(...zooms) : 0;
+  const rootAt = PMTILES_HEADER_BYTES,
+    metaAt = rootAt + root.length,
+    leavesAt = metaAt + metadata.length,
+    dataAt = leavesAt + leaves.length;
   const header = encodeHeader({
-    rootDirectoryOffset: rootAt, rootDirectoryLength: root.length,
-    jsonMetadataOffset: metaAt, jsonMetadataLength: metadata.length,
-    leafDirectoryOffset: leavesAt, leafDirectoryLength: leaves.length,
-    tileDataOffset: dataAt, tileDataLength: o.tileDataLength,
-    numAddressedTiles: tiles.length, numTileEntries: entries.length, numTileContents: o.tileContents,
+    rootDirectoryOffset: rootAt,
+    rootDirectoryLength: root.length,
+    jsonMetadataOffset: metaAt,
+    jsonMetadataLength: metadata.length,
+    leafDirectoryOffset: leavesAt,
+    leafDirectoryLength: leaves.length,
+    tileDataOffset: dataAt,
+    tileDataLength: o.tileDataLength,
+    numAddressedTiles: tiles.length,
+    numTileEntries: entries.length,
+    numTileContents: o.tileContents,
     clustered: o.clustered,
-    internalCompression: o.internalCompression, tileCompression: o.tileCompression, tileType: o.tileType,
-    minZoom, maxZoom, ...o.bounds,
-    centerZoom: minZoom, centerLon: (o.bounds.minLon + o.bounds.maxLon) / 2, centerLat: (o.bounds.minLat + o.bounds.maxLat) / 2,
+    internalCompression: o.internalCompression,
+    tileCompression: o.tileCompression,
+    tileType: o.tileType,
+    minZoom,
+    maxZoom,
+    ...o.bounds,
+    centerZoom: minZoom,
+    centerLon: (o.bounds.minLon + o.bounds.maxLon) / 2,
+    centerLat: (o.bounds.minLat + o.bounds.maxLat) / 2,
   });
   const out = new Uint8Array(dataAt);
-  out.set(header, 0); out.set(root, rootAt); out.set(metadata, metaAt); out.set(leaves, leavesAt);
+  out.set(header, 0);
+  out.set(root, rootAt);
+  out.set(metadata, metaAt);
+  out.set(leaves, leavesAt);
   return out;
 }
 
@@ -170,7 +237,8 @@ function directories(entries: PmEntry[], compress: PmCompress): { root: Uint8Arr
   const whole = compress(serializeDirectory(entries));
   if (whole.length <= room) return { root: whole, leaves: new Uint8Array(0) };
   for (let size = 4096; ; size = Math.ceil(size * 1.2)) {
-    const parts: Uint8Array[] = [], index: PmEntry[] = [];
+    const parts: Uint8Array[] = [],
+      index: PmEntry[] = [];
     let at = 0;
     for (let i = 0; i < entries.length; i += size) {
       const leaf = compress(serializeDirectory(entries.slice(i, i + size)));
@@ -182,7 +250,10 @@ function directories(entries: PmEntry[], compress: PmCompress): { root: Uint8Arr
     if (root.length <= room) {
       const leaves = new Uint8Array(at);
       let k = 0;
-      for (const p of parts) { leaves.set(p, k); k += p.length; }
+      for (const p of parts) {
+        leaves.set(p, k);
+        k += p.length;
+      }
       return { root, leaves };
     }
   }
@@ -218,7 +289,10 @@ export function latticeTileOf(tileId: number): TileId | undefined {
  */
 export class LatticeArchive {
   private pm: PMTiles;
-  constructor(private source: Source, cache: Cache = new SharedPromiseCache(64)) {
+  constructor(
+    private source: Source,
+    cache: Cache = new SharedPromiseCache(64),
+  ) {
     this.pm = new PMTiles(source, cache, async (b) => b);
   }
 
@@ -228,12 +302,23 @@ export class LatticeArchive {
     return t && new Uint8Array(t.data);
   }
 
-  header() { return this.pm.getHeader(); }
+  header() {
+    return this.pm.getHeader();
+  }
   /** The metadata: through a plain reader, since ours leaves everything but directories packed. Seldom needed. */
-  metadata() { return new PMTiles(this.source).getMetadata(); }
+  metadata() {
+    return new PMTiles(this.source).getMetadata();
+  }
 }
 
 /** The content type of an archive's tiles, from its header's tile type. */
 export const pmTileMime = (t: TileType): string =>
-  ({ [TileType.Mvt]: 'application/vnd.mapbox-vector-tile', [TileType.Png]: 'image/png', [TileType.Jpeg]: 'image/jpeg', [TileType.Webp]: 'image/webp', [TileType.Avif]: 'image/avif' } as Record<number, string>)[t]
-  ?? 'application/octet-stream';
+  (
+    ({
+      [TileType.Mvt]: 'application/vnd.mapbox-vector-tile',
+      [TileType.Png]: 'image/png',
+      [TileType.Jpeg]: 'image/jpeg',
+      [TileType.Webp]: 'image/webp',
+      [TileType.Avif]: 'image/avif',
+    }) as Record<number, string>
+  )[t] ?? 'application/octet-stream';

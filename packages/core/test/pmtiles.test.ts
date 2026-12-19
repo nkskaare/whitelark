@@ -4,14 +4,26 @@ import assert from 'node:assert/strict';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { PMTiles, zxyToTileId, type Source } from 'pmtiles';
 import {
-  LatticeArchive, PmCompression, PmTileType, encodeArchiveHead, latticeTileId, latticeTileOf, latticeZoom,
+  LatticeArchive,
+  PmCompression,
+  PmTileType,
+  encodeArchiveHead,
+  latticeTileId,
+  latticeTileOf,
+  latticeZoom,
 } from '../src/pmtiles';
 import { MAX_LEVEL, NORWAY, tileOf, tilesFor, type TileId } from '../src/tiles';
 
 test('our lattice in PMTiles zooms: the whole globe fits, x and y as they are', () => {
   for (let level = 0; level <= MAX_LEVEL; level++) {
     const z = latticeZoom(level);
-    for (const [lat, lon] of [[-89.99, -179.99], [89.99, 179.99], [61.5, 8.4], [46.5, 9.8], [0, 0]]) {
+    for (const [lat, lon] of [
+      [-89.99, -179.99],
+      [89.99, 179.99],
+      [61.5, 8.4],
+      [46.5, 9.8],
+      [0, 0],
+    ]) {
       const t = tileOf(lat, lon, level);
       assert.ok(t.x >= 0 && t.y >= 0 && t.x < 2 ** z && t.y < 2 ** z, `level ${level} at ${lat},${lon}: ${t.x},${t.y}`);
       assert.deepEqual(latticeTileOf(latticeTileId(t)), t);
@@ -24,7 +36,8 @@ test('our lattice in PMTiles zooms: the whole globe fits, x and y as they are', 
 /** An archive of tiles as the builder writes one: tile data in tile id order, identical tiles stored once. */
 function archive(tiles: { id: TileId; bytes: Uint8Array }[], metadata: unknown) {
   const sorted = tiles.map((t) => ({ ...t, tileId: latticeTileId(t.id) })).sort((a, b) => a.tileId - b.tileId);
-  const seen = new Map<string, { offset: number; length: number }>(), parts: Uint8Array[] = [];
+  const seen = new Map<string, { offset: number; length: number }>(),
+    parts: Uint8Array[] = [];
   let at = 0;
   const index = sorted.map((t) => {
     const key = Buffer.from(t.bytes).toString('base64');
@@ -38,10 +51,16 @@ function archive(tiles: { id: TileId; bytes: Uint8Array }[], metadata: unknown) 
     return { tileId: t.tileId, ...where };
   });
   const head = encodeArchiveHead({
-    tiles: index, tileDataLength: at, tileContents: seen.size, metadata,
-    internalCompression: PmCompression.Gzip, compress: (b) => new Uint8Array(gzipSync(b)),
-    tileCompression: PmCompression.Gzip, tileType: PmTileType.Unknown,
-    bounds: { minLon: NORWAY.west, minLat: NORWAY.south, maxLon: NORWAY.east, maxLat: NORWAY.north }, clustered: true,
+    tiles: index,
+    tileDataLength: at,
+    tileContents: seen.size,
+    metadata,
+    internalCompression: PmCompression.Gzip,
+    compress: (b) => new Uint8Array(gzipSync(b)),
+    tileCompression: PmCompression.Gzip,
+    tileType: PmTileType.Unknown,
+    bounds: { minLon: NORWAY.west, minLat: NORWAY.south, maxLon: NORWAY.east, maxLat: NORWAY.north },
+    clustered: true,
   });
   return new Uint8Array(Buffer.concat([head, ...parts]));
 }
@@ -58,7 +77,10 @@ function norwayTiles() {
   for (let level = 0; level <= MAX_LEVEL; level++) {
     for (const id of tilesFor(BOX, level)) {
       const sea = (id.x + id.y) % 3 === 0;
-      out.push({ id, bytes: new Uint8Array(gzipSync(sea ? '{"empty":true}' : JSON.stringify({ tile: id, v: id.x * 31 + id.y }))) });
+      out.push({
+        id,
+        bytes: new Uint8Array(gzipSync(sea ? '{"empty":true}' : JSON.stringify({ tile: id, v: id.x * 31 + id.y }))),
+      });
     }
   }
   return out;
@@ -86,7 +108,8 @@ test('a plain PMTiles reader reads our archives too, unpacking the tiles by the 
   const tiles = norwayTiles();
   const ref = new PMTiles(sourceOf(archive(tiles, { model: 'met-nordic' })));
   for (let i = 0; i < tiles.length; i += 7) {
-    const t = tiles[i], z = latticeZoom(t.id.level);
+    const t = tiles[i],
+      z = latticeZoom(t.id.level);
     const got = await ref.getZxy(z, t.id.x, t.id.y);
     assert.ok(got, `${z}/${t.id.x}/${t.id.y}`);
     assert.deepEqual(new Uint8Array(got.data), new Uint8Array(gunzipSync(t.bytes)));
@@ -94,6 +117,11 @@ test('a plain PMTiles reader reads our archives too, unpacking the tiles by the 
 });
 
 test('no archive: the error from the source reaches the caller', async () => {
-  const reader = new LatticeArchive({ getKey: () => 'gone', getBytes: async () => { throw new Error('no such archive'); } });
+  const reader = new LatticeArchive({
+    getKey: () => 'gone',
+    getBytes: async () => {
+      throw new Error('no such archive');
+    },
+  });
   await assert.rejects(reader.tile({ level: 0, x: 1, y: 1 }), /no such archive/);
 });

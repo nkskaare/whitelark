@@ -53,20 +53,34 @@ export function stationsFromMeteoSwiss(stationsCsv: string, inventoryCsv: string
     measures.set(r.station_abbr, list);
   }
   return parseCsv(stationsCsv).flatMap((r) => {
-    const lat = Number(r.station_coordinates_wgs84_lat), lon = Number(r.station_coordinates_wgs84_lon);
+    const lat = Number(r.station_coordinates_wgs84_lat),
+      lon = Number(r.station_coordinates_wgs84_lon);
     const elements = measures.get(r.station_abbr) ?? [];
-    if (!elements.length || !(lat >= bbox.south && lat <= bbox.north && lon >= bbox.west && lon <= bbox.east)) return [];
-    return [{
-      id: `MCH:${r.station_abbr}`, name: r.station_name, position: { lat, lon },
-      elevation: Number(r.station_height_masl) || NaN,
-      owners: (r.station_dataowner || 'MeteoSwiss').split(',').map((o) => (o.trim() === 'MeteoSchweiz' ? 'MeteoSwiss' : o.trim())),
-      elements, source: 'MeteoSwiss', url: r.station_url_en || undefined,
-    }];
+    if (!elements.length || !(lat >= bbox.south && lat <= bbox.north && lon >= bbox.west && lon <= bbox.east))
+      return [];
+    return [
+      {
+        id: `MCH:${r.station_abbr}`,
+        name: r.station_name,
+        position: { lat, lon },
+        elevation: Number(r.station_height_masl) || NaN,
+        owners: (r.station_dataowner || 'MeteoSwiss')
+          .split(',')
+          .map((o) => (o.trim() === 'MeteoSchweiz' ? 'MeteoSwiss' : o.trim())),
+        elements,
+        source: 'MeteoSwiss',
+        url: r.station_url_en || undefined,
+      },
+    ];
   });
 }
 
 /** One station's hourly file as hours, inside the span. Amounts and depths never below zero. */
-export function hoursFromMeteoSwiss(csv: string, from = -Infinity, to = Infinity): { time: string; values: StationValues }[] {
+export function hoursFromMeteoSwiss(
+  csv: string,
+  from = -Infinity,
+  to = Infinity,
+): { time: string; values: StationValues }[] {
   return parseCsv(csv).flatMap((r) => {
     const time = isoTime(r.reference_timestamp);
     const t = time ? Date.parse(time) : NaN;
@@ -85,7 +99,10 @@ export function hoursFromMeteoSwiss(csv: string, from = -Infinity, to = Infinity
 
 export class MeteoSwissAdapter implements StationSource {
   readonly id = 'meteoswiss';
-  constructor(private base = BASE, private concurrency = 6) {}
+  constructor(
+    private base = BASE,
+    private concurrency = 6,
+  ) {}
 
   async stations(bbox: BBox): Promise<Station[]> {
     const [stations, inventory] = await Promise.all([
@@ -103,7 +120,8 @@ export class MeteoSwissAdapter implements StationSource {
     let next = 0;
     const work = async () => {
       while (next < mine.length) {
-        const id = mine[next++], abbr = id.slice(4).toLowerCase();
+        const id = mine[next++],
+          abbr = id.slice(4).toLowerCase();
         try {
           const csv = await getText(`${this.base}/${abbr}/ogd-smn_${abbr}_h_now.csv`);
           const hs = hoursFromMeteoSwiss(csv, from.getTime(), to.getTime());

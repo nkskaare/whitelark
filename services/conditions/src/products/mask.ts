@@ -21,7 +21,8 @@ export class LandMask {
    */
   covers(lat: number, lon: number, level: number): boolean {
     if (level < BASE_LEVEL) {
-      const { i, j } = cellOf(lat, lon, BASE_LEVEL), c = cellCentre(i, j, BASE_LEVEL);
+      const { i, j } = cellOf(lat, lon, BASE_LEVEL),
+        c = cellCentre(i, j, BASE_LEVEL);
       return this.covers(c.lat, c.lon, BASE_LEVEL) && this.inside(lat, lon);
     }
     const key = `${level}/${lat.toFixed(3)}/${lon.toFixed(3)}`;
@@ -29,18 +30,22 @@ export class LandMask {
     if (hit !== undefined) return hit;
     const { dLat, dLon } = cellSize(level);
     let yes = false;
-    for (const fy of [-0.5, 0, 0.5]) for (const fx of [-0.5, 0, 0.5]) if (!yes && this.inside(lat + fy * dLat, lon + fx * dLon)) yes = true;
+    for (const fy of [-0.5, 0, 0.5])
+      for (const fx of [-0.5, 0, 0.5]) if (!yes && this.inside(lat + fy * dLat, lon + fx * dLon)) yes = true;
     this.known.set(key, yes);
     return yes;
   }
 
   /** Does any 9 km cell (BASE_LEVEL) under or around this tile touch a built region? (A finer tile lies in a few.) */
   touches(id: TileId): boolean {
-    const b = tileBBox(id), lo = cellOf(b.south, b.west, BASE_LEVEL), hi = cellOf(b.north, b.east, BASE_LEVEL);
-    for (let j = lo.j; j <= hi.j; j++) for (let i = lo.i; i <= hi.i; i++) {
-      const c = cellCentre(i, j, BASE_LEVEL);
-      if (this.covers(c.lat, c.lon, BASE_LEVEL)) return true;
-    }
+    const b = tileBBox(id),
+      lo = cellOf(b.south, b.west, BASE_LEVEL),
+      hi = cellOf(b.north, b.east, BASE_LEVEL);
+    for (let j = lo.j; j <= hi.j; j++)
+      for (let i = lo.i; i <= hi.i; i++) {
+        const c = cellCentre(i, j, BASE_LEVEL);
+        if (this.covers(c.lat, c.lon, BASE_LEVEL)) return true;
+      }
     return false;
   }
 }

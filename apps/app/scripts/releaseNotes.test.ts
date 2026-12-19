@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareIds, formatRelease, joinFragments, nextId, parseFragment, parseRelease, releaseBody, type Release } from '../src/releaseNotesFormat';
+import {
+  compareIds,
+  formatRelease,
+  joinFragments,
+  nextId,
+  parseFragment,
+  parseRelease,
+  releaseBody,
+  type Release,
+} from '../src/releaseNotesFormat';
 import { readFragments, readReleases } from './notes';
 
 test('ids compare as numbers', () => {
@@ -12,7 +21,9 @@ test('ids compare as numbers', () => {
 
 test('a release reads back as written', () => {
   const r: Release = {
-    id: '0.60', date: '2026-12-18', title: 'Austria, first: the weather',
+    id: '0.60',
+    date: '2026-12-18',
+    title: 'Austria, first: the weather',
     items: ['One: two', '"Quoted" and [bracketed] #hash'],
     infra: { refetch: ['meteoswiss_icon_ch1', 'meteoswiss_icon_ch2'], note: 'Box: 43.2,1.5,49.5,16.8.', manual: true },
   };
@@ -32,12 +43,23 @@ test('a note for the next release has only infra in front matter', () => {
 });
 
 test('notes join into one release, infra marks merged', () => {
-  const r = joinFragments([
-    { items: ['a'], infra: { refetch: ['x'], note: 'One.' } },
-    { items: ['b', 'c'] },
-    { items: ['d'], infra: { refetch: ['x', 'y'], note: 'Two.', manual: true } },
-  ], '0.65', '2026-12-20', 'T');
-  assert.deepEqual(r, { id: '0.65', date: '2026-12-20', title: 'T', items: ['a', 'b', 'c', 'd'], infra: { refetch: ['x', 'y'], note: 'One. Two.', manual: true } });
+  const r = joinFragments(
+    [
+      { items: ['a'], infra: { refetch: ['x'], note: 'One.' } },
+      { items: ['b', 'c'] },
+      { items: ['d'], infra: { refetch: ['x', 'y'], note: 'Two.', manual: true } },
+    ],
+    '0.65',
+    '2026-12-20',
+    'T',
+  );
+  assert.deepEqual(r, {
+    id: '0.65',
+    date: '2026-12-20',
+    title: 'T',
+    items: ['a', 'b', 'c', 'd'],
+    infra: { refetch: ['x', 'y'], note: 'One. Two.', manual: true },
+  });
   assert.equal(joinFragments([{ items: ['a'] }], '0.65', '2026-12-20', 'T').infra, undefined);
   assert.match(releaseBody(r), /### For self-hosters[\s\S]*`x`, `y`[\s\S]*by hand/);
 });

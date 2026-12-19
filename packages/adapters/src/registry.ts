@@ -3,7 +3,12 @@
 // the caller (the server's environment); a source whose key is missing is skipped.
 import {
   sourcesFor,
-  type AvalancheForecastSource, type DailyConditionsSource, type ObservationSource, type Port, type StationSource, type TileableDailySource,
+  type AvalancheForecastSource,
+  type DailyConditionsSource,
+  type ObservationSource,
+  type Port,
+  type StationSource,
+  type TileableDailySource,
 } from '@whitelark/core';
 import { FrostAdapter } from './norway/frost';
 import { HydApiAdapter } from './norway/hydapi';
@@ -43,7 +48,8 @@ const OBSERVATIONS: Record<string, (k: SourceKeys) => ObservationSource | undefi
 const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
   frost: (k) => (k.frostClientId ? new FrostAdapter(k.frostClientId) : undefined),
   nve: (k) => (k.nveApiKey ? new HydApiAdapter(k.nveApiKey) : undefined),
-  vegvesen: (k) => (k.vegvesenUser && k.vegvesenPassword ? new VegvesenAdapter(k.vegvesenUser, k.vegvesenPassword) : undefined),
+  vegvesen: (k) =>
+    k.vegvesenUser && k.vegvesenPassword ? new VegvesenAdapter(k.vegvesenUser, k.vegvesenPassword) : undefined,
   smhi: () => new SmhiAdapter(),
   meteoswiss: () => new MeteoSwissAdapter(),
   imis: () => new ImisAdapter(),
@@ -61,7 +67,12 @@ const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & Tileable
  * The sources for a port, made, in order of preference; those without their key left out. Default: every source the
  * regions use (sourcesFor); or the ids given, such as one region's list.
  */
-function make<T>(port: Port, makers: Record<string, (k: SourceKeys) => T | undefined>, keys: SourceKeys, ids?: string[]): T[] {
+function make<T>(
+  port: Port,
+  makers: Record<string, (k: SourceKeys) => T | undefined>,
+  keys: SourceKeys,
+  ids?: string[],
+): T[] {
   return (ids ?? sourcesFor(port).map((s) => s.id)).flatMap((id) => {
     const m = makers[id];
     if (!m) throw new Error(`No adapter for source ${id} (${port})`);
@@ -71,9 +82,13 @@ function make<T>(port: Port, makers: Record<string, (k: SourceKeys) => T | undef
 }
 
 export const avalancheSources = (keys: SourceKeys = {}, ids?: string[]) => make('avalanche', AVALANCHE, keys, ids);
-export const observationSources = (keys: SourceKeys = {}, ids?: string[]) => make('observations', OBSERVATIONS, keys, ids);
+export const observationSources = (keys: SourceKeys = {}, ids?: string[]) =>
+  make('observations', OBSERVATIONS, keys, ids);
 export const stationSources = (keys: SourceKeys = {}, ids?: string[]) => make('stations', STATIONS, keys, ids);
 
 /** Daily history, snow models and the daily UV together, keyed by their product id. */
-export const dailySources = (keys: SourceKeys = {}) =>
-  [...make('dailyWeather', DAILY, keys), ...make('snowpack', DAILY, keys), ...make('uv', DAILY, keys)];
+export const dailySources = (keys: SourceKeys = {}) => [
+  ...make('dailyWeather', DAILY, keys),
+  ...make('snowpack', DAILY, keys),
+  ...make('uv', DAILY, keys),
+];

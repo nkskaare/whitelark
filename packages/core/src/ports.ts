@@ -68,7 +68,11 @@ export interface TileableWeatherSource extends WeatherModelSource {
 
 /** Daily values at any points: values[variable][day][point], NaN where the source has none. */
 export type DailyPointsRequest = { points: { lat: number; lon: number }[]; pastDays: number; forecastDays: number };
-export type DailyPointSeries = { days: string[]; forecastFrom?: string; values: Partial<Record<DailyVariable, number[][]>> };
+export type DailyPointSeries = {
+  days: string[];
+  forecastFrom?: string;
+  values: Partial<Record<DailyVariable, number[][]>>;
+};
 
 /** A daily source the conditions service can tile. */
 export interface TileableDailySource {

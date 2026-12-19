@@ -25,7 +25,8 @@ export function createContext() {
   const store: ObjectStore = config.store === 's3' ? new S3Store(config.s3) : new FsStore(config.storeDir);
   const adapter = new OpenMeteoAdapter(config.openMeteoUrl);
   // Reading Open-Meteo's answers on a few threads (pointsPool.ts); none against the public API's limits.
-  const source = config.sourceWorkers > 0 ? new PointsPool(adapter, config.openMeteoUrl, config.sourceWorkers) : adapter;
+  const source =
+    config.sourceWorkers > 0 ? new PointsPool(adapter, config.openMeteoUrl, config.sourceWorkers) : adapter;
   // The call ledger is per process: fine for one builder and a few API copies against our own Open-Meteo (no
   // limits). Several copies against the public API would need a shared counter (Redis or the like).
   const budget = new Budget(config.limits, resolve(config.cacheDir, config.budgetFile));
@@ -34,7 +35,10 @@ export function createContext() {
   // How the weather and daily tiles sit in the store (TILE_STORAGE: PMTiles archives or one file per tile).
   const tileStorage = createTileStorage(config.tileStorage, store, config.cacheDir);
   const tiles = new TileStore(tileStorage, source, budget, () => mask, new FitPool(config.fitWorkers), {
-    memoryMB: config.memoryMB, hours: config.hours, hourlyFor: config.hourlyFor, requests: config.build.requests,
+    memoryMB: config.memoryMB,
+    hours: config.hours,
+    hourlyFor: config.hourlyFor,
+    requests: config.build.requests,
   });
 
   // Weather stations: each network the regions use (the source registry) whose key or user is set, in their order
@@ -44,11 +48,19 @@ export function createContext() {
   const stations = new StationStore(store);
 
   return {
-    store, tileStorage, source, budget, tiles, stationSources, stations,
+    store,
+    tileStorage,
+    source,
+    budget,
+    tiles,
+    stationSources,
+    stations,
     mask: () => mask,
     /** The mask of the built regions that use a source (a daily product: seNorge only in Norway). */
     maskFor(sourceId: string) {
-      const ids = buildPlan.filter((p) => Object.values(p.region.prefer).some((l) => l?.includes(sourceId))).map((p) => p.region.id);
+      const ids = buildPlan
+        .filter((p) => Object.values(p.region.prefer).some((l) => l?.includes(sourceId)))
+        .map((p) => p.region.id);
       return ids.length ? new LandMask(new Set(ids)) : mask;
     },
     manifest: () => getJsonObject<ConditionsManifest>(store, MANIFEST),

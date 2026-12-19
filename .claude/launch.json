@@ -2,6 +2,19 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "app", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitelark/app", "dev"], "port": 5199 },
-    { "name": "app-try", "runtimeExecutable": "env", "runtimeArgs": ["WORKER_URL=http://localhost:8797", "pnpm", "--filter", "@whitelark/app", "dev", "--port", "5299"], "port": 5299 }
+    {
+      "name": "app-try",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "WORKER_URL=http://localhost:8797",
+        "pnpm",
+        "--filter",
+        "@whitelark/app",
+        "dev",
+        "--port",
+        "5299"
+      ],
+      "port": 5299
+    }
   ]
 }

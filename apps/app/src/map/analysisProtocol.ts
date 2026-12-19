@@ -11,13 +11,32 @@
 import * as maplibregl from 'maplibre-gl';
 import { getScales, scalesVersion } from '../scales';
 import {
-  currentDem, dangerContext, fieldContext, filterContext, renderTile, renderTileGl, setTileScales, sunContext, type TileKind,
+  currentDem,
+  dangerContext,
+  fieldContext,
+  filterContext,
+  renderTile,
+  renderTileGl,
+  setTileScales,
+  sunContext,
+  type TileKind,
 } from './terrainTiles';
 import type { FromWorker, ToWorker } from './terrainWorker';
 
 export {
-  DEM_URL, dangerContext, demSourceId, elevationSampler, fieldContext, filterContext, HORIZON_STEPS, onlineDem, pointHorizon,
-  setDemProvider, sunContext, terrainAt, type DemProvider,
+  DEM_URL,
+  dangerContext,
+  demSourceId,
+  elevationSampler,
+  fieldContext,
+  filterContext,
+  HORIZON_STEPS,
+  onlineDem,
+  pointHorizon,
+  setDemProvider,
+  sunContext,
+  terrainAt,
+  type DemProvider,
 } from './terrainTiles';
 
 const KINDS: TileKind[] = ['slope', 'danger', 'aspect', 'field', 'filter', 'sun'];
@@ -67,12 +86,27 @@ const sent = { scales: -1, dem: '', filter: -1, danger: -1, field: -1, sun: -1 }
 
 function syncWorker(w: Worker) {
   const send = (m: ToWorker) => w.postMessage(m);
-  if (sent.scales !== scalesVersion()) { sent.scales = scalesVersion(); send({ type: 'scales', scales: getScales() }); }
+  if (sent.scales !== scalesVersion()) {
+    sent.scales = scalesVersion();
+    send({ type: 'scales', scales: getScales() });
+  }
   const dem = currentDem();
-  if (sent.dem !== dem.id) { sent.dem = dem.id; send({ type: 'dem', id: dem.id, maxZoom: dem.maxZoom }); }
-  if (sent.filter !== filterContext.version) { sent.filter = filterContext.version; send({ type: 'filter', ctx: filterContext }); }
-  if (sent.danger !== dangerContext.version) { sent.danger = dangerContext.version; send({ type: 'danger', ctx: dangerContext }); }
-  if (sent.sun !== sunContext.version) { sent.sun = sunContext.version; send({ type: 'sun', ctx: sunContext }); }
+  if (sent.dem !== dem.id) {
+    sent.dem = dem.id;
+    send({ type: 'dem', id: dem.id, maxZoom: dem.maxZoom });
+  }
+  if (sent.filter !== filterContext.version) {
+    sent.filter = filterContext.version;
+    send({ type: 'filter', ctx: filterContext });
+  }
+  if (sent.danger !== dangerContext.version) {
+    sent.danger = dangerContext.version;
+    send({ type: 'danger', ctx: dangerContext });
+  }
+  if (sent.sun !== sunContext.version) {
+    sent.sun = sunContext.version;
+    send({ type: 'sun', ctx: sunContext });
+  }
   if (sent.field !== fieldContext.version) {
     sent.field = fieldContext.version;
     const { phase, ...rest } = fieldContext;
@@ -104,7 +138,12 @@ async function reference(kind: TileKind, url: string, signal: AbortSignal): Prom
 
 export function registerAnalysisProtocols() {
   worker ??= startWorker();
-  if (import.meta.env.DEV) (window as unknown as { whitelarkTiles: unknown }).whitelarkTiles = { compareTile, worker: () => !!worker, contexts: { field: fieldContext, sun: sunContext, filter: filterContext, danger: dangerContext } }; // for the console
+  if (import.meta.env.DEV)
+    (window as unknown as { whitelarkTiles: unknown }).whitelarkTiles = {
+      compareTile,
+      worker: () => !!worker,
+      contexts: { field: fieldContext, sun: sunContext, filter: filterContext, danger: dangerContext },
+    }; // for the console
   for (const kind of KINDS)
     maplibregl.addProtocol(`whitelark-${kind}`, async (params, abort) => ({
       data: await (worker ? inWorker(worker, kind, params.url, abort.signal) : here(kind, params.url, abort.signal)),
@@ -125,8 +164,11 @@ export async function compareTile(kind: TileKind, url: string) {
     return c.getImageData(0, 0, 256, 256).data;
   };
   const [a, b] = await Promise.all([inWorker(worker, kind, url, signal), reference(kind, url, signal)]);
-  const pa = read(a), pb = read(b);
-  let maxDiff = 0, painted = 0, differ = 0;
+  const pa = read(a),
+    pb = read(b);
+  let maxDiff = 0,
+    painted = 0,
+    differ = 0;
   for (let k = 0; k < pa.length; k += 4) {
     let d = 0;
     for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(pa[k + c] - pb[k + c]));

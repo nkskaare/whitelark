@@ -14,7 +14,8 @@ export type Level = [number, number];
 /** Where a column goes from above 0 °C (below) to 0 °C or colder (above): the highest such height, or undefined. */
 function highestCrossing(col: Level[]): number | undefined {
   for (let k = col.length - 1; k > 0; k--) {
-    const [z0, t0] = col[k - 1], [z1, t1] = col[k];
+    const [z0, t0] = col[k - 1],
+      [z1, t1] = col[k];
     if (t0 > 0 && t1 <= 0) return Math.round(z0 + ((z1 - z0) * t0) / (t0 - t1));
   }
   return undefined;
@@ -50,7 +51,8 @@ const CLOUDY = 50;
 export function cloudLayer(levels: Level[]): [number, number] | undefined {
   const col = levels.filter(([z, c]) => Number.isFinite(z) && Number.isFinite(c)).sort((a, b) => a[0] - b[0]);
   const cross = (k: number) => {
-    const [z0, c0] = col[k - 1], [z1, c1] = col[k];
+    const [z0, c0] = col[k - 1],
+      [z1, c1] = col[k];
     return Math.round(z0 + ((z1 - z0) * (CLOUDY - c0)) / (c1 - c0));
   };
   const first = col.findIndex(([, c]) => c >= CLOUDY);
@@ -67,7 +69,15 @@ export function cloudLayer(levels: Level[]): [number, number] | undefined {
  * the nearest one there is.
  */
 export function bilinear(v00: number, v10: number, v01: number, v11: number, x: number, y: number): number {
-  if ([v00, v10, v01, v11].every(Number.isFinite)) return v00 * (1 - x) * (1 - y) + v10 * x * (1 - y) + v01 * (1 - x) * y + v11 * x * y;
-  const near = [[v00, x + y], [v10, 1 - x + y], [v01, x + 1 - y], [v11, 2 - x - y]].filter(([v]) => Number.isFinite(v)).sort((a, b) => a[1] - b[1]);
+  if ([v00, v10, v01, v11].every(Number.isFinite))
+    return v00 * (1 - x) * (1 - y) + v10 * x * (1 - y) + v01 * (1 - x) * y + v11 * x * y;
+  const near = [
+    [v00, x + y],
+    [v10, 1 - x + y],
+    [v01, x + 1 - y],
+    [v11, 2 - x - y],
+  ]
+    .filter(([v]) => Number.isFinite(v))
+    .sort((a, b) => a[1] - b[1]);
   return near.length ? near[0][0] : NaN;
 }

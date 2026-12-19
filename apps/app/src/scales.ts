@@ -13,7 +13,8 @@ function load(): Scales {
     const out = { ...DEFAULT_SCALES };
     for (const id of Object.keys(saved) as ScaleId[]) {
       const s = saved[id];
-      if (DEFAULT_SCALES[id] && s?.stops?.length && (s.rev ?? 0) === (DEFAULT_SCALES[id].rev ?? 0)) out[id] = { ...DEFAULT_SCALES[id], stops: s.stops, mode: s.mode ?? DEFAULT_SCALES[id].mode };
+      if (DEFAULT_SCALES[id] && s?.stops?.length && (s.rev ?? 0) === (DEFAULT_SCALES[id].rev ?? 0))
+        out[id] = { ...DEFAULT_SCALES[id], stops: s.stops, mode: s.mode ?? DEFAULT_SCALES[id].mode };
     }
     return out;
   } catch {

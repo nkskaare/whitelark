@@ -7,7 +7,12 @@ import './DataPanel.css';
 
 const kb = (b: number) => (b < 1e6 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1e6).toFixed(1)} MB`);
 
-export function DataPanel({ index, skip, kept, onChange }: {
+export function DataPanel({
+  index,
+  skip,
+  kept,
+  onChange,
+}: {
   index: BundleIndex;
   skip: ReadonlySet<string>;
   kept: string[];
@@ -24,12 +29,27 @@ export function DataPanel({ index, skip, kept, onChange }: {
   };
 
   return (
-    <Section id="data" defaultClosed title={<><TbAdjustmentsHorizontal size={14} /> Conditions data kept offline</>} extra={kb(total)}>
-      <p className="hint">Downloaded with every update and kept for use without signal. Sizes are per update (compressed).</p>
+    <Section
+      id="data"
+      defaultClosed
+      title={
+        <>
+          <TbAdjustmentsHorizontal size={14} /> Conditions data kept offline
+        </>
+      }
+      extra={kb(total)}
+    >
+      <p className="hint">
+        Downloaded with every update and kept for use without signal. Sizes are per update (compressed).
+      </p>
       {index.parts.map((p) => (
         <label key={p.id} className="part">
-          <input type="checkbox" checked={p.kind === 'core' || on(p.id)} disabled={!canSkip(index, skip, p.id)}
-            onChange={() => toggle(p.id)} />
+          <input
+            type="checkbox"
+            checked={p.kind === 'core' || on(p.id)}
+            disabled={!canSkip(index, skip, p.id)}
+            onChange={() => toggle(p.id)}
+          />
           <span className="what">
             <span>{p.label}</span>
             <span className="muted">{p.detail}</span>
@@ -41,7 +61,9 @@ export function DataPanel({ index, skip, kept, onChange }: {
           <span className="sizebar" style={{ width: `${(100 * p.bytes) / all}%` }} />
         </label>
       ))}
-      <div className="row muted"><TbDatabase size={13} /> {kb(total)} of {kb(all)} selected · last model must stay</div>
+      <div className="row muted">
+        <TbDatabase size={13} /> {kb(total)} of {kb(all)} selected · last model must stay
+      </div>
     </Section>
   );
 }
