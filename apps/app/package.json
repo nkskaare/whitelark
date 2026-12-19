@@ -8,7 +8,10 @@
     "build": "vite build",
     "build:native": "vite build --mode native && cap sync ios",
     "ios": "pnpm build:native && cap run ios",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p . && tsc -p scripts",
+    "test": "tsx --test scripts/*.test.ts",
+    "release": "tsx scripts/release.ts",
+    "notes": "tsx scripts/notes.ts"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.1",
@@ -31,9 +34,11 @@
     "@types/d3-shape": "^3.2.0",
     "@types/d3-time": "^3.0.4",
     "@types/geojson": "^7946.0.16",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }
