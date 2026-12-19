@@ -16,76 +16,33 @@ docker compose -f infra/docker-compose.yml --profile sync up -d --build
 | `storage` | An S3 bucket: tiles, core files, manifest, kept places (SeaweedFS here) | S3, R2 or GCS, a CDN in front |
 | `conditions-builder` | After each model run: all tiles for Norway; every hour: the core file (one copy) | a long-running or scheduled job |
 | `conditions-api` | Manifest, tiles, core file, kept places; makes tiles the builder didn't (any number of copies) | a container service |
-| `tiles-origin` | Map and terrain tiles from their providers, by cache name (`services/tiles`) | a container service, or the CDN's own rewrite |
-| `tiles` | Keeps every tile the origin gives it for a year (nginx, `tiles/nginx.conf`), on port 5202 | the CDN |
+| `worker` | `/api/*` straight from the bucket: the built conditions and our prebuilt map tile sets, on port 8787 (`services/edge`, in Wrangler's local runtime) | the Worker on Cloudflare |
 
-The app's dev server proxies `/api/conditions` to the API on http://localhost:5201.
+The app's dev server proxies `/api/conditions` to the API on http://localhost:5201 and `/api/tilesets` to the Worker on
+http://localhost:8787. Map and terrain tiles from providers (Kartverket, swisstopo, basemap.at, AWS) come straight from
+them, locally as on whitelark.app.
 
-## The tile cache
+## Our prebuilt map tile sets
 
-`docs/PLAN-tile-cache.md`. The same few maps go to everyone, so one cache in front of them saves the providers' servers
-and our users' time. The app asks `/api/tiles/<name>/{z}/{x}/{y}` (the dev server proxies it to port 5202); nginx
-answers from its disk, or asks the origin, which fetches the provider's tile once (8 at a time per provider, a
-`User-Agent` naming Whitelark) and gives it a year's `Cache-Control`. Requests for the same missing tile wait for one
-fetch. `X-Cache-Status` says HIT or MISS. A tile the provider has none of is a 404, kept a day; a provider's error, a
-minute. Without the cache (stopped, or `VITE_TILES_URL=` empty) the app fetches from the providers itself.
+`docs/PLAN-tilesets.md`. Maps we cut ahead ourselves, one PMTiles file each at `tilesets/<name>.pmtiles` in the bucket,
+which the Worker serves tile by tile at `/api/tilesets/<name>/{z}/{x}/{y}`. Today one: Austria's national map from BEV
+(`bev-oek`), built by `pipeline/packs/build_bev_map.py` (about 40 GB downloaded once from BEV, a 4–5 GB file, never in
+git). Where the bucket has no tile, the Worker answers 404 and the app shows basemap.at there.
 
-Which sources go through it is in `@whitelark/core`: a source whose tiles have a `cache` name (`basemaps.ts`, and the
-terrain in `tileSources.ts`). To add one: give it a `cache` name, after checking that its licence allows a shared
-cache. A source whose URL has `{key}` is served only when `TILE_KEY_<NAME>` is set in `infra/.env`. Today:
-OpenTopoMap, swisstopo (five layers), basemap.at's orthophoto and the AWS terrain. Kartverket waits for its
-permission; Esri and EOX stay direct.
-
-**Our prebuilt tile sets** (`docs/PLAN-tilesets.md`) are sources with a `tileset` name: one PMTiles file
-`<name>.pmtiles` each. Today one: Austria's national map from BEV (`bev-oek`), built by
-`pipeline/packs/build_bev_map.py` (about 40 GB downloaded once from BEV, a 4–5 GB file, never in git). The origin reads
-the file from `TILESETS_DIR` when it is there (mounted from `pipeline/packs/cache`; a file built anew is picked up
-while it runs), else fetches the tile from `TILESETS_URL` (default `https://whitelark.app/api/tilesets`, the hosted
-copy; empty for none), and keeps it a week. Where neither has the tile, it answers 404 and the app shows basemap.at
-there. To host a set yourself: put the file in your bucket with `pnpm tilesets:upload <name>`
-(`services/edge/README.md`) and set `TILESETS_URL` and the app's `VITE_TILESETS_URL` to your own address.
-
-Measured (2026-12-13, a MacBook, a tilted view at zoom 14, a place not loaded before): straight from the providers
-4.3 s until every terrain, relief, slope and map tile is in; through the empty cache 5.1 s (every tile still comes from
-AWS, by one more hop); through the filled cache 2.0 s, of which 1.5 s is the map's own flight there. Jumping there
-instead (no flight), filled cache, browser cache bypassed: all 98 tiles in after 278 ms, everything drawn after 484 ms.
-The cache answers a tile in ~5 ms; most of a tile's ~95 ms is waiting in the browser's line of 6 HTTP/1.1 connections to
-the dev server (Vite's proxy), and the last ~200 ms is drawing the slope colours. A CDN over HTTP/2 removes the line.
-
-**Over HTTPS with HTTP/2, as a CDN would be.** Over plain HTTP a browser opens at most 6 connections to one server
-and sends one request at a time on each; a tile the cache must first fetch from AWS holds its connection for a second,
-and every other tile waits behind it. Browsers speak HTTP/2, which sends every request at once over one connection,
-only over HTTPS. So the cache also listens on port 5204 with HTTPS and HTTP/2, once this machine has a certificate:
+A set is seen once it is in the bucket the Worker reads:
 
 ```bash
-infra/tiles/make-cert.sh     # a certificate for localhost only, in infra/tiles/certs/ (git-ignored)
-security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db infra/tiles/certs/localhost.crt
-docker compose -f infra/docker-compose.yml up -d tiles
-echo 'VITE_TILES_URL=https://localhost:5204/tiles' > apps/app/.env.local   # the web app and the native build
+pnpm tilesets:upload bev-oek             # into the local bucket (from pipeline/packs/cache/bev-oek.pmtiles)
+pnpm tilesets:upload bev-oek --remote    # into the remote one, for everyone (REMOTE_S3_* in infra/.env)
 ```
 
-The second line asks for your password: it tells this Mac to trust the certificate (for localhost only; it can't sign
-anything else). `security delete-certificate -c "Whitelark local tile cache" ~/Library/Keychains/login.keychain-db` takes
-it away. Without these steps the cache works as before, over HTTP through the dev server.
-
-**The iOS simulator** reaches the Mac's localhost, so the native build uses the same address. Each simulator has its
-own list of trusted certificates; add it once per simulator (it must be booted), then build and run as usual:
-
-```bash
-xcrun simctl keychain booted add-root-cert infra/tiles/certs/localhost.crt
-```
-
-A real phone can't reach the Mac's localhost: its tiles fall back to the providers (or set `VITE_TILES_URL=` empty in
-`apps/app/.env.native.local` for a phone build).
-
-Measured (2026-12-14, a tilted view at zoom 14 in Switzerland that the cache didn't have yet): over HTTP/1.1 through
-the dev server 5.3–5.8 s until the terrain, slope and swisstopo map were in; over HTTP/2 2.5 s (terrain 1.8 s). What's
-left is the cache fetching each tile from its provider the first time, 8 at a time per map server.
+Or read the remote bucket instead (below, "Reading production data"): then nothing needs uploading here.
 
 ## The web app on Cloudflare
 
-`services/edge` is a Cloudflare Worker that serves the built web app and answers `/api/conditions/…` straight from an
-S3 bucket on Cloudflare (R2), so a server is only needed for the builds. See its README.
+`services/edge` is a Cloudflare Worker that serves the built web app and answers `/api/conditions/…` and
+`/api/tilesets/…` straight from an S3 bucket (R2 on Cloudflare), so a server is only needed for the builds. The
+`worker` service above runs the same script locally. See its README.
 
 ## How data flows
 
@@ -175,19 +132,19 @@ may write.
 
 ## Reading production data
 
-To try the app against the data of a hosted copy (its bucket grows past what a laptop builds), point only the local
-API at that bucket. In `infra/.env`:
+To try the app against the data of a hosted copy (its bucket grows past what a laptop builds, and holds the map tile
+sets), point the local readers, the API and the Worker, at that bucket. In `infra/.env`:
 
 ```bash
 API_S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
 API_S3_REGION=auto
 API_S3_BUCKET=<bucket>
-API_S3_ACCESS_KEY_ID=<a read-only R2 token's key id>
+API_S3_ACCESS_KEY_ID=<a read-only token's key id>
 API_S3_SECRET_ACCESS_KEY=<its secret>
 ```
 
-Then recreate the API (`docker compose -f infra/docker-compose.yml up -d conditions-api`); without them it reads the
-local bucket again. Use a **read-only** token: the builder still writes to the local bucket, never to this one, and
+Then recreate both (`docker compose -f infra/docker-compose.yml up -d conditions-api worker`); without them they read
+the local bucket again. Use a **read-only** token: the builder still writes to the local bucket, never to this one, and
 the API's own writes fail instead of changing production. So tiles outside the hosted builder's boxes (which the API
 makes on request) and kept places don't work this way; everything the hosted builder made does. Stop the local
 builder meanwhile if you like (`docker compose -f infra/docker-compose.yml stop conditions-builder`): its work isn't

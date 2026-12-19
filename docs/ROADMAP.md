@@ -162,8 +162,8 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
   and OpenTopoMap already answer over HTTP/2. Measured 2026-12-13 (a tilted view at zoom 14, a place not loaded
   before, a home connection): everything fine after about 6 s, with about 180 terrain tiles (each downloaded
   once). An earlier 21 s was mostly the machine itself, then badly overloaded. Worth it still for phones on a slow
-  connection, and for a second region far from Virginia. First step: a tile cache for maps and terrain in our
-  Docker Compose (`docs/PLAN-tile-cache.md`). The plan:
+  connection, and for a second region far from Virginia. A tile cache in our Docker Compose was tried and
+  removed (`docs/PLAN-tile-cache.md`, `docs/PLAN-local-stack.md`). The plan:
   - **Serve Terrarium tiles from our bucket, behind a CDN near Norway, over HTTP/2 or 3**, with long cache headers
     (the tiles never change). In Norway Kartverket's DTM 10 m, the same tiles the offline packs build
     (`pipeline/packs`), which is also better data than AWS's ~30 m there; elsewhere a mirror of AWS's tiles for the

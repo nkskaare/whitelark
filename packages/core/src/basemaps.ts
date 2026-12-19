@@ -25,7 +25,7 @@ export type BasemapProvider = {
   coverage: BBox[];
   /** Where the tiles exist: none are asked for outside it. */
   bounds?: BBox;
-  /** None for a stack: its maps are in `under`. `cache`: the name it goes by in our tile cache (tileSources.ts). */
+  /** None for a stack: its maps are in `under`. A provider's tiles, or one of our prebuilt sets (tileSources.ts). */
   tiles?: TileSource;
   attribution: string;
   /** Draw our hillshade on top (topo maps without their own relief). Off for imagery. */
@@ -50,8 +50,6 @@ export type BasemapProvider = {
   area?: { region: string; growKm: number };
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
   over?: { name: string; tiles: TileSource }[];
-  /** Needs an API key we don't have yet: listed as an example of scaling out, not selectable. */
-  needsKey?: boolean;
   note?: string;
 };
 
@@ -59,7 +57,6 @@ const WORLD: BBox = { south: -85, west: -180, north: 85, east: 180 };
 const NORWAY: BBox = { south: 57.9, west: 4.0, north: 71.3, east: 31.2 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
-const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
 /**
  * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
@@ -113,7 +110,7 @@ export const BASEMAPS: BasemapProvider[] = [
     // Open, everywhere: under Kartverket outside Norway, and a map of its own. Its tile policy asks for light use
     // and no bulk downloads, so it is not packed.
     id: 'opentopomap', name: 'OpenTopoMap', label: 'OpenTopoMap', kind: 'topo', coverage: [WORLD],
-    tiles: { url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 17, cache: 'opentopomap' },
+    tiles: { url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 17 },
     attribution: 'Map: © OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC BY-SA)', hillshade: false, packable: false,
     note: 'Open topo map for everywhere; Kartverket is finer in Norway',
   },
@@ -137,12 +134,12 @@ export const BASEMAPS: BasemapProvider[] = [
   // Other countries' national maps, by name. Hidden where they don't cover. swisstopo's maps have their own relief.
   {
     id: 'swisstopo', name: 'swisstopo', label: 'swisstopo', kind: 'topo', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-farbe' }, fills: 'ch', area: SWISS_AREA,
+    tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 }, fills: 'ch', area: SWISS_AREA,
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only',
   },
   {
     id: 'swisstopo-grey', name: 'swisstopo grey', label: 'swisstopo', kind: 'grey', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-grau' }, fills: 'ch', area: SWISS_AREA,
+    tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18 }, fills: 'ch', area: SWISS_AREA,
     attribution: '© swisstopo', hillshade: false, packable: true, note: 'Switzerland\'s topo map only, greyscale',
   },
   {
@@ -150,11 +147,11 @@ export const BASEMAPS: BasemapProvider[] = [
     // swisstopo publishes with the Swiss Alpine Club SAC, drawn over it. Online only: offline it exists as 1:25 000
     // sheets in the Swiss grid (`landeskarte-farbe_winter_25`) and the routes as a GeoPackage, not as web tiles.
     id: 'swisstopo-winter', name: 'swisstopo winter', label: 'swisstopo', kind: 'winter', coverage: [SWITZERLAND], bounds: SWISSTOPO_TILES,
-    tiles: { url: swisstopo('pixelkarte-farbe-winter'), tileSize: 256, maxzoom: 18, cache: 'swisstopo-winter' },
+    tiles: { url: swisstopo('pixelkarte-farbe-winter'), tileSize: 256, maxzoom: 18 },
     under: [{ id: 'opentopomap', saturation: -0.5 }],
     over: [
-      { name: 'Snowshoe routes', tiles: { url: swisstopo('swisstopo-karto.schneeschuhrouten', 'png'), tileSize: 256, maxzoom: 17, cache: 'swisstopo-schneeschuhrouten' } },
-      { name: 'Ski routes', tiles: { url: swisstopo('swisstopo-karto.skitouren', 'png'), tileSize: 256, maxzoom: 17, cache: 'swisstopo-skitouren' } },
+      { name: 'Snowshoe routes', tiles: { url: swisstopo('swisstopo-karto.schneeschuhrouten', 'png'), tileSize: 256, maxzoom: 17 } },
+      { name: 'Ski routes', tiles: { url: swisstopo('swisstopo-karto.skitouren', 'png'), tileSize: 256, maxzoom: 17 } },
     ],
     attribution: '© swisstopo, routes with SAC', hillshade: false, packable: false,
     note: 'Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green). Online only',
@@ -180,13 +177,13 @@ export const BASEMAPS: BasemapProvider[] = [
     // where our tile set can be reached. No contour lines; streets, paths,
     // names, rock and glacier. The sharp version (512 px tiles drawn at 256). White outside Austria: kept to it (`area`).
     id: 'basemap-at', name: 'basemap.at', label: 'basemap.at', kind: 'topo', coverage: [AUSTRIA], bounds: AUSTRIA,
-    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmaphidpi/normal/google3857/{z}/{y}/{x}.jpeg', tileSize: 256, maxzoom: 19, cache: 'basemap-hidpi' },
+    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmaphidpi/normal/google3857/{z}/{y}/{x}.jpeg', tileSize: 256, maxzoom: 19 },
     area: AUSTRIAN_AREA, fills: 'at', attribution: 'Map: basemap.at (CC BY 4.0)', hillshade: true, packable: true,
     under: [{ id: 'opentopomap', saturation: -0.5 }], note: 'Austria\'s open web map: streets, paths and names, no contour lines',
   },
   {
     id: 'basemap-at-grey', name: 'basemap.at grey', label: 'basemap.at', kind: 'grey', coverage: [AUSTRIA], bounds: AUSTRIA,
-    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', tileSize: 256, maxzoom: 19, cache: 'basemap-grau' },
+    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', tileSize: 256, maxzoom: 19 },
     area: AUSTRIAN_AREA, fills: 'at', attribution: 'Map: basemap.at (CC BY 4.0)', hillshade: true, packable: true,
     under: [{ id: 'opentopomap', saturation: -1 }], note: 'Austria\'s open web map in grey, no contour lines',
   },
@@ -194,15 +191,9 @@ export const BASEMAPS: BasemapProvider[] = [
     // Austria's open base map (CC BY 4.0, credit basemap.at): only its orthophoto, 30 cm, the best of its layers for
     // us. Tiles are 404 outside Austria, so the imagery under shows through.
     id: 'basemap-ortho', name: 'basemap.at orthophoto', label: 'basemap.at', kind: 'satellite', coverage: [AUSTRIA], bounds: AUSTRIA,
-    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', tileSize: 256, maxzoom: 19, cache: 'basemap-ortho' },
+    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', tileSize: 256, maxzoom: 19 },
     attribution: 'Imagery: basemap.at', hillshade: false, packable: true, fills: 'at', under: [{ id: 'esri-imagery' }],
     note: 'Austria\'s aerial photos, 30 cm',
-  },
-  {
-    id: 'lantmateriet-topowebb', name: 'Lantmäteriet', label: 'Lantmäteriet', kind: 'topo', coverage: [SWEDEN],
-    tiles: { url: 'https://api.lantmateriet.se/open/topowebb-ccby/v1/wmts/token/{key}/1.0.0/topowebb/default/3857/{z}/{y}/{x}.png', tileSize: 256, maxzoom: 17 },
-    attribution: '© Lantmäteriet', hillshade: true, packable: true, needsKey: true,
-    note: 'Topowebb, the base of the Swedish Tourist Association maps. Needs a free API key.',
   },
 ];
 
@@ -214,6 +205,6 @@ export const RENAMED_BASEMAPS: Record<string, string> = { 'kartverket-topo': 'to
 const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
 
 /** Providers usable for an area: covering it, and not waiting for a key. */
-export const basemapsFor = (area: BBox) => BASEMAPS.filter((p) => !p.needsKey && p.coverage.some((c) => meets(c, area)));
+export const basemapsFor = (area: BBox) => BASEMAPS.filter((p) => p.coverage.some((c) => meets(c, area)));
 
 export const basemap = (id: string) => BASEMAPS.find((p) => p.id === id) ?? BASEMAPS.find((p) => p.id === DEFAULT_BASEMAP)!;

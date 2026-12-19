@@ -75,7 +75,7 @@ function downloadDem(z: number, x: number, y: number, signal: AbortSignal): Prom
     demDownloads.set(url, d);
   } else {
     const ac = new AbortController();
-    const p = fetchTile(TERRAIN_TILES, z, x, y, ac.signal); // through our tile cache (tileFetch.ts)
+    const p = fetchTile(TERRAIN_TILES, z, x, y, ac.signal);
     const nd: DemDownload = (d = { p, ac, users: 0, done: false });
     p.then(() => { nd.done = true; }, () => { if (demDownloads.get(url) === nd) demDownloads.delete(url); });
     demDownloads.set(url, nd);

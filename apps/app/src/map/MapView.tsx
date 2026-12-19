@@ -34,7 +34,7 @@ import {
   type WeatherVariable,
 } from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { fetchTile, reachable, viaCache } from './tileFetch';
+import { fetchTile } from './tileFetch';
 import { clipTile, tileArea, type TileArea } from './tileMask';
 import { dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
@@ -850,7 +850,7 @@ maplibregl.addProtocol('whitelark-dem', async (params, abort) => {
   return { data };
 });
 /**
- * Base map tiles that go through our tile cache (tileFetch.ts), are skipped under a map that fills them, or are kept
+ * Base map tiles that come from our prebuilt sets (tileFetch.ts), are skipped under a map that fills them, or are kept
  * to their country in Auto (tileMask.ts: none outside it, clipped across its border).
  */
 maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
@@ -886,13 +886,13 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
   // `stacked`: one of a stack's maps underneath (Auto), drawn only in its area.
   const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = [], stacked = false) => {
-    if (!p.tiles || !reachable(p.tiles)) return;
+    if (!p.tiles) return;
     // Tiles only where the map has data: its bounds, else the box around its coverage (Kartverket: Norway and Svalbard,
     // not asked for over Switzerland). A map for the whole world has none.
     const { tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);
     const filled = fillTest(above), area = stacked ? tileArea(p) : undefined;
     // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
-    const url = isTileset(p.tiles) ? undefined : p.tiles.url, own = !url || !!filled || !!area || viaCache(p.tiles);
+    const url = isTileset(p.tiles) ? undefined : p.tiles.url, own = !url || !!filled || !!area;
     if (own) rasters.set(id, { tiles: p.tiles, filled, area });
     m.addSource(id, { type: 'raster', tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!], tileSize: tileSize / detail, minzoom, maxzoom,
       attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });

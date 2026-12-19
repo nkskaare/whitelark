@@ -1,15 +1,16 @@
-// Puts one of our prebuilt tile sets in the bucket (docs/PLAN-tilesets.md), where the Worker serves it from:
+// Puts one of our prebuilt tile sets in a bucket (docs/PLAN-tilesets.md), where the Worker serves it from:
 //
-//   pnpm tilesets:upload <name> [file]       e.g. pnpm tilesets:upload bev-oek
+//   pnpm tilesets:upload <name> [file]            the local bucket (Docker Compose's storage), e.g. bev-oek
+//   pnpm tilesets:upload <name> [file] --remote   the remote one, for everyone
 //
 // The file defaults to pipeline/packs/cache/<name>.pmtiles, where the build scripts write. It replaces the set's file
 // (`tilesets/<name>.pmtiles`); tiles already cached go stale within a week. Multipart, so it works for files of many
 // GB (`wrangler r2 object put` stops at 300 MB), each part tried up to 10 times; a file of the same size already there
 // is not sent again (--force sends it anyway).
 //
-// The bucket and its key come from infra/.env (ENV_FILE for another file), the same as the conditions builder uses
-// for R2 (infra/README.md): R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET (default whitelark).
-// The keys are never printed.
+// The remote bucket and a key that may write to it come from infra/.env (ENV_FILE for another file): REMOTE_S3_ENDPOINT,
+// REMOTE_S3_ACCESS_KEY_ID, REMOTE_S3_SECRET_ACCESS_KEY, REMOTE_S3_BUCKET (default whitelark) and REMOTE_S3_REGION
+// (default auto). The local bucket needs none (STORAGE_PORT if it isn't on 8333). The keys are never printed.
 import { open, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,11 +20,11 @@ import {
 import { tilesetKey, tilesets } from '@whitelark/core';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const args = process.argv.slice(2), force = args.includes('--force');
+const args = process.argv.slice(2), force = args.includes('--force'), remote = args.includes('--remote');
 const [name, file = name && `${ROOT}/pipeline/packs/cache/${name}.pmtiles`] = args.filter((a) => !a.startsWith('--'));
 const known = [...tilesets().keys()];
 if (!name || !known.includes(name)) {
-  console.error(`Usage: pnpm tilesets:upload <name> [file] [--force]. Tile sets the maps use: ${known.join(', ')}`);
+  console.error(`Usage: pnpm tilesets:upload <name> [file] [--remote] [--force]. Tile sets the maps use: ${known.join(', ')}`);
   process.exit(1);
 }
 
@@ -33,16 +34,18 @@ try {
 } catch {
   // Set in the environment instead.
 }
-const need = ['R2_ENDPOINT', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'].filter((k) => !process.env[k]);
+const env = (k: string) => process.env[`REMOTE_S3_${k}`];
+const need = ['ENDPOINT', 'ACCESS_KEY_ID', 'SECRET_ACCESS_KEY'].filter((k) => remote && !env(k)).map((k) => `REMOTE_S3_${k}`);
 if (need.length) {
   console.error(`Missing ${need.join(', ')}: put them in ${envFile} (infra/README.md) or the environment.`);
   process.exit(1);
 }
-const bucket = process.env.R2_BUCKET || 'whitelark', key = tilesetKey(name);
-const s3 = new S3Client({
-  endpoint: process.env.R2_ENDPOINT, region: process.env.R2_REGION || 'auto',
-  credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID!, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY! },
-});
+// The local bucket's keys are Docker Compose's own (infra/seaweedfs/s3.json), local only.
+const bucket = (remote && env('BUCKET')) || 'whitelark', key = tilesetKey(name);
+const s3 = new S3Client(remote
+  ? { endpoint: env('ENDPOINT'), region: env('REGION') || 'auto', credentials: { accessKeyId: env('ACCESS_KEY_ID')!, secretAccessKey: env('SECRET_ACCESS_KEY')! } }
+  : { endpoint: `http://localhost:${process.env.STORAGE_PORT || 8333}`, region: 'us-east-1', forcePathStyle: true,
+      credentials: { accessKeyId: 'whitelark', secretAccessKey: 'whitelark-local-only' } });
 
 const size = (await stat(file)).size, gb = (n: number) => `${(n / 1e9).toFixed(2)} GB`;
 const there = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key })).catch(() => undefined);
@@ -52,7 +55,7 @@ if (there?.ContentLength === size && !force) {
 }
 
 console.log(`${file} (${gb(size)}) → ${bucket}/${key}`);
-const PART = 16 * 1024 * 1024, AT_ONCE = 4, TRIES = 10; // 16 MB parts: 278 for 4.6 GB, R2 allows 10 000
+const PART = 16 * 1024 * 1024, AT_ONCE = 4, TRIES = 10; // 16 MB parts: 278 for 4.6 GB, S3 allows 10 000
 const parts = Math.ceil(size / PART), started = Date.now(), f = await open(file);
 const { UploadId } = await s3.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: 'application/vnd.pmtiles' }));
 const etags: string[] = [];
@@ -89,3 +92,5 @@ try {
   await f.close();
 }
 console.log(`Done in ${Math.round((Date.now() - started) / 1000)} s. Served at /api/tilesets/${name}/{z}/{x}/{y}.`);
+// The Worker's cache keeps a 404 a day, also for tiles asked for before the file was there.
+if (!remote) console.log('Recreate the local Worker to forget its cache: docker compose -f infra/docker-compose.yml up -d --force-recreate worker');
