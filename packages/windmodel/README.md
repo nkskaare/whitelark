@@ -22,7 +22,7 @@ turbulence.
 ## The service
 
 ```bash
-pnpm wind   # http://localhost:5200; the dev server proxies /api/wind to it
+pnpm wind   # http://localhost:5200; the Worker (WIND_ORIGIN) passes /api/wind on to it
 ```
 
 `services/wind` runs it on a server, not on the phone. For a box it:

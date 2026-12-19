@@ -1,89 +1,28 @@
-// Weather stations: the builder fetches the latest hourly values from Frost every 20 minutes and keeps them as one
-// file per day (all stations, gzipped JSON); the station list once a day. The API serves the list, the latest values,
-// all stations at one hour (the map at the slider's time) and one station's series (the station card).
-//
-//   stations/list.json            { builtAt, stations }
-//   stations/day/<YYYY-MM-DD>.json { day, updatedAt, hours: StationHours }   (UTC days)
+// Weather stations: the builder fetches the latest hourly values every 20 minutes and keeps them as one file per day
+// (all stations, gzipped JSON); the station list once a day. The Worker (services/edge) serves them: the list, the
+// latest values, all stations at one hour (the map at the slider's time) and one station's series (the station card).
+// Keys and reading: StationFiles in @whitelark/core.
 import { asBuffer, compression } from '../shared/compression';
 import {
-  STATION_ELEMENTS, latestValues, mergeStations, unpack,
-  type BBox, type Station, type StationHours, type StationSeries, type StationSource, type StationValues,
+  STATION_LIST_KEY, StationFiles, mergeStations, stationDayKey, utcDay as dayOf,
+  type BBox, type Station, type StationDay, type StationHours, type StationList, type StationSource,
 } from '@whitelark/core';
 import { config } from '../shared/config';
 import { getJsonObject, putJsonObject, type ObjectStore } from '../shared/store';
 
-export const STATION_LIST = 'stations/list.json';
-const DAYS = 'stations/day/';
-const dayFile = (day: string) => `${DAYS}${day}.json`;
+const STATION_LIST = STATION_LIST_KEY, dayFile = stationDayKey;
 const HOUR = 3600e3, DAY = 24 * HOUR;
-const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+type DayFile = StationDay;
 
-export type StationList = { builtAt: string; networks?: string[]; stations: Station[] };
-/** `whole`: the networks asked for the whole day after it ended. Without it, a file may hold only some of the hours. */
-type DayFile = { day: string; updatedAt: string; hours: StationHours; whole?: string[] };
-
-export class StationStore {
-  /** Day files read lately: past days never change, today's is read again after a minute. */
-  private days = new Map<string, { at: number; file: DayFile | undefined }>();
-  private list?: { at: number; list: StationList | undefined };
-  constructor(private store: ObjectStore) {}
-
-  async stations(): Promise<StationList | undefined> {
-    if (!this.list || Date.now() - this.list.at > 10 * 60e3) this.list = { at: Date.now(), list: await getJsonObject<StationList>(this.store, STATION_LIST) };
-    return this.list.list;
-  }
-
-  async day(day: string): Promise<DayFile | undefined> {
-    const c = this.days.get(day), today = day >= dayOf(Date.now() - HOUR);
-    if (c && (!today || Date.now() - c.at < 60e3)) return c.file;
-    const b = await this.store.get(dayFile(day));
-    const file = b ? (JSON.parse(new TextDecoder().decode(await unpack(compression, b))) as DayFile) : undefined;
-    this.days.set(day, { at: Date.now(), file });
-    if (this.days.size > 40) this.days.delete(this.days.keys().next().value!);
-    return file;
+/** The station files (core's StationFiles), and writing a day. */
+export class StationStore extends StationFiles {
+  constructor(private store: ObjectStore) {
+    super(<T>(key: string) => getJsonObject<T>(store, key));
   }
 
   async saveDay(f: DayFile) {
     await this.store.put(dayFile(f.day), asBuffer(await compression.compress(new TextEncoder().encode(JSON.stringify(f)))), { contentType: 'application/json', encoding: compression.encoding, cacheControl: 'no-cache' });
-    this.days.set(f.day, { at: Date.now(), file: f });
-  }
-
-  /** All hours from `from` to `to` (ms), of all stations, from the day files. */
-  async hours(from: number, to: number): Promise<StationHours> {
-    const out: StationHours = {};
-    for (let d = Date.parse(dayOf(from)); d <= to; d += DAY) {
-      const f = await this.day(dayOf(d));
-      for (const [id, hs] of Object.entries(f?.hours ?? {})) {
-        const keep = hs.filter((h) => { const t = Date.parse(h.time); return t >= from && t <= to; });
-        if (keep.length) (out[id] ??= []).push(...keep);
-      }
-    }
-    return out;
-  }
-
-  /** The latest value per station and element, at most 6 hours old. */
-  async latest(now = Date.now()) {
-    return latestValues(await this.hours(now - 6 * HOUR, now + HOUR), now);
-  }
-
-  /** Every station's values in the hour ending at `t`. */
-  async at(t: number): Promise<Record<string, StationValues>> {
-    const out: Record<string, StationValues> = {};
-    for (const [id, hs] of Object.entries(await this.hours(t, t))) out[id] = hs[0].values;
-    return out;
-  }
-
-  /** One station, hour by hour, over the `hours` ending at `end`. */
-  async series(station: Station, end: number, hours: number): Promise<StationSeries> {
-    const from = end - (hours - 1) * HOUR;
-    const hs = (await this.hours(from, end))[station.id] ?? [];
-    const values: StationSeries['values'] = {};
-    for (const el of station.elements) values[el] = new Array(hours).fill(null);
-    for (const h of hs) {
-      const i = Math.round((Date.parse(h.time) - from) / HOUR);
-      for (const el of STATION_ELEMENTS) if (h.values[el] !== undefined && values[el]) values[el]![i] = h.values[el]!;
-    }
-    return { station, from: new Date(from).toISOString(), hours, values };
+    this.remember(f.day, f);
   }
 }
 

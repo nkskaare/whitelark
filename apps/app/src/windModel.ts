@@ -1,5 +1,6 @@
 // The local wind model is solved by the wind service (services/wind, with the solver in packages/windmodel): this asks
 // it for a box and gets back the wind near the ground, streamlines and the inflow profile it used.
+import { DATA_BASE } from './data/base';
 export type WindQuery = {
   lat: number; lon: number; sizeKm: number; time: number; model: string; stable: boolean;
   /** Wind set by hand (10 m above ground) instead of the forecast. */
@@ -19,8 +20,15 @@ export type WindModelResult = {
   ms: { input: number; solve: number };
 };
 
-/** Where the service answers: the dev server proxies /api/wind to it; set VITE_WIND_URL elsewhere (the iOS app). */
-const WIND_URL: string = import.meta.env.VITE_WIND_URL ?? '/api/wind';
+/** Where the service answers: behind the Worker, as the rest of /api (services/edge, WIND_ORIGIN). */
+const WIND_URL = `${DATA_BASE}/api/wind`;
+
+/**
+ * Whether a wind service answers here: asked with no place, it says what it needs (400). Where none is set up (the
+ * Worker answers 404, as on whitelark.app for now) or it doesn't answer, the app hides the wind model.
+ */
+export const windServed = (): Promise<boolean> =>
+  fetch(WIND_URL).then((r) => r.status === 400, () => false);
 
 export async function fetchWindModel(q: WindQuery, signal: AbortSignal): Promise<WindModelResult> {
   const p = new URLSearchParams({

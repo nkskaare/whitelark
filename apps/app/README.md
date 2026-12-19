@@ -7,14 +7,15 @@ React 19, MapLibre GL JS 6 and Vite; shipped to iOS with Capacitor. All MapLibre
 pnpm dev      # http://localhost:5199, from the repo root
 ```
 
-The dev server proxies `/api/conditions` to the conditions service (5201, or `CONDITIONS_URL`), `/api/wind` to the
-wind service (5200) and `/api/tilesets` to the Worker (8787, `services/edge` in Docker Compose).
+The dev server proxies `/api` to the Worker (8787, `services/edge` in Docker Compose, or `WORKER_URL`), as on
+whitelark.app: the conditions, our map tile sets, and the wind model, which the Worker passes on to the wind service
+(`pnpm wind`, 5200). Where no wind service answers, the wind model's tab is hidden (`windServed` in `windModel.ts`).
 
 ## Where the data comes from
 
-- **Weather tiles** from the conditions service, for whole countries ([services/conditions](../../services/conditions/README.md)),
-  read by `data/conditions.ts`, decoded in a worker. The point card and routes ask its `/cells` for every model at
-  the finest cells around them.
+- **Weather tiles** built ahead by the conditions builder for each region ([services/conditions](../../services/conditions/README.md))
+  and served by the Worker, read by `data/conditions.ts`, decoded in a worker. The point card and routes ask
+  `/api/conditions/cells` for every model at the finest cells around them.
 - **The area's bundle** from `pnpm ingest` ([services/ingest](../../services/ingest/README.md)): kept in the Cache API,
   it answers offline and in pack mode.
 - **Map and terrain tiles** straight from each provider (`map/tileFetch.ts`); our prebuilt tile sets from our own
@@ -177,8 +178,8 @@ The app shell is bundled into the iOS app, so it starts without network. Data an
 (`.env.native`, default `http://localhost:5199`). `pnpm --filter @whitelark/app exec cap open ios` opens Xcode.
 
 **On a real iPhone** (free Apple ID, the install lasts 7 days):
-1. Put the Mac's Wi-Fi address in `.env.native.local` (git ignores it): `VITE_DATA_BASE=http://<ip>:5199` and
-   `VITE_WIND_URL=http://<ip>:5199/api/wind` (`ipconfig getifaddr en0`). Keep `pnpm dev` running, the phone and the
+1. Put the Mac's Wi-Fi address in `.env.native.local` (git ignores it): `VITE_DATA_BASE=http://<ip>:5199`
+   (`ipconfig getifaddr en0`). Keep `pnpm dev` running, the phone and the
    Mac on the same Wi-Fi.
 2. `pnpm --filter @whitelark/app build:native`, then `cap open ios`.
 3. Connect the phone by cable, trust the Mac, turn on Developer Mode (Settings → Privacy & Security), restart it.
