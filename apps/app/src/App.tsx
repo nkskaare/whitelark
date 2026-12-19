@@ -55,7 +55,7 @@ import { AltitudeBand } from './ui/AltitudeBand';
 import { useFade } from './ui/useFade';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { ObservationCard } from './ui/ObservationCard';
-import { fetchWindModel, windServed, type WindModelResult } from './windModel';
+import { useWindModel, windServed } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
 import { RouteCard } from './route/RouteCard';
 import { RouteAvalanche } from './route/RouteAvalanche';
@@ -409,20 +409,9 @@ export function App() {
 
   // The local wind model: a box at a place, fed the forecast wind there at the hour shown (or wind set by hand).
   const [windSetup, setWindSetup] = useState<WindSetup>();
-  const [windResult, setWindResult] = useState<WindModelResult>();
-  const [windStatus, setWindStatus] = useState<{ running: boolean; error?: string }>({ running: false });
-  const windKey = windSetup && JSON.stringify([windSetup.lat, windSetup.lon, windSetup.sizeKm, windSetup.stable, windSetup.manual, t, modelId]);
-  useEffect(() => {
-    if (!windSetup) return setWindResult(undefined);
-    const ac = new AbortController();
-    const id = setTimeout(() => {
-      setWindStatus({ running: true });
-      fetchWindModel({ lat: windSetup.lat, lon: windSetup.lon, sizeKm: windSetup.sizeKm, time: t, model: modelId, stable: windSetup.stable, manual: windSetup.manual }, ac.signal)
-        .then((r) => { if (!ac.signal.aborted) { setWindResult(r); setWindStatus({ running: false }); } })
-        .catch((e) => { if (!ac.signal.aborted) setWindStatus({ running: false, error: String(e?.message ?? e) }); });
-    }, 250);
-    return () => { clearTimeout(id); ac.abort(); };
-  }, [windKey]);
+  const { result: windResult, status: windStatus } = useWindModel(windSetup && {
+    lat: windSetup.lat, lon: windSetup.lon, sizeKm: windSetup.sizeKm, time: t, model: modelId, stable: windSetup.stable, manual: windSetup.manual,
+  });
 
   // The sun animation: while playing, the next 10-minute step comes once the map has drawn this one (never ahead
   // of the tiles), or after 1.5 s if a draw never reports.

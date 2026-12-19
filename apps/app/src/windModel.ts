@@ -1,6 +1,9 @@
 // The local wind model is solved by the wind service (services/wind, with the solver in packages/windmodel): this asks
 // it for a box and gets back the wind near the ground, streamlines and the inflow profile it used.
+import { skipToken, useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { DATA_BASE } from './data/base';
+import { useSettled } from './data/useSettled';
 export type WindQuery = {
   lat: number; lon: number; sizeKm: number; time: number; model: string; stable: boolean;
   /** Wind set by hand (10 m above ground) instead of the forecast. */
@@ -41,4 +44,23 @@ export async function fetchWindModel(q: WindQuery, signal: AbortSignal): Promise
   const body = await res.json().catch(() => ({ error: `the wind service answered ${res.status}` }));
   if (!res.ok || body.error) throw new Error(body.error ?? `the wind service answered ${res.status}`);
   return body as WindModelResult;
+}
+
+/**
+ * The wind model for a box, asked for once its inputs have held for 250 ms (moving the box fires many changes); a
+ * request no longer wanted is cancelled. The last result stays while the next one runs, and after a failure (with
+ * the error). Undefined without a box.
+ */
+export function useWindModel(q: WindQuery | undefined) {
+  const ask = useSettled(q, q ? JSON.stringify(q) : '', 250);
+  const r = useQuery({
+    queryKey: ['wind', ask],
+    queryFn: ask ? ({ signal }) => fetchWindModel(ask, signal) : skipToken,
+    staleTime: Infinity,
+    gcTime: 30e3,
+  });
+  const last = useRef<WindModelResult | undefined>(undefined);
+  if (!q) last.current = undefined;
+  else if (r.data) last.current = r.data;
+  return { result: q ? last.current : undefined, status: { running: r.isFetching, error: r.error ? r.error.message : undefined } };
 }

@@ -107,3 +107,10 @@ Each step: typecheck, tests, the app build, and the browser (map, point card, ro
   a hand-made map of promises). One change: the radar's 5-minute refresh now pauses while the app is in the
   background, as the stations' already did. Checked in the browser: 1 485 stations and their latest values, a station
   card's 14-day series, a past hour (its four hours merged, 489 stations), 13 radar frames.
+- 2026-12-19: step 5 done. `useSettled` (`data/useSettled.ts`) waits for inputs to settle; `useWindModel`
+  (`windModel.ts`: 250 ms, a request no longer wanted is cancelled, the last result stays while the next runs and
+  after a failure), `useTerrain` (`PointCard.tsx`), `useSky` / `skyAt` (`sunHours.ts`: 150 ms; the query client
+  replaces the hand-made map of 300 places), `useRouteProfile` (120 ms) and `useRouteSun` are queries. No `live` flag
+  is left in the app. Checked in the browser, with the wind service running: a point's terrain and sun, a route's
+  profile (189 points) and sun (24 places), the wind model (stepping the box size 7 → 4 km asked for 7 km, cancelled
+  it, skipped 6 and 5 and solved 4).
