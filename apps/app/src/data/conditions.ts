@@ -398,10 +398,25 @@ export const useAloftInView = (m: ConditionsManifest | undefined, model: string,
 export type Cells = { generatedAt: string; weather: WeatherGrid[]; daily: DailyGrid[] };
 
 /** All models and daily products at the finest cells around a box, from the service; the last copy when offline. */
-export async function getCells(b: BBox): Promise<Cells | undefined> {
+async function getCells(b: BBox): Promise<Cells | undefined> {
   const r = (x: number) => x.toFixed(3);
   const res = await cachedFetch(`${CONDITIONS_API}/cells?bbox=${r(b.south)},${r(b.west)},${r(b.north)},${r(b.east)}`, false);
   if (!res) return undefined;
   const c = await res.json().catch(() => undefined);
   return c?.weather ? (c as Cells) : undefined;
+}
+
+/**
+ * The cells around a point or a route (rounded to about 100 m), asked for again when the manifest changes; the last
+ * answer for the same box stays while that loads. Undefined when off (pack mode), or until the first answer.
+ */
+export function useCells(b: BBox | undefined, m: ConditionsManifest | undefined, on: boolean): Cells | undefined {
+  const box = b && [b.south, b.west, b.north, b.east].map((x) => x.toFixed(3)).join(',');
+  const q = useQuery({
+    queryKey: ['cells', box, m?.generatedAt],
+    queryFn: on && b && m ? async () => (await getCells(b)) ?? null : skipToken,
+    placeholderData: (last, lastQuery) => (lastQuery?.queryKey[1] === box ? last : undefined),
+    gcTime: 5 * 60e3,
+  });
+  return on && box ? q.data ?? undefined : undefined;
 }

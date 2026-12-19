@@ -19,6 +19,7 @@ import {
   timeRange,
   windAt,
   type BBox,
+  type WeatherGrid,
   type DailyVariable,
   type ElevationBand,
   type LatLon,
@@ -40,7 +41,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { ALOFT_COARSEST, dailyProductsFor, getCells, startConditions, useAloftInView, useCore, useDailyInView, useManifest, useWeatherInView, type Cells } from './data/conditions';
+import { ALOFT_COARSEST, dailyProductsFor, startConditions, useAloftInView, useCells, useCore, useDailyInView, useManifest, useWeatherInView, type Cells } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -126,6 +127,12 @@ function useNarrow() {
 }
 
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T | null) ?? fallback;
+
+/** The area's bundle with the cells read around a point or route in place of its grids, and the model's grid there. */
+function withCells<B extends { weather: WeatherGrid[] }>(bundle: B | undefined, grid: WeatherGrid | undefined, c: Cells | undefined, modelId: string) {
+  if (!bundle || !c?.weather.length) return { bundle, grid };
+  return { bundle: { ...bundle, weather: c.weather, daily: c.daily }, grid: c.weather.find((g) => g.model.id === modelId) ?? c.weather[0] };
+}
 
 export function App() {
   const [loaded, setLoaded] = useState<LoadedBundle>();
@@ -488,30 +495,16 @@ export function App() {
 
   // The picked point and the route read every model and the daily values at their own cells from the service, so
   // the cards, their graphs and a route's timing work anywhere; the area's bundle answers in pack mode or offline.
-  const cellsAt = (b: BBox | undefined) => {
-    const [cells, setCells] = useState<{ key: string; cells: Cells }>();
-    const key = b && !pack ? [b.south, b.west, b.north, b.east].map((x) => x.toFixed(3)).join(',') : undefined;
-    useEffect(() => {
-      if (!key || !manifest) return;
-      let live = true;
-      getCells(b!).then((c) => { if (live && c) setCells({ key, cells: c }); }, () => undefined);
-      return () => { live = false; };
-    }, [key, manifest?.generatedAt]);
-    const c = cells?.key === key ? cells?.cells : undefined;
-    return useMemo(() => {
-      if (!bundle || !c?.weather.length) return { bundle, grid };
-      const b2 = { ...bundle, weather: c.weather, daily: c.daily };
-      return { bundle: b2, grid: c.weather.find((g) => g.model.id === modelId) ?? c.weather[0] };
-    }, [bundle, grid, c, modelId]);
-  };
-  const pickCells = cellsAt(pick && { south: pick.lat, west: pick.lon, north: pick.lat, east: pick.lon });
+  const pickBox = pick && { south: pick.lat, west: pick.lon, north: pick.lat, east: pick.lon };
   const routeBox = useMemo(() => {
     const ps = route?.points ?? [];
     if (!ps.length) return undefined;
     const lats = ps.map((p) => p.lat), lons = ps.map((p) => p.lon);
     return { south: Math.min(...lats), west: Math.min(...lons), north: Math.max(...lats), east: Math.max(...lons) };
   }, [route?.points]);
-  const routeCells = cellsAt(routeBox);
+  const pickRead = useCells(pickBox, manifest, !pack), routeRead = useCells(routeBox, manifest, !pack);
+  const pickCells = useMemo(() => withCells(bundle, grid, pickRead, modelId), [bundle, grid, pickRead, modelId]);
+  const routeCells = useMemo(() => withCells(bundle, grid, routeRead, modelId), [bundle, grid, routeRead, modelId]);
   const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');
   const centre = liveCamera?.center;
   const centreRegion = centre && bundle?.regions.find((r) => pointInRing(centre[0], centre[1], r.polygon));

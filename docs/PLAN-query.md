@@ -98,3 +98,7 @@ Each step: typecheck, tests, the app build, and the browser (map, point card, ro
   shared `useInView`: the view's tiles drawn from memory at once (`placeholderData`, worked out once per view), then
   again when loaded; a result with the same key keeps its object. Three effects leave `App.tsx`. Checked in the
   browser: tiles load on pan and zoom, a jump into unloaded tiles draws coarse weather at once (no worse than before), layer switches load the right groups and daily products.
+- 2026-12-19: step 3 done. `useCells` in `data/conditions.ts` (one query per box, asked again when the manifest
+  changes, the last answer for the same box kept meanwhile) and a plain `withCells` in `App.tsx` replace `cellsAt`,
+  which called hooks inside a function. Checked in the browser: the point card reads all four models' cells for each
+  tap, and a route's cells follow its box as points are added, with the timing shown.
