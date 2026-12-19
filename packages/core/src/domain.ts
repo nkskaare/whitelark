@@ -120,9 +120,7 @@ export type WeatherVariable =
   | 'freezingLevel'
   /** The lowest cloud layer: its base and top, metres above sea level. NaN when there is no such layer. */
   | 'cloudBase'
-  | 'cloudTop'
-  /** The UV index (WHO's scale, 0 to 11+), at the model's ground, as the model gives it. */
-  | 'uvIndex';
+  | 'cloudTop';
 
 export const WEATHER_UNITS: Record<WeatherVariable, string> = {
   temperature: '°C',
@@ -133,7 +131,6 @@ export const WEATHER_UNITS: Record<WeatherVariable, string> = {
   rain: 'mm',
   snowfall: 'cm/h',
   cloudCover: '%',
-  uvIndex: '',
   freezingLevel: 'm',
   cloudBase: 'm',
   cloudTop: 'm',
@@ -212,7 +209,8 @@ export type DailyVariable =
   | 'snowDepth' // cm (snow model)
   | 'newSnowDepth' // cm in the last 24 h (snow model)
   | 'snowWetness' // % liquid water in the snowpack
-  | 'driftIndex'; // cm, extra snow depth a drift model expects in lee slopes
+  | 'driftIndex' // cm, extra snow depth a drift model expects in lee slopes
+  | 'uvIndexMax'; // the day's highest UV index (WHO's scale, 0 to 11+), at the model's ground
 
 export type DailyProduct = { id: string; name: string; provider: string; resolutionKm: number };
 

@@ -3,7 +3,7 @@
 One file per upstream API, translating its format into core types. The only place that knows Varsom, Regobs,
 Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country:
 
-- `global/`: `openmeteo` (MET Nordic, ECMWF, ICON, GFS, ICON-CH, daily history, wind by height), `rainviewer`
+- `global/`: `openmeteo` (MET Nordic, ECMWF, ICON, GFS, ICON-CH, daily history, the day's highest UV, wind by height), `rainviewer`
 - `norway/`: `varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`
 - `sweden/`: `smhi`
 - `switzerland/`: `slf`, `meteoswiss`, `imis`

@@ -1,10 +1,14 @@
-// The builder: one job (never one per API copy) that makes everything ahead, so serving is mostly static files.
+// The builder: one job that makes everything ahead, so serving is reading files (the Worker, services/edge).
 // Every few minutes it checks each model for a new run; for a new one it makes the model's finest tiles (1 km for MET
-// Nordic and ICON-CH, 9 km for the others) over the regions that use it and the kept places, fits the coarser levels
-// from them, and then points the manifest at the new run and deletes runs
+// Nordic and ICON-CH, 9 km for the others) over the regions that use it, fits the coarser levels
+// from them, makes wind aloft (models with pressure levels of their own: 9 km and 18 km, the next 48 hours), and then
+// points the manifest at the new run and deletes runs
 // older than the few it keeps. Each model builds on its own (a long MET Nordic run doesn't hold up ECMWF); requests to
 // the source share one limit (SOURCE_REQUESTS). Each hour it also makes a new core file.
-import { MAX_LEVEL, PREBUILT_GROUPS, TILE_FORMAT, parentOf, runKey, tileKey, tilesFor, type BBox, type ConditionsManifest, type TileGroup, type TileId } from '@whitelark/core';
+import {
+  ALOFT_HOURS, ALOFT_LEVEL, ALOFT_TOP, MAX_LEVEL, PREBUILT_GROUPS, TILE_FORMAT, parentOf, runKey, sourceInfo, tileKey, tilesFor,
+  type BBox, type ConditionsManifest, type TileId,
+} from '@whitelark/core';
 import { around, boxesUsing, buildPlan, config } from './shared/config';
 import { finestOf } from './shared/context';
 import { BudgetExceeded } from './shared/budget';
@@ -13,7 +17,7 @@ import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './products/dail
 import type { Context } from './shared/context';
 import { stationsRound } from './products/stations';
 
-const GROUPS = PREBUILT_GROUPS; // the aloft group is made when asked for
+const GROUPS = PREBUILT_GROUPS;
 
 /** Run jobs with at most n at once; stop starting new ones after a budget error. */
 async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
@@ -37,8 +41,9 @@ const unique = (ids: TileId[]) => [...new Map(ids.map((t) => [tileKey(t), t])).v
 async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[]) {
   const t0 = Date.now(), before = { ...ctx.tiles.byModel.get(model) ?? { fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 } }, finest = finestOf(model);
   // The run's tiles are written as whole sets (shared/tileStorage.ts), readable for everyone once all are made.
-  ctx.tiles.beginRun(model, run, GROUPS);
-  let ok = false, tFinest = t0, tFitted = t0;
+  const aloft = !!sourceInfo(model)?.ports.includes('aloft');
+  ctx.tiles.beginRun(model, run, aloft ? [...GROUPS, 'aloft'] : GROUPS);
+  let ok = false, tFinest = t0, tFitted = t0, tAloft = t0;
   try {
     // The finest level: every group of a tile in one fetch; tiles without land are left out.
     let level: TileId[] = unique(boxes.flatMap((b) => tilesFor(b, finest)));
@@ -51,6 +56,16 @@ async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[])
       await pool(jobs, config.build.concurrency, ({ id, group }) => ctx.tiles.makeFitted(model, run, group, id));
     }
     tFitted = Date.now();
+    // Wind aloft: only the levels the 3D wind view shows, and the next two days.
+    if (aloft) {
+      let level = unique(boxes.flatMap((b) => tilesFor(b, ALOFT_LEVEL)));
+      await pool(level, config.build.concurrency, (id) => ctx.tiles.makeFinest(model, run, ['aloft'], id, ALOFT_HOURS));
+      for (let l = ALOFT_LEVEL + 1; l <= ALOFT_TOP; l++) {
+        level = unique(level.map(parentOf));
+        await pool(level, config.build.concurrency, (id) => ctx.tiles.makeFitted(model, run, 'aloft', id));
+      }
+    }
+    tAloft = Date.now();
     ok = true;
   } finally {
     const w = await ctx.tiles.endRun(model, run, ok);
@@ -58,8 +73,9 @@ async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[])
       const s = ctx.tiles.byModel.get(model) ?? before;
       console.log(`  ✓ ${model} ${runKey(run)} (finest level ${finest}): ${s.fetched - before.fetched} fetched, ` +
         `${s.fitted - before.fitted} fitted, ${s.empty - before.empty} empty, ${s.calls - before.calls} calls, ` +
-        `${((tFinest - t0) / 1000).toFixed(0)} s + ${((tFitted - tFinest) / 1000).toFixed(0)} s, ` +
-        `written ${w.tiles} tiles, ${(w.bytes / 1e6).toFixed(0)} MB (${ctx.tileStorage.kind}) in ${((Date.now() - tFitted) / 1000).toFixed(0)} s`);
+        `${((tFinest - t0) / 1000).toFixed(0)} s + ${((tFitted - tFinest) / 1000).toFixed(0)} s` +
+        `${aloft ? ` + aloft ${((tAloft - tFitted) / 1000).toFixed(0)} s` : ''}, ` +
+        `written ${w.tiles} tiles, ${(w.bytes / 1e6).toFixed(0)} MB (${ctx.tileStorage.kind}) in ${((Date.now() - tAloft) / 1000).toFixed(0)} s`);
     }
   }
 }
@@ -72,7 +88,6 @@ let manifestQueue: Promise<unknown> = Promise.resolve();
 function updateManifest(ctx: Context, change: (m: ConditionsManifest) => void): Promise<void> {
   const next = manifestQueue.then(async () => {
     const m: ConditionsManifest = (await ctx.manifest()) ?? { generatedAt: new Date().toISOString(), models: {} };
-    if (config.publicBase) m.base = config.publicBase;
     m.builder = config.version;
     change(m);
     m.generatedAt = new Date().toISOString();
@@ -83,10 +98,10 @@ function updateManifest(ctx: Context, change: (m: ConditionsManifest) => void): 
 }
 
 /** A new run of one model: built, then put in the manifest, then older runs deleted. */
-async function buildModel(ctx: Context, model: string, run: string, latest: { availableAt: string; everySec: number }, ahead: BBox[], boxes: BBox[]) {
+async function buildModel(ctx: Context, model: string, run: string, latest: { availableAt: string; everySec: number }, ahead: BBox[]) {
   building.add(model);
   try {
-    await buildRun(ctx, model, run, boxes);
+    await buildRun(ctx, model, run, ahead);
     let runs: string[] = [];
     await updateManifest(ctx, (manifest) => {
       const m = manifest.models[model];
@@ -123,8 +138,7 @@ export async function buildOnce(ctx: Context) {
       await pruneCore(ctx.store, region.id);
     }
 
-    const places = await ctx.places();
-    const models = [...new Set([...buildPlan.flatMap((p) => p.models), ...places.flatMap((p) => p.models)])];
+    const models = [...new Set(buildPlan.flatMap((p) => p.models))];
     for (const model of models) {
       if (building.has(model)) continue;
       const latest = await ctx.source.lastRun(model).catch((e) => console.warn(`  ✗ run of ${model}: ${e.message}`));
@@ -133,17 +147,16 @@ export async function buildOnce(ctx: Context) {
       if (m?.run === latest.run && m.format === TILE_FORMAT) continue; // built, in today's file format
       if (Date.now() < Date.parse(latest.availableAt) + config.build.lagMin * 60e3) continue; // let our copy catch up
       const ahead = buildPlan.filter((p) => p.models.includes(model)).map((p) => p.bbox);
-      const boxes = [...ahead, ...places.filter((p) => p.models.includes(model)).map((p) => p.bbox)];
-      void buildModel(ctx, model, latest.run, latest, ahead, boxes); // on its own: not waited for
+      void buildModel(ctx, model, latest.run, latest, ahead); // on its own: not waited for
     }
 
-    // Daily history and the snow model: once a day each, over the regions that use it and the kept places.
+    // Daily history and the snow model: once a day each, over the regions that use it.
     for (const p of dailyProducts()) {
       const id = p.source.product.id, old = manifest.daily?.[id];
-      const ahead = [...boxesUsing('dailyWeather', id), ...boxesUsing('snowpack', id)];
+      const ahead = [...boxesUsing('dailyWeather', id), ...boxesUsing('snowpack', id), ...boxesUsing('uv', id)];
       if (!ahead.length || (!dailyDue(p, old) && old?.format === TILE_FORMAT)) continue;
       try {
-        const built = await buildDaily(ctx, p, [...ahead, ...places.map((x) => x.bbox)]);
+        const built = await buildDaily(ctx, p, ahead);
         const days = [built.day, ...(old?.days ?? []).filter((d) => d !== built.day)].slice(0, config.build.keepDays);
         await updateManifest(ctx, (m) => { m.daily = { ...m.daily, [id]: { ...built, days, built: ahead[0], builtAll: ahead, format: TILE_FORMAT } }; });
         await pruneDaily(ctx, id, days);

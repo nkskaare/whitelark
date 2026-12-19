@@ -16,8 +16,7 @@ const NONE = 1e12;
 export const config = {
   /** The release this runs: set in the published image (release.yml), absent in a checkout. */
   version: process.env.WHITELARK_VERSION || undefined,
-  port: num('PORT', 5201),
-  /** Tiles, the core file, kept places and the budget's ledger. */
+  /** The disk store's folder (STORE=disk), the tile sets being written and the budget's ledger. */
   cacheDir: process.env.CACHE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../.cache'),
   /** Open-Meteo's forecast endpoint; point it at a self-hosted Open-Meteo to drop the limits below. */
   openMeteoUrl,
@@ -27,11 +26,9 @@ export const config = {
     : { minute: num('CALLS_PER_MINUTE', NONE), hour: num('CALLS_PER_HOUR', NONE), day: num('CALLS_PER_DAY', NONE) },
   /** One ledger of calls per source host. */
   budgetFile: `budget-${new URL(openMeteoUrl).host.replace(/[^\w.-]/g, '_')}.json`,
-  /** The builder may spend up to this share of the hour's and the day's calls; the rest is kept for requests. */
-  refreshShare: num('REFRESH_SHARE', 0.6),
   /**
-   * Where tiles, the core file, the manifest and kept places live. STORE=disk: a folder (one machine). STORE=s3: a
-   * bucket every copy of the service shares (MinIO locally, S3/R2 in the cloud), which a CDN can serve directly.
+   * Where tiles, the core file and the manifest go. STORE=disk: a folder (tests, a try without Docker). STORE=s3: the
+   * bucket the Worker (services/edge) serves (SeaweedFS locally, S3 or R2 in the cloud).
    */
   store: (process.env.STORE ?? 'disk') as 'disk' | 's3',
   storeDir: process.env.STORE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../.cache/store'),
@@ -45,15 +42,10 @@ export const config = {
   },
   /**
    * How weather and daily tiles sit in the store (shared/tileStorage.ts). pmtiles: one PMTiles archive per model run
-   * and group (per product and day for daily tiles), read by byte range, plus single files for tiles made on request.
+   * and group (per product and day for daily tiles), read by byte range.
    * files: one object per tile, as before 2026-12-14.
    */
   tileStorage: (process.env.TILE_STORAGE ?? 'pmtiles') as 'pmtiles' | 'files',
-  /**
-   * Where the app should fetch tiles and files from, if not from this service: something that answers the API's own
-   * paths (a CDN in front of it, or the Worker in front of the bucket), not the bucket itself (its layout differs).
-   */
-  publicBase: process.env.PUBLIC_BASE || undefined,
   /**
    * The builder: which regions it builds ahead (BUILD_REGIONS, default all in the source registry), each with the
    * models it prefers over its box. BUILD_MODELS limits the models; BUILD_BBOX (lat1,lon1,lat2,lon2) replaces the
@@ -89,7 +81,7 @@ export const config = {
      */
     requests: num('SOURCE_REQUESTS', publicApi ? 4 : 32),
     /** Daily history and the snow model: products built once a day, days back and ahead, days of builds kept. */
-    daily: (process.env.BUILD_DAILY ?? [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
+    daily: (process.env.BUILD_DAILY ?? [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack'), ...sourcesFor('uv')].map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     pastDays: num('DAILY_PAST_DAYS', 14),
     forecastDays: num('DAILY_FORECAST_DAYS', 2),
     keepDays: num('KEEP_DAYS', 3),

@@ -6,7 +6,8 @@ import { asBuffer, compression } from '../shared/compression';
 import { regionAt, type CorePart, type Region } from '@whitelark/core';
 import { avalancheSources, observationSources } from '@whitelark/adapters';
 import type { ObjectStore } from '../shared/store';
-import { IMMUTABLE } from './tiles';
+/** A core file never changes: caches may keep it for good. */
+const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 export type CoreInfo = { path: string; generatedAt: string; errors: { source: string; message: string }[]; bytes: number };
 

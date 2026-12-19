@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
-  PmCompression, PmTileType, TILE_FORMAT, archiveKey, decodeTile, encodeArchiveHead, latticeTileId, runKey, tileFileKey, tileOf, tilePath,
-  type ConditionsManifest, type TileId, type TileSet,
+  PmCompression, PmTileType, STATION_LIST_KEY, TILE_CELLS, TILE_FORMAT, archiveKey, decodeTile, encodeArchiveHead, encodeTile, latticeTileId,
+  runKey, stationDayKey, tileFileKey, tileGeometry, tileOf, tilePath, type ConditionsManifest, type StationDay, type StationList, type TileId, type TileSet,
 } from '@whitelark/core';
 import { handle, type Bucket } from '../src/conditions';
 
@@ -13,21 +13,35 @@ const set: TileSet = { kind: 'tiles', model: 'ecmwf', run, group: 'wind' };
 const inArchive = tileOf(61.5, 8.3, 3), single = tileOf(62.5, 8.3, 3), nowhere = tileOf(69, 20, 3), abroad = tileOf(40, 0, 3);
 const packed = (s: string) => new Uint8Array(gzipSync(s));
 
-const tile = packed('in the archive');
-const head = encodeArchiveHead({
-  tiles: [{ tileId: latticeTileId(inArchive), offset: 0, length: tile.length }], tileDataLength: tile.length, tileContents: 1, metadata: {},
+/** An archive with one tile. */
+const archive = (id: TileId, tile: Uint8Array) => new Uint8Array([...encodeArchiveHead({
+  tiles: [{ tileId: latticeTileId(id), offset: 0, length: tile.length }], tileDataLength: tile.length, tileContents: 1, metadata: {},
   internalCompression: PmCompression.Gzip, compress: (b) => new Uint8Array(gzipSync(b)), tileCompression: PmCompression.Gzip,
   tileType: PmTileType.Unknown, clustered: true, bounds: { minLon: 0, minLat: 0, maxLon: 1, maxLat: 1 },
-});
+}), ...tile]);
+// A real temperature tile: −5 °C in every cell, two hours.
+const times = [run, '2026-12-17T07:00:00.000Z'];
+const temperature = new Uint8Array(gzipSync(encodeTile(inArchive, {
+  model: { id: 'ecmwf', name: 'ECMWF', provider: 'ECMWF', resolutionKm: 9 }, source: 'ecmwf', fetchedAt: run, ...tileGeometry(inArchive),
+  times, values: { temperature: times.map(() => new Array(TILE_CELLS * TILE_CELLS).fill(-5)) },
+}, { run })));
+const stations: StationList = { builtAt: run, stations: [{ id: 'SN1', name: 'Fjellet', lat: 61.5, lon: 8.3, elevation: 1200, elements: ['temperature'] } as StationList['stations'][0]] };
+const day: StationDay = { day: '2026-12-17', updatedAt: run, hours: { SN1: [{ time: '2026-12-17T05:00:00Z', values: { temperature: -7 } }, { time: '2026-12-17T06:00:00Z', values: { temperature: -6 } }] } };
 const manifest: ConditionsManifest = {
   generatedAt: run,
   models: { ecmwf: { run, runs: [run], availableAt: run, everySec: 21600, built: NORWAY, builtAll: [NORWAY], finest: 3, format: TILE_FORMAT } },
 };
 const files = new Map<string, Uint8Array>([
   ['manifest.json', new TextEncoder().encode(JSON.stringify(manifest))],
-  [archiveKey(set), new Uint8Array([...head, ...tile])],
+  [archiveKey(set), archive(inArchive, packed('in the archive'))],
+  [archiveKey({ ...set, group: 'temperature' }), archive(inArchive, temperature)],
   [tileFileKey(set, single), packed('a file of its own')],
-  ['state/places.json', packed('private')],
+  [STATION_LIST_KEY, packed(JSON.stringify(stations))],
+  [stationDayKey('2026-12-17'), packed(JSON.stringify(day))],
+  ['core/no/t1/core.json.gz', packed('{"packed":true}')],
+  // As fetch hands it over when the object was stored with Content-Encoding: gzip.
+  ['core/no/t2/core.json.gz', new TextEncoder().encode('{"packed":false}')],
+  ['state/other.json', packed('private')],
 ]);
 const bucket: Bucket = {
   async get(key, o) {
@@ -37,7 +51,8 @@ const bucket: Bucket = {
     return { etag: 'e', arrayBuffer: async () => b.buffer as ArrayBuffer };
   },
 };
-const ask = (path: string) => handle(`/api/conditions/${path}`, bucket);
+const ask = (path: string) => handle(new URL(`https://x/api/conditions/${path}`), bucket);
+const parsed = (b: ArrayBuffer | Uint8Array) => JSON.parse(new TextDecoder().decode(b));
 const text = (b: ArrayBuffer | Uint8Array) => gunzipSync(new Uint8Array(b)).toString();
 const path = (t: TileId) => tilePath('ecmwf', run, 'wind', t);
 
@@ -58,9 +73,33 @@ test('inside the built box but without land: an empty tile; outside it, or not b
   assert.equal(await ask(tilePath('ecmwf', run, 'aloft', nowhere)), undefined);
 });
 
+test('a core file goes out packed only when its bytes are', async () => {
+  assert.equal((await ask('core/no/t1/core.json.gz'))!.gzip, true);
+  assert.equal((await ask('core/no/t2/core.json.gz'))!.gzip, false);
+});
+
+test('cells: cut out of the built tiles; a bad box is a 400', async () => {
+  const a = await ask('cells?bbox=61.49,8.29,61.51,8.31');
+  const c = parsed(a!.body);
+  assert.equal(c.weather.length, 1);
+  assert.deepEqual(c.weather[0].times, times);
+  assert.ok(c.weather[0].values.temperature[1].every((v: number) => v === -5));
+  assert.equal(a!.cache, 'public, max-age=300');
+  assert.equal((await ask('cells'))!.status, 400);
+  assert.equal((await ask('cells?bbox=50,0,70,30'))!.status, 400); // larger than MAX_CELLS
+});
+
+test('stations: the list, an hour, a series', async () => {
+  assert.equal(parsed((await ask('stations'))!.body).stations[0].id, 'SN1');
+  assert.deepEqual(parsed((await ask('stations/at/2026-12-17T06:00:00Z'))!.body).values, { SN1: { temperature: -6 } });
+  const s = parsed((await ask('stations/SN1?hours=2&end=2026-12-17T06:00:00Z'))!.body);
+  assert.deepEqual(s.values.temperature, [-7, -6]);
+  assert.equal(await ask('stations/SN9'), undefined);
+});
+
 test('only the known paths reach the bucket', async () => {
-  for (const p of ['state/places.json', 'core/../state/places.json', `tiles/ecmwf/${runKey(run)}/wind/3/x/1.json`, 'tiles/other/x/wind/3/1/1.json', 'cells', 'stations']) {
+  for (const p of ['state/other.json', 'core/../state/other.json', `tiles/ecmwf/${runKey(run)}/wind/3/x/1.json`, 'tiles/other/x/wind/3/1/1.json', 'places']) {
     assert.equal(await ask(p), undefined, p);
   }
-  assert.equal(await handle('/api/wind', bucket), undefined);
+  assert.equal(await handle(new URL('https://x/api/wind'), bucket), undefined);
 });

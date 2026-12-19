@@ -2,8 +2,8 @@
 // bytes are or how a set of them is packed. Two kinds (TILE_STORAGE):
 //
 //   pmtiles  one PMTiles archive per model run and group (per product and day for daily tiles), written whole when
-//            the builder is done with it and read by byte range (packages/core/src/pmtiles.ts). Tiles made on request
-//            (outside the built boxes, wind aloft, UV, kept places) are single files next to it, looked at second.
+//            the builder is done with it and read by byte range (packages/core/src/pmtiles.ts). A tile written outside a
+//            set is a single file next to it, looked at second.
 //   files    one object per tile, as before 2026-12-14.
 //
 // The tile's own bytes (gzipped JSON, TILE_FORMAT) are the same in both. Keys hold TILE_FORMAT, so a build in a new

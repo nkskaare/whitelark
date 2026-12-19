@@ -57,7 +57,7 @@ import { AltitudeBand } from './ui/AltitudeBand';
 import { useFade } from './ui/useFade';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { ObservationCard } from './ui/ObservationCard';
-import { fetchWindModel, type WindModelResult } from './windModel';
+import { fetchWindModel, windServed, type WindModelResult } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
 import { RouteCard } from './route/RouteCard';
 import { RouteAvalanche } from './route/RouteAvalanche';
@@ -164,6 +164,9 @@ export function App() {
   const [tab, setTab] = useState<SideTab>('layers');
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
   const [phoneSide, setPhoneSide] = useState<'layers' | 'wind' | 'map'>('layers');
+  // The wind model only where a wind service answers (windModel.ts).
+  const [windOn, setWindOn] = useState(false);
+  useEffect(() => { void windServed().then(setWindOn); }, []);
   const [footer, setFooter] = useState<FooterMode>(() => footerMode(localStorage.getItem('whitelark.footer')));
   // Phone: the sheet's page (docs/PLAN-sheet-pages.md). Ids are shared by every kind of pick, so the page stays the
   // same from one pick to the next where the next has it.
@@ -671,7 +674,10 @@ export function App() {
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
   // Wind aloft comes from the national tiles when zoomed in (levels 3–4), else from the area's bundle inside the area.
   const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
-  const aloftMissing: { why: string; fix?: string } | undefined = aloftGrid ? undefined
+  // The national tiles hold the next two days (ALOFT_HOURS).
+  const aloftEnds = aloftTiles?.times.length ? Date.parse(aloftTiles.times[aloftTiles.times.length - 1]) : undefined;
+  const aloftMissing: { why: string; fix?: string } | undefined = aloftEnds !== undefined && t > aloftEnds ? { why: 'Wind aloft covers the next two days' }
+    : aloftGrid ? undefined
     : aloftLevel !== undefined ? (aloftLevel > ALOFT_COARSEST ? { why: 'Zoom in to a region to see wind aloft' }
       : aloftLoading ? { why: 'Loading wind aloft…' } : undefined)
       : !inArea ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
@@ -716,7 +722,7 @@ export function App() {
     <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => { openStation(s.id); goTo(s.position); }} />
   );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
-  const available = new Set<SideTab>(['layers', 'map', 'wind', ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
+  const available = new Set<SideTab>(['layers', 'map', ...(windOn ? ['wind' as const] : []), ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   // Pinned weather layers exclude each other: each run of them on the rail is one vertical segmented group. Map
@@ -835,7 +841,7 @@ export function App() {
           <p className="hint">Whitelark’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip></p>
         )}
         {field === 'uv' && (
-          <p className="hint">Higher on snow and high up <InfoTip>The model’s UV index (NOAA GFS, about 25 km) at its own ground, without snow. Snow reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be well above what the map shows. Nothing is drawn under 1.</InfoTip></p>
+          <p className="hint">The day’s highest, higher on snow and high up <InfoTip>The day’s highest UV index from the model (NOAA GFS, about 25 km), at its own ground, without snow. Snow reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be well above what the map shows. Nothing is drawn under 1.</InfoTip></p>
         )}
         {radarOn && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame

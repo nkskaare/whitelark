@@ -1,30 +1,19 @@
-# Conditions service (`services/conditions`)
+# Conditions builder (`services/conditions`)
 
 Weather tiles, daily products, weather stations and each region's core file (avalanche forecasts and observations),
-fetched once and cached for every device. A **builder** makes them ahead; an **API** (port 5201) serves them and
-makes what the builder didn't. Run the whole stack with Docker ([infra/README.md](../../infra/README.md)), or the
-service alone with `pnpm conditions`. Plans: `docs/PLAN-norway.md`, `docs/PLAN-regions.md`.
+made ahead once for every device and written to a bucket. It answers nothing: the Worker
+([services/edge](../edge/README.md)) serves the bucket at `/api/conditions` (its routes are listed at the top of
+`services/edge/src/conditions.ts`). Run the whole stack with Docker ([infra/README.md](../../infra/README.md)), or the
+builder alone with `pnpm conditions`. Plans: `docs/PLAN-norway.md`, `docs/PLAN-regions.md`, `docs/PLAN-one-read-path.md`.
 
-`src/`: entry points (`main`, `api`, `builder`); `products/` what it makes (`tiles` with the land `mask`, `daily`,
-`core`, `stations`, `cells`); `shared/` what they share (`config`, `context`, `store`, the call `budget`).
-
-## API
-
-```
-GET /manifest.json                                    latest run per model, where it was built, each region's core file
-GET /tiles/<model>/<run>/<group>/<level>/<x>/<y>.json one weather tile (immutable)
-GET /tile/<model>/<group>/<level>/<x>/<y>             the same, latest run
-GET /daily/<product>/<day>/<level>/<x>/<y>.json       daily history or snow model tile
-GET /core/<region>/<time>/core.json.gz                a region's avalanche regions, forecasts, observations
-GET /cells?bbox=s,w,n,e                               every model and daily product at the finest cells around a box
-GET /stations, /stations/latest, /stations/at/<hour>, /stations/<id>?hours=
-GET /places   POST /places   DELETE /places/<id>      places users keep offline
-```
+`src/`: `main` and `builder`; `products/` what it makes (`tiles` with the land `mask`, `daily`, `core`, `stations`);
+`shared/` what they share (`config`, `context`, `store`, the call `budget`). What the Worker and the builder both
+need to know (the bucket's keys, reading tiles and station files, cutting cells) is in `packages/core`.
 
 ## Regions
 
 The service works per region, from the source registry (`packages/core/src/sources.ts`): Norway, Sweden and
-Switzerland today. Each region's preferred models are built over its box, weather is fetched only over its land (the
+Switzerland today. Each region's preferred models are built over its box (there is no weather outside them), weather is fetched only over its land (the
 country's outline and 10 km around it, `regionAt`), and each region has its own core file. The app reads the
 manifest on start and every 5 minutes, and loads every region's core file.
 
@@ -39,10 +28,15 @@ manifest on start and every 5 minutes, and loads every region's core file.
   finest level and fits the coarser ones from it.
 - The **lattice** covers the globe from 90 °S, 180 °W (`LATTICE`), so a tile's address never changes.
 - A tile's address includes its run, so it is sent as immutable and the app's Cache API keeps it for good (offline
-  too). In the bucket, a run's tiles of one group are one PMTiles archive (`shared/tileStorage.ts`); the API still
+  too). In the bucket, a run's tiles of one group are one PMTiles archive (`shared/tileStorage.ts`); the Worker
   answers single tiles.
-- Some groups are made only when asked (`aloft` for 3D wind, `uv`).
-- **Daily tiles**, built once a day: MET Nordic's daily values and the seNorge snow model, 14 days back and 2 ahead.
+- **Wind aloft** (`aloft`, for the 3D wind view) is five times the wind group, so it is built only where it is shown:
+  at level 3 (9 km), fitted to level 4 (18 km), for the next 48 hours (`ALOFT_LEVEL`, `ALOFT_TOP`, `ALOFT_HOURS`), and
+  only for the models with pressure levels of their own (ECMWF, ICON, GFS; MET Nordic's would be ECMWF's columns
+  again). About 30 s and 9 MB a run for ECMWF and GFS, 75 s and 14 MB for ICON (2026-12-19, all four regions).
+- **Daily tiles**, built once a day: MET Nordic's daily values and the snow models (seNorge, SNOWGRID), 14 days back
+  and 2 ahead; and the day's highest UV index from GFS (`uv-daily`), the next 7 days at 9 km and no days back (33 s,
+  0.1 MB).
 
 The app asks for the finest level where a screen needs at most 36 tiles, keeps the whole country at the coarsest level,
 and fills tiles not loaded yet from coarser ones, so panning never blanks the map.

@@ -3,7 +3,7 @@
 // at their address, so once in the Cache API they are kept and work offline; the manifest is asked for again each
 // time and the last copy used when offline.
 import {
-  BASE_LEVEL, DAILY_PRODUCTS, MAX_LEVEL, NORWAY, TILE_CELLS, cellSize, dailyFromTiles, dailyPath, levelFor, mergeGrids, parentOf,
+  ALOFT_TOP, BASE_LEVEL, DAILY_PRODUCTS, MAX_LEVEL, NORWAY, TILE_CELLS, cellSize, dailyFromTiles, dailyPath, levelFor, mergeGrids, parentOf,
   sampleField, tileGeometry, unpack, tileKey, tilePath, tilePoints, tilesFor,
   type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
   type TileHeader, type TileId, type TileVariable, type WeatherGrid,
@@ -59,7 +59,6 @@ export function getManifest(): Promise<ConditionsManifest | undefined> {
   return manifestP;
 }
 
-const baseOf = (m: ConditionsManifest) => (m.base ?? CONDITIONS_API).replace(/\/$/, '');
 
 /** A packed JSON file, whether or not the browser already unpacked it (Content-Encoding). */
 async function readJson<T>(res: Response): Promise<T> {
@@ -92,7 +91,7 @@ export function startConditions() {
 
 async function loadCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
   const parts = (await Promise.all(corePaths(m).map(async (c) => {
-    const res = await cachedFetch(`${baseOf(m)}/${c.path}`, true).catch(() => undefined);
+    const res = await cachedFetch(`${CONDITIONS_API}/${c.path}`, true).catch(() => undefined);
     return res ? { ...(await readJson<CorePart>(res)), generatedAt: c.generatedAt } : undefined;
   }))).filter((c): c is CorePart & { generatedAt: string } => !!c);
   if (!parts.length) return undefined;
@@ -203,7 +202,7 @@ function weatherSource(m: ConditionsManifest, model: string, groups: TileGroup[]
   const mm = m.models[model];
   if (!mm || !groups.length) return undefined;
   return {
-    urls: (id) => groups.map((g) => `${baseOf(m)}/${tilePath(model, mm.run, g, id)}`),
+    urls: (id) => groups.map((g) => `${CONDITIONS_API}/${tilePath(model, mm.run, g, id)}`),
     boxes: mm.builtAll ?? [mm.built ?? NORWAY], key: `${model}/${mm.run}/${groups.join('+')}`, finest: mm.finest ?? BASE_LEVEL,
   };
 }
@@ -211,7 +210,7 @@ function weatherSource(m: ConditionsManifest, model: string, groups: TileGroup[]
 function dailySource(m: ConditionsManifest, product: string): Source | undefined {
   const d = m.daily?.[product];
   if (!d) return undefined;
-  return { urls: (id) => [`${baseOf(m)}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}`, finest: BASE_LEVEL };
+  return { urls: (id) => [`${CONDITIONS_API}/${dailyPath(product, d.day, id)}`], boxes: d.builtAll ?? [d.built ?? NORWAY], key: `${product}/${d.day}`, finest: BASE_LEVEL };
 }
 
 /** A tile with all its files' variables, if every file is in memory. */
@@ -277,12 +276,12 @@ async function load(src: Source | undefined, view: BBox, slot: string): Promise<
 }
 
 /** The coarsest level wind aloft is shown at: 18 km (level 4). Zoomed out further, the panel asks to zoom in. */
-export const ALOFT_COARSEST = BASE_LEVEL + 1;
+export const ALOFT_COARSEST = ALOFT_TOP;
 
 /**
- * Wind aloft (the 3D wind view) in view: its own tile group, only at levels 3 and 4 (9 and 18 km: a region or closer), and only
- * the tiles in view: no country-wide coarse level and no ring, since each tile is five times a wind tile and the
- * service makes them when asked. Undefined when zoomed out further.
+ * Wind aloft (the 3D wind view) in view: its own tile group, only at levels 3 and 4 (9 and 18 km: a region or closer,
+ * the levels the builder makes), and only the tiles in view: no country-wide coarse level and no ring, since each tile
+ * is five times a wind tile. It covers the next two days (ALOFT_HOURS). Undefined when zoomed out further.
  */
 function aloftTiles(m: ConditionsManifest, model: string, view: BBox) {
   const src = weatherSource(m, model, ['aloft']), built = src && builtIn(src, view), a = built && intersect(view, built);
