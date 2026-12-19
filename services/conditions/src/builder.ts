@@ -73,6 +73,7 @@ function updateManifest(ctx: Context, change: (m: ConditionsManifest) => void): 
   const next = manifestQueue.then(async () => {
     const m: ConditionsManifest = (await ctx.manifest()) ?? { generatedAt: new Date().toISOString(), models: {} };
     if (config.publicBase) m.base = config.publicBase;
+    m.builder = config.version;
     change(m);
     m.generatedAt = new Date().toISOString();
     await ctx.saveManifest(m);

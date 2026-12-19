@@ -39,8 +39,9 @@ CI runs the same three on every pull request, and it must pass before a merge.
 - **Decoding upstream data:** add a test with a saved real response in `packages/adapters/test/fixtures/`, with
   personal names removed. Also run your decoder over a batch of real records and read the output; unit tests alone
   miss most problems.
-- **Docs:** update the README next to the code you changed (for the app, `apps/app/README.md`), and add a line to the release notes
-  (`apps/app/src/releaseNotes.ts`) for anything a user would notice.
+- **Docs:** update the README next to the code you changed (for the app, `apps/app/README.md`), and for anything a user would notice, add a
+  note for the next release: a file of your own in `apps/app/release-notes/next/` (see its README). The id and
+  title come when the maintainer releases.
 
 ## How the code is laid out
 

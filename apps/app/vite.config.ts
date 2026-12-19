@@ -1,6 +1,8 @@
 import { execSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { compareIds, ID } from './src/releaseNotesFormat';
 
 /**
  * What search engines and link previews need to know about the site's own address: the canonical link, the share
@@ -20,6 +22,20 @@ const siteTags = (site = process.env.VITE_SITE_URL?.replace(/\/$/, '')): Plugin 
   ] : [],
 });
 
+/**
+ * version.json, `{"version":"0.64"}`: the newest release in release-notes/, for whatever follows the deployed site (the
+ * hosting's box polls it to run the same version). public/_headers serves it with no-cache.
+ */
+const versionFile = (): Plugin => ({
+  name: 'version-file',
+  apply: 'build',
+  generateBundle() {
+    const ids = readdirSync(new URL('./release-notes/', import.meta.url)).map((f) => f.replace(/\.md$/, '')).filter((id) => ID.test(id));
+    const version = ids.sort(compareIds).at(-1);
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: `${JSON.stringify({ version })}\n` });
+  },
+});
+
 /** The commit being built, with a "+" when there are changes on top of it; empty without git (a downloaded copy). */
 const commit = () => {
   const git = (args: string) => execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
@@ -31,7 +47,7 @@ const commit = () => {
 };
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), siteTags()],
+  plugins: [react(), siteTags(), versionFile()],
   define: { __COMMIT__: JSON.stringify(commit()) },
   // cors: the native app (origin capacitor://localhost) downloads data and packs from this dev server.
   server: {

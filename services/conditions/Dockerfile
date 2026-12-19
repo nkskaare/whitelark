@@ -10,4 +10,8 @@ COPY services/conditions services/conditions
 RUN pnpm install --frozen-lockfile --filter @whitelark/conditions...
 WORKDIR /repo/services/conditions
 ENV NODE_ENV=production
+# The release, set by .github/workflows/release.yml; /status reports it. Last, so a new version reuses the layers above.
+ARG WHITELARK_VERSION=
+ENV WHITELARK_VERSION=$WHITELARK_VERSION
+LABEL org.opencontainers.image.version=$WHITELARK_VERSION
 CMD ["pnpm", "exec", "tsx", "src/main.ts"]
