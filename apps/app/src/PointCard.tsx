@@ -3,7 +3,8 @@
 import { CardHead } from './ui/CardHead';
 import { Button } from './ui/Button';
 import { NearbyObservations } from './ui/NearbyObservations';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { skipToken, useQuery } from '@tanstack/react-query';
+import { useMemo, useRef } from 'react';
 import {
   FIELDS, aspectSector, fieldAt, matchingProblems, matchingRule, pointInRing, ruleColor, ruleName, weatherSymbolText, rgbaCss, sampleField, scaleColor, windAt,
   type AreaBundle, type AvalancheForecast, type FieldLayerId, type Observation, type TerrainCell, type TerrainRule, type WeatherGrid,
@@ -56,15 +57,11 @@ export type PointParts = { here: React.ReactNode; avalanche?: React.ReactNode; n
 
 /** Terrain under a point (elevation, slope, aspect): undefined while loading, null where there is none. */
 export function useTerrain(point: { lat: number; lon: number } | undefined, demKey: string) {
-  const [terrain, setTerrain] = useState<TerrainCell | null>();
-  useEffect(() => {
-    if (!point) return;
-    let live = true;
-    setTerrain(undefined);
-    terrainAt(point.lat, point.lon).then((t) => live && setTerrain(t ?? null), () => live && setTerrain(null));
-    return () => void (live = false);
-  }, [point?.lat, point?.lon, demKey]);
-  return terrain;
+  return useQuery({
+    queryKey: ['terrain', point?.lat, point?.lon, demKey],
+    queryFn: point ? () => terrainAt(point.lat, point.lon).then((t) => t ?? null, () => null) : skipToken,
+    staleTime: Infinity,
+  }).data as TerrainCell | null | undefined;
 }
 
 export function PointCard({ bundle, grid, point, time, windowH, forecasts, demKey, onClose, onBack, observations, onObservation, stations, terrainFilter, pages }: Props) {

@@ -8,8 +8,11 @@ import {
   type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
   type TileHeader, type TileId, type TileVariable, type WeatherGrid,
 } from '@whitelark/core';
+import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { useCallback, useRef } from 'react';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
+import { queryClient } from './query';
 
 /** The service, through the dev server's proxy (vite.config.ts) or the native app's data host. */
 export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
@@ -49,44 +52,61 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
   }
 }
 
-let manifestAt = 0, manifestP: Promise<ConditionsManifest | undefined> | undefined;
-/** The manifest, asked for at most once a minute (the service's own max-age). */
-export function getManifest(): Promise<ConditionsManifest | undefined> {
-  if (!manifestP || Date.now() - manifestAt > 60e3) {
-    manifestAt = Date.now();
-    manifestP = cachedFetch(`${CONDITIONS_API}/manifest.json`, false).then((r) => r?.json()).catch(() => undefined);
-  }
-  return manifestP;
-}
+/**
+ * The manifest: asked for again after a minute at most (the service's own max-age), every 5 minutes while the app is
+ * in front, and on coming back to it. An answer with the same `generatedAt` keeps the one held, so nothing redraws.
+ * On a failure the last answer stays.
+ */
+export const manifestQuery = queryOptions({
+  queryKey: ['manifest'],
+  queryFn: async () => {
+    const m = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false).then((r) => r?.json() as Promise<ConditionsManifest> | undefined);
+    if (!m) throw new Error('no manifest');
+    return m;
+  },
+  staleTime: 60e3,
+  refetchInterval: 5 * 60e3,
+  refetchOnWindowFocus: true,
+  structuralSharing: (old: unknown, next: unknown) =>
+    (old as ConditionsManifest | undefined)?.generatedAt === (next as ConditionsManifest).generatedAt ? old : next,
+});
 
+/** The manifest; nothing from the network in pack mode (the last one held stays). */
+export const useManifest = (pack: boolean) => useQuery({ ...manifestQuery, enabled: !pack }).data;
 
 /** A packed JSON file, whether or not the browser already unpacked it (Content-Encoding). */
 async function readJson<T>(res: Response): Promise<T> {
   return JSON.parse(new TextDecoder().decode(await unpack(compression, new Uint8Array(await res.arrayBuffer()))));
 }
 
-/** The national core file the manifest points to. */
 /** The core files' paths, one per region (older services: the one national file). */
 export const corePaths = (m: ConditionsManifest) => Object.values(m.cores ?? (m.core ? { no: m.core } : {}));
 
 /**
  * Every region's core file, merged into one: all of them are small (Norway's about 150 KB), so all are loaded. When
- * there are many regions, load only those in view. Undefined when none could be read.
+ * there are many regions, load only those in view. Core files never change at their address: kept for good.
  */
-export function getCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
-  // Asked for early at start-up (startConditions) and again by the app: one request for the same files.
-  const key = corePaths(m).map((c) => c.path).join(',');
-  if (coreP?.key !== key) coreP = { key, p: loadCore(m) };
-  return coreP.p;
-}
-let coreP: { key: string; p: ReturnType<typeof loadCore> } | undefined;
+const coreQuery = (m: ConditionsManifest | undefined) => queryOptions({
+  queryKey: ['core', m ? corePaths(m).map((c) => c.path).join(',') : ''],
+  queryFn: m ? async () => {
+    const c = await loadCore(m);
+    if (!c) throw new Error('no core file could be read');
+    return c;
+  } : skipToken,
+  staleTime: Infinity,
+});
+
+/** The core files the manifest names; while new ones load, the last ones stay. */
+export const useCore = (m: ConditionsManifest | undefined) =>
+  useQuery({ ...coreQuery(m), placeholderData: keepPreviousData }).data;
 
 /**
- * Start fetching the manifest and the core files at once, as the app's code loads: the app's own effects run only
- * after the map is made (about half a second), and the forecasts and observations would wait for that.
+ * Start fetching the manifest and the core files at once, as the app's code loads: the app's own hooks run only
+ * after the map is made (about half a second), and the forecasts and observations would wait for that. The hooks
+ * then find them in the query client.
  */
 export function startConditions() {
-  void getManifest().then((m) => m && getCore(m)).catch(() => undefined);
+  void queryClient.fetchQuery(manifestQuery).then((m) => queryClient.prefetchQuery(coreQuery(m))).catch(() => undefined);
 }
 
 async function loadCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
@@ -325,15 +345,78 @@ export function dailyInView(m: ConditionsManifest, products: string[], view: BBo
 export const loadDaily = (m: ConditionsManifest, products: string[], view: BBox) =>
   Promise.all(products.map((p) => load(dailySource(m, p), view, `daily/${p}`))).then(() => undefined);
 
+// ---------- The tiles in view, as queries ----------
+//
+// One query per view (the view's box, the model or products, the groups). The answer is drawn from memory at once
+// (`placeholderData`, while the view's tiles load), then again once they are in. A result with the same `key` as the
+// one shown keeps that object, so the map doesn't redraw for nothing. Decoded grids leave the query client soon: the
+// tile memory above keeps the tiles.
+
+/**
+ * What is in view, from memory now and again after `load`. `keep`: while the view has nothing in memory, keep showing
+ * the last view (a pan into unloaded tiles doesn't blank the map). Undefined when off.
+ */
+function useInView<T extends { key?: string; level?: number }>(
+  name: string, key: unknown[], on: boolean, now: () => T | undefined, load: () => Promise<unknown>, keep: boolean,
+): { view: T | undefined; loading: boolean } {
+  const queryKey = [name, ...key];
+  const hash = JSON.stringify(queryKey);
+  // Stable for a key, so the placeholder is worked out once per view, not on every render of the app.
+  const placeholderData = useCallback((last: T | null | undefined) => (on ? now() : undefined) ?? (keep ? last : undefined), [hash, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = useQuery({
+    queryKey,
+    queryFn: on ? async () => { await load().catch(() => undefined); return now() ?? null; } : skipToken,
+    // (Query's types can't tell that a generic T is no function.)
+    placeholderData: placeholderData as never,
+    gcTime: 30e3,
+  });
+  const v = on ? (q.data as T | null | undefined) ?? undefined : undefined;
+  // Same content (key and level), same object.
+  const shown = useRef<T | undefined>(undefined);
+  const same = (a?: T, b?: T) => !!a && !!b && a.key !== undefined && a.key === b.key && a.level === b.level;
+  if (!same(v, shown.current)) shown.current = v;
+  return { view: shown.current, loading: on && q.isFetching };
+}
+
+/** The weather in view, for these tile groups. */
+export const useWeatherInView = (m: ConditionsManifest | undefined, model: string, view: BBox | undefined, groups: TileGroup[], on: boolean) =>
+  useInView('weather', [m?.generatedAt, model, view, groups.join()], on && !!m && !!view && !!model,
+    () => weatherInView(m!, model, view!, groups), () => loadView(m!, model, view!, groups), true).view;
+
+/** Daily history and the snow model in view, for these products. */
+export const useDailyInView = (m: ConditionsManifest | undefined, products: string[], view: BBox | undefined, on: boolean) =>
+  useInView('daily', [m?.generatedAt, products.join(), view], on && !!m && !!view && products.length > 0,
+    () => dailyInView(m!, products, view!), () => loadDaily(m!, products, view!), true).view;
+
+/** Wind aloft in view, and whether its tiles are loading. A view with nothing in memory shows nothing. */
+export const useAloftInView = (m: ConditionsManifest | undefined, model: string, view: BBox | undefined, on: boolean) =>
+  useInView('aloft', [m?.generatedAt, model, view], on && !!m && !!view && !!model,
+    () => aloftInView(m!, model, view!), () => loadAloft(m!, model, view!), false);
+
 // ---------- The finest cells around a point or a route (the cards, their graphs, a route's timing) ----------
 
 export type Cells = { generatedAt: string; weather: WeatherGrid[]; daily: DailyGrid[] };
 
 /** All models and daily products at the finest cells around a box, from the service; the last copy when offline. */
-export async function getCells(b: BBox): Promise<Cells | undefined> {
+async function getCells(b: BBox): Promise<Cells | undefined> {
   const r = (x: number) => x.toFixed(3);
   const res = await cachedFetch(`${CONDITIONS_API}/cells?bbox=${r(b.south)},${r(b.west)},${r(b.north)},${r(b.east)}`, false);
   if (!res) return undefined;
   const c = await res.json().catch(() => undefined);
   return c?.weather ? (c as Cells) : undefined;
+}
+
+/**
+ * The cells around a point or a route (rounded to about 100 m), asked for again when the manifest changes; the last
+ * answer for the same box stays while that loads. Undefined when off (pack mode), or until the first answer.
+ */
+export function useCells(b: BBox | undefined, m: ConditionsManifest | undefined, on: boolean): Cells | undefined {
+  const box = b && [b.south, b.west, b.north, b.east].map((x) => x.toFixed(3)).join(',');
+  const q = useQuery({
+    queryKey: ['cells', box, m?.generatedAt],
+    queryFn: on && b && m ? async () => (await getCells(b)) ?? null : skipToken,
+    placeholderData: (last, lastQuery) => (lastQuery?.queryKey[1] === box ? last : undefined),
+    gcTime: 5 * 60e3,
+  });
+  return on && box ? q.data ?? undefined : undefined;
 }

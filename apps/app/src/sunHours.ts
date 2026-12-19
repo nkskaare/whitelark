@@ -1,7 +1,9 @@
 // Sun at one point through time, for the timeline: the point's horizon (terrain all around, 15 km) against the
 // sun's path, the slope's own facing, and cloud cover. The same bands and colours as the sun layer on the map.
 import { sunPosition, sunValue, sunContrast, sunColor, twilightValue, type Rgba, type Scale } from '@whitelark/core';
-import { useEffect, useState } from 'react';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { queryClient } from './data/query';
+import { useSettled } from './data/useSettled';
 import { HORIZON_STEPS, pointHorizon } from './map/analysisProtocol';
 
 export type PointSky = { lat: number; lon: number; tan: Float32Array; slopeDeg: number; aspectDeg: number };
@@ -42,30 +44,21 @@ export function sunHours(p: PointSky, from: number, to: number) {
 /** Local midnight before t. */
 export const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
-const skies = new Map<string, Promise<PointSky>>();
-/** A place's horizon, slope and aspect, worked out once per place (to ~10 m). */
-export function skyAt(lat: number, lon: number): Promise<PointSky> {
-  const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
-  let p = skies.get(key);
-  if (!p) {
-    p = pointHorizon(lat, lon, new AbortController().signal).then((h) => ({ ...h, lat, lon }));
-    p.catch(() => skies.delete(key));
-    skies.set(key, p);
-    if (skies.size > 300) skies.delete(skies.keys().next().value!);
-  }
-  return p;
-}
+/** A place's horizon, slope and aspect (to ~10 m): worked out once per place and kept a while. */
+const skyQuery = (lat: number, lon: number) => queryOptions({
+  queryKey: ['sky', lat.toFixed(4), lon.toFixed(4)],
+  // Never cancelled: the route's sun may wait on the same place (as before).
+  queryFn: () => pointHorizon(lat, lon, new AbortController().signal).then((h): PointSky => ({ ...h, lat, lon })),
+  staleTime: Infinity,
+  gcTime: 30 * 60e3,
+});
+export const skyAt = (lat: number, lon: number) => queryClient.fetchQuery(skyQuery(lat, lon));
 
-/** The horizon of a place, once it is known. */
+/** The horizon of a place, once it is known; asked for once the place has held for 150 ms. */
 export function useSky(at?: { lat: number; lon: number }) {
-  const [sky, setSky] = useState<PointSky>();
-  const key = at && `${at.lat.toFixed(4)},${at.lon.toFixed(4)}`;
-  useEffect(() => {
-    if (!at) return setSky(undefined);
-    let live = true;
-    const id = setTimeout(() => skyAt(at.lat, at.lon).then((s) => live && setSky(s)).catch(() => undefined), 150);
-    return () => { live = false; clearTimeout(id); };
-  }, [key]);
+  const key = at ? `${at.lat.toFixed(4)},${at.lon.toFixed(4)}` : '';
+  const ask = useSettled(at, key, 150);
+  const sky = useQuery(ask ? skyQuery(ask.lat, ask.lon) : { queryKey: ['sky', ''], queryFn: skipToken }).data;
   return sky && at && Math.abs(sky.lat - at.lat) < 1e-4 && Math.abs(sky.lon - at.lon) < 1e-4 ? sky : undefined;
 }
 
