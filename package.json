@@ -8,14 +8,19 @@
     "dev": "pnpm --filter @whitelark/app dev",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
+    "format": "biome format --write && if command -v uv >/dev/null; then uvx ruff@0.17.8 format pipeline/packs; else echo \"uv not found: the Python in pipeline/packs is left as it is\"; fi",
+    "format:check": "biome format",
     "wind": "pnpm --filter @whitelark/wind dev",
     "conditions": "pnpm --filter @whitelark/conditions dev",
     "deploy:login": "pnpm --filter @whitelark/edge run login",
     "deploy:web": "pnpm --filter @whitelark/edge run deploy",
     "tilesets:upload": "pnpm --filter @whitelark/edge run upload-tileset",
-    "release": "pnpm --filter @whitelark/app run release"
+    "release": "pnpm --filter @whitelark/app run release",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "lefthook": "2.3.3",
     "typescript": "^7.0.2"
   },
   "packageManager": "pnpm@10.30.1"

@@ -27,12 +27,18 @@ The conditions stack (weather tiles for whole countries) runs in Docker: see [in
 ## Before you open a pull request
 
 ```bash
+pnpm format:check
 pnpm typecheck
 pnpm test
 pnpm --filter @whitelark/app build
 ```
 
-CI runs the same three on every pull request, and it must pass before a merge.
+CI runs the same on every pull request, and it must pass before a merge.
+
+- **Formatting:** [Biome](https://biomejs.dev) formats TS, JSON, CSS, Markdown and YAML (`biome.json`). `pnpm install` sets up a git
+  hook that formats the files you commit; `pnpm format` formats everything (and the Python in `pipeline/packs` with
+  ruff, if you have uv). To skip the hook once: `git commit --no-verify`. For `git blame` without the big reformat:
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs` (GitHub does this by itself).
 
 - **UI changes:** try them in a browser, on a phone-sized window too (720 px and narrower), and add a screenshot to the
   pull request.

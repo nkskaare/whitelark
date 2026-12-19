@@ -1,4 +1,4 @@
-# Typecheck, unit tests and the app's production build, on every push and pull request, and for each release
+# Formatting, typecheck, unit tests and the app's production build, on every push and pull request, and for each release
 # (release.yml calls it). Actions are pinned by commit; Dependabot moves the pins.
 # The Python pack builder and the Docker stack are not checked here: they need data downloads.
 name: CI
@@ -31,6 +31,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check # Biome, as the pre-commit hook runs it (docs/PLAN-format.md)
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @whitelark/app build
