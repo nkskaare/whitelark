@@ -1,3 +1,6 @@
 # Cache headers on Cloudflare (Workers static assets). Vite names these files by their content: they never change.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+# The version deployed, polled by the hosting's box: always ask again.
+/version.json
+  Cache-Control: no-cache

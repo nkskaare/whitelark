@@ -1,4 +1,5 @@
-# Typecheck, unit tests and the app's production build, on every push and pull request.
+# Typecheck, unit tests and the app's production build, on every push and pull request, and for each release
+# (release.yml calls it). Actions are pinned by commit; Dependabot moves the pins.
 # The Python pack builder and the Docker stack are not checked here: they need data downloads.
 name: CI
 
@@ -6,6 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -20,11 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4 # the version comes from package.json's packageManager
-      - uses: actions/setup-node@v5
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0; pnpm's version comes from package.json's packageManager
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: .node-version
           cache: pnpm

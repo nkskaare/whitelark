@@ -12,7 +12,7 @@
 //   GET    /stations/latest                               each station's latest values (at most 6 h old)
 //   GET    /stations/at/<ISO hour>                        every station's values in that hour
 //   GET    /stations/<id>?hours=72&end=<ISO hour>         one station, hour by hour
-//   GET    /status
+//   GET    /status                                        what runs: versions, store, budget, latest runs
 //   GET    /places   POST /places   DELETE /places/<id>  places users keep offline: built with each run
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { MAX_LEVEL, MIN_LEVEL, TILE_GROUPS, dayKey, encodeTile, runKey, tileGeometry, type BBox, type ConditionsManifest, type TileGroup } from '@whitelark/core';
@@ -143,6 +143,8 @@ export function startApi(ctx: Context) {
       }
       if (req.method === 'GET' && parts[0] === 'status') {
         return send(res, 200, {
+          // The releases this API and the builder (its last manifest) run; null outside a released image.
+          version: config.version ?? null, builder: m?.builder ?? null,
           store: ctx.store.kind, source: config.openMeteoUrl, budget: ctx.budget.status(),
           tiles: { ...ctx.tiles.stats, inMemory: ctx.tiles.memorySize() },
           manifest: m && { generatedAt: m.generatedAt, core: m.core, cores: m.cores, models: Object.fromEntries(Object.entries(m.models).map(([k, v]) => [k, { run: v.run, builtAt: v.builtAt }])) },

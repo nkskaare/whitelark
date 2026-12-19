@@ -1,0 +1,202 @@
+# A release: a tag v<id> on main, where <id> is the newest file in apps/app/release-notes/ (`pnpm release` makes both).
+#
+#   1. the same checks as ci.yml, and that the tag is v<newest id>
+#   2. the conditions image (services/conditions/Dockerfile) for linux/amd64 and linux/arm64, each on its own native
+#      runner, pushed by digest, then joined into one tag: ghcr.io/<owner>/whitelark-conditions:<id> and :latest
+#   3. a signed build provenance attestation for that image, pushed to the registry beside it, so anyone can check it
+#      was built here from the tag (infra/README.md, "Use the published image")
+#   4. a GitHub release with the entry's title and items, and release.json: the entry, infra marks included
+#
+# Each job gets only the permissions it needs; actions are pinned by commit (Dependabot moves the pins).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: whitelark-conditions
+
+jobs:
+  check:
+    name: Checks
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  tag:
+    name: Tag is the newest release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      id: ${{ steps.id.outputs.id }}
+      image: ${{ steps.id.outputs.image }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @whitelark/app
+      - name: Check the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: pnpm --filter @whitelark/app --silent notes check-tag "$TAG"
+      - id: id
+        name: Id and image name
+        env:
+          TAG: ${{ github.ref_name }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "id=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${OWNER,,}/$IMAGE_NAME" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Image (${{ matrix.platform }})
+    needs: [check, tag]
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/conditions/Dockerfile
+          platforms: ${{ matrix.platform }}
+          build-args: WHITELARK_VERSION=${{ needs.tag.outputs.id }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.tag.outputs.id }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            org.opencontainers.image.title=Whitelark conditions service
+          # By digest only: the tags go on the joined image below. The attestation covers that one.
+          outputs: type=image,name=${{ needs.tag.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+      - name: Keep the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Join, tag and attest the image
+    needs: [tag, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+      id-token: write # signs the attestation (Sigstore, keyless)
+      attestations: write
+    outputs:
+      digest: ${{ steps.join.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: join
+        name: One multi-arch tag
+        env:
+          IMAGE: ${{ needs.tag.outputs.image }}
+          ID: ${{ needs.tag.outputs.id }}
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          docker buildx imagetools create -t "$IMAGE:$ID" -t "$IMAGE:latest" $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:$ID"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$ID" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no digest for $IMAGE:$ID"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Image: \`$IMAGE:$ID\` (\`$digest\`)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ needs.tag.outputs.image }}
+          subject-digest: ${{ steps.join.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+  github-release:
+    name: GitHub release
+    needs: [tag, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @whitelark/app
+      - name: Release text and release.json
+        env:
+          ID: ${{ needs.tag.outputs.id }}
+          IMAGE: ${{ needs.tag.outputs.image }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          notes() { pnpm --filter @whitelark/app --silent notes "$@"; }
+          notes json "$ID" > "$RUNNER_TEMP/release.json"
+          notes title "$ID" > "$RUNNER_TEMP/title.txt"
+          {
+            notes body "$ID"
+            printf '\n### Image\n\n`%s:%s` (linux/amd64, linux/arm64), `%s`\n' "$IMAGE" "$ID" "$DIGEST"
+          } > "$RUNNER_TEMP/body.md"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          ID: ${{ needs.tag.outputs.id }}
+        run: |
+          gh release create "$TAG" "$RUNNER_TEMP/release.json" \
+            --verify-tag \
+            --title "$ID: $(cat "$RUNNER_TEMP/title.txt")" \
+            --notes-file "$RUNNER_TEMP/body.md" \
+            --generate-notes

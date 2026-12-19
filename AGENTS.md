@@ -70,8 +70,23 @@ Single package: `pnpm --filter @whitelark/core test`, `cd apps/app && npx tsc --
   `m.fire('click', { lngLat, point: m.project(lngLat), originalEvent: {} })`. GeoJSON source data sits at
   `m.getSource(id)._data.geojson`.
 - **Keep docs in step:** the README next to the code (the app's features in `apps/app/README.md`; the front README
-  only for what a newcomer must know), the release notes (`apps/app/src/releaseNotes.ts`, newest
-  first; a new id shows a dot on the settings gear), and the plan's status.
+  only for what a newcomer must know), a note for the next release (below), and the plan's status.
+- **Release notes:** each PR that users would notice adds its own file in `apps/app/release-notes/next/`, named
+  after the change (`austria-stations.md`): `- ` lines in the app's plain words, and `infra` front matter when a
+  self-hosted stack must do more than pull new images (format in that folder's README). Never pick an id, never
+  edit a past release's file. CI warns on a PR that changes `apps/` or `services/` without a note; the label
+  `no-release-note` is for work users won't notice.
+
+## Releasing
+
+A release is a tag `v<id>` on `main`, where `<id>` is the newest file in `apps/app/release-notes/` (`0.65.md`).
+Only the maintainer releases: on an up-to-date `main`, `pnpm release` takes the next id and today's date, asks for a
+title, joins the notes in `next/` into `<id>.md`, deletes them, commits, tags `v<id>` and pushes `main` and the tag
+together (it refuses with no notes). The tag starts `.github/workflows/release.yml`: the checks of `ci.yml` and that
+the tag is the newest id, the conditions image for amd64 and arm64 on GHCR with a signed provenance attestation, and a
+GitHub release with the notes and `release.json` (the entry as JSON, infra marks included). The app's build writes
+`version.json` (`{"version":"<id>"}`), the version the settings show. Deploying whitelark.app is a step of its own,
+kept apart from this repo. Using the image: `infra/README.md`, "Use the published image".
 
 ## UI principles (from docs/ROADMAP.md)
 

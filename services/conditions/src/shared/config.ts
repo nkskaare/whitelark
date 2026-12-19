@@ -14,6 +14,8 @@ export const publicApi = new URL(openMeteoUrl).host.endsWith('open-meteo.com');
 const NONE = 1e12;
 
 export const config = {
+  /** The release this runs: set in the published image (release.yml), absent in a checkout. */
+  version: process.env.WHITELARK_VERSION || undefined,
   port: num('PORT', 5201),
   /** Tiles, the core file, kept places and the budget's ledger. */
   cacheDir: process.env.CACHE_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../.cache'),

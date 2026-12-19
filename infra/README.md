@@ -196,6 +196,51 @@ shown.
   service only uses plain S3 calls, so any S3-compatible store works.
 - `packageManager` in the root `package.json` pins pnpm, so the image installs the way the host does.
 
+## Use the published image
+
+Each release (a tag `v<id>`, see [AGENTS.md](../AGENTS.md), "Releasing") publishes the conditions service's image
+for linux/amd64 and linux/arm64: `ghcr.io/nkskaare/whitelark-conditions:<id>`, and `:latest`. Anyone can pull it,
+with no sign-in. With it, a server pulls the image instead of building it (a slow `pnpm install` on a small machine).
+
+`docker-compose.yml` keeps `build:`, so a checkout still builds what it has. To run a release instead, check out its
+tag (for the Compose files and configs of that version) and add a Compose file of your own beside it, say
+`infra/image.yml` (not in the repo):
+
+```yaml
+services:
+  conditions-builder:
+    image: ghcr.io/nkskaare/whitelark-conditions:${WHITELARK_VERSION:?set WHITELARK_VERSION}
+    build: !reset null
+  conditions-api:
+    image: ghcr.io/nkskaare/whitelark-conditions:${WHITELARK_VERSION:?set WHITELARK_VERSION}
+    build: !reset null
+```
+
+```bash
+git checkout v0.65
+WHITELARK_VERSION=0.65 docker compose -f infra/docker-compose.yml -f infra/image.yml --profile sync pull
+WHITELARK_VERSION=0.65 docker compose -f infra/docker-compose.yml -f infra/image.yml --profile sync up -d
+```
+
+The API's `/status` then says which release the API runs (`version`) and which the builder last wrote with
+(`builder`); both are `null` in an image built from a checkout.
+
+**Check where an image came from.** Each image carries a signed build provenance attestation from the release
+workflow (`.github/workflows/release.yml`), made at the tag. With the GitHub CLI:
+
+```bash
+gh attestation verify oci://ghcr.io/nkskaare/whitelark-conditions:0.65 --repo nkskaare/whitelark \
+  --signer-workflow nkskaare/whitelark/.github/workflows/release.yml --source-ref refs/tags/v0.65
+```
+
+It passes only for an image that workflow built from that tag; one pushed by hand, or from another branch, fails. To
+be sure the image can't change after the check, pull the digest it printed (`…@sha256:…`), not the tag.
+
+**Release notes for self-hosters.** A release whose stack needs more than new images says so in its GitHub release,
+under "For self-hosters", and in its `release.json` asset (the release's notes as JSON): `infra.refetch` lists the
+Open-Meteo data sets to fetch again (see "Sync notes"), `infra.note` explains, and `infra.manual: true` marks a step
+to do by hand.
+
 ## On a server
 
 The same stack runs on any Linux machine with Docker (ARM or x86, about 8 GB of memory and 40 GB of disk for Norway's

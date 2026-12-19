@@ -1,0 +1,35 @@
+# A warning, never a failure, on pull requests that change apps/ or services/ and add no note for the next release
+# (apps/app/release-notes/next/, see its README). The label no-release-note silences it, for work users won't notice.
+name: Release note
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  note:
+    name: Note for the next release
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-release-note') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Look for a note
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename')
+          if ! grep -qE '^(apps|services)/' <<< "$files"; then
+            echo "Nothing in apps/ or services/ changed: no note needed."
+          elif grep -E '^apps/app/release-notes/next/.+\.md$' <<< "$files" | grep -qv '/README\.md$'; then
+            echo "Has a note for the next release."
+          else
+            msg="This changes apps/ or services/ but adds no note in apps/app/release-notes/next/. Add one if users would notice (see its README), or the label no-release-note if not."
+            echo "::warning title=No release note::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
