@@ -9,6 +9,7 @@ import {
   type TileHeader, type TileId, type TileVariable, type WeatherGrid,
 } from '@whitelark/core';
 import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { useCallback, useRef } from 'react';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
 import { queryClient } from './query';
@@ -343,6 +344,54 @@ export function dailyInView(m: ConditionsManifest, products: string[], view: BBo
 }
 export const loadDaily = (m: ConditionsManifest, products: string[], view: BBox) =>
   Promise.all(products.map((p) => load(dailySource(m, p), view, `daily/${p}`))).then(() => undefined);
+
+// ---------- The tiles in view, as queries ----------
+//
+// One query per view (the view's box, the model or products, the groups). The answer is drawn from memory at once
+// (`placeholderData`, while the view's tiles load), then again once they are in. A result with the same `key` as the
+// one shown keeps that object, so the map doesn't redraw for nothing. Decoded grids leave the query client soon: the
+// tile memory above keeps the tiles.
+
+/**
+ * What is in view, from memory now and again after `load`. `keep`: while the view has nothing in memory, keep showing
+ * the last view (a pan into unloaded tiles doesn't blank the map). Undefined when off.
+ */
+function useInView<T extends { key?: string; level?: number }>(
+  name: string, key: unknown[], on: boolean, now: () => T | undefined, load: () => Promise<unknown>, keep: boolean,
+): { view: T | undefined; loading: boolean } {
+  const queryKey = [name, ...key];
+  const hash = JSON.stringify(queryKey);
+  // Stable for a key, so the placeholder is worked out once per view, not on every render of the app.
+  const placeholderData = useCallback((last: T | null | undefined) => (on ? now() : undefined) ?? (keep ? last : undefined), [hash, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = useQuery({
+    queryKey,
+    queryFn: on ? async () => { await load().catch(() => undefined); return now() ?? null; } : skipToken,
+    // (Query's types can't tell that a generic T is no function.)
+    placeholderData: placeholderData as never,
+    gcTime: 30e3,
+  });
+  const v = on ? (q.data as T | null | undefined) ?? undefined : undefined;
+  // Same content (key and level), same object.
+  const shown = useRef<T | undefined>(undefined);
+  const same = (a?: T, b?: T) => !!a && !!b && a.key !== undefined && a.key === b.key && a.level === b.level;
+  if (!same(v, shown.current)) shown.current = v;
+  return { view: shown.current, loading: on && q.isFetching };
+}
+
+/** The weather in view, for these tile groups. */
+export const useWeatherInView = (m: ConditionsManifest | undefined, model: string, view: BBox | undefined, groups: TileGroup[], on: boolean) =>
+  useInView('weather', [m?.generatedAt, model, view, groups.join()], on && !!m && !!view && !!model,
+    () => weatherInView(m!, model, view!, groups), () => loadView(m!, model, view!, groups), true).view;
+
+/** Daily history and the snow model in view, for these products. */
+export const useDailyInView = (m: ConditionsManifest | undefined, products: string[], view: BBox | undefined, on: boolean) =>
+  useInView('daily', [m?.generatedAt, products.join(), view], on && !!m && !!view && products.length > 0,
+    () => dailyInView(m!, products, view!), () => loadDaily(m!, products, view!), true).view;
+
+/** Wind aloft in view, and whether its tiles are loading. A view with nothing in memory shows nothing. */
+export const useAloftInView = (m: ConditionsManifest | undefined, model: string, view: BBox | undefined, on: boolean) =>
+  useInView('aloft', [m?.generatedAt, model, view], on && !!m && !!view && !!model,
+    () => aloftInView(m!, model, view!), () => loadAloft(m!, model, view!), false);
 
 // ---------- The finest cells around a point or a route (the cards, their graphs, a route's timing) ----------
 

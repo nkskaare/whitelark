@@ -94,3 +94,7 @@ Each step: typecheck, tests, the app build, and the browser (map, point card, ro
   `getCore`); `startConditions` fills the client early. One manifest request at start (was: one, through a memo); an
   unchanged manifest keeps its object; with the network failing the manifest still comes from the Cache API. Bundle:
   2 457.6 → 2 491.0 KB (730.7 → 740.1 KB gzipped, +1.3 %).
+- 2026-12-19: step 2 done. `useWeatherInView`, `useDailyInView` and `useAloftInView` in `data/conditions.ts`, on one
+  shared `useInView`: the view's tiles drawn from memory at once (`placeholderData`, worked out once per view), then
+  again when loaded; a result with the same key keeps its object. Three effects leave `App.tsx`. Checked in the
+  browser: tiles load on pan and zoom, a jump into unloaded tiles draws coarse weather at once (no worse than before), layer switches load the right groups and daily products.

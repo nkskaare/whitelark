@@ -19,7 +19,6 @@ import {
   timeRange,
   windAt,
   type BBox,
-  type DailyGrid,
   type DailyVariable,
   type ElevationBand,
   type LatLon,
@@ -41,7 +40,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { ALOFT_COARSEST, aloftInView, dailyInView, dailyProductsFor, getCells, loadAloft, startConditions, useCore, useManifest, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
+import { ALOFT_COARSEST, dailyProductsFor, getCells, startConditions, useAloftInView, useCore, useDailyInView, useManifest, useWeatherInView, type Cells } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -317,25 +316,14 @@ export function App() {
     return [...g].sort();
   }, [field, layers.arrows]);
   const view = liveCamera?.bounds;
-  const [tiles, setTiles] = useState<TileView>();
   // Tiles follow the model picked whenever the service has it, also one the area's bundle doesn't (ICON-CH).
   const tileModel = manifest?.models[modelId] ? modelId : grid?.model.id ?? modelId;
   // Wind aloft from the model in use when it has pressure levels; else the region's source for wind aloft (ICON-CH has
   // none: ICON in Switzerland).
   const aloftModel = sourceInfo(tileModel)?.ports.includes('aloft') ? tileModel
     : pickSource('aloft', mapAt, (id) => !!manifest?.models[id])?.id ?? tileModel;
-  useEffect(() => {
-    if (!manifest || !view || !tileModel || pack) return setTiles(undefined);
-    // Draw what is in memory now, then again once the missing tiles are in.
-    const show = () => setTiles((old) => {
-      const v = weatherInView(manifest, tileModel, view, tileGroups);
-      return v && old && v.key === old.key ? old : v ?? old;
-    });
-    let live = true;
-    show();
-    loadView(manifest, tileModel, view, tileGroups).then(() => { if (live) show(); }, () => undefined);
-    return () => { live = false; };
-  }, [manifest, tileModel, JSON.stringify(view), tileGroups.join(), !!pack]);
+  // Drawn from what is in memory at once, then again once the missing tiles are in (data/conditions.ts).
+  const tiles = useWeatherInView(manifest, tileModel, view, tileGroups, !pack);
   const tileGrid = tiles && tiles.grid.model.id === tileModel ? tiles.grid : undefined;
 
   // Daily history and the snow model in view, for the layer shown (and the wind arrows in the past).
@@ -346,18 +334,7 @@ export function App() {
     if (layers.arrows) vars.push('windDirectionDominant');
     return dailyProductsFor(vars);
   }, [field, layers.arrows]);
-  const [dailyTiles, setDailyTiles] = useState<{ daily: DailyGrid[]; key: string }>();
-  useEffect(() => {
-    if (!manifest || !view || pack || !dailyProducts.length) return setDailyTiles(undefined);
-    const show = () => setDailyTiles((old) => {
-      const v = dailyInView(manifest, dailyProducts, view);
-      return v && old && v.key === old.key ? old : v ?? old;
-    });
-    let live = true;
-    show();
-    loadDaily(manifest, dailyProducts, view).then(() => { if (live) show(); }, () => undefined);
-    return () => { live = false; };
-  }, [manifest, JSON.stringify(view), dailyProducts.join(), !!pack]);
+  const dailyTiles = useDailyInView(manifest, dailyProducts, view, !pack);
   /** What the map layers read: the area's bundle with the daily tiles in view in place of its own daily grids. */
   const mapBundle = useMemo(() => {
     if (!bundle || !dailyTiles) return bundle;
@@ -497,21 +474,7 @@ export function App() {
 
   // Wind aloft from the national tiles when zoomed in to a region or closer (level 0 or 1: coarser cells say little
   // about a mountain); else the area's bundle, inside the area.
-  const [aloftView, setAloftView] = useState<ReturnType<typeof aloftInView>>();
-  // While the tiles in view load (the service makes a region's on the first ask after each run: a few seconds).
-  const [aloftLoading, setAloftLoading] = useState(false);
-  useEffect(() => {
-    if (!manifest || !view || !aloftModel || pack || !aloftOn) { setAloftLoading(false); return setAloftView(undefined); }
-    const show = () => setAloftView((old) => {
-      const v = aloftInView(manifest, aloftModel, view);
-      return v && old && v.level === old.level && v.grid && old.grid && 'key' in v && 'key' in old && v.key === old.key ? old : v;
-    });
-    let live = true;
-    show();
-    setAloftLoading(true);
-    loadAloft(manifest, aloftModel, view).then(() => { if (live) show(); }, () => undefined).finally(() => { if (live) setAloftLoading(false); });
-    return () => { live = false; };
-  }, [manifest, aloftModel, JSON.stringify(view), !!pack, aloftOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { view: aloftView, loading: aloftLoading } = useAloftInView(manifest, aloftModel, view, !pack && aloftOn);
   const aloftTiles = useMemo(() => {
     const g = aloftView?.grid, a = g && aloftFromValues(g);
     return a ? { ...g, aloft: a } : undefined;
