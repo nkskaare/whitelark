@@ -60,8 +60,17 @@ const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
-/** ICON-CH's domain, a little inside it (the grid is rotated): the Alps from the Massif Central to Slovenia. */
-const ALPS: BBox = { south: 43.2, west: 1.5, north: 49.5, east: 15.5 };
+const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
+/** Tirol (North and East Tyrol), for its avalanche service's stations. */
+const TIROL: BBox = { south: 46.6, west: 10.0, north: 47.8, east: 13.0 };
+/** The Euregio's Italian side, South Tyrol and Trentino: Tirol's avalanche bulletin covers them too. */
+const EUREGIO_SOUTH: BBox = { south: 45.6, west: 10.3, north: 47.1, east: 12.5 };
+/**
+ * ICON-CH's domain, a little inside it (the grid is rotated): the Alps from the Massif Central to Slovenia and Vienna.
+ * Its east edge runs from 16.4° E (46.3° N) to 16.75° E (49.1° N), probed 2026-12-18: Austria east of 16.3° E (the
+ * Vienna basin, Burgenland: no mountains) gets ICON.
+ */
+const ALPS: BBox = { south: 43.2, west: 1.5, north: 49.5, east: 16.3 };
 /** MET Nordic's domain, roughly: the Nordic countries and the Baltic (outside it, Open-Meteo's blend is ECMWF). */
 const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 
@@ -84,6 +93,9 @@ export const SOURCES: SourceInfo[] = [
     resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway' },
   { id: 'senorge', name: 'seNorge snow model', provider: 'NVE / MET Norway', ports: ['snowpack'], coverage: [NORWAY],
     resolutionKm: 1, access: 'open', licence: 'NLOD', attribution: 'NVE, MET Norway' },
+  { id: 'snowgrid', name: 'SNOWGRID', provider: 'GeoSphere Austria', ports: ['snowpack'], coverage: [AUSTRIA],
+    resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'GeoSphere Austria',
+    note: 'Daily snow depth to yesterday; no forecast.' },
   // Avalanche forecasts and observations.
   { id: 'varsom', name: 'Varsom', provider: 'NVE', ports: ['avalanche'], coverage: [NORWAY, SVALBARD],
     access: 'open', licence: 'NLOD', attribution: 'NVE / Varsom' },
@@ -92,6 +104,10 @@ export const SOURCES: SourceInfo[] = [
   { id: 'slf', name: 'SLF avalanche bulletin', provider: 'WSL Institute for Snow and Avalanche Research SLF', ports: ['avalanche'],
     coverage: [SWITZERLAND], access: 'open', licence: 'free, with attribution', attribution: 'SLF',
     note: 'CAAML v6; region shapes from EAWS (CC0).' },
+  { id: 'eaws-at', name: 'Austrian avalanche bulletins', provider: 'The avalanche warning services of the Austrian states and the Euregio, via avalanche.report',
+    ports: ['avalanche'], coverage: [AUSTRIA, EUREGIO_SOUTH], access: 'open', licence: 'free, with attribution',
+    attribution: 'Lawinenwarndienste Kärnten, Niederösterreich, Oberösterreich, Salzburg, Steiermark, Tirol, Vorarlberg; Euregio',
+    note: 'CAAML v6, one file per service and day (EAWS); with Tirol, South Tyrol and Trentino. Region shapes from EAWS (CC0).' },
   // Station networks: all of a region's networks are used together, not only the first.
   { id: 'frost', name: 'Frost', provider: 'MET Norway', ports: ['stations'], coverage: [NORWAY, SVALBARD],
     access: 'key', licence: 'CC BY 4.0', attribution: 'MET Norway', note: 'Free client id, registered with an e-mail.' },
@@ -105,6 +121,10 @@ export const SOURCES: SourceInfo[] = [
     access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss', note: 'One file per station: the last day, hourly.' },
   { id: 'imis', name: 'IMIS', provider: 'SLF', ports: ['stations'], coverage: [SWITZERLAND],
     access: 'open', licence: 'CC BY 4.0', attribution: 'SLF', note: 'About 200 stations high in the Alps: snow, ridge wind. The last day, half-hourly.' },
+  { id: 'tawes', name: 'TAWES', provider: 'GeoSphere Austria', ports: ['stations'], coverage: [AUSTRIA],
+    access: 'open', licence: 'CC BY 4.0', attribution: 'GeoSphere Austria', note: 'About 285 stations, every 10 minutes; snow depth at about 115.' },
+  { id: 'lwd-tirol', name: 'LWD Tirol stations', provider: 'Land Tirol (avalanche warning service, hydrology office)', ports: ['stations'],
+    coverage: [TIROL], access: 'open', licence: 'CC BY 4.0', attribution: 'Land Tirol', note: 'About 220 stations, many on ridges and summits: the latest hour only.' },
   // Radar.
   { id: 'rainviewer', name: 'RainViewer', provider: 'RainViewer', ports: ['radar'], coverage: 'world',
     access: 'open', licence: 'free, with attribution', attribution: 'RainViewer' },
@@ -153,6 +173,18 @@ export const REGIONS: Region[] = [
       aloft: ['icon', 'ecmwf', 'gfs'],
       avalanche: ['slf'],
       stations: ['meteoswiss', 'imis'],
+      radar: ['rainviewer'],
+    },
+  },
+  {
+    // docs/PLAN-austria.md.
+    id: 'at', name: 'Austria', bbox: AUSTRIA, outline: OUTLINES.at,
+    prefer: {
+      weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
+      aloft: ['icon', 'ecmwf', 'gfs'],
+      avalanche: ['eaws-at'],
+      snowpack: ['snowgrid'],
+      stations: ['tawes', 'lwd-tirol'],
       radar: ['rainviewer'],
     },
   },

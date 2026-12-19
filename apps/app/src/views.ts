@@ -75,7 +75,7 @@ export const BUILTIN_VIEWS: SavedView[] = [
   },
   {
     id: 'wind-loading', name: 'Wind loading', builtin: true,
-    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'esri-imagery', field: 'wind', windStyle: 'particles',
+    state: { ...DEFAULT_STATE, avalanche: true, basemap: 'satellite', field: 'wind', windStyle: 'particles',
       layers: { ...L, danger: false, arrows: true, observations: false }, opacity: { ...DEFAULT_OPACITY, weather: 0.8 } },
   },
   {

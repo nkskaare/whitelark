@@ -33,8 +33,14 @@ minute. Without the cache (stopped, or `VITE_TILES_URL=` empty) the app fetches 
 Which sources go through it is in `@whitelark/core`: a source whose tiles have a `cache` name (`basemaps.ts`, and the
 terrain in `tileSources.ts`). To add one: give it a `cache` name, after checking that its licence allows a shared
 cache. A source whose URL has `{key}` is served only when `TILE_KEY_<NAME>` is set in `infra/.env`. Today:
-OpenTopoMap, swisstopo (five layers) and the AWS terrain. Kartverket waits for its permission; Esri and EOX stay
-direct.
+OpenTopoMap, swisstopo (five layers), basemap.at's orthophoto and the AWS terrain. Kartverket waits for its
+permission; Esri and EOX stay direct.
+
+**Our own tile sets** are sources whose URL is `own:<name>`: a PMTiles file `<name>.pmtiles` the origin reads itself
+from `OWN_TILES` (a folder, mounted from `pipeline/packs/cache`, or an `https://` base such as a bucket; read by byte
+range). Today one: Austria's national map from BEV (`bev-oek`), built by `pipeline/packs/build_bev_map.py` (about
+40 GB downloaded once from BEV, a 4–5 GB file, never in git). Without the file the origin answers 404 and the app
+shows OpenTopoMap there. A file built anew is picked up while the origin runs.
 
 Measured (2026-12-13, a MacBook, a tilted view at zoom 14, a place not loaded before): straight from the providers
 4.3 s until every terrain, relief, slope and map tile is in; through the empty cache 5.1 s (every tile still comes from

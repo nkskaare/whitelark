@@ -115,7 +115,9 @@ One switch in the view (`avalanche`), on by default November to May. It turns on
 danger, observations and regions map features, the danger for the picked slope and along a route, and observations on
 the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbols.tsx`).
 
-- **Forecasts** from each region's service: Varsom in Norway, SLF in Switzerland. Texts stay in the service's words.
+- **Forecasts** from each region's service: Varsom in Norway, SLF in Switzerland, the states' services in Austria
+  (with South Tyrol and Trentino). Texts stay in the service's words. A forecast's day is the middle of its validity
+  (`forecastDay`): SLF's and Austria's run from 17:00 the day before.
 - **Observation card**: danger signs, avalanches, the observer's assessment, weather, snow profile and tests, and
   photos, which open big inside the app (`ui/PhotoViewer.tsx`: the whole screen on a phone, a box on a computer).
   Free text is never translated.
@@ -129,8 +131,11 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 ## Maps, views and settings
 
 - **Base maps** (`packages/core/src/basemaps.ts`): **Topo** and **Topo grey** stack each country's own map
-  (Kartverket over swisstopo over OpenTopoMap), so there is no choice to make. Tiles a map above fills are never
-  downloaded. Satellite and swisstopo's winter map with ski routes can be picked too.
+  (Kartverket, BEV in Austria, swisstopo, over OpenTopoMap), so there is no choice to make. BEV's map is one we cut
+  into tiles ourselves (`pipeline/packs/build_bev_map.py`) and only our tile service has (`own:` in `tileSources.ts`);
+  without it, OpenTopoMap shows. Tiles a map above fills are never
+  downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria over Esri). swisstopo's
+  winter map with ski routes can be picked too.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
   saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.

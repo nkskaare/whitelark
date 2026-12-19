@@ -20,7 +20,7 @@ import {
 import { MAX_LEVEL, type TileId } from './tiles';
 
 export {
-  Compression as PmCompression, TileType as PmTileType, EtagMismatch as PmEtagMismatch, ResolvedValueCache as PmResolvedCache,
+  PMTiles as PmTiles, Compression as PmCompression, TileType as PmTileType, EtagMismatch as PmEtagMismatch, ResolvedValueCache as PmResolvedCache,
   type Source as PmSource,
 };
 

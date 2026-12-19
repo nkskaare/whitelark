@@ -7,7 +7,9 @@ Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country
 - `norway/`: `varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`
 - `sweden/`: `smhi`
 - `switzerland/`: `slf`, `meteoswiss`, `imis`
-- `common/`: `http`, `xml`, `grid`
+- `austria/`: `eaws` (the Austrian services' and the Euregio's avalanche bulletins), `tawes`, `lwdtirol`, `snowgrid`
+  (GeoSphere's daily snow model: snow depth at points, to yesterday)
+- `common/`: `http`, `xml`, `grid`, `caaml` (the CAAML v6 bulletin format, for `slf` and `eaws`)
 
 `registry.ts` makes them. Tests in `test/<folder>/`, with saved real responses in `test/fixtures/` (personal names
 removed).
@@ -41,14 +43,20 @@ unit tests alone miss most of a decoder's problems.
 | SMHI | `sweden/smhi.ts` | ~180 stations hourly, ~400 with snow depth daily. Ids `SMHI:…` |
 | SwissMetNet (MeteoSwiss) | `switzerland/meteoswiss.ts` | 155 stations, hourly. Ids `MCH:…` |
 | IMIS (SLF) | `switzerland/imis.ts` | ~200 stations high in the Alps: snow stations on flat plots and wind stations on ridges. Ids `IMIS:…` |
+| TAWES (GeoSphere Austria) | `austria/tawes.ts` | ~285 stations, 10-minute values made hourly; the Data Hub's "historical" set reaches to the last 10 minutes, so past days fill too. Ids `TAWES:…` |
+| LWD Tirol | `austria/lwdtirol.ts` | ~220 stations of Tirol's avalanche service and hydrology office, wind stations on ridges with snow stations below. A snapshot (the latest hour), no past days. Ids `LWDT:…` (the station number) |
 
 Frost comes first; a station of a later network within 300 m of one already listed is the same one and is left out
 (`mergeStations` in core).
 
 ## Avalanche forecasts and observations
 
-- **Varsom** (`norway/varsom.ts`) and **SLF** (`switzerland/slf.ts`: the CAAML v6 bulletin, one per micro-region,
-  region shapes from EAWS). Texts stay in the service's words.
+- **Varsom** (`norway/varsom.ts`), **SLF** (`switzerland/slf.ts`) and the **Austrian services** (`austria/eaws.ts`).
+  SLF and Austria are CAAML v6, read by `common/caaml.ts`: per bulletin the highest danger rating, problems with
+  aspects and a height band (repeats of a day split in two dropped), the headline as summary where there is one;
+  region shapes from EAWS, simplified to about 15 m. Austria: one file per service and day on avalanche.report
+  (`eaws_bulletins/<day>/<day>-AT-0N.json`), today's and tomorrow's (404 until 17:00); Tirol's comes with South Tyrol
+  and Trentino. Texts stay in the service's words.
 - **Regobs** (`norway/regobs.ts`) maps every part of a registration into `ObservationDetail` and the snow profile model
   in core. Units: depths and snow depth in metres, grain size ×100 → mm, aspects as an 8-bit string from N clockwise,
   `ExposedHeightComboTID` 1 above / 2 below / 3 outside / 4 between. Free text is never translated; fixed keywords

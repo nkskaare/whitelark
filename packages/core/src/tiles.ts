@@ -479,6 +479,7 @@ export const dailyPath = (product: string, day: string, t: TileId) => `daily/${p
 export const DAILY_PRODUCTS: Record<string, DailyVariable[]> = {
   'met-nordic-daily': ['snowfallSum', 'rainSum', 'windSpeedMax', 'windGustMax', 'windDirectionDominant', 'temperatureMax', 'temperatureMin'],
   senorge: ['snowDepth', 'newSnowDepth', 'snowWetness'],
+  snowgrid: ['snowDepth'],
 };
 
 /** Daily tiles back as the DailyGrid the app's history code reads. */

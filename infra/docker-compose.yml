@@ -67,6 +67,10 @@ services:
     image: whitelark-tiles
     environment:
       CONTACT_URL: ${TILES_CONTACT_URL:-https://whitelark.app}
+      OWN_TILES: /own
+    # Our own tile sets (Austria's BEV map: pipeline/packs/build_bev_map.py writes bev-oek.pmtiles there).
+    volumes:
+      - ../pipeline/packs/cache:/own:ro
     restart: unless-stopped
 
   tiles:

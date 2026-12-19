@@ -52,6 +52,7 @@ const NORWAY: BBox = { south: 57.9, west: 4.0, north: 71.3, east: 31.2 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
+const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
 /**
  * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
  * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck.
@@ -64,12 +65,13 @@ const kartverket = (layer: string) => `https://cache.kartverket.no/v1/wmts/1.0.0
 export const BASEMAPS: BasemapProvider[] = [
   {
     id: 'topo', name: 'Topo', label: 'Auto', kind: 'topo', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
-    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'swisstopo' }, { id: 'kartverket' }],
-    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland; OpenTopoMap elsewhere',
+    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'swisstopo' }, { id: 'bev' }, { id: 'kartverket' }],
+    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria; OpenTopoMap elsewhere',
   },
   {
     id: 'grey', name: 'Topo grey', label: 'Auto', kind: 'grey', coverage: [WORLD], attribution: 'Each country\'s own map, OpenTopoMap elsewhere',
-    hillshade: true, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'kartverket-greyscale' }],
+    hillshade: true, packable: false,
+    under: [{ id: 'opentopomap', saturation: -1 }, { id: 'swisstopo-grey' }, { id: 'bev', saturation: -1 }, { id: 'kartverket-greyscale' }],
     note: 'Greyscale: weather colours stand out. The national map where there is one',
   },
   {
@@ -93,7 +95,12 @@ export const BASEMAPS: BasemapProvider[] = [
     note: 'Open topo map for everywhere; Kartverket is finer in Norway',
   },
   {
-    id: 'esri-imagery', name: 'Satellite', label: 'Esri', kind: 'satellite', coverage: [WORLD],
+    id: 'satellite', name: 'Satellite', label: 'Auto', kind: 'satellite', coverage: [WORLD], attribution: 'Each country\'s own imagery, Esri elsewhere',
+    hillshade: false, packable: false, under: [{ id: 'esri-imagery' }, { id: 'basemap-ortho' }],
+    note: 'The national imagery where there is one: basemap.at in Austria; Esri elsewhere',
+  },
+  {
+    id: 'esri-imagery', name: 'Esri imagery', label: 'Esri', kind: 'satellite', coverage: [WORLD],
     tiles: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', tileSize: 256, maxzoom: 19 },
     attribution: 'Imagery © Esri, Maxar, Earthstar Geographics', hillshade: false, packable: true,
     note: 'High resolution; free for development only',
@@ -128,6 +135,29 @@ export const BASEMAPS: BasemapProvider[] = [
     ],
     attribution: '© swisstopo, routes with SAC', hillshade: false, packable: false,
     note: 'Switzerland\'s winter map, with ski routes (blue dashes) and snowshoe routes (green). Online only',
+  },
+  {
+    // Austria's national map from BEV (CC BY 4.0): the 1:250 000 (KM250-R) to zoom 12, the 1:50 000 (KM50-R, the ÖK 50)
+    // from 13, where its text gets readable. Cut into one tile file by pipeline/packs/build_bev_map.py and served by
+    // our tile service only (`own:`). Relief drawn in. Grey: the same tiles, drawn grey. Never counted as filling the
+    // map under it: a tile service without the file (not built yet) answers 404, and OpenTopoMap must show then.
+    id: 'bev', name: 'BEV', label: 'BEV', kind: 'topo', coverage: [AUSTRIA], bounds: AUSTRIA,
+    tiles: { url: 'own:bev-oek', tileSize: 256, minzoom: 8, maxzoom: 15, cache: 'bev-oek' },
+    attribution: '© BEV (CC BY 4.0)', hillshade: false, packable: false, under: [{ id: 'opentopomap', saturation: -0.5 }],
+    note: 'Austria\'s national map: 1:250 000, and 1:50 000 from zoom 13',
+  },
+  {
+    id: 'bev-grey', name: 'BEV grey', label: 'BEV', kind: 'grey', coverage: [AUSTRIA], attribution: '© BEV (CC BY 4.0)',
+    hillshade: false, packable: false, under: [{ id: 'opentopomap', saturation: -1 }, { id: 'bev', saturation: -1 }],
+    note: 'Austria\'s national map, greyscale',
+  },
+  {
+    // Austria's open base map (CC BY 4.0, credit basemap.at): only its orthophoto, 30 cm, the best of its layers for
+    // us. Tiles are 404 outside Austria, so the imagery under shows through.
+    id: 'basemap-ortho', name: 'basemap.at orthophoto', label: 'basemap.at', kind: 'satellite', coverage: [AUSTRIA], bounds: AUSTRIA,
+    tiles: { url: 'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', tileSize: 256, maxzoom: 19, cache: 'basemap-ortho' },
+    attribution: 'Imagery: basemap.at', hillshade: false, packable: true, fills: 'at', under: [{ id: 'esri-imagery' }],
+    note: 'Austria\'s aerial photos, 30 cm',
   },
   {
     id: 'lantmateriet-topowebb', name: 'Lantmäteriet', label: 'Lantmäteriet', kind: 'topo', coverage: [SWEDEN],

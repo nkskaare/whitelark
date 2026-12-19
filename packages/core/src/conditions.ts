@@ -62,6 +62,11 @@ const HOUR = 3600e3, DAY = 24 * HOUR;
 export const dayStart = (d: string) => new Date(`${d}T00:00`).getTime();
 /** Local calendar day of an instant. */
 export const dayOf = (t: number) => new Date(t).toLocaleDateString('sv');
+/**
+ * The day an avalanche forecast is for: the day of the middle of its validity. Varsom's run from midnight to midnight,
+ * SLF's and the EAWS services' from 17:00 the day before, so the day it starts on is not its day.
+ */
+export const forecastDay = (f: { validFrom: string; validTo: string }) => dayOf((Date.parse(f.validFrom) + Date.parse(f.validTo)) / 2);
 
 export type TimeRange = { start: number; now: number; forecastStart: number; end: number };
 

@@ -1,0 +1,191 @@
+# Plan: Austria
+
+Roadmap item 12. Austria as a region like Switzerland (`docs/PLAN-regions.md`): an entry in the source registry
+(`packages/core/src/sources.ts`), adapters in `packages/adapters/src/austria/`, and the builder builds it like the others.
+Open sources first; anything that needs a key, an account or a request goes on the roadmap.
+
+## What the sources turned out to be (checked live, 2026-12-18)
+
+| Port | Source | Found |
+|---|---|---|
+| Weather | **ICON-CH** via Open-Meteo (`meteoswiss_icon_seamless`) | Already in the catalog. Has data over all the Austrian Alps: checked at Hohe Tauern (12.7° E), Rax (15.75° E) and along 47.5° N to 16.5° E. Our `ALPS` box stops at 15.5° E. |
+| | GeoSphere AROME via Open-Meteo (`geosphere_arome_austria`) | The model id exists but its data stops at the run of 2026-11-04: all values empty now. Not usable. |
+| | GeoSphere's own NWP (`dataset.api.hub.geosphere.at`, `nwp-v2-1h-1km`) | 1 km, open. Its own API, not Open-Meteo: a new path into the builder. Later. |
+| Wind aloft | ICON, then ECMWF | As in Switzerland (ICON-CH has no pressure levels). |
+| Avalanche forecasts | **EAWS bulletins**, `static.avalanche.report/eaws_bulletins/<date>/<date>-AT-0N.json` | CAAML v6, the format SLF's adapter reads. All seven states with a service: Kärnten (AT-02), Niederösterreich (03), Oberösterreich (04), Salzburg (05), Steiermark (06), Tirol (07), Vorarlberg (08); 151 micro-regions today, English texts. Shapes from `regions.avalanches.org/micro-regions/AT-0N_micro-regions.geojson.json` (CC0, as for Switzerland). Tirol's bulletin is shared with South Tyrol and Trentino (Euregio: `avalanche.report/bulletins/latest/EUREGIO_en_CAAMLv6.json`). |
+| Stations | **GeoSphere TAWES** (`/v1/station/current/tawes-v1-10min`) | 285 active stations, up to 3 437 m, every 10 min; temperature, wind, gusts, precipitation, snow depth (`SCHNEE`); all stations in one call (160 KB). |
+| | **LWD Tirol** (`wiski.tirol.gv.at/lawine/produkte/ogd.geojson`) | 223 stations of Tirol's avalanche service and hydrology office, one GeoJSON: temperature, wind, gusts, snow depth. Open government data. |
+| Snowpack | **SNOWGRID-CL** (GeoSphere, `/v1/grid/historical/snowgrid_cl-v2-1d-1km`) | A daily snow model like seNorge: 1 km, snow depth and water equivalent, 1961 to yesterday. Grid in EPSG:3416, as GeoJSON or NetCDF. |
+| Observations | LAWIS (lawis.at) | Its API answers 403 to anything but its own site. No scraping (regions decision 10): ask LAWIS for access. |
+| Map | **BEV KM50-R** (see below) | The national 1:50 000 map, CC BY 4.0, with contours and relief. |
+| | **basemap.at** (`mapsneu.wien.gv.at/basemap/...`, CC BY 4.0) | Web Mercator tiles, 404 outside Austria (so it stacks over OpenTopoMap like Kartverket). Layers: standard, grey, hidpi, orthophoto 30 cm (to z19), relief, surface. **No contour lines** (looked at Großglockner, z15): rock and glacier shading, paths, names. |
+| Terrain for packs | DGM Austria 10 m (data.gv.at, CC BY 4.0) | Not downloaded yet. |
+
+**BEV's 1:50 000 map is open after all** (checked 2026-12-18). The printed ÖK 50 is sold (€ 9.90 a sheet, "not free
+works"), but its digital twin, the **Kartographisches Modell 1:50 000 Raster (KM50-R)**, "identical in content", is
+among BEV's free products under **CC BY 4.0**, downloadable without sign-up:
+
+- 63 GeoTIFFs of 50 × 50 km (`data.bev.gv.at/download/KM_R/KM50/<date>/KM50_UTM33N_200L_Farbtiff_mit_Relief/
+  km50_mit_Relief_<tile>_<date>.tif`), found through BEV's catalogue (`data.bev.gv.at/geonetwork`, search "KM50-R").
+- Each 20 000 × 20 000 px at 2.5 m, RGB, LZW, in strips, UTM 33N (EPSG:25833), with relief shading drawn in; about
+  650 MB each, about 40 GB for Austria. Range requests work. Not cloud-optimised, no overviews: it has to be cut
+  into web map tiles before the app can show it.
+- Tiles were updated at different dates (2021 to 2025).
+- BEV also publishes it as vector data (KM50-V), also free; the raster is the map as BEV draws it.
+- There is no finer national map: BEV's 1:25 000 (ÖK25V) is the ÖK 50 printed twice as large ("V" for
+  enlargement, made from KM50-R), so zooming into KM50-R gives the same thing. Only one special sheet (Schneeberg
+  and Rax) is a true 1:25 000.
+
+So we don't need to buy anything. The work is ours: a script that cuts the 63 files into web Mercator tiles (to
+about zoom 15, where a pixel is close to 2.5 m) in a PMTiles file on our bucket, served by our tile service, and
+re-run when BEV updates tiles. Self-hosters run the same script. Packs can read the GeoTIFFs by range, as swisstopo's.
+
+Not checked: the other states' avalanche-service stations; EAWS's and the states' terms for reuse of the bulletins
+(Euregio's are CC BY 4.0).
+
+## Decisions (confirmed 2026-12-18)
+
+- A. Weather from ICON-CH (1 km), as in Switzerland; ICON, ECMWF, GFS after it; wind aloft from ICON. GeoSphere's
+  own 1 km NWP later.
+- B. Avalanche forecasts from EAWS's files for the seven states, through one CAAML v6 reader shared with SLF
+  (`common/caaml.ts`). Euregio's South Tyrol and Trentino come along (same bulletin as Tirol); in no region, so they
+  go in every core file's "no region" share, as stray observations do.
+- C. Stations: GeoSphere TAWES and LWD Tirol now. For later, see "Further stations" below.
+- D. Maps (revised 2026-12-18, after KM50-R turned out open):
+  - **Topo**: BEV's KM50-R, in the Topo stack over Austria (Auto) and pickable as "BEV". Relief is drawn in, so no
+    hillshade over it (as swisstopo).
+  - **Topo grey**: the same KM50-R tiles drawn grey (`saturation: -1` in the grey stack, as OpenTopoMap is already);
+    no second set of tiles. A colour map turned grey is not a map drawn grey (forest, water and glacier may end up
+    alike, the drawn-in relief darkens it): to check in the browser against the weather colours.
+  - **Satellite**: basemap.at's orthophoto (30 cm), over Esri in a new Satellite stack (Auto), as Topo has.
+  - basemap.at's standard and grey maps are not used.
+- E. SNOWGRID as Austria's snowpack, after steps 1–4.
+- F. LAWIS: noted for later (roadmap): ask lawis.at for API access.
+- G. No offline pack for Austria yet.
+
+Contour lines from our own terrain (for maps without them, mainly satellite): `docs/PLAN-contours.md`, after this plan.
+
+## What gets built
+
+1. **Region `at`**: Austria's outline from Natural Earth (the same script and simplification as the others; the
+   script is not in the repo, so it gets added this time), its box, and the profile: weather `icon-ch, icon, ecmwf,
+   gfs`; aloft `icon, ecmwf, gfs`; avalanche `eaws-at`; stations `tawes, lwd-tirol`; snowpack `snowgrid`; radar
+   `rainviewer`. The `ALPS` box widened to 16.5° E after probing ICON-CH's corners.
+2. **Avalanche**: SLF's parsing moves to `common/caaml.ts`; `switzerland/slf.ts` and a new `austria/eaws.ts` keep
+   only where to fetch and which region shapes. Austria's adapter fetches today's file per state and, after 17:00,
+   tomorrow's where it exists.
+3. **Stations**: `austria/tawes.ts` and `austria/lwdtirol.ts`, tested on saved responses and run over the live data.
+4. **Maps**: a script that cuts KM50-R's 63 GeoTIFFs into a PMTiles file (web Mercator to about zoom 15) for our
+   bucket and tile service; KM50-R in the Topo and (grey) Topo grey stacks; basemap.at's orthophoto in a Satellite
+   stack over Esri (its tiles are 404 outside Austria, so the map under shows through).
+5. **Snowpack**: SNOWGRID through the daily-products path that serves seNorge: a new grid format (EPSG:3416, NetCDF
+   or GeoJSON) to sample onto our tiles.
+
+Later, on the roadmap: LAWIS observations (ask them), GeoSphere's 1 km NWP as a model of its own, the further
+stations below, an offline pack (basemap.at tiles and BEV's free 10 m DGM).
+
+## Further stations (for later)
+
+- The other states' avalanche services run their own stations: Vorarlberg, Salzburg, Kärnten, Steiermark,
+  Ober- and Niederösterreich. Look for open feeds per state (data.gv.at, each service's map), as Tirol's OGD file.
+- `static.avalanche.report/weather_stations/stations.geojson`: 262 stations of Tirol, South Tyrol and Trentino with
+  new snow over 6, 24, 48 and 72 h (`N6`…`N72`), which Tirol's OGD file lacks. Check its terms; it could replace the
+  OGD file and cover Euregio's Italian side.
+- TAWES has more than we read: global radiation, sunshine, soil temperature. History (`/station/historical/
+  tawes-v1-10min`) for refilling days, as SMHI and Frost.
+
+## Steps
+
+1. Region, outline, weather (A). Check in the browser: Auto gives ICON-CH at Innsbruck and at Rax.
+2. Avalanche forecasts (B).
+3. Stations (C).
+4. Maps (D): the KM50-R tile script, then the stacks.
+5. SNOWGRID (E).
+
+Each step: tests, the browser at a place in Austria, `apps/app/README.md`, release notes, this status.
+
+## Status
+
+- 2026-12-18: sources checked live (table above), plan written.
+- 2026-12-18: decisions A–G confirmed; ÖK 50 checked (not open). Contour lines become a feature of their own (`docs/PLAN-contours.md`). Next: step 1.
+- 2026-12-18: BEV's KM50-R (the ÖK 50 as data) found free under CC BY 4.0: 63 GeoTIFFs, about 40 GB. D revised:
+  KM50-R for Topo and (greyed) Topo grey, basemap.at's orthophoto for Satellite. Contours now matter mainly over
+  satellite images (`docs/PLAN-contours.md`).
+- 2026-12-18: step 1 built. Region `at` in `sources.ts` (Austria's box and outline; weather ICON-CH, ICON, ECMWF, GFS;
+  aloft ICON). The outline from Natural Earth by a script now in the repo (`packages/core/scripts/outlines.ts`: it
+  rewrites only the countries asked for; Switzerland's came out identical, Norway's and Sweden's would differ by a
+  point here and there, so they were kept). ICON-CH's east edge probed: 16.4° E at 46.3° N to 16.75° E at 49.1° N;
+  the catalog's `ALPS` box now ends at 16.3° E (was 15.5), so Rax gets ICON-CH and Neusiedl ICON. Tests for both.
+  Checked in a browser, the app and a conditions service from this branch (own disk store, `BUILD_REGIONS=at`, a box
+  around Innsbruck, our Open-Meteo): Auto says ICON-CH at Innsbruck and Rax, ICON at Neusiedl, ICON-CH at Davos, MET
+  Nordic in Jotunheimen; ICON-CH's 1 km wind drawn over Innsbruck (195 tiles in 11 s).
+  **To do on each Open-Meteo host:** our Open-Meteo has no ICON-CH east of its old sync box (15.5° E: Rax and Vienna
+  answer empty). The ICON-CH sync's box is now 16.8° E (`infra/open-meteo/docker-compose.yml`); per the infra
+  README's sync notes, delete ICON-CH's data set folders and restart its sync. Until then, Austria east of 15.5° E
+  has no ICON-CH tiles.
+- 2026-12-18: step 2 built. SLF's CAAML reading moved to `adapters/src/common/caaml.ts`; `austria/eaws.ts` reads the
+  nine services' files (Austria's seven, South Tyrol, Trentino) for today and tomorrow, each bulletin once (the
+  Euregio's files list each other's). Run over today's live data: 190 regions, 190 forecasts, each with a shape,
+  levels 1–3, every problem with aspects. Found on the way: (1) a day split in two (earlier, later) repeats its
+  problems: now once each, also for SLF; (2) the shapes made Austria's core file 400 KB gzipped: simplified to about
+  15 m and rounded to 4 decimals in the shared reader, 120 KB; (3) the app filed a forecast under the day it starts,
+  so SLF's and Austria's (17:00 the day before) showed as the day before, and were hidden when Varsom had one for the
+  day: now the middle of its validity (`forecastDay` in core). Checked in the browser: levels and names over Tirol,
+  Salzburg and South Tyrol, shading on the slopes, "Avalanche forecast · Fri 18", the point card in the Tuxer Alps.
+  Not done: the card doesn't name the service (Varsom and SLF don't either); the services' reuse terms beyond the
+  Euregio's CC BY 4.0 still to read.
+- 2026-12-18: step 3 built. `austria/tawes.ts`: GeoSphere's "historical" TAWES set reaches to the last 10 minutes
+  (and three months back), so one call gives all stations' last hours (3 s for 3 hours, 10 s for a day), made hourly
+  as IMIS's; the "current" set has only each station's latest value. `austria/lwdtirol.ts`: Tirol's OGD file, a
+  snapshot per station (wind in km/h; times with +01:00, taken to the nearest hour). Run over the live data: TAWES
+  283 stations (snow depth at 116), values in range, gusts to 35 m/s on Patscherkofel in today's foehn; Tirol 221
+  stations, gusts to 41.5 m/s on Elferspitze; merged 503 (Hochfilzen in both, 55 m apart, counted once). Found: the
+  snapshot's times carry their zone, and rounding up put 13:10 UTC in the 14:00 hour, in the future: now the nearest
+  hour. Checked in the browser: the point card's nearby stations at Patscherkofel and at Hafelekar/Seegrube (Tirol's
+  LWD and hydrology stations at Seegrube, 11 m apart, both shown as Tirol publishes them).
+- 2026-12-18: step 4, first part: Satellite is a stack like Topo (`satellite`, Auto): basemap.at's orthophoto (30 cm,
+  CC BY 4.0, through our tile cache as `basemap-ortho`) over Austria, Esri elsewhere; the Wind loading view uses it.
+  Checked in the browser: the Nordkette at zoom 15 in basemap.at's photo, the border at Reutte with Esri north of it.
+  On the way: a tile service running older code answers 404 for a cache name it doesn't know, which the app takes as
+  "no tile" (blank, and Esri under it skipped as filled): deploy the tile service with the app. KM50-R next.
+- 2026-12-18: step 4, BEV's map. Decided: the 1:250 000 (KM250-R) below the 1:50 000, served by our tile service, the
+  40 GB of downloads never in git. `pipeline/packs/build_bev_map.py` finds the newest edition of each sheet in BEV's
+  catalogue (63 KM50-R sheets; KM250-R in a UTM 33 and a UTM 32 set, as zips), downloads them to `cache/bev/`, warps
+  zoom 15 from KM50-R (Lanczos, in parallel bands), makes the coarser zooms from the finer, and writes one PMTiles,
+  WebP with transparency. The handover is zoom 13, not 10 as first thought: looked at side by side around Innsbruck,
+  KM50-R shrunk to zoom 12 is unreadable, KM250-R at 11–12 reads well. Innsbruck's sheet: 1 424 tiles, 28 KB each,
+  1 min once downloaded. The tile service serves `own:` sources from PMTiles files (`OWN_TILES`, a folder or an https
+  base); the file's modification time is its etag, so a rebuilt file is read anew (without it the reader kept the
+  old directory and served wrong bytes). The app never asks a provider for an own set, and never counts it as filling
+  the map under it: without the file, OpenTopoMap shows instead of a blank Austria. Checked in the browser with the
+  Innsbruck file: KM250-R and KM50-R in Topo, OpenTopoMap east of the file's edge. Full build running.
+- 2026-12-18: step 5, SNOWGRID (`austria/snowgrid.ts`): GeoSphere's point time series, a tile's points in one request
+  (256; a point outside the grid's box fails the whole request, so those are left out), snow depth in metres to cm,
+  to yesterday, no forecast. Run over a 9 km grid of Austria: 833 of 997 points in Austria with a value (the rest in
+  the 10 km around the border), none outside; 2 m on Sonnblick, about 40 cm at Obergurgl, none in Innsbruck and Vienna.
+  The app loads daily products by variable (`DAILY_PRODUCTS` in core): SNOWGRID added there, or the app never asked
+  for it. Checked in the browser: the point card's snow depth line at Kühtai from SNOWGRID.
+- 2026-12-18: full BEV build: 63 KM50-R sheets and KM250-R (33 GB downloaded to `pipeline/packs/cache/bev/`), one
+  file `cache/bev-oek.pmtiles`, 4.65 GB, 268 099 tiles. Zoom 15 took 85 min, KM250-R at zoom 12 82 min (read through
+  the zips: unzip them first next time), about 3 h in all on 12 cores.
+
+## Handover: what is left
+
+- **Deploy** (each needs doing on the hosts, not in this repo):
+  - Open-Meteo: the ICON-CH sync box is now 16.8° E; delete ICON-CH's data set folders and restart its sync
+    (`infra/README.md`, "Sync notes"), or Austria east of 15.5° E has no ICON-CH.
+  - Tile service: deploy it with the app (it must know `bev-oek` and `basemap-ortho`, or the app gets 404s), and give
+    it `bev-oek.pmtiles` through `OWN_TILES` (a folder, or an https base such as a bucket). Build the file with
+    `uv run build_bev_map.py` (or copy the one built here), never into git.
+  - Conditions builder: region `at` is in `REGIONS`, so it builds Austria by default (ICON-CH tiles over Austria's
+    box, the core file, TAWES and LWD Tirol stations, SNOWGRID daily tiles). Expect a longer ICON-CH build.
+- **Not checked:** the reuse terms of the Austrian services' bulletins beyond the Euregio's CC BY 4.0;
+  basemap.at's and BEV's attribution wording in Settings → Data sources (listed from the catalogs, not looked at);
+  the BEV file in the browser across all of Austria (only Innsbruck's test file was looked at); Topo grey with BEV
+  drawn grey against the weather colours.
+- **Later (decided, not built):** contour lines from our terrain (`docs/PLAN-contours.md`); LAWIS observations (ask
+  lawis.at for API access); the other states' avalanche-service stations and Euregio's station file with new snow
+  ("Further stations" above); GeoSphere's 1 km NWP as a model; an offline pack for Austria (BEV map, DGM 10 m);
+  SNOWGRID's snow water (`swe_tot`), which has no daily variable yet; the point card does not name the avalanche service.
+- **Build speed:** KM250-R is read through its zip; unzipping first would cut its 82 min to a few.
+

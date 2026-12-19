@@ -4,6 +4,29 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const RELEASES: Release[] = [
   {
+    id: '0.62', date: '2026-12-18', title: 'Weather stations in Austria',
+    items: [
+      'About 500 stations in Austria: GeoSphere Austria\'s 285 across the country, and Tirol\'s avalanche service\'s 220, many on ridges and summits with a snow station below.',
+      'Austria\'s national map from BEV in Topo and Topo grey: the 1:250 000, and from zoom 13 the 1:50 000 (the ÖK 50), with its contours, paths and huts.',
+      'The snow model in Austria: GeoSphere\'s SNOWGRID, snow depth day by day up to yesterday, on the map and in the point card.',
+      'Satellite has an Auto choice, like Topo: Austria\'s own aerial photos (basemap.at, 30 cm) in Austria, Esri elsewhere. The Wind loading view uses it.',
+    ],
+  },
+  {
+    id: '0.61', date: '2026-12-18', title: 'Avalanche forecasts in Austria',
+    items: [
+      'The avalanche forecasts of the seven Austrian states with a warning service, and with Tirol\'s, South Tyrol and Trentino: danger levels on the map, the forecast in the side panel and for the slope you pick.',
+      'The forecast list now shows the day a forecast is for. Swiss forecasts, which start at 17:00 the day before, were listed under that day, and hidden when Norway had one for the day.',
+    ],
+  },
+  {
+    id: '0.60', date: '2026-12-18', title: 'Austria, first: the weather',
+    items: [
+      'Austria is a region of its own. On Auto, the weather there comes from MeteoSwiss\'s ICON-CH at 1 km, as in Switzerland (DWD\'s ICON east of Vienna, past ICON-CH\'s edge).',
+      'Avalanche forecasts, weather stations, the snow model and Austria\'s national map follow.',
+    ],
+  },
+  {
     id: '0.59', date: '2026-12-17', title: 'See what you picked',
     items: [
       'The observation or station you open gets a white ring and a soft halo on the map.',

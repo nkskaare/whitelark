@@ -245,8 +245,8 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     - SLF IMIS snow and weather stations (Switzerland): turned out open (`measurement-api.slf.ch`), done.
     - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): no open feed found; ask them for one.
 
-12. **Austria** (asked 2026-12-11), as a region like Switzerland: an entry in the source registry, adapters per
-    source, a box for the builder. Candidates, none tried yet (check each one's terms and format first):
+12. **Austria** (asked 2026-12-11; plan and live checks in `docs/PLAN-austria.md`), as a region like Switzerland: an
+    entry in the source registry, adapters per source, a box for the builder. The first candidates:
     - **Map:** basemap.at, Austria's open web map (topo, grey, imagery, relief; CC BY 4.0, web Mercator tiles), in
       the Topo, Grey and Satellite stacks like Kartverket and swisstopo. The Alpine Club maps (AV-Karten) are not open.
     - **Terrain for packs:** Austria's 10 m terrain model (data.gv.at, CC BY 4.0); several states publish 1 m.
@@ -256,7 +256,9 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     - **Weather:** GeoSphere Austria (ex ZAMG) publishes AROME (2.5 km) and INCA as open data; through our
       Open-Meteo if it serves them, else ICON-D2 (2 km) and ICON-EU as now.
     - **Stations:** GeoSphere Austria's TAWES stations (open data API) and the states' avalanche warning stations.
-    - **Observations and snow profiles:** LAWIS (lawis.at), Austria's observation platform: check its API and terms.
+    - **Observations and snow profiles:** LAWIS (lawis.at), Austria's observation platform. Its API refuses other
+      sites (403, 2026-12-18): ask LAWIS for access.
+    - BEV's 1:50 000 map: the printed ÖK 50 is sold, but the same map as data (KM50-R) is free, CC BY 4.0.
 
 Phone layout comes after this: the small-screen basics are in (rail, minimised footer, compact legend), still to do
 are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.

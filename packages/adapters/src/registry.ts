@@ -12,6 +12,10 @@ import { RegobsAdapter } from './norway/regobs';
 import { SeNorgeAdapter } from './norway/senorge';
 import { SmhiAdapter } from './sweden/smhi';
 import { SlfAdapter } from './switzerland/slf';
+import { EawsAdapter } from './austria/eaws';
+import { TawesAdapter } from './austria/tawes';
+import { LwdTirolAdapter } from './austria/lwdtirol';
+import { SnowgridAdapter } from './austria/snowgrid';
 import { MeteoSwissAdapter } from './switzerland/meteoswiss';
 import { ImisAdapter } from './switzerland/imis';
 import { VarsomAdapter } from './norway/varsom';
@@ -31,6 +35,7 @@ export type SourceKeys = {
 const AVALANCHE: Record<string, (k: SourceKeys) => AvalancheForecastSource | undefined> = {
   varsom: () => new VarsomAdapter(),
   slf: () => new SlfAdapter(),
+  'eaws-at': () => new EawsAdapter(),
 };
 const OBSERVATIONS: Record<string, (k: SourceKeys) => ObservationSource | undefined> = {
   regobs: (k) => new RegobsAdapter(k.regobsMax),
@@ -42,10 +47,13 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
   smhi: () => new SmhiAdapter(),
   meteoswiss: () => new MeteoSwissAdapter(),
   imis: () => new ImisAdapter(),
+  tawes: () => new TawesAdapter(),
+  'lwd-tirol': () => new LwdTirolAdapter(),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),
   senorge: () => new SeNorgeAdapter(),
+  snowgrid: () => new SnowgridAdapter(),
 };
 
 /**
