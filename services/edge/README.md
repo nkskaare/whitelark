@@ -11,6 +11,15 @@ bucket, kept a week in Cloudflare's cache and the browser. `/api/wind` is passed
 wind model. Cutting cells takes 50–230 ms of CPU, past the free plan's 10 ms: the Worker needs Workers Paid ($5 a
 month, 30M CPU-ms included, about 375 000 point cards). R2 is free up to 10 GB.
 
+The script is a [Hono](https://hono.dev) app (MIT, built for Workers), so the endpoints read as a route table:
+`src/worker.ts` puts the routes together and adds what they share (CORS, GET and HEAD only, the 404 and the 500, and
+Cloudflare's cache for `/api/conditions` and `/api/tilesets`); `src/conditions.ts` and `src/tilesets.ts` hold the
+routes and check their parameters; reading the bucket and the archives stays in `src/bucket.ts` and `@whitelark/core`.
+The cache keys by address and keeps an answer as long as its `Cache-Control` says (nothing marked `no-store`); packed
+answers are kept as plain bytes with `X-Whitelark-Packed` and `X-Whitelark-Type` and go out packed again. The tests
+call the app with `app.request` over a bucket in memory (`makeApp` takes the bucket and the cache). Hono adds about
+50 KB to the script (12 KB gzipped) and about 10 µs per request.
+
 The script reads the bucket over the S3 API (`src/bucket.ts`, signed with `aws4fetch`), so any S3-compatible store
 works: R2 on Cloudflare, the local SeaweedFS in Docker Compose, where the same script runs in Wrangler's local runtime
 (`worker` in `infra/docker-compose.yml`, port 8787).

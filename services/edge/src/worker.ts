@@ -2,64 +2,63 @@
 // `worker`). The web app's files never come here: Cloudflare serves them itself. This is the app's whole /api: the
 // conditions (conditions.ts) and our prebuilt map tiles (tilesets.ts) from the bucket (bucket.ts, over the S3 API),
 // with Cloudflare's cache in front; and the wind model, passed on to its own service where one is set (WIND_ORIGIN).
-import { S3Bucket, type S3Env } from './bucket';
-import { handle } from './conditions';
-import { handleTileset } from './tilesets';
-
-type Env = S3Env & { WIND_ORIGIN?: string };
-
-/** One client per Worker instance: its settings don't change while it runs. */
-let bucket: S3Bucket | undefined;
-
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Content-Type' };
+import { Hono, type MiddlewareHandler } from 'hono';
+import { cors } from 'hono/cors';
+import { S3Bucket, type Bucket } from './bucket';
+import { conditions } from './conditions';
+import { error, send, type App, type Env } from './http';
+import { tilesets } from './tilesets';
 
 /** Marks a cached answer whose bytes are gzip, and its content type. */
 const PACKED = 'X-Whitelark-Packed', TYPE = 'X-Whitelark-Type';
 
-export default {
-  async fetch(req, env, ctx) {
-    const url = new URL(req.url);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (req.method !== 'GET' && req.method !== 'HEAD') return error(405, 'read only');
-    if (url.pathname === '/api/wind') return wind(url, env.WIND_ORIGIN);
-    // The address is the cache's key: our answers don't depend on the headers.
-    const key = new Request(url.origin + url.pathname + url.search), cache = caches.default;
-    const hit = await cache.match(key).catch(() => undefined); // a cache in trouble: read the bucket
+/**
+ * The app, over a bucket and a cache: on Cloudflare the S3 bucket and `caches.default`; the tests pass their own.
+ * Without a cache every request reads the bucket.
+ */
+export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache | undefined = () => undefined) {
+  /** Cloudflare's cache: the address is the key (our answers don't depend on the headers). */
+  const cached: MiddlewareHandler<App> = async (c, next) => {
+    const cache = cacheFor(), url = new URL(c.req.url), key = new Request(url.origin + url.pathname + url.search);
+    const hit = await cache?.match(key).catch(() => undefined); // a cache in trouble: read the bucket
     if (hit) {
       return send(hit.body, { gzip: hit.headers.get(PACKED) === '1', cache: hit.headers.get('Cache-Control')!, type: hit.headers.get(TYPE) ?? undefined, status: hit.status });
     }
-    try {
-      bucket ??= new S3Bucket(env);
-      const a = url.pathname.startsWith('/api/tilesets/') ? await handleTileset(url.pathname, bucket) : await handle(url, bucket);
-      if (!a) return error(404, 'not served here');
-      // In the cache as plain bytes, with no Content-Encoding: with one, a cached answer is packed a second time on
-      // its way out (seen in Wrangler's local runtime).
-      if (!a.cache.includes('no-store')) ctx.waitUntil(cache.put(key, new Response(a.body, {
-        status: a.status ?? 200,
-        headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': a.cache, [PACKED]: a.gzip ? '1' : '0', ...(a.type ? { [TYPE]: a.type } : {}) },
-      })));
-      return send(a.body, a);
-    } catch (e) {
-      console.error(url.pathname, e);
+    c.set('bucket', bucketFor(c.env));
+    await next();
+    const res = c.res, kept = res.headers.get('Cache-Control') ?? 'no-store';
+    // In the cache as plain bytes, with no Content-Encoding: with one, a cached answer is packed a second time on its
+    // way out (seen in Wrangler's local runtime).
+    if (cache && !kept.includes('no-store')) c.executionCtx.waitUntil(cache.put(key, new Response(res.clone().body, {
+      status: res.status,
+      headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': kept, [PACKED]: res.headers.get('Content-Encoding') === 'gzip' ? '1' : '0', [TYPE]: res.headers.get('Content-Type') ?? 'application/json' },
+    })));
+  };
+
+  return new Hono<App>()
+    .use(cors({ origin: '*', allowMethods: ['GET', 'HEAD'], allowHeaders: ['Content-Type'] }))
+    .use(async (c, next) => (c.req.method === 'GET' || c.req.method === 'HEAD' ? next() : error(405, 'read only')))
+    .get('/api/wind', (c) => wind(c.req.url, c.env.WIND_ORIGIN))
+    .use('/api/conditions/*', cached)
+    .use('/api/tilesets/*', cached)
+    .route('/api/conditions', conditions)
+    .route('/api/tilesets', tilesets)
+    .notFound(() => error(404, 'not served here'))
+    .onError((e, c) => {
+      console.error(new URL(c.req.url).pathname, e);
       return error(500, 'could not read the data');
-    }
-  },
-} satisfies ExportedHandler<Env>;
+    });
+}
 
-/** Packed bytes go out as they are ('manual') and the browser unpacks them. */
-const send = (body: BodyInit | null, a: { gzip: boolean; cache: string; type?: string; status?: number }) => new Response(body, {
-  status: a.status ?? 200,
-  headers: { ...CORS, 'Content-Type': a.type ?? 'application/json', 'Cache-Control': a.cache, ...(a.gzip ? { 'Content-Encoding': 'gzip' } : {}) },
-  encodeBody: a.gzip ? 'manual' : 'automatic',
-});
+/** One client per Worker instance: its settings don't change while it runs. */
+let bucket: S3Bucket | undefined;
 
-const error = (status: number, message: string) =>
-  Response.json({ error: message }, { status, headers: { ...CORS, 'Cache-Control': 'no-store' } });
+export default makeApp((env) => (bucket ??= new S3Bucket(env)), () => caches.default) satisfies ExportedHandler<Env>;
 
 /** The wind model, from its own service (services/wind): solved per request, never cached here. */
-async function wind(url: URL, origin?: string): Promise<Response> {
+async function wind(address: string, origin?: string): Promise<Response> {
   if (!origin) return error(404, 'no wind model here');
-  const res = await fetch(`${origin.replace(/\/$/, '')}/wind${url.search}`).catch(() => undefined);
+  const res = await fetch(`${origin.replace(/\/$/, '')}/wind${new URL(address).search}`).catch(() => undefined);
   if (!res) return error(502, 'the wind service did not answer');
-  return new Response(res.body, { status: res.status, headers: { ...CORS, 'Content-Type': res.headers.get('Content-Type') ?? 'application/json', 'Cache-Control': 'no-store' } });
+  return new Response(res.body, { status: res.status, headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'application/json', 'Cache-Control': 'no-store' } });
 }
