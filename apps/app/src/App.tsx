@@ -18,9 +18,7 @@ import {
   sampleField,
   timeRange,
   windAt,
-  type ConditionsManifest,
   type BBox,
-  type CorePart,
   type DailyGrid,
   type DailyVariable,
   type ElevationBand,
@@ -43,7 +41,7 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
-import { ALOFT_COARSEST, aloftInView, dailyInView, dailyProductsFor, corePaths, getCells, getCore, getManifest, loadAloft, startConditions, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
+import { ALOFT_COARSEST, aloftInView, dailyInView, dailyProductsFor, getCells, loadAloft, startConditions, useCore, useManifest, loadDaily, loadView, weatherInView, type Cells, type TileView } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { OfflinePanel } from './OfflinePanel';
@@ -283,19 +281,8 @@ export function App() {
 
   // The conditions service: the manifest (latest model runs), the national core file and weather tiles in view.
   // Nothing from the network in pack mode; refreshed while the app is in front.
-  const [manifest, setManifest] = useState<ConditionsManifest>();
-  useEffect(() => {
-    if (pack) return;
-    const load = () => document.visibilityState === 'visible' &&
-      getManifest().then((m) => m && setManifest((old) => (old?.generatedAt === m.generatedAt ? old : m)));
-    load();
-    const id = setInterval(load, 5 * 60e3);
-    document.addEventListener('visibilitychange', load);
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', load); };
-  }, [!!pack]);
-  const [core, setCore] = useState<CorePart & { generatedAt: string }>();
-  const coreKey = manifest ? corePaths(manifest).map((c) => c.path).join(',') : '';
-  useEffect(() => { if (manifest) getCore(manifest).then((c) => c && setCore(c), () => undefined); }, [coreKey]);
+  const manifest = useManifest(!!pack);
+  const core = useCore(manifest);
 
   // Avalanche regions, forecasts and observations of every region when the core files are in; else the area's.
   const bundle = useMemo(() => (loaded && core

@@ -8,8 +8,10 @@ import {
   type BBox, type ConditionsManifest, type CorePart, type DailyGrid, type DailyVariable, type TileGrid, type TileGroup,
   type TileHeader, type TileId, type TileVariable, type WeatherGrid,
 } from '@whitelark/core';
+import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
+import { queryClient } from './query';
 
 /** The service, through the dev server's proxy (vite.config.ts) or the native app's data host. */
 export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
@@ -49,44 +51,61 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
   }
 }
 
-let manifestAt = 0, manifestP: Promise<ConditionsManifest | undefined> | undefined;
-/** The manifest, asked for at most once a minute (the service's own max-age). */
-export function getManifest(): Promise<ConditionsManifest | undefined> {
-  if (!manifestP || Date.now() - manifestAt > 60e3) {
-    manifestAt = Date.now();
-    manifestP = cachedFetch(`${CONDITIONS_API}/manifest.json`, false).then((r) => r?.json()).catch(() => undefined);
-  }
-  return manifestP;
-}
+/**
+ * The manifest: asked for again after a minute at most (the service's own max-age), every 5 minutes while the app is
+ * in front, and on coming back to it. An answer with the same `generatedAt` keeps the one held, so nothing redraws.
+ * On a failure the last answer stays.
+ */
+export const manifestQuery = queryOptions({
+  queryKey: ['manifest'],
+  queryFn: async () => {
+    const m = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false).then((r) => r?.json() as Promise<ConditionsManifest> | undefined);
+    if (!m) throw new Error('no manifest');
+    return m;
+  },
+  staleTime: 60e3,
+  refetchInterval: 5 * 60e3,
+  refetchOnWindowFocus: true,
+  structuralSharing: (old: unknown, next: unknown) =>
+    (old as ConditionsManifest | undefined)?.generatedAt === (next as ConditionsManifest).generatedAt ? old : next,
+});
 
+/** The manifest; nothing from the network in pack mode (the last one held stays). */
+export const useManifest = (pack: boolean) => useQuery({ ...manifestQuery, enabled: !pack }).data;
 
 /** A packed JSON file, whether or not the browser already unpacked it (Content-Encoding). */
 async function readJson<T>(res: Response): Promise<T> {
   return JSON.parse(new TextDecoder().decode(await unpack(compression, new Uint8Array(await res.arrayBuffer()))));
 }
 
-/** The national core file the manifest points to. */
 /** The core files' paths, one per region (older services: the one national file). */
 export const corePaths = (m: ConditionsManifest) => Object.values(m.cores ?? (m.core ? { no: m.core } : {}));
 
 /**
  * Every region's core file, merged into one: all of them are small (Norway's about 150 KB), so all are loaded. When
- * there are many regions, load only those in view. Undefined when none could be read.
+ * there are many regions, load only those in view. Core files never change at their address: kept for good.
  */
-export function getCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
-  // Asked for early at start-up (startConditions) and again by the app: one request for the same files.
-  const key = corePaths(m).map((c) => c.path).join(',');
-  if (coreP?.key !== key) coreP = { key, p: loadCore(m) };
-  return coreP.p;
-}
-let coreP: { key: string; p: ReturnType<typeof loadCore> } | undefined;
+const coreQuery = (m: ConditionsManifest | undefined) => queryOptions({
+  queryKey: ['core', m ? corePaths(m).map((c) => c.path).join(',') : ''],
+  queryFn: m ? async () => {
+    const c = await loadCore(m);
+    if (!c) throw new Error('no core file could be read');
+    return c;
+  } : skipToken,
+  staleTime: Infinity,
+});
+
+/** The core files the manifest names; while new ones load, the last ones stay. */
+export const useCore = (m: ConditionsManifest | undefined) =>
+  useQuery({ ...coreQuery(m), placeholderData: keepPreviousData }).data;
 
 /**
- * Start fetching the manifest and the core files at once, as the app's code loads: the app's own effects run only
- * after the map is made (about half a second), and the forecasts and observations would wait for that.
+ * Start fetching the manifest and the core files at once, as the app's code loads: the app's own hooks run only
+ * after the map is made (about half a second), and the forecasts and observations would wait for that. The hooks
+ * then find them in the query client.
  */
 export function startConditions() {
-  void getManifest().then((m) => m && getCore(m)).catch(() => undefined);
+  void queryClient.fetchQuery(manifestQuery).then((m) => queryClient.prefetchQuery(coreQuery(m))).catch(() => undefined);
 }
 
 async function loadCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {

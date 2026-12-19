@@ -3,9 +3,11 @@ import './nameMigration'; // first: moves storage saved under the old name (docs
 // component's own (imported by the component, so after this), and last touch.css, which overrides on purpose.
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { queryClient } from './data/query';
 import './App.css';
 import { DisclaimerGate, disclaimerAccepted } from './ui/Disclaimer';
 import { installHaptics } from './ui/haptics';
@@ -14,7 +16,7 @@ import './touch.css';
 /** The disclaimer first: nothing of the app runs (no map, no fetching) until it is accepted on this device. */
 function Root() {
   const [ok, setOk] = useState(() => disclaimerAccepted() !== undefined);
-  return ok ? <App /> : <DisclaimerGate onAccept={() => setOk(true)} />;
+  return ok ? <QueryClientProvider client={queryClient}><App /></QueryClientProvider> : <DisclaimerGate onAccept={() => setOk(true)} />;
 }
 
 installHaptics();
