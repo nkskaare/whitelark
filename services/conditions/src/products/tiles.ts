@@ -188,7 +188,7 @@ export class TileStore {
    * Fetch several groups of one tile in one go (one call per 100 cells for all their variables) and write a file
    * per group. The builder's way at a model's finest level: five groups cost the time of one.
    */
-  private async fetchGroups(model: string, run: string, groups: TileGroup[], id: TileId): Promise<Tile[]> {
+  private async fetchGroups(model: string, run: string, groups: TileGroup[], id: TileId, hours = this.opts.hours): Promise<Tile[]> {
     // Hourly weather variables, or (the aloft group) the pressure levels whose wind and height the source gives as AloftVariables.
     const all_ = [...new Set(groups.flatMap((g) => TILE_GROUPS[g]))];
     const variables = all_.filter((v): v is WeatherVariable => !v.startsWith('aloft'));
@@ -208,7 +208,7 @@ export class TileStore {
       const cost = this.source.cost(idx.length, variables, aloft);
       await this.budget.take(cost);
       this.count(model, 'calls', cost);
-      return this.requests.run(() => this.source.points(model, idx.map((i) => all[i]), { hours: this.opts.hours, hourlyFor: this.opts.hourlyFor, variables, aloft }))
+      return this.requests.run(() => this.source.points(model, idx.map((i) => all[i]), { hours, hourlyFor: this.opts.hourlyFor, variables, aloft }))
         .catch((e) => {
           if (!(e instanceof RateLimited)) throw e;
           this.budget.block(Date.now() + e.retryAfterSec * 1000);
@@ -233,14 +233,14 @@ export class TileStore {
   }
 
   /**
-   * The builder at a model's finest level: the groups of a tile not made yet, fetched together. Undefined when the
-   * tile has no land (nothing is written: the fitting treats it as empty).
+   * The builder at the level it fetches: the groups of a tile not made yet, fetched together, for `hours` (default:
+   * the whole forecast). Nothing is written when the tile has no land: the fitting treats it as empty.
    */
-  async makeFinest(model: string, run: string, groups: TileGroup[], id: TileId): Promise<void> {
+  async makeFinest(model: string, run: string, groups: TileGroup[], id: TileId, hours?: number): Promise<void> {
     if (!this.mask().touches(id)) return;
     const missing: TileGroup[] = [];
     for (const g of groups) if (!(await this.read(model, run, g, id))) missing.push(g);
-    if (missing.length) await this.fetchGroups(model, run, missing, id);
+    if (missing.length) await this.fetchGroups(model, run, missing, id, hours);
   }
 
   /** The builder above a model's finest level: fitted from what it made below. */

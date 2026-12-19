@@ -65,13 +65,18 @@ only builds and writes to the bucket: nothing ever reaches it, no tunnel. Less i
 
 ## Status
 
+- 2026-12-19: wind aloft and UV built ahead, cheaply (the user's call: the build machine is already busy). Aloft at
+  9 km and 18 km only, the next 48 hours, for ECMWF, ICON and GFS (MET Nordic's aloft was ECMWF's columns: Norway and
+  Sweden now take ECMWF's). UV as the day's highest per 9 km cell, a daily product from GFS. Measured on the local
+  stack: aloft 30 s and 9 MB a run (ECMWF, GFS), 75 s and 14 MB (ICON); UV 33 s and 0.1 MB a day. Checked in the
+  browser through the Worker: UV layer (values match Open-Meteo), 3D wind aloft, the note past two days.
 - 2026-12-19: built, steps 1–5. `/cells` measured in Node against the local bucket: 229 ms cold, 50–94 ms warm,
   answers of 180–265 KB. Checked through the local Worker, in the browser (weather, core files, the point card,
   stations, BEV tiles) and with `API_S3_*` on R2 (manifest, cells, stations, core file, BEV). The wind model shows
   when `pnpm wind` runs and hides when it doesn't. Also gone: the manifest's `base` (`PUBLIC_BASE`), the budget's
   share for requests (`REFRESH_SHARE`), `VITE_WIND_URL` (the wind model is under `VITE_DATA_BASE` like the rest).
-  Open: the 3D wind view's `aloft` group and `uv` were only made on request, so nothing serves them now (they were
-  404 on whitelark.app already). Either the builder makes them ahead, or the views that need them hide.
+  The 3D wind view's `aloft` group and `uv` were only made on request, so nothing served them (they were 404 on
+  whitelark.app already); see the next entry.
 - 2026-12-19: decisions A–D confirmed; building.
 - 2026-12-19: first draft put the API on the build machine behind a tunnel. Rejected: the build machine is never
   reached. Rewritten as above; waiting for decisions A–D.

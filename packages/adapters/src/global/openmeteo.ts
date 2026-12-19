@@ -32,7 +32,6 @@ const VARS: Record<WeatherVariable, string> = {
   rain: 'rain',
   snowfall: 'snowfall',
   cloudCover: 'cloud_cover',
-  uvIndex: 'uv_index',
   freezingLevel: 'freezing_level_height',
   // Derived here (deriveMissing), not asked from the API:
   cloudBase: 'cloud_base',
@@ -314,14 +313,34 @@ export async function windProfile(lat: number, lon: number, time: number, modelI
   return { source: 'open-meteo', fetchedAt: new Date().toISOString(), model: model.id, time: `${hour}:00Z`, ground, levels };
 }
 
-const DAILY_VARS: Partial<Record<DailyVariable, string>> = {
-  snowfallSum: 'snowfall_sum',
-  rainSum: 'rain_sum',
-  windSpeedMax: 'wind_speed_10m_max',
-  windGustMax: 'wind_gusts_10m_max',
-  windDirectionDominant: 'wind_direction_10m_dominant',
-  temperatureMax: 'temperature_2m_max',
-  temperatureMin: 'temperature_2m_min',
+/** A daily product from one model of Open-Meteo: which variables, under which names there. */
+export type OpenMeteoDailyProduct = {
+  product: { id: string; name: string; provider: string; resolutionKm: number };
+  model: string;
+  vars: Partial<Record<DailyVariable, string>>;
+};
+
+/** MET Nordic's daily weather: the history of new snow, rain, wind and temperature. */
+export const MET_NORDIC_DAILY: OpenMeteoDailyProduct = {
+  product: { id: 'met-nordic-daily', name: 'MET Nordic, daily', provider: 'MET Norway via Open-Meteo', resolutionKm: 1 },
+  model: 'metno_seamless',
+  vars: {
+    snowfallSum: 'snowfall_sum',
+    rainSum: 'rain_sum',
+    windSpeedMax: 'wind_speed_10m_max',
+    windGustMax: 'wind_gusts_10m_max',
+    windDirectionDominant: 'wind_direction_10m_dominant',
+    temperatureMax: 'temperature_2m_max',
+    temperatureMin: 'temperature_2m_min',
+  },
+};
+
+/** The day's highest UV index, from GFS (about 25 km; of the models we use, the only one with UV everywhere). */
+export const UV_DAILY: OpenMeteoDailyProduct = {
+  // Named after the model: the legend already says it is the day's highest UV index.
+  product: { id: 'uv-daily', name: 'NOAA GFS', provider: 'NOAA GFS via Open-Meteo', resolutionKm: 25 },
+  model: 'gfs_seamless',
+  vars: { uvIndexMax: 'uv_index_max' },
 };
 
 type OmDaily = { daily: Record<string, (number | null)[]> & { time: string[] } };
@@ -329,19 +348,23 @@ type OmDaily = { daily: Record<string, (number | null)[]> & { time: string[] } }
 /** Recent days (past model runs stitched together) plus the next days, from one model. */
 export class OpenMeteoDailyAdapter implements DailyConditionsSource, TileableDailySource {
   readonly id = 'open-meteo-daily';
-  readonly product = { id: 'met-nordic-daily', name: 'MET Nordic, daily', provider: 'MET Norway via Open-Meteo', resolutionKm: 1 };
-  constructor(private base = 'https://api.open-meteo.com/v1/forecast', private model = 'metno_seamless') {}
+  readonly product: OpenMeteoDailyProduct['product'];
+  constructor(private base = 'https://api.open-meteo.com/v1/forecast', private spec: OpenMeteoDailyProduct = MET_NORDIC_DAILY) {
+    this.product = spec.product;
+  }
 
   /** Days in Oslo time: past days, today, and the days ahead. */
   async dailyPoints(req: DailyPointsRequest): Promise<DailyPointSeries> {
-    const vars = Object.entries(DAILY_VARS) as [DailyVariable, string][];
+    const vars = Object.entries(this.spec.vars) as [DailyVariable, string][];
+    // rain_sum leaves out convective rain: showers_sum is added to it.
+    const extra = this.spec.vars.rainSum ? ',showers_sum' : '';
     const results: OmDaily[] = [];
     for (let k = 0; k < req.points.length; k += CHUNK) {
       const chunk = req.points.slice(k, k + CHUNK);
       const url =
         `${this.base}?latitude=${chunk.map((p) => p.lat.toFixed(4)).join(',')}` +
         `&longitude=${chunk.map((p) => p.lon.toFixed(4)).join(',')}` +
-        `&daily=${vars.map(([, v]) => v).join(',')},showers_sum&models=${this.model}` +
+        `&daily=${vars.map(([, v]) => v).join(',')}${extra}&models=${this.spec.model}` +
         `&past_days=${req.pastDays}&forecast_days=${req.forecastDays + 1}` +
         `&wind_speed_unit=ms&timezone=Europe%2FOslo`;
       const res = await getJson<OmDaily | OmDaily[]>(url);

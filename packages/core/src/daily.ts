@@ -20,6 +20,7 @@ export const DAILY: Record<DailyVariable, DailyMeta> = {
   newSnowDepth: { label: 'New snow (seNorge)', unit: 'cm', combine: 'sum' },
   snowWetness: { label: 'Wet snow', unit: '%', combine: 'max' },
   driftIndex: { label: 'Wind-drift index', unit: 'cm', combine: 'max' },
+  uvIndexMax: { label: 'UV index (the day’s highest)', unit: '', combine: 'max' },
 };
 
 /** Indices of days in [from, to] (inclusive, YYYY-MM-DD). */

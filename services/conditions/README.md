@@ -30,8 +30,13 @@ manifest on start and every 5 minutes, and loads every region's core file.
 - A tile's address includes its run, so it is sent as immutable and the app's Cache API keeps it for good (offline
   too). In the bucket, a run's tiles of one group are one PMTiles archive (`shared/tileStorage.ts`); the Worker
   answers single tiles.
-- Two groups aren't built (`aloft` for 3D wind, `uv`): nothing serves them for now.
-- **Daily tiles**, built once a day: MET Nordic's daily values and the seNorge snow model, 14 days back and 2 ahead.
+- **Wind aloft** (`aloft`, for the 3D wind view) is five times the wind group, so it is built only where it is shown:
+  at level 3 (9 km), fitted to level 4 (18 km), for the next 48 hours (`ALOFT_LEVEL`, `ALOFT_TOP`, `ALOFT_HOURS`), and
+  only for the models with pressure levels of their own (ECMWF, ICON, GFS; MET Nordic's would be ECMWF's columns
+  again). About 30 s and 9 MB a run for ECMWF and GFS, 75 s and 14 MB for ICON (2026-12-19, all four regions).
+- **Daily tiles**, built once a day: MET Nordic's daily values and the snow models (seNorge, SNOWGRID), 14 days back
+  and 2 ahead; and the day's highest UV index from GFS (`uv-daily`), the next 7 days at 9 km and no days back (33 s,
+  0.1 MB).
 
 The app asks for the finest level where a screen needs at most 36 tiles, keeps the whole country at the coarsest level,
 and fills tiles not loaded yet from coarser ones, so panning never blanks the map.

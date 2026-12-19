@@ -674,7 +674,10 @@ export function App() {
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
   // Wind aloft comes from the national tiles when zoomed in (levels 3–4), else from the area's bundle inside the area.
   const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
-  const aloftMissing: { why: string; fix?: string } | undefined = aloftGrid ? undefined
+  // The national tiles hold the next two days (ALOFT_HOURS).
+  const aloftEnds = aloftTiles?.times.length ? Date.parse(aloftTiles.times[aloftTiles.times.length - 1]) : undefined;
+  const aloftMissing: { why: string; fix?: string } | undefined = aloftEnds !== undefined && t > aloftEnds ? { why: 'Wind aloft covers the next two days' }
+    : aloftGrid ? undefined
     : aloftLevel !== undefined ? (aloftLevel > ALOFT_COARSEST ? { why: 'Zoom in to a region to see wind aloft' }
       : aloftLoading ? { why: 'Loading wind aloft…' } : undefined)
       : !inArea ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
@@ -838,7 +841,7 @@ export function App() {
           <p className="hint">Whitelark’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip></p>
         )}
         {field === 'uv' && (
-          <p className="hint">Higher on snow and high up <InfoTip>The model’s UV index (NOAA GFS, about 25 km) at its own ground, without snow. Snow reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be well above what the map shows. Nothing is drawn under 1.</InfoTip></p>
+          <p className="hint">The day’s highest, higher on snow and high up <InfoTip>The day’s highest UV index from the model (NOAA GFS, about 25 km), at its own ground, without snow. Snow reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be well above what the map shows. Nothing is drawn under 1.</InfoTip></p>
         )}
         {radarOn && (
           <p className="hint">{radar.error ? `Radar not available: ${radar.error}` : radarFrame

@@ -1,7 +1,8 @@
-// Daily history and the snow model as tiles, built once a day: MET Nordic's daily values (new snow, rain, strongest
-// wind and its direction, temperature) from our Open-Meteo, and NVE's seNorge snow model (snow depth, new snow, wet
-// snow). Same lattice, levels and file as the weather tiles; each product's tiles hold all its variables for 14 days
-// back and 2 ahead, one set per product and day (shared/tileStorage.ts), written once and never changed.
+// Daily products as tiles, built once a day: MET Nordic's daily values (new snow, rain, strongest wind and its
+// direction, temperature) from our Open-Meteo, NVE's seNorge and GeoSphere's SNOWGRID snow models, and the day's
+// highest UV index (GFS). Same lattice, levels and file as the weather tiles; each product's tiles hold all its
+// variables for its days (by default 14 back and 2 ahead), one set per product and day (shared/tileStorage.ts),
+// written once and never changed.
 import { asBuffer, compression } from '../shared/compression';
 import {
   BASE_LEVEL, MAX_LEVEL, aggregateTile, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
@@ -20,12 +21,17 @@ type Product = {
   concurrency: number;
   /** Only points inside Norway's outline (seNorge has no cells in the sea or Sweden), not every cell touching land. */
   centreOnLand: boolean;
+  /** Days back and ahead, where not the defaults (DAILY_PAST_DAYS, DAILY_FORECAST_DAYS). */
+  pastDays?: number;
+  forecastDays?: number;
 };
 
 /** How each daily product is built (the sources come from the registry). seNorge's day appears about 11:15 Oslo time. */
 const BUILD: Record<string, Omit<Product, 'source'>> = {
   'met-nordic-daily': { fromHour: 6, concurrency: config.build.concurrency, centreOnLand: false },
   senorge: { fromHour: 12, concurrency: 2, centreOnLand: true },
+  // UV is for planning: no days back, and the week the hourly forecast covers.
+  'uv-daily': { fromHour: 6, concurrency: config.build.concurrency, centreOnLand: false, pastDays: 0, forecastDays: 6 },
 };
 
 export function dailyProducts(): Product[] {
@@ -71,7 +77,7 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
         mask.covers(q.lat, q.lon, BASE_LEVEL) && (!p.centreOnLand || mask.inside(q.lat, q.lon)));
       if (!want.length) return;
       try {
-        const s = await p.source.dailyPoints({ points: want, pastDays: config.build.pastDays, forecastDays: config.build.forecastDays });
+        const s = await p.source.dailyPoints({ points: want, pastDays: p.pastDays ?? config.build.pastDays, forecastDays: p.forecastDays ?? config.build.forecastDays });
         days = s.days;
         forecastFrom = s.forecastFrom;
         const values: TileGrid['values'] = {};

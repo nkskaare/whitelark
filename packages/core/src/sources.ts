@@ -13,6 +13,7 @@ export type Port =
   | 'aloft' //         wind on pressure levels (the same models, where they have them)
   | 'dailyWeather' //  daily history of the weather (DailyConditionsSource)
   | 'snowpack' //      daily snow model (DailyConditionsSource)
+  | 'uv' //            the day's highest UV index (DailyConditionsSource)
   | 'avalanche' //     avalanche forecasts (AvalancheForecastSource)
   | 'observations' //  field observations (ObservationSource)
   | 'stations' //      weather station networks (StationSource)
@@ -76,9 +77,9 @@ const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 
 export const SOURCES: SourceInfo[] = [
   // Weather models, all through Open-Meteo.
-  { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', ports: ['weather', 'aloft'], coverage: [NORDIC],
+  { id: 'met-nordic', name: 'MET Nordic (MEPS)', provider: 'MET Norway via Open-Meteo', ports: ['weather'], coverage: [NORDIC],
     resolutionKm: 1, horizonH: 66, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway',
-    note: 'Open-Meteo blends it with ECMWF after the first days.' },
+    note: 'Open-Meteo blends it with ECMWF after the first days. No pressure levels: wind aloft from ECMWF.' },
   { id: 'icon-ch', name: 'ICON-CH (MeteoSwiss)', provider: 'MeteoSwiss via Open-Meteo', ports: ['weather'], coverage: [ALPS],
     resolutionKm: 1, horizonH: 120, access: 'open', licence: 'CC BY 4.0', attribution: 'MeteoSwiss',
     note: 'ICON-CH1 (1 km) to +33 h, then ICON-CH2 (2 km) to +5 days. No pressure levels: wind aloft from ICON.' },
@@ -93,6 +94,8 @@ export const SOURCES: SourceInfo[] = [
     resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'MET Norway' },
   { id: 'senorge', name: 'seNorge snow model', provider: 'NVE / MET Norway', ports: ['snowpack'], coverage: [NORWAY],
     resolutionKm: 1, access: 'open', licence: 'NLOD', attribution: 'NVE, MET Norway' },
+  { id: 'uv-daily', name: 'UV index, daily highest', provider: 'NOAA GFS via Open-Meteo', ports: ['uv'], coverage: 'world',
+    resolutionKm: 25, access: 'open', licence: 'public domain', attribution: 'NOAA' },
   { id: 'snowgrid', name: 'SNOWGRID', provider: 'GeoSphere Austria', ports: ['snowpack'], coverage: [AUSTRIA],
     resolutionKm: 1, access: 'open', licence: 'CC BY 4.0', attribution: 'GeoSphere Austria',
     note: 'Daily snow depth to yesterday; no forecast.' },
@@ -136,7 +139,7 @@ export const SOURCES: SourceInfo[] = [
  */
 export const WORLD_REGION: Region = {
   id: 'world', name: 'Elsewhere', bbox: { south: -90, west: -180, north: 90, east: 180 },
-  prefer: { weather: ['met-nordic', 'icon-ch', 'ecmwf', 'icon', 'gfs'], aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'], radar: ['rainviewer'] },
+  prefer: { weather: ['met-nordic', 'icon-ch', 'ecmwf', 'icon', 'gfs'], aloft: ['ecmwf', 'icon', 'gfs'], uv: ['uv-daily'], radar: ['rainviewer'] },
 };
 
 export const REGIONS: Region[] = [
@@ -144,12 +147,13 @@ export const REGIONS: Region[] = [
     id: 'no', name: 'Norway', bbox: NORWAY, outline: OUTLINES.no,
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
-      aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
+      aloft: ['ecmwf', 'icon', 'gfs'],
       dailyWeather: ['met-nordic-daily'],
       snowpack: ['senorge'],
       avalanche: ['varsom'],
       observations: ['regobs'],
       stations: ['frost', 'nve', 'vegvesen'],
+      uv: ['uv-daily'],
       radar: ['rainviewer'],
     },
   },
@@ -158,10 +162,11 @@ export const REGIONS: Region[] = [
     id: 'se', name: 'Sweden', bbox: SWEDEN, outline: OUTLINES.se,
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
-      aloft: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
+      aloft: ['ecmwf', 'icon', 'gfs'],
       dailyWeather: ['met-nordic-daily'],
       observations: ['regobs'], // few: about two a month in Sweden (2026-12)
       stations: ['smhi'],
+      uv: ['uv-daily'],
       radar: ['rainviewer'],
     },
   },
@@ -173,6 +178,7 @@ export const REGIONS: Region[] = [
       aloft: ['icon', 'ecmwf', 'gfs'],
       avalanche: ['slf'],
       stations: ['meteoswiss', 'imis'],
+      uv: ['uv-daily'],
       radar: ['rainviewer'],
     },
   },
@@ -185,6 +191,7 @@ export const REGIONS: Region[] = [
       avalanche: ['eaws-at'],
       snowpack: ['snowgrid'],
       stations: ['tawes', 'lwd-tirol'],
+      uv: ['uv-daily'],
       radar: ['rainviewer'],
     },
   },

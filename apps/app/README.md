@@ -85,7 +85,8 @@ How some of them work:
 - **Terrain filter** (E, `docs/PLAN-terrain-filter.md`): up to four rules of slope, aspect and height, each in its own
   colour. **From the forecast** fills it with the avalanche problems at the map centre.
 - **Radar** is RainViewer's last 2 hours, online only (`packages/adapters/src/global/rainviewer.ts`).
-- **UV index** is GFS's, in WHO's bands (`docs/PLAN-uv.md`).
+- **UV index** is the day's highest from GFS (the daily product `uv-daily`, per 9 km cell), in WHO's bands
+  (`docs/PLAN-uv.md`).
 
 ## Drawing on the graphics card
 
@@ -102,7 +103,8 @@ WebGL2 is required; there is no CPU fallback.
   Arrows and barbs have a fixed size on screen; zoomed out, the ground ones thin out to stay at least 48 px apart
   (`windStride` in `windAloft.ts`).
   **Wind aloft** (`map/windAloftLayer.ts`, `windAloft.ts`) stands a profile of arrows on each column from 1000 to
-  6000 m, with a band slider on the right edge to pick the heights (`ui/AltitudeBand.tsx`).
+  6000 m, with a band slider on the right edge to pick the heights (`ui/AltitudeBand.tsx`). The built tiles hold the
+  next two days at 9 and 18 km, from ECMWF, ICON or GFS (MET Nordic and ICON-CH have no levels of their own).
 
 ## Point card, stations and routes
 

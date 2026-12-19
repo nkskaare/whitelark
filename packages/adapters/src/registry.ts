@@ -7,7 +7,7 @@ import {
 } from '@whitelark/core';
 import { FrostAdapter } from './norway/frost';
 import { HydApiAdapter } from './norway/hydapi';
-import { OpenMeteoDailyAdapter } from './global/openmeteo';
+import { OpenMeteoDailyAdapter, UV_DAILY } from './global/openmeteo';
 import { RegobsAdapter } from './norway/regobs';
 import { SeNorgeAdapter } from './norway/senorge';
 import { SmhiAdapter } from './sweden/smhi';
@@ -52,6 +52,7 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),
+  'uv-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl, UV_DAILY),
   senorge: () => new SeNorgeAdapter(),
   snowgrid: () => new SnowgridAdapter(),
 };
@@ -73,5 +74,6 @@ export const avalancheSources = (keys: SourceKeys = {}, ids?: string[]) => make(
 export const observationSources = (keys: SourceKeys = {}, ids?: string[]) => make('observations', OBSERVATIONS, keys, ids);
 export const stationSources = (keys: SourceKeys = {}, ids?: string[]) => make('stations', STATIONS, keys, ids);
 
-/** Daily history and snow models together, keyed by their product id. */
-export const dailySources = (keys: SourceKeys = {}) => [...make('dailyWeather', DAILY, keys), ...make('snowpack', DAILY, keys)];
+/** Daily history, snow models and the daily UV together, keyed by their product id. */
+export const dailySources = (keys: SourceKeys = {}) =>
+  [...make('dailyWeather', DAILY, keys), ...make('snowpack', DAILY, keys), ...make('uv', DAILY, keys)];

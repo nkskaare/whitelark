@@ -57,20 +57,25 @@ export const tileKey = (t: TileId) => `${t.level}/${t.x}/${t.y}`;
  * What one tile file holds: the variables one map layer needs, fetched and sent together. The app only downloads the
  * group of the layer it shows.
  */
-export type TileGroup = 'temperature' | 'wind' | 'precipitation' | 'cloud' | 'freezingLevel' | 'aloft' | 'uv';
+export type TileGroup = 'temperature' | 'wind' | 'precipitation' | 'cloud' | 'freezingLevel' | 'aloft';
 export const TILE_GROUPS: Record<TileGroup, TileVariable[]> = {
   temperature: ['temperature'],
   wind: ['windSpeed', 'windDirection', 'windGust'],
   precipitation: ['precipitation', 'rain', 'snowfall'],
   cloud: ['cloudCover', 'cloudBase', 'cloudTop'],
   freezingLevel: ['freezingLevel'],
-  /** Wind aloft for the 3D wind view: fetched on demand only (it is five times the wind group). */
+  /**
+   * Wind aloft for the 3D wind view: five times the wind group, so built coarser and shorter (ALOFT_LEVEL,
+   * ALOFT_HOURS), and only for the models with pressure levels of their own.
+   */
   aloft: ALOFT_VARIABLES,
-  /** The UV index: made when asked (only GFS and MET Nordic via GFS have it). */
-  uv: ['uvIndex'],
 };
-/** Groups the builder makes ahead for all of Norway; the others are made when asked for. */
+/** Groups the builder makes at every level, for every model. */
 export const PREBUILT_GROUPS: TileGroup[] = ['temperature', 'wind', 'precipitation', 'cloud', 'freezingLevel'];
+/** Wind aloft is built at level 3 (9 km) and fitted to level 4 (18 km): the levels the 3D wind view shows. */
+export const ALOFT_LEVEL = BASE_LEVEL, ALOFT_TOP = BASE_LEVEL + 1;
+/** Hours of wind aloft built ahead: the next two days. */
+export const ALOFT_HOURS = 48;
 export const groupOf = (v: WeatherVariable) =>
   (Object.keys(TILE_GROUPS) as TileGroup[]).find((g) => TILE_GROUPS[g].includes(v))!;
 
@@ -151,7 +156,6 @@ export const AGGREGATION: Record<TileVariable, 'smooth' | 'max' | 'vector'> = {
   rain: 'smooth',
   snowfall: 'smooth',
   cloudCover: 'smooth',
-  uvIndex: 'smooth',
   freezingLevel: 'smooth',
   cloudBase: 'smooth',
   cloudTop: 'smooth',
@@ -166,6 +170,7 @@ export const AGGREGATION: Record<TileVariable, 'smooth' | 'max' | 'vector'> = {
   newSnowDepth: 'smooth',
   snowWetness: 'smooth',
   driftIndex: 'smooth',
+  uvIndexMax: 'smooth',
   // Wind aloft as east and north parts: a smooth fit of each is a fit of the vector.
   ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, 'smooth'])) as Record<AloftVariable, 'smooth'>,
 };
@@ -175,10 +180,10 @@ const VECTORS: [TileVariable, TileVariable][] = [['windSpeed', 'windDirection'],
 
 /** A fit may overshoot near a sharp edge: clamp to what the variable can be. */
 const BOUNDS: Partial<Record<TileVariable, [number, number]>> = {
-  precipitation: [0, Infinity], rain: [0, Infinity], snowfall: [0, Infinity], cloudCover: [0, 100], uvIndex: [0, Infinity],
+  precipitation: [0, Infinity], rain: [0, Infinity], snowfall: [0, Infinity], cloudCover: [0, 100],
   freezingLevel: [0, Infinity], cloudBase: [0, Infinity], cloudTop: [0, Infinity],
   snowfallSum: [0, Infinity], rainSum: [0, Infinity], snowDepth: [0, Infinity], newSnowDepth: [0, Infinity],
-  snowWetness: [0, 100], driftIndex: [0, Infinity],
+  snowWetness: [0, 100], driftIndex: [0, Infinity], uvIndexMax: [0, Infinity],
 };
 
 type Sample = { x: number; y: number; z: number };
@@ -373,7 +378,6 @@ export const TILE_STEP: Record<TileVariable, number> = {
   rain: 0.1,
   snowfall: 0.1, // cm
   cloudCover: 1, // %
-  uvIndex: 0.1,
   freezingLevel: 1, // m
   cloudBase: 1,
   cloudTop: 1,
@@ -388,6 +392,7 @@ export const TILE_STEP: Record<TileVariable, number> = {
   newSnowDepth: 0.1,
   snowWetness: 0.1, // %
   driftIndex: 0.1,
+  uvIndexMax: 0.1,
   // Wind aloft: 0.1 m/s; level heights to the metre.
   ...Object.fromEntries(ALOFT_VARIABLES.map((v) => [v, v.startsWith('aloftZ') ? 1 : 0.1])) as Record<AloftVariable, number>,
 };
@@ -480,6 +485,7 @@ export const DAILY_PRODUCTS: Record<string, DailyVariable[]> = {
   'met-nordic-daily': ['snowfallSum', 'rainSum', 'windSpeedMax', 'windGustMax', 'windDirectionDominant', 'temperatureMax', 'temperatureMin'],
   senorge: ['snowDepth', 'newSnowDepth', 'snowWetness'],
   snowgrid: ['snowDepth'],
+  'uv-daily': ['uvIndexMax'],
 };
 
 /** Daily tiles back as the DailyGrid the app's history code reads. */

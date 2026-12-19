@@ -38,6 +38,9 @@ A small weather layer: how strong the sun's UV is, for sunburn and snow blindnes
 
 ## Status
 
+- 2026-12-19: the UV index is now the day's highest, a daily product (`uv-daily`, `uvIndexMax`) built once a day
+  from GFS at 9 km over every region, the next 7 days. The hourly `uvIndex` and the `uv` tile group are gone: they
+  were made on request only, which ended with the Worker as the one front door (`docs/PLAN-one-read-path.md`).
 - 2026-12-09, built: `uvIndex` in core (scale `uv`, field `uv`, tile group `uv` not prebuilt), the Open-Meteo adapter
   (a variable a model doesn't give at all is left out), ingest, and the option under Sun with its "i" text. Checked
   in the browser: the option, the legend, ECMWF's reason and switch, `uv` tiles made over Lyngen. Not seen with

@@ -53,7 +53,7 @@ export const FIELDS: Record<FieldLayerId, FieldSpec> = {
   cloud: { id: 'cloud', scale: 'cloud', kind: 'instant', hourly: 'cloudCover' },
   freezingLevel: { id: 'freezingLevel', scale: 'freezingLevel', kind: 'instant', hourly: 'freezingLevel' },
   cloudBase: { id: 'cloudBase', scale: 'cloudBase', kind: 'instant', hourly: 'cloudBase', upper: 'cloudTop' },
-  uv: { id: 'uv', scale: 'uv', kind: 'instant', hourly: 'uvIndex' },
+  uv: { id: 'uv', scale: 'uv', kind: 'instant', daily: 'uvIndexMax' },
 };
 
 const HOUR = 3600e3, DAY = 24 * HOUR;

@@ -81,7 +81,7 @@ export const config = {
      */
     requests: num('SOURCE_REQUESTS', publicApi ? 4 : 32),
     /** Daily history and the snow model: products built once a day, days back and ahead, days of builds kept. */
-    daily: (process.env.BUILD_DAILY ?? [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
+    daily: (process.env.BUILD_DAILY ?? [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack'), ...sourcesFor('uv')].map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
     pastDays: num('DAILY_PAST_DAYS', 14),
     forecastDays: num('DAILY_FORECAST_DAYS', 2),
     keepDays: num('KEEP_DAYS', 3),
