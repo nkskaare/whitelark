@@ -3,17 +3,28 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { S3Bucket } from '../src/bucket';
 
-const env = { S3_ENDPOINT: 'http://storage:8333/', S3_BUCKET: 'whitelark', S3_ACCESS_KEY_ID: 'k', S3_SECRET_ACCESS_KEY: 's' };
+const env = {
+  S3_ENDPOINT: 'http://storage:8333/',
+  S3_BUCKET: 'whitelark',
+  S3_ACCESS_KEY_ID: 'k',
+  S3_SECRET_ACCESS_KEY: 's',
+};
 
 /** The requests made, answered with `answer`. */
 function store(answer: (r: Request) => Response) {
-  const seen: Request[] = [], real = globalThis.fetch;
+  const seen: Request[] = [],
+    real = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const r = new Request(input, init);
     seen.push(r);
     return answer(r);
   };
-  return { seen, done: () => { globalThis.fetch = real; } };
+  return {
+    seen,
+    done: () => {
+      globalThis.fetch = real;
+    },
+  };
 }
 
 test('a byte range, signed, by path; the etag without quotes', async () => {

@@ -30,14 +30,22 @@ export function stationsFromSiteTable(xml: string, bbox: BBox): Station[] {
   for (const site of findAll(parseXml(xml), 'measurementSite')) {
     const id = site.attrs.id ?? textOf(site, 'measurementSiteIdentification');
     const pc = findAll(site, 'pointCoordinates')[0];
-    const lat = numberOf(pc, 'latitude'), lon = numberOf(pc, 'longitude');
-    if (!id || lat == null || lon == null || lat < bbox.south || lat > bbox.north || lon < bbox.west || lon > bbox.east) continue;
+    const lat = numberOf(pc, 'latitude'),
+      lon = numberOf(pc, 'longitude');
+    if (!id || lat == null || lon == null || lat < bbox.south || lat > bbox.north || lon < bbox.west || lon > bbox.east)
+      continue;
     const els = new Set<StationElement>();
-    for (const t of findAll(site, 'specificMeasurementValueType')) for (const e of SENSORS[t.text.trim()] ?? []) els.add(e);
+    for (const t of findAll(site, 'specificMeasurementValueType'))
+      for (const e of SENSORS[t.text.trim()] ?? []) els.add(e);
     if (!els.has('windSpeed') && !els.has('temperature')) continue;
     out.push({
-      id: `SVV:${id}`, name: textOf(site, 'measurementSiteName/values/value') || id, position: { lat, lon }, elevation: NaN,
-      owners: ['Statens vegvesen'], elements: [...els], source: 'Statens vegvesen (DATEX)',
+      id: `SVV:${id}`,
+      name: textOf(site, 'measurementSiteName/values/value') || id,
+      position: { lat, lon },
+      elevation: NaN,
+      owners: ['Statens vegvesen'],
+      elements: [...els],
+      source: 'Statens vegvesen (DATEX)',
     });
   }
   return out;
@@ -47,7 +55,9 @@ export function stationsFromSiteTable(xml: string, bbox: BBox): Station[] {
 function valuesOf(bd: XmlNode | undefined): StationValues {
   const v: StationValues = {};
   if (!bd) return v;
-  const set = (el: StationElement, x: number | undefined, f = 1) => { if (x != null && Number.isFinite(x)) v[el] = x * f; };
+  const set = (el: StationElement, x: number | undefined, f = 1) => {
+    if (x != null && Number.isFinite(x)) v[el] = x * f;
+  };
   set('temperature', numberOf(bd, 'temperature/airTemperature/temperature'));
   set('humidity', numberOf(bd, 'humidity/relativeHumidity/percentage'));
   set('windSpeed', numberOf(bd, 'wind/windSpeed/windSpeed'), KMH);
@@ -68,14 +78,19 @@ export function hoursFromMeasurements(xml: string): StationHours {
     for (const pq of findAll(sm, 'physicalQuantity')) Object.assign(values, valuesOf(findAll(pq, 'basicData')[0]));
     if (values.precipitation !== undefined) values.precipitation = Math.max(0, values.precipitation);
     if (values.windDirection !== undefined) values.windDirection %= 360;
-    if (Object.keys(values).length) out[`SVV:${id}`] = [{ time: new Date(Math.ceil(t / HOUR) * HOUR).toISOString(), values }];
+    if (Object.keys(values).length)
+      out[`SVV:${id}`] = [{ time: new Date(Math.ceil(t / HOUR) * HOUR).toISOString(), values }];
   }
   return out;
 }
 
 export class VegvesenAdapter implements StationSource {
   readonly id = 'vegvesen';
-  constructor(private user: string, private password: string, private base = BASE) {}
+  constructor(
+    private user: string,
+    private password: string,
+    private base = BASE,
+  ) {}
 
   private get(publication: string) {
     return getText(`${this.base}/${publication}/pullsnapshotdata`, {
@@ -90,9 +105,13 @@ export class VegvesenAdapter implements StationSource {
   /** Only the latest values exist: those of the asked stations that fall inside the span. */
   async hours(stationIds: string[], from: Date, to: Date): Promise<StationHours> {
     const all = hoursFromMeasurements(await this.get('GetMeasuredWeatherData'));
-    const want = new Set(stationIds), out: StationHours = {};
+    const want = new Set(stationIds),
+      out: StationHours = {};
     for (const [id, hs] of Object.entries(all)) {
-      const keep = hs.filter((h) => { const t = Date.parse(h.time); return t >= from.getTime() && t <= to.getTime() + HOUR; });
+      const keep = hs.filter((h) => {
+        const t = Date.parse(h.time);
+        return t >= from.getTime() && t <= to.getTime() + HOUR;
+      });
       if (want.has(id) && keep.length) out[id] = keep;
     }
     return out;

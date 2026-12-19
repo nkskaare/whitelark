@@ -157,7 +157,9 @@ export const opfsPackStore: PackStore = {
 
   async open(id) {
     const dir = await root();
-    const manifest: PackManifest = JSON.parse(await (await (await dir.getFileHandle(`${id}.pack.json`)).getFile()).text());
+    const manifest: PackManifest = JSON.parse(
+      await (await (await dir.getFileHandle(`${id}.pack.json`)).getFile()).text(),
+    );
     const archive = async (k: PackKind) =>
       new PMTiles(new FileSource(await (await dir.getFileHandle(manifest.files[k].path)).getFile()));
     return { manifest, archives: { topo: await archive('topo'), dem: await archive('dem') } };

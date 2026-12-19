@@ -13,7 +13,12 @@ export const setTime = (t: number) => {
   now = t;
   subs.forEach((f) => f());
 };
-const subscribe = (f: () => void) => (subs.add(f), () => { subs.delete(f); });
+const subscribe = (f: () => void) => (
+  subs.add(f),
+  () => {
+    subs.delete(f);
+  }
+);
 
 /** The time, exactly: for the map and the time track. */
 export const useTime = () => useSyncExternalStore(subscribe, getTime);
@@ -25,8 +30,13 @@ export const useTime = () => useSyncExternalStore(subscribe, getTime);
 export function useTimeLagged(ms = 100) {
   const [t, setT] = useState(now);
   useEffect(() => {
-    let last = 0, timer: number | undefined;
-    const flush = () => { timer = undefined; last = performance.now(); startTransition(() => setT(now)); };
+    let last = 0,
+      timer: number | undefined;
+    const flush = () => {
+      timer = undefined;
+      last = performance.now();
+      startTransition(() => setT(now));
+    };
     const on = () => {
       if (timer !== undefined) return;
       const wait = last + ms - performance.now();
@@ -35,7 +45,10 @@ export function useTimeLagged(ms = 100) {
     };
     if (now !== t) on();
     const off = subscribe(on);
-    return () => { off(); clearTimeout(timer); };
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
   }, [ms]);
   return t;
 }
@@ -72,12 +85,18 @@ export function useTimePaced() {
     const done = performance.now();
     r.until = done + (done - r.started);
     r.busy = false;
-    if (r.dirty || now !== t) { r.dirty = false; on(); }
+    if (r.dirty || now !== t) {
+      r.dirty = false;
+      on();
+    }
   }, [t]);
   useEffect(() => {
     const off = subscribe(on);
     if (now !== t) on();
-    return () => { off(); clearTimeout(s.current.timer); };
+    return () => {
+      off();
+      clearTimeout(s.current.timer);
+    };
   }, []);
   return t;
 }

@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, boxInRegion, SOURCES, WORLD_REGION, pick, ranked, regionAt, sourceInfo, sourcesFor } from '../src/sources';
+import {
+  REGIONS,
+  boxInRegion,
+  SOURCES,
+  WORLD_REGION,
+  pick,
+  ranked,
+  regionAt,
+  sourceInfo,
+  sourcesFor,
+} from '../src/sources';
 
 const jotunheimen = { lat: 61.6, lon: 8.3 };
 /** Grindelwald, Bernese Oberland. */
@@ -28,7 +38,13 @@ test('every id in a profile is in the catalog, with that port', () => {
 test('regionAt finds Norway by its outline, and the world elsewhere', () => {
   assert.equal(regionAt(jotunheimen).id, 'no');
   assert.equal(regionAt({ lat: 78.2, lon: 15.6 }).id, 'no', 'Longyearbyen, Svalbard');
-  for (const [name, lat, lon] of [['Tromsø', 69.65, 18.96], ['Ålesund', 62.47, 6.15], ['Bodø', 67.28, 14.40], ['Lofoten', 68.23, 14.57], ['Hammerfest', 70.66, 23.68]] as const) {
+  for (const [name, lat, lon] of [
+    ['Tromsø', 69.65, 18.96],
+    ['Ålesund', 62.47, 6.15],
+    ['Bodø', 67.28, 14.4],
+    ['Lofoten', 68.23, 14.57],
+    ['Hammerfest', 70.66, 23.68],
+  ] as const) {
     assert.equal(regionAt({ lat, lon }).id, 'no', name);
   }
   assert.equal(regionAt({ lat: 65, lon: 2 }).id, 'world', 'the Norwegian Sea, far from the coast');
@@ -59,28 +75,44 @@ test('the outlines are there for the countries to come', async () => {
 test('Norway prefers MET Nordic, Switzerland ICON-CH; elsewhere the finest that covers, then the global models', () => {
   assert.equal(pick('weather', jotunheimen)?.id, 'met-nordic');
   assert.equal(pick('weather', alps)?.id, 'icon-ch');
-  assert.equal(pick('weather', chamonix)?.id, 'icon-ch', 'outside Switzerland but in ICON-CH\'s domain');
+  assert.equal(pick('weather', chamonix)?.id, 'icon-ch', "outside Switzerland but in ICON-CH's domain");
   assert.equal(pick('aloft', alps)?.id, 'icon', 'ICON-CH has no pressure levels');
   assert.equal(pick('avalanche', alps)?.id, 'slf');
-  assert.deepEqual(ranked('stations', alps).map((s) => s.id), ['meteoswiss', 'imis']);
+  assert.deepEqual(
+    ranked('stations', alps).map((s) => s.id),
+    ['meteoswiss', 'imis'],
+  );
   assert.equal(pick('weather', { lat: 67.9, lon: 18.5 })?.id, 'met-nordic', 'Kebnekaise');
   assert.equal(pick('avalanche', { lat: 67.9, lon: 18.5 }), undefined, 'no open avalanche feed in Sweden yet');
-  assert.deepEqual(ranked('weather', sierraNevada).map((s) => s.id), ['ecmwf', 'icon', 'gfs']);
+  assert.deepEqual(
+    ranked('weather', sierraNevada).map((s) => s.id),
+    ['ecmwf', 'icon', 'gfs'],
+  );
 });
 
 test('Austria: ICON-CH where its domain reaches, ICON east of it; wind aloft from ICON', () => {
   assert.equal(pick('weather', innsbruck)?.id, 'icon-ch');
   assert.equal(pick('weather', { lat: 47.7, lon: 15.75 })?.id, 'icon-ch', 'Rax');
-  assert.equal(pick('weather', { lat: 47.8, lon: 16.9 })?.id, 'icon', 'Neusiedl, past ICON-CH\'s edge');
+  assert.equal(pick('weather', { lat: 47.8, lon: 16.9 })?.id, 'icon', "Neusiedl, past ICON-CH's edge");
   assert.equal(pick('aloft', innsbruck)?.id, 'icon');
   assert.equal(pick('avalanche', innsbruck)?.id, 'eaws-at');
-  assert.deepEqual(ranked('stations', innsbruck).map((s) => s.id), ['tawes', 'lwd-tirol']);
-  assert.deepEqual(ranked('stations', { lat: 47.8, lon: 13.05 }).map((s) => s.id), ['tawes'], 'Salzburg: no Tirol stations');
+  assert.deepEqual(
+    ranked('stations', innsbruck).map((s) => s.id),
+    ['tawes', 'lwd-tirol'],
+  );
+  assert.deepEqual(
+    ranked('stations', { lat: 47.8, lon: 13.05 }).map((s) => s.id),
+    ['tawes'],
+    'Salzburg: no Tirol stations',
+  );
 });
 
 test('an unavailable source falls through to the next one', () => {
   assert.equal(pick('weather', jotunheimen, (id) => id !== 'met-nordic')?.id, 'ecmwf');
-  assert.equal(pick('avalanche', jotunheimen, () => false), undefined);
+  assert.equal(
+    pick('avalanche', jotunheimen, () => false),
+    undefined,
+  );
 });
 
 test('a source is only picked where it covers the place', () => {
@@ -90,18 +122,35 @@ test('a source is only picked where it covers the place', () => {
 });
 
 test('all station networks of a region, in order', () => {
-  assert.deepEqual(ranked('stations', jotunheimen).map((s) => s.id), ['frost', 'nve', 'vegvesen']);
-  assert.deepEqual(ranked('stations', { lat: 67.9, lon: 18.5 }).map((s) => s.id), ['smhi']);
+  assert.deepEqual(
+    ranked('stations', jotunheimen).map((s) => s.id),
+    ['frost', 'nve', 'vegvesen'],
+  );
+  assert.deepEqual(
+    ranked('stations', { lat: 67.9, lon: 18.5 }).map((s) => s.id),
+    ['smhi'],
+  );
 });
 
 test('sourcesFor lists what the services build', () => {
-  assert.deepEqual(sourcesFor('weather').map((s) => s.id), ['met-nordic', 'ecmwf', 'icon', 'gfs', 'icon-ch']);
-  assert.deepEqual([...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id), ['met-nordic-daily', 'senorge', 'snowgrid']);
+  assert.deepEqual(
+    sourcesFor('weather').map((s) => s.id),
+    ['met-nordic', 'ecmwf', 'icon', 'gfs', 'icon-ch'],
+  );
+  assert.deepEqual(
+    [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack')].map((s) => s.id),
+    ['met-nordic-daily', 'senorge', 'snowgrid'],
+  );
 });
 
 test('boxInRegion: a box wholly inside Norway, and not across the border, in Sweden or at sea', () => {
   const no = REGIONS.find((r) => r.id === 'no')!;
-  const box = (lat: number, lon: number, d = 0.05) => ({ south: lat - d, north: lat + d, west: lon - d, east: lon + d });
+  const box = (lat: number, lon: number, d = 0.05) => ({
+    south: lat - d,
+    north: lat + d,
+    west: lon - d,
+    east: lon + d,
+  });
   assert.equal(boxInRegion(no, box(61.6, 8.4), 2), true); // Jotunheimen
   assert.equal(boxInRegion(no, box(61.6, 8.4, 0.5), 2), true); // a z8-sized box around it
   assert.equal(boxInRegion(no, box(61.6, 8.4, 1), 2), false); // larger: it reaches the Sognefjord

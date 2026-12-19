@@ -16,7 +16,8 @@ const rad = (d: number) => (d * Math.PI) / 180;
 
 /** Great-circle distance in metres. */
 export function distanceM(a: LatLon, b: LatLon): number {
-  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const dLat = rad(b.lat - a.lat),
+    dLon = rad(b.lon - a.lon);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * R_EARTH * Math.asin(Math.sqrt(h));
 }
@@ -37,7 +38,8 @@ export function densify(points: LatLon[], step = 25, maxSamples = 1500): RouteSa
   const out: RouteSample[] = [{ ...points[0], d: 0, leg: 0 }];
   let d0 = 0;
   legs.forEach((len, i) => {
-    const a = points[i], b = points[i + 1];
+    const a = points[i],
+      b = points[i + 1];
     const n = Math.max(1, Math.ceil(len / st));
     for (let k = 1; k <= n; k++) {
       const f = k / n;
@@ -64,18 +66,31 @@ export function munterHours(p: ProfilePoint[], pace: Pace): number[] {
     const km = (p[i].d - p[i - 1].d) / 1000;
     const dz = p[i].elevation - p[i - 1].elevation;
     const hours = Number.isFinite(dz)
-      ? dz >= 0 ? (km + dz / 100) / pace.up : (km + -dz / 200) / pace.down
+      ? dz >= 0
+        ? (km + dz / 100) / pace.up
+        : (km + -dz / 200) / pace.down
       : km / pace.up;
     out.push(out[i - 1] + hours);
   }
   return out;
 }
 
-export type RouteStats = { distance: number; ascent: number; descent: number; minElevation: number; maxElevation: number; hours: number };
+export type RouteStats = {
+  distance: number;
+  ascent: number;
+  descent: number;
+  minElevation: number;
+  maxElevation: number;
+  hours: number;
+};
 
 /** Climb and descent with a small hysteresis, so elevation-model noise doesn't add up to phantom metres. */
 export function routeStats(p: ProfilePoint[], hours: number[], from = 0, to = p.length - 1, noise = 3): RouteStats {
-  let ascent = 0, descent = 0, ref = p[from]?.elevation ?? NaN, lo = Infinity, hi = -Infinity;
+  let ascent = 0,
+    descent = 0,
+    ref = p[from]?.elevation ?? NaN,
+    lo = Infinity,
+    hi = -Infinity;
   for (let i = from; i <= to; i++) {
     const z = p[i].elevation;
     if (!Number.isFinite(z)) continue;
@@ -87,8 +102,10 @@ export function routeStats(p: ProfilePoint[], hours: number[], from = 0, to = p.
   }
   return {
     distance: (p[to]?.d ?? 0) - (p[from]?.d ?? 0),
-    ascent: Math.round(ascent), descent: Math.round(descent),
-    minElevation: Math.round(lo), maxElevation: Math.round(hi),
+    ascent: Math.round(ascent),
+    descent: Math.round(descent),
+    minElevation: Math.round(lo),
+    maxElevation: Math.round(hi),
     hours: (hours[to] ?? 0) - (hours[from] ?? 0),
   };
 }
@@ -117,9 +134,11 @@ export function simplify(points: LatLon[], toleranceM = 15, maxPoints = 300): La
     const stack: [number, number][] = [[0, points.length - 1]];
     while (stack.length) {
       const [a, b] = stack.pop()!;
-      const [ax, ay] = xy[a], [bx, by] = xy[b];
+      const [ax, ay] = xy[a],
+        [bx, by] = xy[b];
       const len = Math.hypot(bx - ax, by - ay) || 1;
-      let worst = -1, wd = 0;
+      let worst = -1,
+        wd = 0;
       for (let i = a + 1; i < b; i++) {
         const dd = Math.abs((bx - ax) * (ay - xy[i][1]) - (ax - xy[i][0]) * (by - ay)) / len;
         if (dd > wd) (wd = dd), (worst = i);
@@ -128,7 +147,8 @@ export function simplify(points: LatLon[], toleranceM = 15, maxPoints = 300): La
     }
     return points.filter((_, i) => keep[i]);
   };
-  let tol = toleranceM, out = run(tol);
+  let tol = toleranceM,
+    out = run(tol);
   while (out.length > maxPoints) out = run((tol *= 1.6));
   return out;
 }
@@ -140,7 +160,11 @@ const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}\\s*
 /** Track, route or waypoints from a GPX file (first one found, in that order). Recorded tracks are simplified. */
 export function parseGpx(text: string): { name?: string; points: LatLon[] } {
   const raw = text.match(/<name>\s*(?:<!\[CDATA\[)?([^<\]]*)/)?.[1]?.trim();
-  const name = raw?.replace(/&(lt|gt|amp|quot|apos);/g, (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e as string]!) || undefined;
+  const name =
+    raw?.replace(
+      /&(lt|gt|amp|quot|apos);/g,
+      (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e as string]!,
+    ) || undefined;
   for (const kind of ['trkpt', 'rtept', 'wpt']) {
     const pts = [...text.matchAll(new RegExp(`<${kind}\\b[^>]*>`, 'g'))]
       .map((m) => ({ lat: Number(attr(m[0], 'lat')), lon: Number(attr(m[0], 'lon')) }))
@@ -156,10 +180,16 @@ const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt
 export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: number[] }): string {
   const rte = route.points.map((p) => `    <rtept lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"/>`).join('\n');
   const trk = profile
-    ? `  <trk><name>${esc(route.name)}</name><trkseg>\n` + profile.p.map((s, i) =>
-      `    <trkpt lat="${s.lat.toFixed(6)}" lon="${s.lon.toFixed(6)}">` +
-      (Number.isFinite(s.elevation) ? `<ele>${s.elevation.toFixed(0)}</ele>` : '') +
-      (profile.times ? `<time>${new Date(profile.times[i]).toISOString()}</time>` : '') + '</trkpt>').join('\n') +
+    ? `  <trk><name>${esc(route.name)}</name><trkseg>\n` +
+      profile.p
+        .map(
+          (s, i) =>
+            `    <trkpt lat="${s.lat.toFixed(6)}" lon="${s.lon.toFixed(6)}">` +
+            (Number.isFinite(s.elevation) ? `<ele>${s.elevation.toFixed(0)}</ele>` : '') +
+            (profile.times ? `<time>${new Date(profile.times[i]).toISOString()}</time>` : '') +
+            '</trkpt>',
+        )
+        .join('\n') +
       '\n  </trkseg></trk>\n'
     : '';
   return `<?xml version="1.0" encoding="UTF-8"?>

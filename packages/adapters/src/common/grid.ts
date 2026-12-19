@@ -35,17 +35,33 @@ export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400e
 
 /** WGS84/ETRS89 lon/lat → UTM zone 33N (EPSG:25833), metres. Standard series, mm-level accurate in Norway. */
 export function toUtm33(lon: number, lat: number): [number, number] {
-  const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, lon0 = (15 * Math.PI) / 180;
-  const e2 = f * (2 - f), ep2 = e2 / (1 - e2);
-  const φ = (lat * Math.PI) / 180, λ = (lon * Math.PI) / 180;
+  const a = 6378137,
+    f = 1 / 298.257222101,
+    k0 = 0.9996,
+    lon0 = (15 * Math.PI) / 180;
+  const e2 = f * (2 - f),
+    ep2 = e2 / (1 - e2);
+  const φ = (lat * Math.PI) / 180,
+    λ = (lon * Math.PI) / 180;
   const N = a / Math.sqrt(1 - e2 * Math.sin(φ) ** 2);
-  const T = Math.tan(φ) ** 2, C = ep2 * Math.cos(φ) ** 2, A = Math.cos(φ) * (λ - lon0);
-  const M = a * ((1 - e2 / 4 - (3 * e2 ** 2) / 64 - (5 * e2 ** 3) / 256) * φ
-    - ((3 * e2) / 8 + (3 * e2 ** 2) / 32 + (45 * e2 ** 3) / 1024) * Math.sin(2 * φ)
-    + ((15 * e2 ** 2) / 256 + (45 * e2 ** 3) / 1024) * Math.sin(4 * φ)
-    - ((35 * e2 ** 3) / 3072) * Math.sin(6 * φ));
-  const x = k0 * N * (A + ((1 - T + C) * A ** 3) / 6 + ((5 - 18 * T + T ** 2 + 72 * C - 58 * ep2) * A ** 5) / 120) + 500000;
-  const y = k0 * (M + N * Math.tan(φ) * (A ** 2 / 2 + ((5 - T + 9 * C + 4 * C ** 2) * A ** 4) / 24
-    + ((61 - 58 * T + T ** 2 + 600 * C - 330 * ep2) * A ** 6) / 720));
+  const T = Math.tan(φ) ** 2,
+    C = ep2 * Math.cos(φ) ** 2,
+    A = Math.cos(φ) * (λ - lon0);
+  const M =
+    a *
+    ((1 - e2 / 4 - (3 * e2 ** 2) / 64 - (5 * e2 ** 3) / 256) * φ -
+      ((3 * e2) / 8 + (3 * e2 ** 2) / 32 + (45 * e2 ** 3) / 1024) * Math.sin(2 * φ) +
+      ((15 * e2 ** 2) / 256 + (45 * e2 ** 3) / 1024) * Math.sin(4 * φ) -
+      ((35 * e2 ** 3) / 3072) * Math.sin(6 * φ));
+  const x =
+    k0 * N * (A + ((1 - T + C) * A ** 3) / 6 + ((5 - 18 * T + T ** 2 + 72 * C - 58 * ep2) * A ** 5) / 120) + 500000;
+  const y =
+    k0 *
+    (M +
+      N *
+        Math.tan(φ) *
+        (A ** 2 / 2 +
+          ((5 - T + 9 * C + 4 * C ** 2) * A ** 4) / 24 +
+          ((61 - 58 * T + T ** 2 + 600 * C - 330 * ep2) * A ** 6) / 720));
   return [x, y];
 }

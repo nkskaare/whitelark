@@ -73,20 +73,21 @@ Supported today: **Norway**, **Sweden** and **Switzerland**; **Austria** is unde
 models. Each country has its own list of preferred sources (`packages/core/src/sources.ts`, `REGIONS`; maps in
 `basemaps.ts`). Where a country's own source is missing, the global one fills in.
 
-| Data | Norway | Sweden | Switzerland | Austria | Elsewhere |
-|---|---|---|---|---|---|
-| Topo map | Kartverket (colour and grey) | OpenTopoMap | swisstopo (colour, grey, and a winter map with SAC ski and snowshoe routes) | BEV's national map (1:250 000, and the 1:50 000 from zoom 13; colour and grey), from our tile service | OpenTopoMap |
-| Satellite | Esri, Sentinel-2 (EOX) | same | same | basemap.at orthophoto (30 cm), then the same | same |
-| Terrain (3D, slope) | Kartverket's DTM 10 m (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | swissALTI3D (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles | Mapzen terrain tiles |
-| Weather forecast | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS | ICON-CH 1 km (MeteoSwiss), ICON east of 16.3° E, then ECMWF, GFS | ECMWF, ICON, GFS |
-| Weather history (daily) | MET Nordic | MET Nordic | – | – | – |
-| Snow model | seNorge (NVE, MET Norway) | – | – | SNOWGRID (GeoSphere Austria), to yesterday | – |
-| Avalanche forecast | Varsom (NVE) | – (no open feed yet) | SLF avalanche bulletin | The states' avalanche warning services, with South Tyrol and Trentino (Euregio) | – |
-| Field observations | Regobs (NVE) | Regobs (few) | – (no open feed) | – (no open feed) | – |
-| Weather stations | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather | SMHI | SwissMetNet (MeteoSwiss), IMIS (SLF) | TAWES (GeoSphere Austria), LWD Tirol | – |
-| Rain radar | RainViewer | RainViewer | RainViewer | RainViewer | RainViewer |
+| Data                    | Norway                                                             | Sweden                                 | Switzerland                                                                 | Austria                                                                                               | Elsewhere            |
+| ----------------------- | ------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------- |
+| Topo map                | Kartverket (colour and grey)                                       | OpenTopoMap                            | swisstopo (colour, grey, and a winter map with SAC ski and snowshoe routes) | BEV's national map (1:250 000, and the 1:50 000 from zoom 13; colour and grey), from our tile service | OpenTopoMap          |
+| Satellite               | Esri, Sentinel-2 (EOX)                                             | same                                   | same                                                                        | basemap.at orthophoto (30 cm), then the same                                                          | same                 |
+| Terrain (3D, slope)     | Kartverket's DTM 10 m (offline packs); Mapzen terrain tiles online | Mapzen terrain tiles                   | swissALTI3D (offline packs); Mapzen terrain tiles online                    | Mapzen terrain tiles                                                                                  | Mapzen terrain tiles |
+| Weather forecast        | MET Nordic 1 km (MET Norway), then ECMWF, DWD ICON, NOAA GFS       | MET Nordic 1 km, then ECMWF, ICON, GFS | ICON-CH 1 km (MeteoSwiss), then ICON, ECMWF, GFS                            | ICON-CH 1 km (MeteoSwiss), ICON east of 16.3° E, then ECMWF, GFS                                      | ECMWF, ICON, GFS     |
+| Weather history (daily) | MET Nordic                                                         | MET Nordic                             | –                                                                           | –                                                                                                     | –                    |
+| Snow model              | seNorge (NVE, MET Norway)                                          | –                                      | –                                                                           | SNOWGRID (GeoSphere Austria), to yesterday                                                            | –                    |
+| Avalanche forecast      | Varsom (NVE)                                                       | – (no open feed yet)                   | SLF avalanche bulletin                                                      | The states' avalanche warning services, with South Tyrol and Trentino (Euregio)                       | –                    |
+| Field observations      | Regobs (NVE)                                                       | Regobs (few)                           | – (no open feed)                                                            | – (no open feed)                                                                                      | –                    |
+| Weather stations        | Frost (MET Norway), NVE HydAPI, Statens vegvesen road weather      | SMHI                                   | SwissMetNet (MeteoSwiss), IMIS (SLF)                                        | TAWES (GeoSphere Austria), LWD Tirol                                                                  | –                    |
+| Rain radar              | RainViewer                                                         | RainViewer                             | RainViewer                                                                  | RainViewer                                                                                            | RainViewer           |
 
 **Notes:**
+
 - **Weather models:** served through our own Open-Meteo server (`infra/open-meteo`).
 - **Keys:** Frost, NVE HydAPI and Statens vegvesen need a free key or user. They are fetched by our servers only, never
   by the app.
@@ -127,18 +128,18 @@ level, then **Download → Use offline map**. More, and Switzerland: [pipeline/p
 
 ## Where things are
 
-| Path | What | Read more |
-|---|---|---|
-| `apps/app` | The React app: all MapLibre code in `src/map/`, storage in `src/data/` | [README](apps/app/README.md) |
-| `packages/core` | Domain types, ports and pure logic: scales, tiles, terrain, sun, routes, snow profiles | [README](packages/core/README.md) |
-| `packages/adapters` | One file per upstream API, translating it into core types | [README](packages/adapters/README.md) |
-| `packages/windmodel` | The local wind model's solver, pure TypeScript | [README](packages/windmodel/README.md) |
-| `services/conditions` | The builder: weather tiles, daily products, stations and each region's core file, made ahead into the bucket | [README](services/conditions/README.md) |
-| `services/ingest` | Writes one area's conditions bundle, for offline and for running without the stack | [README](services/ingest/README.md) |
-| `services/wind` | HTTP service that runs the wind model for a box | [README](packages/windmodel/README.md#the-service) |
-| `services/edge` | The Worker: the hosted app, and the whole `/api`, from the bucket (also run locally) | [README](services/edge/README.md) |
-| `infra` | Docker Compose for the whole conditions stack | [README](infra/README.md) |
-| `pipeline/packs` | Python (uv): builds offline area packs | [README](pipeline/packs/README.md) |
+| Path                  | What                                                                                                         | Read more                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `apps/app`            | The React app: all MapLibre code in `src/map/`, storage in `src/data/`                                       | [README](apps/app/README.md)                       |
+| `packages/core`       | Domain types, ports and pure logic: scales, tiles, terrain, sun, routes, snow profiles                       | [README](packages/core/README.md)                  |
+| `packages/adapters`   | One file per upstream API, translating it into core types                                                    | [README](packages/adapters/README.md)              |
+| `packages/windmodel`  | The local wind model's solver, pure TypeScript                                                               | [README](packages/windmodel/README.md)             |
+| `services/conditions` | The builder: weather tiles, daily products, stations and each region's core file, made ahead into the bucket | [README](services/conditions/README.md)            |
+| `services/ingest`     | Writes one area's conditions bundle, for offline and for running without the stack                           | [README](services/ingest/README.md)                |
+| `services/wind`       | HTTP service that runs the wind model for a box                                                              | [README](packages/windmodel/README.md#the-service) |
+| `services/edge`       | The Worker: the hosted app, and the whole `/api`, from the bucket (also run locally)                         | [README](services/edge/README.md)                  |
+| `infra`               | Docker Compose for the whole conditions stack                                                                | [README](infra/README.md)                          |
+| `pipeline/packs`      | Python (uv): builds offline area packs                                                                       | [README](pipeline/packs/README.md)                 |
 
 Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·
 [notes for coding agents](AGENTS.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md).

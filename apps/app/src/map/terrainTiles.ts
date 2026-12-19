@@ -33,7 +33,8 @@ import {
   sunContrast,
   sunTable,
   SUN_CONTRAST_STEPS,
-  SUN_BANDS, twilightValue,
+  SUN_BANDS,
+  twilightValue,
   type AvalancheForecast,
   type ForecastRegion,
   type Scale,
@@ -77,7 +78,14 @@ function downloadDem(z: number, x: number, y: number, signal: AbortSignal): Prom
     const ac = new AbortController();
     const p = fetchTile(TERRAIN_TILES, z, x, y, ac.signal);
     const nd: DemDownload = (d = { p, ac, users: 0, done: false });
-    p.then(() => { nd.done = true; }, () => { if (demDownloads.get(url) === nd) demDownloads.delete(url); });
+    p.then(
+      () => {
+        nd.done = true;
+      },
+      () => {
+        if (demDownloads.get(url) === nd) demDownloads.delete(url);
+      },
+    );
     demDownloads.set(url, nd);
     for (const [k, o] of demDownloads) {
       if (demDownloads.size <= DEM_KEEP) break;
@@ -106,7 +114,14 @@ function downloadDem(z: number, x: number, y: number, signal: AbortSignal): Prom
       reject(new DOMException('aborted', 'AbortError'));
     };
     signal.addEventListener('abort', give, { once: true });
-    dl.p.then((b) => { if (leave()) resolve(b?.slice(0)); }, (e) => { if (leave()) reject(e); });
+    dl.p.then(
+      (b) => {
+        if (leave()) resolve(b?.slice(0));
+      },
+      (e) => {
+        if (leave()) reject(e);
+      },
+    );
   });
 }
 
@@ -118,12 +133,20 @@ export const onlineDem: DemProvider = {
 
 let dem: DemProvider = onlineDem;
 export function setDemProvider(p: DemProvider) {
-  if (p.id !== dem.id) { demCache.clear(); analysisCache.clear(); shadeCache.clear(); }
+  if (p.id !== dem.id) {
+    demCache.clear();
+    analysisCache.clear();
+    shadeCache.clear();
+  }
   dem = p;
 }
 
 /** The terrain filter's rules (docs/PLAN-terrain-filter.md). Bump `version` and change the source URL to re-render. */
-export const filterContext: { rules: TerrainRule[]; mix: boolean; version: number } = { rules: [], mix: false, version: 0 };
+export const filterContext: { rules: TerrainRule[]; mix: boolean; version: number } = {
+  rules: [],
+  mix: false,
+  version: 0,
+};
 
 /** Mutable context for the danger overlay. Bump `version` and change the source URL to re-render. */
 export const dangerContext: { regions: ForecastRegion[]; forecasts: AvalancheForecast[]; version: number } = {
@@ -141,14 +164,23 @@ export const fieldContext: {
   style?: { above: string; below: string; line: string; halo: string };
   /** Rain or snow on the terrain: values are precipitation (mm/h of water), split at height − margin. */
   phase?: {
-    inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>; estimator: PhaseEstimator; time: number;
-    snow: Scale; rain: Scale; snowCmPerMm: number;
+    inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>;
+    estimator: PhaseEstimator;
+    time: number;
+    snow: Scale;
+    rain: Scale;
+    snowCmPerMm: number;
   };
   version: number;
 } = { version: 0 };
 
 /** Mutable context for the sun overlay: the time, the model (cast shadows or light), cloud cover then (0–100 per cell). */
-export const sunContext: { time: number; model: 'shadows' | 'light'; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> }; version: number } = {
+export const sunContext: {
+  time: number;
+  model: 'shadows' | 'light';
+  cloud?: { grid: GridGeometry; values: ArrayLike<number | null> };
+  version: number;
+} = {
   time: Date.now(),
   model: 'shadows',
   version: 0,
@@ -156,12 +188,22 @@ export const sunContext: { time: number; model: 'shadows' | 'light'; cloud?: { g
 
 /** The colour scales in use (the user's, from scales.ts): set by whoever draws, before drawing. */
 let tileScales: Record<ScaleId, Scale> = DEFAULT_SCALES;
-export const setTileScales = (s: Record<ScaleId, Scale>) => { tileScales = s; };
+export const setTileScales = (s: Record<ScaleId, Scale>) => {
+  tileScales = s;
+};
 const analysisStyle = {
-  get slope() { return tileScales.slope; },
-  get aspect() { return tileScales.aspect; },
-  get sun() { return tileScales.sun; },
-  get danger() { return tileScales.danger; },
+  get slope() {
+    return tileScales.slope;
+  },
+  get aspect() {
+    return tileScales.aspect;
+  },
+  get sun() {
+    return tileScales.sun;
+  },
+  get danger() {
+    return tileScales.danger;
+  },
 };
 
 const demCache = new Map<string, Promise<Float32Array | undefined>>();
@@ -237,11 +279,14 @@ async function analyseNew(z: number, x: number, y: number, signal: AbortSignal):
  * Slope uses Horn's method over the 3×3 pixels around the point at ~10 m per pixel (zoom 13 in Norway).
  */
 export async function terrainAt(lat: number, lon: number): Promise<TerrainCell | undefined> {
-  const z = Math.min(dem.maxZoom, 13), n = 2 ** z;
+  const z = Math.min(dem.maxZoom, 13),
+    n = 2 ** z;
   const fx = ((lon + 180) / 360) * n;
   const fy = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
-  const x = Math.floor(fx), y = Math.floor(fy);
-  const px = Math.min(SIZE - 1, Math.floor((fx - x) * SIZE)), py = Math.min(SIZE - 1, Math.floor((fy - y) * SIZE));
+  const x = Math.floor(fx),
+    y = Math.floor(fy);
+  const px = Math.min(SIZE - 1, Math.floor((fx - x) * SIZE)),
+    py = Math.min(SIZE - 1, Math.floor((fy - y) * SIZE));
   let elev: Float32Array | undefined;
   for (let attempt = 0; attempt < 2 && !elev; attempt++) {
     try {
@@ -277,7 +322,13 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
   const { z, x, y } = parse(url);
   if (z > dem.maxZoom) throw new Error('over max zoom');
   const { bbox } = grid;
-  if (tileLon(x + 1, z) < bbox.west || tileLon(x, z) > bbox.east || tileLat(y, z) < bbox.south || tileLat(y + 1, z) > bbox.north) return out;
+  if (
+    tileLon(x + 1, z) < bbox.west ||
+    tileLon(x, z) > bbox.east ||
+    tileLat(y, z) < bbox.south ||
+    tileLat(y + 1, z) > bbox.north
+  )
+    return out;
   const elev = await loadDem(z, x, y, signal);
   if (!elev) return out;
   if (phase) return phaseTile(out, elev, grid, values, phase, z, x, y);
@@ -287,7 +338,8 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
   for (let py = 0; py < SIZE; py++) {
     const lat = tileLat(y + (py + 0.5) / SIZE, z);
     for (let px = 0; px < SIZE; px++) {
-      const k = py * SIZE + px, lon = tileLon(x + (px + 0.5) / SIZE, z);
+      const k = py * SIZE + px,
+        lon = tileLon(x + (px + 0.5) / SIZE, z);
       if (upper) {
         const [lo, hi] = sampleLayer(grid, values, upper, lat, lon);
         d[k] = elev[k] - lo;
@@ -297,7 +349,8 @@ async function fieldTile(url: string, signal: AbortSignal): Promise<Uint8Clamped
   }
   const [above, below, line, halo] = [style!.above, style!.below, style!.line, style!.halo].map(hexToRgba);
   outline(out, d, line, halo);
-  for (let k = 0; k < d.length; k++) if (!Number.isNaN(d[k]) && out[4 * k + 3] === 0) out.set(d[k] > 0 ? above : below, 4 * k);
+  for (let k = 0; k < d.length; k++)
+    if (!Number.isNaN(d[k]) && out[4 * k + 3] === 0) out.set(d[k] > 0 ? above : below, 4 * k);
   return out;
 }
 
@@ -307,16 +360,27 @@ function outline(out: Uint8ClampedArray, d: Float32Array, line: number[], halo: 
   const edge = new Uint8Array(SIZE * SIZE);
   for (let py = 0; py < SIZE; py++)
     for (let px = 0; px < SIZE; px++) {
-      const k = py * SIZE + px, v = d[k];
+      const k = py * SIZE + px,
+        v = d[k];
       if (Number.isNaN(v)) continue;
-      if ((px < SIZE - 1 && v > 0 !== d[k + 1] > 0 && !Number.isNaN(d[k + 1])) ||
-        (py < SIZE - 1 && v > 0 !== d[k + SIZE] > 0 && !Number.isNaN(d[k + SIZE]))) edge[k] = 1;
+      if (
+        (px < SIZE - 1 && v > 0 !== d[k + 1] > 0 && !Number.isNaN(d[k + 1])) ||
+        (py < SIZE - 1 && v > 0 !== d[k + SIZE] > 0 && !Number.isNaN(d[k + SIZE]))
+      )
+        edge[k] = 1;
     }
   for (let py = 0; py < SIZE; py++)
     for (let px = 0; px < SIZE; px++) {
       const k = py * SIZE + px;
-      if (edge[k]) { out.set(line, 4 * k); continue; }
-      const near = (px > 0 && edge[k - 1]) || (px < SIZE - 1 && edge[k + 1]) || (py > 0 && edge[k - SIZE]) || (py < SIZE - 1 && edge[k + SIZE]);
+      if (edge[k]) {
+        out.set(line, 4 * k);
+        continue;
+      }
+      const near =
+        (px > 0 && edge[k - 1]) ||
+        (px < SIZE - 1 && edge[k + 1]) ||
+        (py > 0 && edge[k - SIZE]) ||
+        (py < SIZE - 1 && edge[k + SIZE]);
       if (near) out.set(halo, 4 * k);
     }
 }
@@ -326,19 +390,34 @@ function outline(out: Uint8ClampedArray, d: Float32Array, line: number[], halo: 
  * height and the forecast there); snow in the snow colour for the same water as snow, rain in the rain colour, and a
  * line where it changes. The estimator is all that knows how; this only samples and paints.
  */
-function phaseTile(out: Uint8ClampedArray<ArrayBuffer>, elev: Float32Array, grid: GridGeometry, values: ArrayLike<number | null>,
-  p: NonNullable<typeof fieldContext.phase>, z: number, x: number, y: number) {
-  const d = new Float32Array(SIZE * SIZE), mm = new Float32Array(SIZE * SIZE);
+function phaseTile(
+  out: Uint8ClampedArray<ArrayBuffer>,
+  elev: Float32Array,
+  grid: GridGeometry,
+  values: ArrayLike<number | null>,
+  p: NonNullable<typeof fieldContext.phase>,
+  z: number,
+  x: number,
+  y: number,
+) {
+  const d = new Float32Array(SIZE * SIZE),
+    mm = new Float32Array(SIZE * SIZE);
   const vars = Object.keys(p.inputs) as WeatherVariable[];
   const input: PhaseInput = { elevation: 0, lat: 0, lon: 0, time: p.time, weather: {} };
   for (let py = 0; py < SIZE; py++) {
     const lat = tileLat(y + (py + 0.5) / SIZE, z);
     for (let px = 0; px < SIZE; px++) {
-      const k = py * SIZE + px, lon = tileLon(x + (px + 0.5) / SIZE, z);
+      const k = py * SIZE + px,
+        lon = tileLon(x + (px + 0.5) / SIZE, z);
       mm[k] = sampleFieldCubic(grid, values, lat, lon);
       // Dry: nothing to split, and no line (it only matters where something falls).
-      if (!(mm[k] >= 0.05)) { d[k] = NaN; continue; }
-      input.elevation = elev[k]; input.lat = lat; input.lon = lon;
+      if (!(mm[k] >= 0.05)) {
+        d[k] = NaN;
+        continue;
+      }
+      input.elevation = elev[k];
+      input.lat = lat;
+      input.lon = lon;
       for (const v of vars) input.weather[v] = sampleFieldCubic(grid, p.inputs[v]!, lat, lon);
       d[k] = p.estimator.snowFraction(input) - 0.5; // > 0: mostly snow
     }
@@ -351,7 +430,8 @@ function phaseTile(out: Uint8ClampedArray<ArrayBuffer>, elev: Float32Array, grid
     else if (f <= 0) out.set(scaleColor(p.rain, mm[k]), 4 * k);
     else {
       // Sleet: the snow and rain colours for this amount, mixed by the share of snow.
-      const sc = scaleColor(p.snow, mm[k] * p.snowCmPerMm), rc = scaleColor(p.rain, mm[k]);
+      const sc = scaleColor(p.snow, mm[k] * p.snowCmPerMm),
+        rc = scaleColor(p.rain, mm[k]);
       for (let c = 0; c < 4; c++) out[4 * k + c] = rc[c] + (sc[c] - rc[c]) * f;
     }
   }
@@ -375,15 +455,28 @@ function maxOf(e: Float32Array) {
   return m;
 }
 
-async function mosaic(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal): Promise<Mosaic & { keys: string[] }> {
+async function mosaic(
+  z: number,
+  west: number,
+  south: number,
+  east: number,
+  north: number,
+  signal: AbortSignal,
+): Promise<Mosaic & { keys: string[] }> {
   const n = 2 ** z;
   const tx = (lon: number) => ((lon + 180) / 360) * n;
   const ty = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
-  const x0 = Math.floor(tx(west)), x1 = Math.floor(tx(east)), y0 = Math.floor(ty(north)), y1 = Math.floor(ty(south));
-  const nx = x1 - x0 + 1, ny = y1 - y0 + 1;
+  const x0 = Math.floor(tx(west)),
+    x1 = Math.floor(tx(east)),
+    y0 = Math.floor(ty(north)),
+    y1 = Math.floor(ty(south));
+  const nx = x1 - x0 + 1,
+    ny = y1 - y0 + 1;
   if (nx * ny > 25) throw new Error('too many tiles for the horizon');
   const tiles = await Promise.all(
-    Array.from({ length: nx * ny }, (_, i) => loadDem(z, x0 + (i % nx), y0 + Math.floor(i / nx), signal).catch(() => undefined)),
+    Array.from({ length: nx * ny }, (_, i) =>
+      loadDem(z, x0 + (i % nx), y0 + Math.floor(i / nx), signal).catch(() => undefined),
+    ),
   );
   let max = -Infinity;
   for (const t of tiles) if (t) max = Math.max(max, maxOf(t));
@@ -393,8 +486,10 @@ async function mosaic(z: number, west: number, south: number, east: number, nort
 
 /** Elevation at global pixel (gx, gy) of a mosaic; NaN outside it. */
 function mosaicAt(m: Mosaic, gx: number, gy: number) {
-  const ix = Math.floor(gx), iy = Math.floor(gy);
-  const tx = (ix >> 8) - m.x0, ty = (iy >> 8) - m.y0;
+  const ix = Math.floor(gx),
+    iy = Math.floor(gy);
+  const tx = (ix >> 8) - m.x0,
+    ty = (iy >> 8) - m.y0;
   if (tx < 0 || ty < 0 || tx >= m.nx || ty >= m.ny) return NaN;
   const t = m.tiles[ty * m.nx + tx];
   return t ? t[(iy & 255) * SIZE + (ix & 255)] : NaN;
@@ -409,25 +504,49 @@ const yieldToBrowser = () => new Promise<void>((r) => setTimeout(r, 0));
  * What a cast-shadow march needs for one tile (CPU and GPU alike): the coarser elevation around it towards the sun
  * (zoom ≤ 11, ~75 m), how far a shadow can reach, and the ray's step in that elevation's global pixels.
  */
-async function horizonSetup(z: number, x: number, y: number, a: { elev: Float32Array; lat: number }, sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
+async function horizonSetup(
+  z: number,
+  x: number,
+  y: number,
+  a: { elev: Float32Array; lat: number },
+  sun: ReturnType<typeof sunPosition>,
+  signal: AbortSignal,
+) {
   const { elev, lat } = a;
   const tanA = Math.tan((sun.altitude * Math.PI) / 180);
-  const cosLat = Math.cos((lat * Math.PI) / 180), az = (sun.azimuth * Math.PI) / 180;
+  const cosLat = Math.cos((lat * Math.PI) / 180),
+    az = (sun.azimuth * Math.PI) / 180;
   // Enough distance for the highest ground around to shade the lowest point in the tile.
   let lo = Infinity;
   for (let k = 0; k < elev.length; k += 7) if (elev[k] < lo) lo = elev[k];
   const reach = Math.min(25000, 1800 / tanA);
-  const dLat = (Math.cos(az) * reach) / M_PER_DEG, dLon = (Math.sin(az) * reach) / (M_PER_DEG * cosLat);
-  const w = tileLon(x, z), e = tileLon(x + 1, z), n = tileLat(y, z), s = tileLat(y + 1, z);
+  const dLat = (Math.cos(az) * reach) / M_PER_DEG,
+    dLon = (Math.sin(az) * reach) / (M_PER_DEG * cosLat);
+  const w = tileLon(x, z),
+    e = tileLon(x + 1, z),
+    n = tileLat(y, z),
+    s = tileLat(y + 1, z);
   const zh = Math.min(z, 11, dem.maxZoom);
-  const m = await mosaic(zh, Math.min(w, w + dLon), Math.min(s, s + dLat), Math.max(e, e + dLon), Math.max(n, n + dLat), signal);
+  const m = await mosaic(
+    zh,
+    Math.min(w, w + dLon),
+    Math.min(s, s + dLat),
+    Math.max(e, e + dLon),
+    Math.max(n, n + dLat),
+    signal,
+  );
   const maxDist = Math.min(reach, Math.max(0, (m.max - lo) / tanA));
   // Steps in global pixels at zh: east = +x, north = −y. Mercator keeps bearings, so the ray is a straight line.
   const pxM = (40075016.686 * cosLat) / (SIZE * 2 ** zh); // metres per pixel at zh
   return {
-    m, tanA, maxDist, zh,
-    dxM: Math.sin(az) / pxM, dyM: -Math.cos(az) / pxM,
-    step0: Math.max(pxM, 30), f: 2 ** (zh - z), // tile pixel → global pixel at zh
+    m,
+    tanA,
+    maxDist,
+    zh,
+    dxM: Math.sin(az) / pxM,
+    dyM: -Math.cos(az) / pxM,
+    step0: Math.max(pxM, 30),
+    f: 2 ** (zh - z), // tile pixel → global pixel at zh
     pixM: (40075016.686 * cosLat) / (SIZE * 2 ** z),
   };
 }
@@ -440,13 +559,21 @@ const shadeCache = new Map<string, Uint8Array>();
  * marched (the rest face away: that is no cast shadow, and the paint tells it apart). Each ray steps towards the sun over coarser elevation (zoom ≤ 11, ~75 m), the step growing with
  * distance (far ridges cast wide shadows), and stops once it is above the highest terrain around.
  */
-async function shadeMask(z: number, x: number, y: number, time: number, a: Analysis,
-  sun: ReturnType<typeof sunPosition>, signal: AbortSignal) {
+async function shadeMask(
+  z: number,
+  x: number,
+  y: number,
+  time: number,
+  a: Analysis,
+  sun: ReturnType<typeof sunPosition>,
+  signal: AbortSignal,
+) {
   const key = `${dem.id}/${z}/${x}/${y}/${time}`;
   const hit = shadeCache.get(key);
   if (hit) return hit;
   const { elev, slope, aspect } = a;
-  const H = SIZE / 2, shade = new Uint8Array(H * H);
+  const H = SIZE / 2,
+    shade = new Uint8Array(H * H);
   const { m, tanA, maxDist, dxM, dyM, step0, f } = await horizonSetup(z, x, y, a, sun, signal);
   await yieldToBrowser();
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
@@ -454,11 +581,16 @@ async function shadeMask(z: number, x: number, y: number, time: number, a: Analy
     for (let qx = 0; qx < H; qx++) {
       const k = 2 * qy * SIZE + 2 * qx;
       if (incidence(slope[k], aspect[k], sun) <= 0) continue;
-      const z0 = elev[k], gx = (x * SIZE + 2 * qx + 1) * f, gy = (y * SIZE + 2 * qy + 1) * f;
+      const z0 = elev[k],
+        gx = (x * SIZE + 2 * qx + 1) * f,
+        gy = (y * SIZE + 2 * qy + 1) * f;
       for (let dist = step0; dist <= maxDist; dist += step0 * (1 + dist / 2500)) {
         const ray = z0 + dist * tanA + 2;
         if (ray > m.max) break;
-        if (mosaicAt(m, gx + dxM * dist, gy + dyM * dist) > ray) { shade[qy * H + qx] = 1; break; }
+        if (mosaicAt(m, gx + dxM * dist, gy + dyM * dist) > ray) {
+          shade[qy * H + qx] = 1;
+          break;
+        }
       }
     }
   shadeCache.set(key, shade);
@@ -488,7 +620,11 @@ export async function sunTile(url: string, signal: AbortSignal): Promise<Uint8Cl
       return out;
     }
     // Twilight: every slope in the same shade, faded by cloud like any shade.
-    const lut = sunLut(), top = SUN_CONTRAST_STEPS - 1, cloud = sunContext.cloud, px32 = new Uint32Array(out.buffer), vi = Math.round(v * 255);
+    const lut = sunLut(),
+      top = SUN_CONTRAST_STEPS - 1,
+      cloud = sunContext.cloud,
+      px32 = new Uint32Array(out.buffer),
+      vi = Math.round(v * 255);
     for (let py = 0; py < SIZE; py++) {
       const plat = tileLat(y + (py + 0.5) / SIZE, z);
       let row = top;
@@ -502,26 +638,33 @@ export async function sunTile(url: string, signal: AbortSignal): Promise<Uint8Cl
     }
     return out;
   }
-  const params = new URL(url).searchParams, light = params.get('m') === 'light';
+  const params = new URL(url).searchParams,
+    light = params.get('m') === 'light';
   // Light model: no cast shadows, only which way slopes face, the sun's height and cloud.
-  const shade = light ? new Uint8Array(SIZE * SIZE / 4) : await shadeMask(z, x, y, time, a, sun, signal);
+  const shade = light ? new Uint8Array((SIZE * SIZE) / 4) : await shadeMask(z, x, y, time, a, sun, signal);
   await yieldToBrowser();
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
-  const H = SIZE / 2, cloud = sunContext.cloud;
+  const H = SIZE / 2,
+    cloud = sunContext.cloud;
   const full = Math.sin(((sun.altitude + 30) * Math.PI) / 180);
   // Colours as a table (contrast rows × 256 band values), written a whole pixel at a time (no colour maths per pixel).
-  const lut = sunLut(), top = SUN_CONTRAST_STEPS - 1;
+  const lut = sunLut(),
+    top = SUN_CONTRAST_STEPS - 1;
   const px32 = new Uint32Array(out.buffer);
   // Incidence without trig per pixel: cos(zenith)·cos(slope) + sin(zenith)·sin(slope)·cos(sun azimuth − aspect).
-  const R = Math.PI / 180, cz = Math.sin(sun.altitude * R), sz = Math.cos(sun.altitude * R);
-  const ca = Math.cos(sun.azimuth * R), sa = Math.sin(sun.azimuth * R);
+  const R = Math.PI / 180,
+    cz = Math.sin(sun.altitude * R),
+    sz = Math.cos(sun.altitude * R);
+  const ca = Math.cos(sun.azimuth * R),
+    sa = Math.sin(sun.azimuth * R);
   for (let py = 0; py < SIZE; py++) {
     const plat = tileLat(y + (py + 0.5) / SIZE, z);
     // Cloud changes slowly across a tile: sample it every 16 pixels along the row.
     let row = top;
     for (let px = 0; px < SIZE; px++) {
       const k = py * SIZE + px;
-      const sl = slope[k] * R, as = aspect[k] * R;
+      const sl = slope[k] * R,
+        as = aspect[k] * R;
       const inc = cz * Math.cos(sl) + sz * Math.sin(sl) * (ca * Math.cos(as) + sa * Math.sin(as));
       const blocked = inc > 0 && shade[(py >> 1) * H + (px >> 1)] === 1;
       if (cloud && (px & 15) === 0) {
@@ -549,12 +692,15 @@ const boxes = new WeakMap<ForecastRegion, { south: number; west: number; north: 
 const boxOf = (r: ForecastRegion) => {
   let b = boxes.get(r);
   if (!b) {
-    const xs = r.polygon.map((q) => q[0]), ys = r.polygon.map((q) => q[1]);
-    boxes.set(r, (b = { south: Math.min(...ys), north: Math.max(...ys), west: Math.min(...xs), east: Math.max(...xs) }));
+    const xs = r.polygon.map((q) => q[0]),
+      ys = r.polygon.map((q) => q[1]);
+    boxes.set(
+      r,
+      (b = { south: Math.min(...ys), north: Math.max(...ys), west: Math.min(...xs), east: Math.max(...xs) }),
+    );
   }
   return b;
 };
-
 
 export type TileKind = 'slope' | 'danger' | 'aspect' | 'field' | 'filter' | 'sun';
 
@@ -569,7 +715,9 @@ const RENDER: Record<TileKind, (url: string, signal: AbortSignal) => Promise<Uin
   aspect: async (url, signal) => {
     const out = new Uint8ClampedArray(SIZE * SIZE * 4);
     const a = await analyse(url, signal);
-    if (a) for (let k = 0; k < a.slope.length; k++) if (a.slope[k] >= ASPECT_MIN_SLOPE) out.set(scaleColor(analysisStyle.aspect, a.aspect[k]), 4 * k);
+    if (a)
+      for (let k = 0; k < a.slope.length; k++)
+        if (a.slope[k] >= ASPECT_MIN_SLOPE) out.set(scaleColor(analysisStyle.aspect, a.aspect[k]), 4 * k);
     return out;
   },
 
@@ -586,11 +734,17 @@ const RENDER: Record<TileKind, (url: string, signal: AbortSignal) => Promise<Uin
 
   filter: async (url, signal) => {
     const out = new Uint8ClampedArray(SIZE * SIZE * 4);
-    const rules = filterContext.rules, a = rules.some((r) => !r.off) ? await analyse(url, signal) : undefined;
+    const rules = filterContext.rules,
+      a = rules.some((r) => !r.off) ? await analyse(url, signal) : undefined;
     if (!a) return out;
     // Each pixel in the colour of the first rule that is on and matches, or (mix) the mean of all that match.
-    const { elev, slope, aspect } = a, colors = rules.map((r, i) => { const c = hexToRgba(ruleColor(r, i)); return [c[0], c[1], c[2], 255]; });
-    const on = rules.map((r, i) => (r.off ? -1 : i)).filter((i) => i >= 0), px = [0, 0, 0, 255];
+    const { elev, slope, aspect } = a,
+      colors = rules.map((r, i) => {
+        const c = hexToRgba(ruleColor(r, i));
+        return [c[0], c[1], c[2], 255];
+      });
+    const on = rules.map((r, i) => (r.off ? -1 : i)).filter((i) => i >= 0),
+      px = [0, 0, 0, 255];
     for (let k = 0; k < slope.length; k++) {
       const cell = { slopeDeg: slope[k], aspectDeg: aspect[k], elevation: elev[k] };
       if (!filterContext.mix) {
@@ -598,9 +752,21 @@ const RENDER: Record<TileKind, (url: string, signal: AbortSignal) => Promise<Uin
         if (i >= 0) out.set(colors[i], 4 * k);
         continue;
       }
-      let n = 0; px[0] = px[1] = px[2] = 0;
-      for (const i of on) if (matchesRule(cell, rules[i])) { n++; px[0] += colors[i][0]; px[1] += colors[i][1]; px[2] += colors[i][2]; }
-      if (n) { px[0] /= n; px[1] /= n; px[2] /= n; out.set(px, 4 * k); }
+      let n = 0;
+      px[0] = px[1] = px[2] = 0;
+      for (const i of on)
+        if (matchesRule(cell, rules[i])) {
+          n++;
+          px[0] += colors[i][0];
+          px[1] += colors[i][1];
+          px[2] += colors[i][2];
+        }
+      if (n) {
+        px[0] /= n;
+        px[1] /= n;
+        px[2] /= n;
+        out.set(px, 4 * k);
+      }
     }
     return out;
   },
@@ -614,7 +780,11 @@ const RENDER: Record<TileKind, (url: string, signal: AbortSignal) => Promise<Uin
     // Each pixel gets its own forecast region: never a forecast painted over the border, into a neighbouring region or
     // country. Where the tile's corners and centre all lie in one region, that region for all of it; else a lookup per
     // block of BLOCK × BLOCK pixels (about 2 km at zoom 8, 150 m at zoom 12).
-    const BLOCK = 8, west = tileLon(x, z), east = tileLon(x + 1, z), north = tileLat(y, z), south = tileLat(y + 1, z);
+    const BLOCK = 8,
+      west = tileLon(x, z),
+      east = tileLon(x + 1, z),
+      north = tileLat(y, z),
+      south = tileLat(y + 1, z);
     const lonAt = (px: number) => west + ((px + 0.5) / SIZE) * (east - west);
     const latAt = (py: number) => {
       const n = Math.PI - (2 * Math.PI * (y + (py + 0.5) / SIZE)) / 2 ** z;
@@ -626,12 +796,22 @@ const RENDER: Record<TileKind, (url: string, signal: AbortSignal) => Promise<Uin
     });
     if (!near.length) return out;
     const regionAtPx = (px: number, py: number) => near.find((r) => pointInRing(lonAt(px), latAt(py), r.polygon));
-    const probes = [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1], [SIZE / 2, SIZE / 2]].map(([px, py]) => regionAtPx(px, py));
+    const probes = [
+      [0, 0],
+      [SIZE - 1, 0],
+      [0, SIZE - 1],
+      [SIZE - 1, SIZE - 1],
+      [SIZE / 2, SIZE / 2],
+    ].map(([px, py]) => regionAtPx(px, py));
     const whole = probes.every((r) => r === probes[0]) ? probes[0] : undefined;
     const forecastOf = new Map<string, AvalancheForecast | undefined>();
     const fcFor = (r?: ForecastRegion) => {
       if (!r) return undefined;
-      if (!forecastOf.has(r.id)) forecastOf.set(r.id, dangerContext.forecasts.find((f) => f.regionId === r.id));
+      if (!forecastOf.has(r.id))
+        forecastOf.set(
+          r.id,
+          dangerContext.forecasts.find((f) => f.regionId === r.id),
+        );
       return forecastOf.get(r.id);
     };
     for (let by = 0; by < SIZE; by += BLOCK) {
@@ -642,7 +822,10 @@ const RENDER: Record<TileKind, (url: string, signal: AbortSignal) => Promise<Uin
         for (let py = by; py < by + BLOCK; py++) {
           for (let px = bx; px < bx + BLOCK; px++) {
             const k = py * SIZE + px;
-            const hits = matchingProblems({ slopeDeg: slope[k], aspectDeg: aspect[k], elevation: elev[k] }, fc.problems);
+            const hits = matchingProblems(
+              { slopeDeg: slope[k], aspectDeg: aspect[k], elevation: elev[k] },
+              fc.problems,
+            );
             if (hits.length) out.set([r, g, b, Math.min(230, 140 + 40 * hits.length)], 4 * k);
           }
         }
@@ -657,15 +840,28 @@ const RENDER: Record<TileKind, (url: string, signal: AbortSignal) => Promise<Uin
  * pixels. For models that need terrain away from map tiles: the point horizon (sun hours) and the local wind model.
  * NaN where there is no tile.
  */
-export async function elevationSampler(z: number, west: number, south: number, east: number, north: number, signal: AbortSignal) {
+export async function elevationSampler(
+  z: number,
+  west: number,
+  south: number,
+  east: number,
+  north: number,
+  signal: AbortSignal,
+) {
   z = Math.min(z, dem.maxZoom);
   const m = await mosaic(z, west, south, east, north, signal);
   const n = 2 ** z * SIZE;
   const at = (lat: number, lon: number) => {
     const gx = ((lon + 180) / 360) * n - 0.5;
     const gy = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n - 0.5;
-    const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
-    const a = mosaicAt(m, x0, y0), b = mosaicAt(m, x0 + 1, y0), c = mosaicAt(m, x0, y0 + 1), d = mosaicAt(m, x0 + 1, y0 + 1);
+    const x0 = Math.floor(gx),
+      y0 = Math.floor(gy),
+      fx = gx - x0,
+      fy = gy - y0;
+    const a = mosaicAt(m, x0, y0),
+      b = mosaicAt(m, x0 + 1, y0),
+      c = mosaicAt(m, x0, y0 + 1),
+      d = mosaicAt(m, x0 + 1, y0 + 1);
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
   };
   return { at, max: m.max, pixelM: (40075016.686 * Math.cos((((south + north) / 2) * Math.PI) / 180)) / n };
@@ -680,8 +876,10 @@ export const HORIZON_STEPS = 120;
  * below it. With the point's own elevation, slope and aspect (zoom 13).
  */
 export async function pointHorizon(lat: number, lon: number, signal: AbortSignal) {
-  const R = 15000, cosLat = Math.cos((lat * Math.PI) / 180);
-  const dLat = R / M_PER_DEG, dLon = R / (M_PER_DEG * cosLat);
+  const R = 15000,
+    cosLat = Math.cos((lat * Math.PI) / 180);
+  const dLat = R / M_PER_DEG,
+    dLon = R / (M_PER_DEG * cosLat);
   const [s, here] = await Promise.all([
     elevationSampler(11, lon - dLon, lat - dLat, lon + dLon, lat + dLat, signal),
     terrainAt(lat, lon),
@@ -689,7 +887,9 @@ export async function pointHorizon(lat: number, lon: number, signal: AbortSignal
   const z0 = (here?.elevation ?? s.at(lat, lon)) + 2;
   const tan = new Float32Array(HORIZON_STEPS);
   for (let a = 0; a < HORIZON_STEPS; a++) {
-    const az = (a * 2 * Math.PI) / HORIZON_STEPS, de = Math.sin(az), dn = Math.cos(az);
+    const az = (a * 2 * Math.PI) / HORIZON_STEPS,
+      de = Math.sin(az),
+      dn = Math.cos(az);
     let best = -Infinity;
     for (let d = 60; d <= R; d += 30 * (1 + d / 1500)) {
       const e = s.at(lat + (dn * d) / M_PER_DEG, lon + (de * d) / (M_PER_DEG * cosLat));
@@ -706,17 +906,27 @@ export async function pointHorizon(lat: number, lon: number, signal: AbortSignal
 let glEngine: TerrainGl | undefined;
 let glDem = '';
 function terrainGl() {
-  if (!glEngine || glEngine.lost) { glEngine = new TerrainGl(); glDem = ''; }
-  if (glDem !== dem.id) { glEngine.clearDem(); glDem = dem.id; }
+  if (!glEngine || glEngine.lost) {
+    glEngine = new TerrainGl();
+    glDem = '';
+  }
+  if (glDem !== dem.id) {
+    glEngine.clearDem();
+    glDem = dem.id;
+  }
   return glEngine;
 }
 
-const aborted = (signal: AbortSignal) => { if (signal.aborted) throw new DOMException('aborted', 'AbortError'); };
+const aborted = (signal: AbortSignal) => {
+  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+};
 
 /** Where a tile lies, for shaders that sample a weather grid. */
 const place = (z: number, x: number, y: number): TilePlace => ({
-  mercNorth: Math.PI - (2 * Math.PI * y) / 2 ** z, mercSouth: Math.PI - (2 * Math.PI * (y + 1)) / 2 ** z,
-  west: tileLon(x, z), east: tileLon(x + 1, z),
+  mercNorth: Math.PI - (2 * Math.PI * y) / 2 ** z,
+  mercSouth: Math.PI - (2 * Math.PI * (y + 1)) / 2 ** z,
+  west: tileLon(x, z),
+  east: tileLon(x + 1, z),
 });
 
 /**
@@ -733,24 +943,36 @@ export async function renderTileGl(kind: TileKind, url: string, signal: AbortSig
     const { grid, values, style, phase } = fieldContext;
     if (!grid || !values || (!style && !phase)) return gl().empty();
     const { bbox } = grid;
-    if (tileLon(x + 1, z) < bbox.west || tileLon(x, z) > bbox.east || tileLat(y, z) < bbox.south || tileLat(y + 1, z) > bbox.north) return gl().empty();
+    if (
+      tileLon(x + 1, z) < bbox.west ||
+      tileLon(x, z) > bbox.east ||
+      tileLat(y, z) < bbox.south ||
+      tileLat(y + 1, z) > bbox.north
+    )
+      return gl().empty();
   }
   const elev = await loadDem(z, x, y, signal);
   aborted(signal);
   const g = gl();
   if (!elev) return g.empty();
-  const lat = (tileLat(y, z) + tileLat(y + 1, z)) / 2, lon = (tileLon(x, z) + tileLon(x + 1, z)) / 2;
+  const lat = (tileLat(y, z) + tileLat(y + 1, z)) / 2,
+    lon = (tileLon(x, z) + tileLon(x + 1, z)) / 2;
   const pixM = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (SIZE * 2 ** z);
   const key = `${dem.id}/${z}/${x}/${y}`;
   const keep = new Set<number>();
   const layer = () => g.demLayer(key, elev, keep);
 
   switch (kind) {
-    case 'slope': return g.draw('slope', layer(), pixM, (u) => u.scale('0', analysisStyle.slope));
-    case 'aspect': return g.draw('aspect', layer(), pixM, (u) => u.scale('0', analysisStyle.aspect));
+    case 'slope':
+      return g.draw('slope', layer(), pixM, (u) => u.scale('0', analysisStyle.slope));
+    case 'aspect':
+      return g.draw('aspect', layer(), pixM, (u) => u.scale('0', analysisStyle.aspect));
     case 'filter': {
       const rules = filterContext.rules.slice(0, 4);
-      const r = new Float32Array(16), mask = new Int32Array(4), on = new Int32Array(4), col = new Float32Array(16);
+      const r = new Float32Array(16),
+        mask = new Int32Array(4),
+        on = new Int32Array(4),
+        col = new Float32Array(16);
       rules.forEach((rule, i) => {
         r.set([rule.slope[0], rule.slope[1], rule.minM ?? -1e30, rule.maxM ?? 1e30], 4 * i);
         mask[i] = rule.aspects.length && rule.aspects.length < 8 ? aspectBits(rule.aspects) : 0;
@@ -760,19 +982,30 @@ export async function renderTileGl(kind: TileKind, url: string, signal: AbortSig
       });
       return g.draw('filter', layer(), pixM, (u) => {
         u.i('nRules', rules.length);
-        u.fa('rule', r, 4); u.ia('ruleMask', mask); u.ia('ruleOn', on); u.fa('ruleColor', col, 4);
+        u.fa('rule', r, 4);
+        u.ia('ruleMask', mask);
+        u.ia('ruleOn', on);
+        u.fa('ruleColor', col, 4);
         u.i('mixed', filterContext.mix ? 1 : 0);
       });
     }
-    case 'danger': return dangerGl(g, z, x, y, layer, pixM);
-    case 'field': return fieldGl(g, z, x, y, layer, pixM);
-    case 'sun': return sunGl(g, url, z, x, y, elev, lat, lon, layer, keep, pixM, signal);
+    case 'danger':
+      return dangerGl(g, z, x, y, layer, pixM);
+    case 'field':
+      return fieldGl(g, z, x, y, layer, pixM);
+    case 'sun':
+      return sunGl(g, url, z, x, y, elev, lat, lon, layer, keep, pixM, signal);
   }
 }
 
 /** Danger: the forecast of each 8 × 8 block (as the CPU), and each forecast's problems as numbers. */
 function dangerGl(g: TerrainGl, z: number, x: number, y: number, layer: () => number, pixM: number) {
-  const BLOCK = 8, N = SIZE / BLOCK, west = tileLon(x, z), east = tileLon(x + 1, z), north = tileLat(y, z), south = tileLat(y + 1, z);
+  const BLOCK = 8,
+    N = SIZE / BLOCK,
+    west = tileLon(x, z),
+    east = tileLon(x + 1, z),
+    north = tileLat(y, z),
+    south = tileLat(y + 1, z);
   const lonAt = (px: number) => west + ((px + 0.5) / SIZE) * (east - west);
   const latAt = (py: number) => tileLat(y + (py + 0.5) / SIZE, z);
   const near = dangerContext.regions.filter((r) => {
@@ -781,11 +1014,20 @@ function dangerGl(g: TerrainGl, z: number, x: number, y: number, layer: () => nu
   });
   if (!near.length) return g.empty();
   const regionAtPx = (px: number, py: number) => near.find((r) => pointInRing(lonAt(px), latAt(py), r.polygon));
-  const probes = [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1], [SIZE / 2, SIZE / 2]].map(([px, py]) => regionAtPx(px, py));
+  const probes = [
+    [0, 0],
+    [SIZE - 1, 0],
+    [0, SIZE - 1],
+    [SIZE - 1, SIZE - 1],
+    [SIZE / 2, SIZE / 2],
+  ].map(([px, py]) => regionAtPx(px, py));
   const whole = probes.every((r) => r === probes[0]) ? probes[0] : undefined;
   // The forecasts with problems in this tile, as a table; each block points into it.
-  const index = new Map<string, number>(), fcColor = new Float32Array(3 * MAX_FORECASTS), fcProblems = new Int32Array(2 * MAX_FORECASTS);
-  const problem = new Int32Array(2 * MAX_PROBLEMS), band = new Float32Array(2 * MAX_PROBLEMS);
+  const index = new Map<string, number>(),
+    fcColor = new Float32Array(3 * MAX_FORECASTS),
+    fcProblems = new Int32Array(2 * MAX_FORECASTS);
+  const problem = new Int32Array(2 * MAX_PROBLEMS),
+    band = new Float32Array(2 * MAX_PROBLEMS);
   let nProblems = 0;
   const KIND = { all: 0, above: 1, below: 2, between: 3, outside: 4 } as const;
   const indexOf = (r?: ForecastRegion) => {
@@ -802,7 +1044,10 @@ function dangerGl(g: TerrainGl, z: number, x: number, y: number, layer: () => nu
       for (const p of ps) {
         const e = p.elevation;
         problem.set([aspectBits(p.aspects), KIND[e.kind]], 2 * nProblems);
-        band.set(e.kind === 'above' || e.kind === 'below' ? [e.m, 0] : e.kind === 'all' ? [0, 0] : [e.lower, e.upper], 2 * nProblems);
+        band.set(
+          e.kind === 'above' || e.kind === 'below' ? [e.m, 0] : e.kind === 'all' ? [0, 0] : [e.lower, e.upper],
+          2 * nProblems,
+        );
         nProblems++;
       }
     }
@@ -811,12 +1056,17 @@ function dangerGl(g: TerrainGl, z: number, x: number, y: number, layer: () => nu
   };
   const blocks = new Float32Array(N * N);
   if (whole) blocks.fill(indexOf(whole));
-  else for (let by = 0; by < N; by++) for (let bx = 0; bx < N; bx++) blocks[by * N + bx] = indexOf(regionAtPx(bx * BLOCK + BLOCK / 2, by * BLOCK + BLOCK / 2));
+  else
+    for (let by = 0; by < N; by++)
+      for (let bx = 0; bx < N; bx++)
+        blocks[by * N + bx] = indexOf(regionAtPx(bx * BLOCK + BLOCK / 2, by * BLOCK + BLOCK / 2));
   if (blocks.every((b) => b < 0)) return g.empty();
   return g.draw('danger', layer(), pixM, (u) => {
     u.tex('blocks', 1, g.texture(N, N, blocks, false));
-    u.fa('fcColor', fcColor, 3); u.ia('fcProblems', fcProblems, 2);
-    u.ia('problem', problem, 2); u.fa('band', band, 2);
+    u.fa('fcColor', fcColor, 3);
+    u.ia('fcProblems', fcProblems, 2);
+    u.ia('problem', problem, 2);
+    u.fa('band', band, 2);
   });
 }
 
@@ -825,15 +1075,25 @@ function fieldGl(g: TerrainGl, z: number, x: number, y: number, layer: () => num
   const { grid, values, upper, style, phase } = fieldContext;
   const t = place(z, x, y);
   if (phase) {
-    const est = phase.estimator, inputs = est.inputs.slice(0, 2);
-    return g.draw('phase', layer(), pixM, (u) => {
-      gridUniforms(u, grid!, t);
-      u.tex('va', 1, g.gridTexture(grid!, values!));
-      inputs.forEach((v, i) => u.tex(`in${i}`, 2 + i, phase.inputs[v] ? g.gridTexture(grid!, phase.inputs[v]!) : g.dummy));
-      for (let i = inputs.length; i < 2; i++) u.tex(`in${i}`, 2 + i, g.dummy);
-      u.scale('0', phase.snow); u.scale('1', phase.rain);
-      u.f('cmPerMm', phase.snowCmPerMm);
-    }, { id: est.id, glsl: est.glsl, inputs: inputs.length });
+    const est = phase.estimator,
+      inputs = est.inputs.slice(0, 2);
+    return g.draw(
+      'phase',
+      layer(),
+      pixM,
+      (u) => {
+        gridUniforms(u, grid!, t);
+        u.tex('va', 1, g.gridTexture(grid!, values!));
+        inputs.forEach((v, i) =>
+          u.tex(`in${i}`, 2 + i, phase.inputs[v] ? g.gridTexture(grid!, phase.inputs[v]!) : g.dummy),
+        );
+        for (let i = inputs.length; i < 2; i++) u.tex(`in${i}`, 2 + i, g.dummy);
+        u.scale('0', phase.snow);
+        u.scale('1', phase.rain);
+        u.f('cmPerMm', phase.snowCmPerMm);
+      },
+      { id: est.id, glsl: est.glsl, inputs: inputs.length },
+    );
   }
   const [above, below, line, halo] = [style!.above, style!.below, style!.line, style!.halo].map(hexToRgba);
   return g.draw('field', layer(), pixM, (u) => {
@@ -841,18 +1101,35 @@ function fieldGl(g: TerrainGl, z: number, x: number, y: number, layer: () => num
     u.tex('va', 1, g.gridTexture(grid!, values!));
     u.tex('vb', 2, upper ? g.gridTexture(grid!, upper) : g.dummy);
     u.i('isLayer', upper ? 1 : 0);
-    u.f('above', ...above); u.f('below', ...below); u.f('line', ...line); u.f('halo', ...halo);
+    u.f('above', ...above);
+    u.f('below', ...below);
+    u.f('line', ...line);
+    u.f('halo', ...halo);
   });
 }
 
 /** Sun and shade at the tile's own time, as sunTile; cast shadows at full resolution. */
-async function sunGl(g: TerrainGl, url: string, z: number, x: number, y: number, elev: Float32Array, lat: number, lon: number,
-  layer: () => number, keep: Set<number>, pixM: number, signal: AbortSignal) {
+async function sunGl(
+  g: TerrainGl,
+  url: string,
+  z: number,
+  x: number,
+  y: number,
+  elev: Float32Array,
+  lat: number,
+  lon: number,
+  layer: () => number,
+  keep: Set<number>,
+  pixM: number,
+  signal: AbortSignal,
+) {
   const params = new URL(url).searchParams;
   const time = Number(params.get('t') ?? sunContext.time);
   const sun = sunPosition(time, lat, lon);
   // The contrast row cloud leaves, for each 16 pixels of each row (as the CPU samples it).
-  const top = SUN_CONTRAST_STEPS - 1, cloud = sunContext.cloud, rows = new Float32Array(16 * SIZE).fill(top);
+  const top = SUN_CONTRAST_STEPS - 1,
+    cloud = sunContext.cloud,
+    rows = new Float32Array(16 * SIZE).fill(top);
   if (cloud)
     for (let py = 0; py < SIZE; py++) {
       const plat = tileLat(y + (py + 0.5) / SIZE, z);
@@ -871,25 +1148,37 @@ async function sunGl(g: TerrainGl, url: string, z: number, x: number, y: number,
     return g.draw('sun', layer(), pixM, (u) => {
       common(u);
       u.tex('slots', 3, g.dummy);
-      u.i('mode', 0); u.f('value', twilightValue(sun.altitude));
+      u.i('mode', 0);
+      u.f('value', twilightValue(sun.altitude));
     });
   const full = Math.sin(((sun.altitude + 30) * Math.PI) / 180);
-  const sunU = [Math.sin(sun.altitude * R), Math.cos(sun.altitude * R), Math.cos(sun.azimuth * R), Math.sin(sun.azimuth * R)];
+  const sunU = [
+    Math.sin(sun.altitude * R),
+    Math.cos(sun.altitude * R),
+    Math.cos(sun.azimuth * R),
+    Math.sin(sun.azimuth * R),
+  ];
   if (params.get('m') === 'light')
     return g.draw('sun', layer(), pixM, (u) => {
       common(u);
       u.tex('slots', 3, g.dummy);
-      u.i('mode', 1); u.f('sun', ...sunU); u.f('full', full);
+      u.i('mode', 1);
+      u.f('sun', ...sunU);
+      u.f('full', full);
     });
   const h = await horizonSetup(z, x, y, { elev, lat }, sun, signal);
   aborted(signal);
   const tileLayer = layer();
   const slots = new Float32Array(Math.max(1, h.m.nx * h.m.ny)).fill(-1);
-  h.m.tiles.forEach((t, i) => { if (t) slots[i] = g.demLayer(h.m.keys[i], t, keep); });
+  h.m.tiles.forEach((t, i) => {
+    if (t) slots[i] = g.demLayer(h.m.keys[i], t, keep);
+  });
   return g.draw('sun', tileLayer, pixM, (u) => {
     common(u);
     u.tex('slots', 3, g.texture(h.m.nx, h.m.ny, slots, false));
-    u.i('mode', 2); u.f('sun', ...sunU); u.f('full', full);
+    u.i('mode', 2);
+    u.f('sun', ...sunU);
+    u.f('full', full);
     u.i('mosaic', h.m.x0, h.m.y0, h.m.nx, h.m.ny);
     u.f('origin', x * SIZE * h.f, y * SIZE * h.f, h.f);
     u.f('march', h.tanA, h.maxDist, h.m.max, h.step0);

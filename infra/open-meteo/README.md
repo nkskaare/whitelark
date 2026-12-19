@@ -21,11 +21,11 @@ pressure levels.
 
 Measured on 2026-12-08, from Norway on a home connection:
 
-| Request | Time |
-|---|---|
+| Request                                     | Time                                 |
+| ------------------------------------------- | ------------------------------------ |
 | 2 points, 6 variables, a new model and area | 3–45 s (ICON's blend is the slowest) |
-| The same again | 5 ms |
-| A new point near one already read | ~2 s |
+| The same again                              | 5 ms                                 |
+| A new point near one already read           | ~2 s                                 |
 
 Model runs (to know when a tile is stale) are read from the same bucket, `<model>/static/meta.json`, by the adapter;
 the self-hosted API does not serve them.

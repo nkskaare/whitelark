@@ -7,20 +7,30 @@
 //   tsx scripts/notes.ts title 0.64        its title
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compareIds, ID, parseFragment, parseRelease, releaseBody, type Fragment, type Release } from '../src/releaseNotesFormat';
+import {
+  compareIds,
+  ID,
+  parseFragment,
+  parseRelease,
+  releaseBody,
+  type Fragment,
+  type Release,
+} from '../src/releaseNotesFormat';
 
 export const NOTES_DIR = fileURLToPath(new URL('../release-notes/', import.meta.url));
 export const NEXT_DIR = `${NOTES_DIR}next/`;
 
 export function readReleases(): Release[] {
-  return readdirSync(NOTES_DIR).filter((f) => f.endsWith('.md'))
+  return readdirSync(NOTES_DIR)
+    .filter((f) => f.endsWith('.md'))
     .map((f) => parseRelease(f.slice(0, -3), readFileSync(NOTES_DIR + f, 'utf8')))
     .sort((a, b) => compareIds(b.id, a.id));
 }
 
 /** The notes waiting in next/ (README.md is the folder's explanation, not a note). */
 export function readFragments(): { file: string; fragment: Fragment }[] {
-  return readdirSync(NEXT_DIR).filter((f) => f.endsWith('.md') && f !== 'README.md')
+  return readdirSync(NEXT_DIR)
+    .filter((f) => f.endsWith('.md') && f !== 'README.md')
     .map((file) => ({ file, fragment: parseFragment(readFileSync(NEXT_DIR + file, 'utf8')) }));
 }
 
@@ -37,7 +47,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (cmd === 'newest') console.log(readReleases()[0].id);
     else if (cmd === 'check-tag') {
       const newest = readReleases()[0].id;
-      if (arg !== `v${newest}`) throw new Error(`the tag ${arg} is not v${newest}, the newest release in release-notes/`);
+      if (arg !== `v${newest}`)
+        throw new Error(`the tag ${arg} is not v${newest}, the newest release in release-notes/`);
       console.log(`${arg} is the newest release`);
     } else if (cmd === 'json') console.log(JSON.stringify(release(arg), null, 2));
     else if (cmd === 'body') process.stdout.write(releaseBody(release(arg)));

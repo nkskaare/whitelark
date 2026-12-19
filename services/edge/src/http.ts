@@ -7,13 +7,19 @@ export type Env = S3Env & { WIND_ORIGIN?: string };
 export type App = { Bindings: Env; Variables: { bucket: Bucket } };
 
 /** Packed bytes go out as they are ('manual') and the browser unpacks them. */
-export const send = (body: BodyInit | null, a: { gzip: boolean; cache: string; type?: string; status?: number }) => new Response(body, {
-  status: a.status ?? 200,
-  headers: { 'Content-Type': a.type ?? 'application/json', 'Cache-Control': a.cache, ...(a.gzip ? { 'Content-Encoding': 'gzip' } : {}) },
-  encodeBody: a.gzip ? 'manual' : 'automatic',
-});
+export const send = (body: BodyInit | null, a: { gzip: boolean; cache: string; type?: string; status?: number }) =>
+  new Response(body, {
+    status: a.status ?? 200,
+    headers: {
+      'Content-Type': a.type ?? 'application/json',
+      'Cache-Control': a.cache,
+      ...(a.gzip ? { 'Content-Encoding': 'gzip' } : {}),
+    },
+    encodeBody: a.gzip ? 'manual' : 'automatic',
+  });
 
 /** An answer from the bucket, or the 404 when there is none. */
 export const reply = (c: Pick<Context, 'notFound'>, a: Answer | undefined) => (a ? send(a.body, a) : c.notFound());
 
-export const error = (status: number, message: string) => Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
+export const error = (status: number, message: string) =>
+  Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });

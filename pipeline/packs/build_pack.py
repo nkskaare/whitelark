@@ -174,7 +174,7 @@ def fetch_swissalti3d(west: float, south: float, east: float, north: float) -> t
         for i, (k, a) in enumerate(pool.map(one, newest), 1):
             e, n = map(int, k.split("-"))
             row, col = (n1 - 1 - n) * size, (e - e0) * size
-            mosaic[row:row + size, col:col + size] = a
+            mosaic[row : row + size, col : col + size] = a
             if i % 100 == 0 or i == len(newest):
                 print(f"  swissALTI3D: {i}/{len(newest)}")
     transform = from_bounds(e0 * 1000, n0 * 1000, e1 * 1000, n1 * 1000, mosaic.shape[1], mosaic.shape[0])
@@ -239,17 +239,27 @@ def terrarium_png(elev: np.ndarray) -> bytes:
     return buf.getvalue()
 
 
-def dtm_tiles(dem: np.ndarray, transform, tiles: list[mercantile.Tile],
-              fallback: dict[mercantile.Tile, bytes], crs: str = "EPSG:25833") -> dict[mercantile.Tile, bytes]:
+def dtm_tiles(
+    dem: np.ndarray,
+    transform,
+    tiles: list[mercantile.Tile],
+    fallback: dict[mercantile.Tile, bytes],
+    crs: str = "EPSG:25833",
+) -> dict[mercantile.Tile, bytes]:
     out = {}
     for i, t in enumerate(tiles, 1):
         b = mercantile.xy_bounds(t)
         dst = np.full((256, 256), np.nan, dtype=np.float32)
         reproject(
-            dem, dst,
-            src_transform=transform, src_crs=crs, src_nodata=-9999,
+            dem,
+            dst,
+            src_transform=transform,
+            src_crs=crs,
+            src_nodata=-9999,
             dst_transform=from_bounds(b.left, b.bottom, b.right, b.top, 256, 256),
-            dst_crs="EPSG:3857", dst_nodata=np.nan, resampling=Resampling.bilinear,
+            dst_crs="EPSG:3857",
+            dst_nodata=np.nan,
+            resampling=Resampling.bilinear,
         )
         holes = np.isnan(dst)
         if holes.any():  # outside DTM coverage (sea, border): fill from global elevation
@@ -272,12 +282,13 @@ def fallback_pixels(t: mercantile.Tile, global_tiles: dict[mercantile.Tile, byte
     elev = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
     k = 2 ** (t.z - z)
     ox, oy = (t.x - p.x * k) * 256 // k, (t.y - p.y * k) * 256 // k
-    sub = elev[oy:oy + 256 // k, ox:ox + 256 // k]
+    sub = elev[oy : oy + 256 // k, ox : ox + 256 // k]
     return np.kron(sub, np.ones((k, k), dtype=np.float32))
 
 
-def write_pmtiles(path: Path, tiles: dict[mercantile.Tile, bytes], bbox, name: str, attribution: str,
-                  lossless: bool) -> dict[int, int]:
+def write_pmtiles(
+    path: Path, tiles: dict[mercantile.Tile, bytes], bbox, name: str, attribution: str, lossless: bool
+) -> dict[int, int]:
     """Encode every tile as WebP and write the archive.
 
     Returns, per zoom z, the file length that holds every tile up to z. Tiles are written in tile-id order
@@ -297,11 +308,15 @@ def write_pmtiles(path: Path, tiles: dict[mercantile.Tile, bytes], bbox, name: s
             {
                 "tile_type": TileType.WEBP,
                 "tile_compression": Compression.NONE,
-                "min_zoom": min(zooms), "max_zoom": max(zooms),
-                "min_lon_e7": int(west * 1e7), "min_lat_e7": int(south * 1e7),
-                "max_lon_e7": int(east * 1e7), "max_lat_e7": int(north * 1e7),
+                "min_zoom": min(zooms),
+                "max_zoom": max(zooms),
+                "min_lon_e7": int(west * 1e7),
+                "min_lat_e7": int(south * 1e7),
+                "max_lon_e7": int(east * 1e7),
+                "max_lat_e7": int(north * 1e7),
                 "center_zoom": 12,
-                "center_lon_e7": int((west + east) / 2 * 1e7), "center_lat_e7": int((south + north) / 2 * 1e7),
+                "center_lon_e7": int((west + east) / 2 * 1e7),
+                "center_lat_e7": int((south + north) / 2 * 1e7),
             },
             {"name": name, "attribution": attribution},
         )
@@ -331,7 +346,11 @@ def main():
     topo_credit = "© swisstopo" if swiss else "© Kartverket"
     dem_credit = "swissALTI3D © swisstopo" if swiss else "DTM 10 m © Kartverket"
     print("Topo tiles")
-    topo = fetch_pmtiles(SWISSTOPO_PMTILES, tiles(TOPO_ZOOMS), "swisstopo") if swiss else fetch_tiles(TOPO_URL, tiles(TOPO_ZOOMS), "topo")
+    topo = (
+        fetch_pmtiles(SWISSTOPO_PMTILES, tiles(TOPO_ZOOMS), "swisstopo")
+        if swiss
+        else fetch_tiles(TOPO_URL, tiles(TOPO_ZOOMS), "topo")
+    )
     topo_bytes = write_pmtiles(OUT / f"{a.id}.topo.pmtiles", topo, bbox, f"{a.name} topo", topo_credit, lossless=False)
 
     print("Elevation")
@@ -344,8 +363,14 @@ def main():
     box = (min(b.west for b in ext), min(b.south for b in ext), max(b.east for b in ext), max(b.north for b in ext))
     dem, transform = fetch_swissalti3d(*box) if swiss else fetch_dtm(*box)
     dem_tiles = {**glob, **dtm_tiles(dem, transform, dtm_list, glob, "EPSG:2056" if swiss else "EPSG:25833")}
-    dem_bytes = write_pmtiles(OUT / f"{a.id}.dem.pmtiles", dem_tiles, bbox, f"{a.name} elevation",
-                  f"{dem_credit}, Mapzen/AWS Terrarium", lossless=True)
+    dem_bytes = write_pmtiles(
+        OUT / f"{a.id}.dem.pmtiles",
+        dem_tiles,
+        bbox,
+        f"{a.name} elevation",
+        f"{dem_credit}, Mapzen/AWS Terrarium",
+        lossless=True,
+    )
 
     manifest = {
         "id": a.id,

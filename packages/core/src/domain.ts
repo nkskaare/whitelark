@@ -76,13 +76,29 @@ export type ObservationDetail = {
   dangerSigns?: { sign: string; comment?: string }[];
   /** Avalanche activity over a period: how many, what kind, where. */
   activity?: {
-    count: string; type?: string; size?: number; trigger?: string;
-    aspects: Aspect[]; elevation?: ElevationBand; from?: string; to?: string; comment?: string;
+    count: string;
+    type?: string;
+    size?: number;
+    trigger?: string;
+    aspects: Aspect[];
+    elevation?: ElevationBand;
+    from?: string;
+    to?: string;
+    comment?: string;
   }[];
   /** Single avalanches. */
   avalanches?: {
-    time?: string; start?: LatLon; stop?: LatLon; startM?: number; stopM?: number;
-    aspects: Aspect[]; type?: string; trigger?: string; size?: number; terrain?: string; comment?: string;
+    time?: string;
+    start?: LatLon;
+    stop?: LatLon;
+    startM?: number;
+    stopM?: number;
+    aspects: Aspect[];
+    type?: string;
+    trigger?: string;
+    size?: number;
+    terrain?: string;
+    comment?: string;
   }[];
   /** The observer's own assessment of the danger. */
   assessment?: { danger?: number; forecastRight?: boolean; comment?: string };
@@ -93,11 +109,24 @@ export type ObservationDetail = {
     lemons?: { easy?: boolean; thin?: boolean; soft?: boolean; crystal?: boolean };
     comment?: string;
   })[];
-  weather?: { precipitation?: string; windMs?: number; windFromDeg?: number; airC?: number; cloudPct?: number; comment?: string };
+  weather?: {
+    precipitation?: string;
+    windMs?: number;
+    windFromDeg?: number;
+    airC?: number;
+    cloudPct?: number;
+    comment?: string;
+  };
   surface?: {
-    type?: string; drift?: string; wetness?: Range<Wetness>; newSnowCm?: number; snowDepthCm?: number;
+    type?: string;
+    drift?: string;
+    wetness?: Range<Wetness>;
+    newSnowCm?: number;
+    snowDepthCm?: number;
     /** Lowest elevation with snow (m). */
-    snowLineM?: number; skiing?: string; comment?: string;
+    snowLineM?: number;
+    skiing?: string;
+    comment?: string;
   };
   profile?: SnowProfile;
   /** Stability tests not drawn into a profile. */
@@ -175,7 +204,9 @@ export const ALOFT_LEVELS = [925, 850, 700, 600, 500] as const;
 /** Wind aloft in the weather tiles: east (U) and north (V) parts in m/s, and the level's height (Z, m), per level. */
 export type AloftVariable = `aloft${'U' | 'V' | 'Z'}${(typeof ALOFT_LEVELS)[number]}`;
 export const aloftVar = (part: 'U' | 'V' | 'Z', level: number) => `aloft${part}${level}` as AloftVariable;
-export const ALOFT_VARIABLES: AloftVariable[] = ALOFT_LEVELS.flatMap((l) => (['U', 'V', 'Z'] as const).map((p) => aloftVar(p, l)));
+export const ALOFT_VARIABLES: AloftVariable[] = ALOFT_LEVELS.flatMap((l) =>
+  (['U', 'V', 'Z'] as const).map((p) => aloftVar(p, l)),
+);
 
 /**
  * Wind on pressure levels over a grid: a wind profile in every cell. Heights are one per level and time (the mean

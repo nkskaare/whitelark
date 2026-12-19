@@ -25,7 +25,15 @@ const SLIDE = 220;
 
 type Snap = { h: number; top?: number; track?: DOMRect };
 
-export function Footer({ mode, onMode, slider, legend, drawer, card, onlySmall }: {
+export function Footer({
+  mode,
+  onMode,
+  slider,
+  legend,
+  drawer,
+  card,
+  onlySmall,
+}: {
   mode: FooterMode;
   onMode: (m: FooterMode) => void;
   /** The time slider, given whether it should be one line. */
@@ -80,33 +88,49 @@ export function Footer({ mode, onMode, slider, legend, drawer, card, onlySmall }
     // The track: from its old place in the footer and its old width to the new ones (its marks are placed in %, so
     // they spread as it widens). Up and down it rides with the footer's top edge.
     const track = el.querySelector<HTMLElement>('.track');
-    const box = el.getBoundingClientRect(), now = track?.getBoundingClientRect();
-    const moved = !!(track && now && from.track && from.top != null
-      && (Math.abs(now.width - from.track.width) > 1 || Math.abs(now.left - from.track.left) > 1));
+    const box = el.getBoundingClientRect(),
+      now = track?.getBoundingClientRect();
+    const moved = !!(
+      track &&
+      now &&
+      from.track &&
+      from.top != null &&
+      (Math.abs(now.width - from.track.width) > 1 || Math.abs(now.left - from.track.left) > 1)
+    );
     if (moved) {
       track!.style.transition = 'none';
       track!.style.width = `${from.track!.width}px`;
       track!.style.flex = 'none';
-      track!.style.transform = `translate(${from.track!.left - now!.left}px, ${(from.track!.top - from.top!) - (now!.top - box.top)}px)`;
+      track!.style.transform = `translate(${from.track!.left - now!.left}px, ${from.track!.top - from.top! - (now!.top - box.top)}px)`;
     }
-    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => {
-      el.style.height = '';
-      const to = el.getBoundingClientRect().height;
-      el.style.height = `${from.h}px`;
-      el.getBoundingClientRect(); // start from there
-      const ease = `${SLIDE}ms cubic-bezier(.2, .7, .2, 1)`;
-      el.style.transition = `height ${ease}`;
-      el.style.height = `${to}px`;
-      if (moved) {
-        track!.style.transition = `width ${ease}, transform ${ease}`;
-        track!.style.width = `${now!.width}px`;
-        track!.style.transform = 'none';
-      }
-      setTimeout(done, SLIDE + 40);
-    })));
+    let frame = requestAnimationFrame(
+      () =>
+        (frame = requestAnimationFrame(() => {
+          el.style.height = '';
+          const to = el.getBoundingClientRect().height;
+          el.style.height = `${from.h}px`;
+          el.getBoundingClientRect(); // start from there
+          const ease = `${SLIDE}ms cubic-bezier(.2, .7, .2, 1)`;
+          el.style.transition = `height ${ease}`;
+          el.style.height = `${to}px`;
+          if (moved) {
+            track!.style.transition = `width ${ease}, transform ${ease}`;
+            track!.style.width = `${now!.width}px`;
+            track!.style.transform = 'none';
+          }
+          setTimeout(done, SLIDE + 40);
+        })),
+    );
     const done = () => {
-      el.style.height = ''; el.style.overflow = ''; el.style.transition = '';
-      if (track) { track.style.transition = ''; track.style.width = ''; track.style.flex = ''; track.style.transform = ''; }
+      el.style.height = '';
+      el.style.overflow = '';
+      el.style.transition = '';
+      if (track) {
+        track.style.transition = '';
+        track.style.width = '';
+        track.style.flex = '';
+        track.style.transform = '';
+      }
     };
     // Not cancelled when settleFrom clears (that re-runs this effect, and the slide must still finish).
     void frame;
@@ -118,24 +142,40 @@ export function Footer({ mode, onMode, slider, legend, drawer, card, onlySmall }
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement.style;
-    const fit = () => root.setProperty('--footer-space', `${Math.round(window.innerHeight - el.getBoundingClientRect().top + 8)}px`);
+    const fit = () =>
+      root.setProperty('--footer-space', `${Math.round(window.innerHeight - el.getBoundingClientRect().top + 8)}px`);
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     window.addEventListener('resize', fit);
-    return () => { ro.disconnect(); window.removeEventListener('resize', fit); root.removeProperty('--footer-space'); };
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+      root.removeProperty('--footer-space');
+    };
   }, []);
 
   const other: FooterMode = content === 'min' ? 'max' : 'min';
   return (
-    <footer ref={ref} className={`panel footer ${content} ${drawer ? 'with-graphs' : ''} ${live ? 'dragging' : ''}`}
+    <footer
+      ref={ref}
+      className={`panel footer ${content} ${drawer ? 'with-graphs' : ''} ${live ? 'dragging' : ''}`}
       style={live ? { height: live.h, overflow: 'hidden' } : undefined}
       // Drag on the handle or the footer's own background (not on the track, a button or the graphs).
       onPointerDown={(e) => {
         const t = e.target as HTMLElement;
-        if (!t.closest('.sheet-handle') && t.closest('button, .track, input, select, svg.chart, .drawer-chart, .drawer-side, .footer-card')) return;
+        if (
+          !t.closest('.sheet-handle') &&
+          t.closest('button, .track, input, select, svg.chart, .drawer-chart, .drawer-side, .footer-card')
+        )
+          return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { y: e.clientY, h: e.currentTarget.getBoundingClientRect().height, moved: false, handle: !!t.closest('.sheet-handle') };
+        drag.current = {
+          y: e.clientY,
+          h: e.currentTarget.getBoundingClientRect().height,
+          moved: false,
+          handle: !!t.closest('.sheet-handle'),
+        };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
@@ -163,17 +203,31 @@ export function Footer({ mode, onMode, slider, legend, drawer, card, onlySmall }
         if (next !== mode) onMode(next);
         setSettleFrom({ h: from });
       }}
-      onPointerCancel={() => { drag.current = null; setLive(null); }}>
-      <div className="sheet-handle" title="Drag up or down, or tap, to size the footer" aria-hidden="true"><i /></div>
+      onPointerCancel={() => {
+        drag.current = null;
+        setLive(null);
+      }}
+    >
+      <div className="sheet-handle" title="Drag up or down, or tap, to size the footer" aria-hidden="true">
+        <i />
+      </div>
       <div className="footer-time">{slider(content === 'min')}</div>
       {card && content === 'max' && <div className="footer-card">{card()}</div>}
       {content === 'max' && drawer}
       <div className="footer-legend">{legend}</div>
       <div className="footer-tools">
         {/* On a phone hidden: the sheet's handle sizes the footer, and the time row gets the full width. */}
-        {content === 'min'
-          ? <Button small icon={TbChevronUp} className="fold" label={drawer ? 'Bigger, with the graphs (F)' : 'Bigger (F)'} onClick={() => onMode('max')} />
-          : <Button small icon={TbChevronDown} className="fold" label="Smaller (F)" onClick={() => onMode('min')} />}
+        {content === 'min' ? (
+          <Button
+            small
+            icon={TbChevronUp}
+            className="fold"
+            label={drawer ? 'Bigger, with the graphs (F)' : 'Bigger (F)'}
+            onClick={() => onMode('max')}
+          />
+        ) : (
+          <Button small icon={TbChevronDown} className="fold" label="Smaller (F)" onClick={() => onMode('min')} />
+        )}
       </div>
     </footer>
   );

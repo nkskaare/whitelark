@@ -7,7 +7,14 @@
 // - the field particles drift in: the wind per altitude and cell, and the ground, so a particle that comes within
 //   CLEAR of the terrain starts again elsewhere.
 import { useEffect, useMemo, useState } from 'react';
-import { gridCellCoord, windAloftAt, type AloftArrow, type BBox, type GridGeometry, type WeatherGrid } from '@whitelark/core';
+import {
+  gridCellCoord,
+  windAloftAt,
+  type AloftArrow,
+  type BBox,
+  type GridGeometry,
+  type WeatherGrid,
+} from '@whitelark/core';
 import { elevationSampler } from './map/analysisProtocol';
 
 /** Altitudes drawn (m above sea level). */
@@ -60,12 +67,17 @@ type Ground = { at: (lat: number, lon: number) => number };
 const ids = new WeakMap<object, number>();
 let nextId = 0;
 /** A number for an object, the same as long as it lives. */
-const idOf = (o: object) => { let n = ids.get(o); if (n === undefined) ids.set(o, (n = ++nextId)); return n; };
+const idOf = (o: object) => {
+  let n = ids.get(o);
+  if (n === undefined) ids.set(o, (n = ++nextId));
+  return n;
+};
 
 /** The finest zoom (9 at most) at which a box needs at most 25 elevation tiles. */
 export function groundZoom(b: BBox) {
   for (let z = 9; z > 5; z--) {
-    const n = 2 ** z, tx = (lon: number) => Math.floor(((lon + 180) / 360) * n);
+    const n = 2 ** z,
+      tx = (lon: number) => Math.floor(((lon + 180) / 360) * n);
     const ty = (lat: number) => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
     if ((tx(b.east) - tx(b.west) + 1) * (ty(b.south) - ty(b.north) + 1) <= 25) return z;
   }
@@ -79,7 +91,15 @@ export function groundZoom(b: BBox) {
  */
 function useGround(view: BBox | undefined, on: boolean) {
   const snap = (x: number, up: boolean) => (up ? Math.ceil(x * 2) : Math.floor(x * 2)) / 2;
-  const box = view && on ? { west: snap(view.west - 0.25, false), south: snap(view.south - 0.15, false), east: snap(view.east + 0.25, true), north: snap(view.north + 0.15, true) } : undefined;
+  const box =
+    view && on
+      ? {
+          west: snap(view.west - 0.25, false),
+          south: snap(view.south - 0.15, false),
+          east: snap(view.east + 0.25, true),
+          north: snap(view.north + 0.15, true),
+        }
+      : undefined;
   const z = box ? groundZoom(box) : 9;
   const key = box ? `${box.west},${box.south},${box.east},${box.north}` : '';
   const [ground, setGround] = useState<{ key: string; g: Ground }>();
@@ -99,17 +119,35 @@ function useGround(view: BBox | undefined, on: boolean) {
  * out drops every other one). The ground arrows (map/windGl.ts) and the columns over them use it.
  */
 export function windStride(grid: GridGeometry, zoom: number, gapPx = GROUND_GAP_PX) {
-  const mpp = metresPerPx((grid.bbox.south + grid.bbox.north) / 2, zoom), cellM = cellSize(grid);
+  const mpp = metresPerPx((grid.bbox.south + grid.bbox.north) / 2, zoom),
+    cellM = cellSize(grid);
   let s = 1;
   while (s < 256 && (s * cellM) / mpp < gapPx) s *= 2;
   return s;
 }
 
-export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: number; hi: number }, view: BBox | undefined, zoom: number, on: boolean, groundArrows?: GroundArrows): AloftView | undefined {
+export function useAloft(
+  grid: WeatherGrid | undefined,
+  t: number,
+  band: { lo: number; hi: number },
+  view: BBox | undefined,
+  zoom: number,
+  on: boolean,
+  groundArrows?: GroundArrows,
+): AloftView | undefined {
   // The view, clipped to the grid (a tilted view's box reaches the horizon).
   const g = grid?.bbox;
-  const clipped = view && g && { west: Math.max(view.west, g.west), south: Math.max(view.south, g.south), east: Math.min(view.east, g.east), north: Math.min(view.north, g.north) };
-  const ground = useGround(clipped && clipped.west < clipped.east && clipped.south < clipped.north ? clipped : undefined, on && !!grid?.aloft);
+  const clipped = view &&
+    g && {
+      west: Math.max(view.west, g.west),
+      south: Math.max(view.south, g.south),
+      east: Math.min(view.east, g.east),
+      north: Math.min(view.north, g.north),
+    };
+  const ground = useGround(
+    clipped && clipped.west < clipped.east && clipped.south < clipped.north ? clipped : undefined,
+    on && !!grid?.aloft,
+  );
   // Without ground arrows, columns as far apart as they would be over them.
   const stride = grid ? windStride(grid, zoom, GROUND_GAP_PX * ALOFT_EVERY) : 1;
   const columnStride = groundArrows ? windStride(groundArrows.grid, zoom) * ALOFT_EVERY : 1;
@@ -121,14 +159,21 @@ export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: n
     const at = (lat: number, lon: number) => ground.at(lat, lon); // NaN outside what is loaded: no wind drawn there
     const alts = ALOFT_ALTITUDES.filter((z) => z >= band.lo && z <= band.hi);
     const cells = grid.nx * grid.ny;
-    const dLon = (grid.bbox.east - grid.bbox.west) / Math.max(1, grid.nx - 1), dLat = (grid.bbox.north - grid.bbox.south) / Math.max(1, grid.ny - 1);
-    const cellOf = (a: AloftArrow) => [Math.round((a.lon - grid.bbox.west) / dLon), Math.round((a.lat - grid.bbox.south) / dLat)];
+    const dLon = (grid.bbox.east - grid.bbox.west) / Math.max(1, grid.nx - 1),
+      dLat = (grid.bbox.north - grid.bbox.south) / Math.max(1, grid.ny - 1);
+    const cellOf = (a: AloftArrow) => [
+      Math.round((a.lon - grid.bbox.west) / dLon),
+      Math.round((a.lat - grid.bbox.south) / dLat),
+    ];
 
     // The field: every cell at every altitude, underground included (it reads the 10 m wind there), so particles
     // move smoothly up to the slopes; the ground check stops them there.
-    const u = alts.map(() => new Float32Array(cells).fill(NaN)), v = alts.map(() => new Float32Array(cells).fill(NaN));
+    const u = alts.map(() => new Float32Array(cells).fill(NaN)),
+      v = alts.map(() => new Float32Array(cells).fill(NaN));
     for (const a of windAloftAt(grid, t, alts, at, -1e9)) {
-      const l = alts.indexOf(a.z), [i, j] = cellOf(a), r = (a.fromDeg * Math.PI) / 180;
+      const l = alts.indexOf(a.z),
+        [i, j] = cellOf(a),
+        r = (a.fromDeg * Math.PI) / 180;
       u[l][j * grid.nx + i] = -a.speed * Math.sin(r);
       v[l][j * grid.nx + i] = -a.speed * Math.cos(r);
     }
@@ -145,14 +190,26 @@ export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: n
       arrows = [];
       for (let j = 0; j < g.ny; j += columnStride)
         for (let i = 0; i < g.nx; i += columnStride) {
-          const { lat, lon } = gridCellCoord(g, i, j), ground0 = at(lat, lon);
+          const { lat, lon } = gridCellCoord(g, i, j),
+            ground0 = at(lat, lon);
           if (!Number.isFinite(ground0)) continue;
-          const k = j * g.nx + i, d = groundArrows.dir[k], s = groundArrows.spd[k];
-          const ground10 = d != null && s != null && Number.isFinite(d) && Number.isFinite(s) ? { fromDeg: d, speed: s } : undefined;
+          const k = j * g.nx + i,
+            d = groundArrows.dir[k],
+            s = groundArrows.spd[k];
+          const ground10 =
+            d != null && s != null && Number.isFinite(d) && Number.isFinite(s) ? { fromDeg: d, speed: s } : undefined;
           for (const z of symAlts) {
-            const l = alts.indexOf(z), we = sample(grid, u[l], lat, lon), wn = sample(grid, v[l], lat, lon);
+            const l = alts.indexOf(z),
+              we = sample(grid, u[l], lat, lon),
+              wn = sample(grid, v[l], lat, lon);
             if (!Number.isFinite(we) || !Number.isFinite(wn)) continue;
-            const a: AloftArrow = { lat, lon, z, speed: Math.hypot(we, wn), fromDeg: ((Math.atan2(-we, -wn) * 180) / Math.PI + 360) % 360 };
+            const a: AloftArrow = {
+              lat,
+              lon,
+              z,
+              speed: Math.hypot(we, wn),
+              fromDeg: ((Math.atan2(-we, -wn) * 180) / Math.PI + 360) % 360,
+            };
             if (clear(a, at, lengthM)) arrows.push({ ...a, ground: ground0, ground10 });
           }
         }
@@ -166,7 +223,8 @@ export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: n
     return {
       // The grid and the ground are part of it: a new place, or its terrain coming in, redraws.
       key: `${grid.model.id}/${grid.times[0]}/${t}/${band.lo}-${band.hi}/${stride}/${zoomStep}/${idOf(grid)}/${idOf(ground)}/${groundArrows ? `${idOf(groundArrows.grid)}:${idOf(groundArrows.dir)}:${columnStride}` : ''}`,
-      arrows, lengthM,
+      arrows,
+      lengthM,
       field: { grid, alts, u, v, ground: at },
     };
   }, [grid, t, band.lo, band.hi, on, ground, stride, zoomStep, groundArrows, columnStride]);
@@ -175,17 +233,31 @@ export function useAloft(grid: WeatherGrid | undefined, t: number, band: { lo: n
 /** A cell's size, m (the smaller side). */
 function cellSize(g: GridGeometry) {
   const cos = Math.cos((((g.bbox.south + g.bbox.north) / 2) * Math.PI) / 180);
-  return Math.min(((g.bbox.east - g.bbox.west) / Math.max(1, g.nx - 1)) * M_PER_DEG * cos, ((g.bbox.north - g.bbox.south) / Math.max(1, g.ny - 1)) * M_PER_DEG);
+  return Math.min(
+    ((g.bbox.east - g.bbox.west) / Math.max(1, g.nx - 1)) * M_PER_DEG * cos,
+    ((g.bbox.north - g.bbox.south) / Math.max(1, g.ny - 1)) * M_PER_DEG,
+  );
 }
 
 /** Bilinear over the cells that have a value (NaN where none of the four has). */
 function sample(g: GridGeometry, f: ArrayLike<number>, lat: number, lon: number) {
-  const x = ((lon - g.bbox.west) / (g.bbox.east - g.bbox.west)) * (g.nx - 1), y = ((lat - g.bbox.south) / (g.bbox.north - g.bbox.south)) * (g.ny - 1);
+  const x = ((lon - g.bbox.west) / (g.bbox.east - g.bbox.west)) * (g.nx - 1),
+    y = ((lat - g.bbox.south) / (g.bbox.north - g.bbox.south)) * (g.ny - 1);
   if (!(x >= 0 && y >= 0 && x <= g.nx - 1 && y <= g.ny - 1)) return NaN;
-  const i = Math.min(Math.floor(x), g.nx - 2), j = Math.min(Math.floor(y), g.ny - 2), fx = x - Math.max(0, i), fy = y - Math.max(0, j);
-  let sum = 0, w = 0;
-  for (const [di, dj, wt] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]] as const) {
-    const ii = Math.max(0, i) + di, jj = Math.max(0, j) + dj;
+  const i = Math.min(Math.floor(x), g.nx - 2),
+    j = Math.min(Math.floor(y), g.ny - 2),
+    fx = x - Math.max(0, i),
+    fy = y - Math.max(0, j);
+  let sum = 0,
+    w = 0;
+  for (const [di, dj, wt] of [
+    [0, 0, (1 - fx) * (1 - fy)],
+    [1, 0, fx * (1 - fy)],
+    [0, 1, (1 - fx) * fy],
+    [1, 1, fx * fy],
+  ] as const) {
+    const ii = Math.max(0, i) + di,
+      jj = Math.max(0, j) + dj;
     if (ii >= g.nx || jj >= g.ny) continue;
     const val = f[jj * g.nx + ii];
     if (Number.isFinite(val) && wt > 0) (sum += val * wt), (w += wt);
@@ -198,9 +270,11 @@ function sample(g: GridGeometry, f: ArrayLike<number>, lat: number, lon: number)
  * (the longest either is drawn: see WindAloftLayer).
  */
 function clear(a: AloftArrow, at: (lat: number, lon: number) => number, lengthM: number) {
-  const to = ((a.fromDeg + 180) * Math.PI) / 180, cosLat = Math.cos((a.lat * Math.PI) / 180);
+  const to = ((a.fromDeg + 180) * Math.PI) / 180,
+    cosLat = Math.cos((a.lat * Math.PI) / 180);
   for (const f of [-1, -0.5, 0, 0.5, 1]) {
-    const lat = a.lat + (Math.cos(to) * f * lengthM) / M_PER_DEG, lon = a.lon + (Math.sin(to) * f * lengthM) / (M_PER_DEG * cosLat);
+    const lat = a.lat + (Math.cos(to) * f * lengthM) / M_PER_DEG,
+      lon = a.lon + (Math.sin(to) * f * lengthM) / (M_PER_DEG * cosLat);
     if (!(at(lat, lon) + ALOFT_CLEAR <= a.z)) return false; // unknown ground counts as too close
   }
   return true;

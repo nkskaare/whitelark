@@ -9,7 +9,12 @@
 // metres (to cm here). No forecast: the days after yesterday stay empty. Also has the snow's water (swe_tot), which
 // has no place in our daily variables yet.
 import type {
-  DailyConditionsSource, DailyGrid, DailyPointSeries, DailyPointsRequest, DailyRequest, TileableDailySource,
+  DailyConditionsSource,
+  DailyGrid,
+  DailyPointSeries,
+  DailyPointsRequest,
+  DailyRequest,
+  TileableDailySource,
 } from '@whitelark/core';
 import { getJson } from '../common/http';
 import { addDays, gridPoints, isoDay } from '../common/grid';
@@ -26,15 +31,21 @@ export type SnowgridData = {
 };
 
 const inBox = (p: { lat: number; lon: number }) =>
-  p.lat >= SNOWGRID_BOX.south && p.lat <= SNOWGRID_BOX.north && p.lon >= SNOWGRID_BOX.west && p.lon <= SNOWGRID_BOX.east;
+  p.lat >= SNOWGRID_BOX.south &&
+  p.lat <= SNOWGRID_BOX.north &&
+  p.lon >= SNOWGRID_BOX.west &&
+  p.lon <= SNOWGRID_BOX.east;
 
 /** One answer's snow depth (cm) per asked point and day; days it doesn't have stay NaN. */
 export function depthsFromSnowgrid(doc: SnowgridData, days: string[]): number[][] {
   const at = new Map(doc.timestamps.map((t, i) => [t.slice(0, 10), i]));
-  return doc.features.map((f) => days.map((d) => {
-    const i = at.get(d), v = i === undefined ? null : f.properties.parameters.snow_depth.data[i];
-    return v == null || v < 0 ? NaN : Math.round(v * 1000) / 10;
-  }));
+  return doc.features.map((f) =>
+    days.map((d) => {
+      const i = at.get(d),
+        v = i === undefined ? null : f.properties.parameters.snow_depth.data[i];
+      return v == null || v < 0 ? NaN : Math.round(v * 1000) / 10;
+    }),
+  );
 }
 
 export class SnowgridAdapter implements DailyConditionsSource, TileableDailySource {
@@ -45,23 +56,42 @@ export class SnowgridAdapter implements DailyConditionsSource, TileableDailySour
   async dailyPoints(req: DailyPointsRequest): Promise<DailyPointSeries> {
     const today = new Date();
     const days: string[] = [];
-    for (let d = addDays(today, -req.pastDays); isoDay(d) <= isoDay(addDays(today, req.forecastDays)); d = addDays(d, 1)) days.push(isoDay(d));
+    for (
+      let d = addDays(today, -req.pastDays);
+      isoDay(d) <= isoDay(addDays(today, req.forecastDays));
+      d = addDays(d, 1)
+    )
+      days.push(isoDay(d));
     const end = [isoDay(addDays(today, -1)), days[days.length - 1]].sort()[0]; // data to yesterday
     const depth: number[][] = req.points.map(() => days.map(() => NaN));
     const inside = req.points.flatMap((p, i) => (inBox(p) ? [i] : []));
     for (let k = 0; k < inside.length && days[0] <= end; k += BATCH) {
       const idx = inside.slice(k, k + BATCH);
       const q = idx.map((i) => `lat_lon=${req.points[i].lat.toFixed(4)},${req.points[i].lon.toFixed(4)}`).join('&');
-      const doc = await getJson<SnowgridData>(`${this.base}?parameters=snow_depth&${q}&start=${days[0]}T00:00&end=${end}T00:00&output_format=geojson`);
+      const doc = await getJson<SnowgridData>(
+        `${this.base}?parameters=snow_depth&${q}&start=${days[0]}T00:00&end=${end}T00:00&output_format=geojson`,
+      );
       depthsFromSnowgrid(doc, days).forEach((series, j) => (depth[idx[j]] = series));
     }
     // values[variable][day][point]
-    return { days, forecastFrom: isoDay(addDays(today, 1)), values: { snowDepth: days.map((_, d) => depth.map((s) => s[d])) } };
+    return {
+      days,
+      forecastFrom: isoDay(addDays(today, 1)),
+      values: { snowDepth: days.map((_, d) => depth.map((s) => s[d])) },
+    };
   }
 
   async daily(req: DailyRequest): Promise<DailyGrid> {
     const g = gridPoints(req.bbox, req.dLat, req.dLon);
     const s = await this.dailyPoints({ points: g.points, pastDays: req.pastDays, forecastDays: req.forecastDays });
-    return { source: this.id, fetchedAt: new Date().toISOString(), product: this.product, bbox: g.bbox, nx: g.nx, ny: g.ny, ...s };
+    return {
+      source: this.id,
+      fetchedAt: new Date().toISOString(),
+      product: this.product,
+      bbox: g.bbox,
+      nx: g.nx,
+      ny: g.ny,
+      ...s,
+    };
   }
 }

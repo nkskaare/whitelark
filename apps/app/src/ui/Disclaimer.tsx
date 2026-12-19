@@ -13,7 +13,9 @@ export function disclaimerAccepted(): number | undefined {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { version: number; at: number } | null;
     return v && v.version === DISCLAIMER_VERSION ? v.at : undefined;
-  } catch { return undefined; }
+  } catch {
+    return undefined;
+  }
 }
 
 function accept() {
@@ -24,16 +26,24 @@ function accept() {
 export function DisclaimerText() {
   return (
     <ul className="disclaimer-text">
-      <li><b>Data and estimates, not advice.</b> Whitelark shows weather forecasts, avalanche forecasts, other people’s
+      <li>
+        <b>Data and estimates, not advice.</b> Whitelark shows weather forecasts, avalanche forecasts, other people’s
         observations, measurements from stations and its own calculations (sun, wind, the snow line). It never tells you
-        whether a slope or a trip is safe.</li>
-      <li><b>It can be wrong.</b> Forecasts and models miss, data can be late or missing, and maps and data saved for
-        offline use get out of date.</li>
-      <li><b>You decide.</b> You are responsible for your own decisions in the mountains and for those you bring along.
+        whether a slope or a trip is safe.
+      </li>
+      <li>
+        <b>It can be wrong.</b> Forecasts and models miss, data can be late or missing, and maps and data saved for
+        offline use get out of date.
+      </li>
+      <li>
+        <b>You decide.</b> You are responsible for your own decisions in the mountains and for those you bring along.
         Read the official avalanche forecast at varsom.no, look at the conditions where you are, and turn back when in
-        doubt.</li>
-      <li><b>A test version.</b> Whitelark is a proof of concept, made to try ideas out. Use it alongside your own judgement
-        and other sources, never instead of them.</li>
+        doubt.
+      </li>
+      <li>
+        <b>A test version.</b> Whitelark is a proof of concept, made to try ideas out. Use it alongside your own
+        judgement and other sources, never instead of them.
+      </li>
     </ul>
   );
 }
@@ -44,15 +54,26 @@ export function DisclaimerGate({ onAccept }: { onAccept: () => void }) {
   return (
     <div className="disclaimer-gate">
       <div className="disclaimer" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
-        <h1 id="disclaimer-title"><TbAlertTriangle size={22} /> Before you use Whitelark</h1>
+        <h1 id="disclaimer-title">
+          <TbAlertTriangle size={22} /> Before you use Whitelark
+        </h1>
         <DisclaimerText />
         {/* Pinned to the bottom of the screen while the text scrolls, so these are always within reach. */}
         <div className="disclaimer-act">
           <label className="disclaimer-check">
-            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
-            I have read this and understand that I am responsible for my own decisions.
+            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />I have read this and
+            understand that I am responsible for my own decisions.
           </label>
-          <button className="disclaimer-go" disabled={!read} onClick={() => { accept(); onAccept(); }}>Continue</button>
+          <button
+            className="disclaimer-go"
+            disabled={!read}
+            onClick={() => {
+              accept();
+              onAccept();
+            }}
+          >
+            Continue
+          </button>
         </div>
       </div>
     </div>
@@ -65,7 +86,11 @@ export function DisclaimerSettings() {
   return (
     <section>
       <DisclaimerText />
-      <p className="muted">{at ? `Accepted on this device ${new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.` : 'Not accepted on this device.'}</p>
+      <p className="muted">
+        {at
+          ? `Accepted on this device ${new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`
+          : 'Not accepted on this device.'}
+      </p>
     </section>
   );
 }

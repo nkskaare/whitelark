@@ -11,13 +11,13 @@ Dev build in the browser pane on the development Mac (Apple silicon), wind layer
 were not usable (the pane throttles frames in the background); the long tasks (the main thread blocked > 50 ms) are.
 A mid-range phone is likely 3–5 times slower; that is a guess until step 1 measures it.
 
-| Action | Main thread blocked |
-|---|---|
-| One hour step on the time track (wind) | about 120 ms each step, 10 steps → 10 long tasks |
+| Action                                                  | Main thread blocked                                                         |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| One hour step on the time track (wind)                  | about 120 ms each step, 10 steps → 10 long tasks                            |
 | … of which redrawing the weather colours (`fieldImage`) | about 45 ms (bicubic per pixel ~25 ms, PNG encode and decode, image upload) |
-| … of which React rendering the app | about 24 ms (also with no weather layer at all) |
-| Switching the weather layer | 2 long tasks, 270 ms |
-| Panning 20 steps, zooming in (new terrain tiles) | 2–4 long tasks of 110–150 ms |
+| … of which React rendering the app                      | about 24 ms (also with no weather layer at all)                             |
+| Switching the weather layer                             | 2 long tasks, 270 ms                                                        |
+| Panning 20 steps, zooming in (new terrain tiles)        | 2–4 long tasks of 110–150 ms                                                |
 
 ## Where the time goes today
 
@@ -67,12 +67,12 @@ A mid-range phone is likely 3–5 times slower; that is a guess until step 1 mea
 5. **Wind on the graphics card.** Particles as a WebGL2 layer: positions in a texture, moved by a shader each frame
    through the wind texture (from step 3). Tens of thousands, still cheap, and they keep flowing while the map moves.
    Arrows and barbs drawn as instanced symbols from the same wind texture, so a time step rebuilds nothing.
-6. **One compact binary format for all weather data.** *Dropped 2026-12-12, see Status.* The local bundle moves from gzipped JSON to the tile format the
+6. **One compact binary format for all weather data.** _Dropped 2026-12-12, see Status._ The local bundle moves from gzipped JSON to the tile format the
    conditions service already uses (16-bit, scale and offset per variable, every hour in one block; 8-bit where the
    scale is coarse enough, such as cloud cover). Decoded in a worker and handed over without copying
    (transferable buffers), straight into the textures of steps 3–5. The offline cache (Cache API) keeps the same files.
    Only the layer on screen and the hours around the slider are fetched first; the rest follows.
-7. *Dropped 2026-12-12, see Status.* **Cards off the main thread.** Values at a point, graph series, route profiles and the nearby lists are worked out in
+7. _Dropped 2026-12-12, see Status._ **Cards off the main thread.** Values at a point, graph series, route profiles and the nearby lists are worked out in
    a worker from the same decoded grids; the card shows at once with what it has and fills in.
 8. **React tidy-up last.** Only where step 1 still shows React: memoise the graphs and panels, or turn on the React
    Compiler.

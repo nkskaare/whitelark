@@ -16,7 +16,15 @@ export type SegItem<T extends string> = {
   na?: boolean;
 };
 
-export function Segmented<T extends string>({ items, value, onPick, allowNone, vertical, label, className = '' }: {
+export function Segmented<T extends string>({
+  items,
+  value,
+  onPick,
+  allowNone,
+  vertical,
+  label,
+  className = '',
+}: {
   items: SegItem<T>[];
   value: T | null | undefined;
   onPick: (id: T | null) => void;
@@ -49,7 +57,10 @@ export function Segmented<T extends string>({ items, value, onPick, allowNone, v
     return () => ro.disconnect();
   }, [shown, items.length]);
   // No slide on the first paint, only on changes.
-  useLayoutEffect(() => { const id = requestAnimationFrame(() => setAnimate(true)); return () => cancelAnimationFrame(id); }, []);
+  useLayoutEffect(() => {
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const under = (x: number, y: number): T | null => {
     for (const [id, b] of btns.current) {
@@ -61,7 +72,12 @@ export function Segmented<T extends string>({ items, value, onPick, allowNone, v
   const pick = (id: T) => onPick(id === value && allowNone ? null : id);
 
   return (
-    <ButtonGroup ref={box} vertical={vertical} className={`segmented ${vertical ? '' : 'fill'} ${className}`} role="radiogroup" label={label}
+    <ButtonGroup
+      ref={box}
+      vertical={vertical}
+      className={`segmented ${vertical ? '' : 'fill'} ${className}`}
+      role="radiogroup"
+      label={label}
       onPointerDown={(e) => {
         const id = under(e.clientX, e.clientY);
         slid.current = false;
@@ -73,7 +89,10 @@ export function Segmented<T extends string>({ items, value, onPick, allowNone, v
         if (!p) return;
         const d = vertical ? e.clientY - p.y : e.clientX - p.x;
         if (!p.slid && Math.abs(d) < 8) return;
-        if (!p.slid) { p.slid = true; box.current!.setPointerCapture(e.pointerId); }
+        if (!p.slid) {
+          p.slid = true;
+          box.current!.setPointerCapture(e.pointerId);
+        }
         const id = under(e.clientX, e.clientY);
         if (id !== null) setHover(id);
       }}
@@ -86,16 +105,43 @@ export function Segmented<T extends string>({ items, value, onPick, allowNone, v
         setHover(null);
         if (id !== null && id !== value) onPick(id);
       }}
-      onPointerCancel={() => { press.current = null; setHover(null); }}
-      onClickCapture={(e) => { if (slid.current) { e.stopPropagation(); slid.current = false; } }}>
+      onPointerCancel={() => {
+        press.current = null;
+        setHover(null);
+      }}
+      onClickCapture={(e) => {
+        if (slid.current) {
+          e.stopPropagation();
+          slid.current = false;
+        }
+      }}
+    >
       {rect && (
-        <span className="seg-thumb" aria-hidden="true"
-          style={{ transform: `translate(${rect.x}px, ${rect.y}px)`, width: rect.w, height: rect.h, transition: animate ? undefined : 'none' }} />
+        <span
+          className="seg-thumb"
+          aria-hidden="true"
+          style={{
+            transform: `translate(${rect.x}px, ${rect.y}px)`,
+            width: rect.w,
+            height: rect.h,
+            transition: animate ? undefined : 'none',
+          }}
+        />
       )}
       {items.map((it) => (
-        <Button key={it.id} ref={(b) => { if (b) btns.current.set(it.id, b); else btns.current.delete(it.id); }}
-          role="radio" aria-checked={value === it.id} label={it.title}
-          on={shown === it.id} className={it.na ? 'na' : ''} onClick={() => pick(it.id)}>
+        <Button
+          key={it.id}
+          ref={(b) => {
+            if (b) btns.current.set(it.id, b);
+            else btns.current.delete(it.id);
+          }}
+          role="radio"
+          aria-checked={value === it.id}
+          label={it.title}
+          on={shown === it.id}
+          className={it.na ? 'na' : ''}
+          onClick={() => pick(it.id)}
+        >
           {it.content}
         </Button>
       ))}

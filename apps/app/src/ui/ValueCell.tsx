@@ -20,7 +20,20 @@ const MINUS = '−';
 export const fmtDiff = (m: number, unit = 'm') => `${m >= 0 ? '+' : MINUS}${Math.abs(Math.round(m))} ${unit}`;
 
 export function ValueCell({
-  icon: Icon, label, color, value, digits = 0, text, unit, gust, direction, accum, diff, details, note, className = '',
+  icon: Icon,
+  label,
+  color,
+  value,
+  digits = 0,
+  text,
+  unit,
+  gust,
+  direction,
+  accum,
+  diff,
+  details,
+  note,
+  className = '',
 }: {
   icon: IconType;
   /** Tooltip: what the value is. */
@@ -51,13 +64,36 @@ export function ValueCell({
     <div className={`val ${className}`} title={label}>
       <Icon className="vi" />
       {color !== null && <span className="swatch" style={{ background: ok ? color : undefined }} />}
-      {text && !ok
-        ? <span className="vt">{text}</span>
-        : <><b>{!ok ? '–' : typeof value === 'number' ? value.toFixed(digits) : value}</b>{unit && <span className="u">{unit}</span>}</>}
-      {ok && fin(gust) && <span className="d" title={`Gusts ${gust.toFixed(0)}`}>{gust.toFixed(0)}</span>}
-      {ok && fin(direction) && <TbArrowNarrowUp className="dir" aria-label="Where it blows to" style={{ transform: `rotate(${direction}deg)` }} />}
-      {accum && <span className="d" title={`Total over the ${accum}`}>Σ {accum}</span>}
-      {ok && fin(diff) && <span className="d" title={diff >= 0 ? 'Above this point' : 'Below this point'}>{fmtDiff(diff)}</span>}
+      {text && !ok ? (
+        <span className="vt">{text}</span>
+      ) : (
+        <>
+          <b>{!ok ? '–' : typeof value === 'number' ? value.toFixed(digits) : value}</b>
+          {unit && <span className="u">{unit}</span>}
+        </>
+      )}
+      {ok && fin(gust) && (
+        <span className="d" title={`Gusts ${gust.toFixed(0)}`}>
+          {gust.toFixed(0)}
+        </span>
+      )}
+      {ok && fin(direction) && (
+        <TbArrowNarrowUp
+          className="dir"
+          aria-label="Where it blows to"
+          style={{ transform: `rotate(${direction}deg)` }}
+        />
+      )}
+      {accum && (
+        <span className="d" title={`Total over the ${accum}`}>
+          Σ {accum}
+        </span>
+      )}
+      {ok && fin(diff) && (
+        <span className="d" title={diff >= 0 ? 'Above this point' : 'Below this point'}>
+          {fmtDiff(diff)}
+        </span>
+      )}
       {details && <span className="d">{details}</span>}
       {note && <span className="rel">{note}</span>}
     </div>

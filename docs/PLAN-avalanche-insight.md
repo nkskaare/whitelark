@@ -5,7 +5,7 @@ avalanche feature on or off. With it on, observations move from a long list in t
 the nearest, most recent ones on the point and route cards, each opening its own card. Snow profiles and stability
 tests, written by professionals for professionals, are decoded into plain language.
 
-Sources: NVE *Felthåndbok for snø- og skredobservasjoner* (2025), and 300 recent Regobs registrations (Dec 2026),
+Sources: NVE _Felthåndbok for snø- og skredobservasjoner_ (2025), and 300 recent Regobs registrations (Dec 2026),
 which show what the data really looks like.
 
 ## Status (2026-12-08)
@@ -16,6 +16,7 @@ bundle was not split: details add ~15 KB gzipped to the core part (measured belo
 done for the README, AGENTS.md and the release notes (0.11).
 
 Open:
+
 - Highlight the selected observation on the map (and fly to it from the card).
 - Check the observation card at phone width.
 - Wet snow and glide (the handbook's other tables), after the MVP.
@@ -45,7 +46,7 @@ The values are messier than the handbook:
 - wetness ranges like `D-M`, `M-W`, `W-V`;
 - "Not given" or "Not specified" in place of nothing.
 
-LBT (*lille blokktest*, small block test) is the most common test.
+LBT (_lille blokktest_, small block test) is the most common test.
 
 The other parts of an observation are just as structured:
 
@@ -78,7 +79,7 @@ The other parts of an observation are just as structured:
 ## Phase 1: the setting
 
 - `avalanche: boolean` in the **view state** (`views.ts`), not in device prefs: an activity is a saved view. Built-in
-  views bake it in (Touring on; a new *Trail running* view off), and a view the user saves keeps it along with its
+  views bake it in (Touring on; a new _Trail running_ view off), and a view the user saves keeps it along with its
   layers.
 - **Seasonal default:** on from November to May, off from June to October, for the default state and for older saved
   views without the field.
@@ -108,29 +109,41 @@ type Wetness = 'D' | 'M' | 'W' | 'V' | 'S';
 type Range<T> = { from: T; to?: T }; // "4F-1F", "D-M"; top to bottom of the layer for hardness
 
 type SnowLayer = {
-  topCm: number; thicknessCm: number;            // depth of the layer's top below the surface
-  grain?: GrainForm; grain2?: GrainForm;
+  topCm: number;
+  thicknessCm: number; // depth of the layer's top below the surface
+  grain?: GrainForm;
+  grain2?: GrainForm;
   grainSizeMm?: { avg: number; max?: number };
-  hardness?: Range<Hardness>; wetness?: Range<Wetness>;
-  critical?: 'whole' | 'upper' | 'lower';        // the observer marked it as the critical layer
+  hardness?: Range<Hardness>;
+  wetness?: Range<Wetness>;
+  critical?: 'whole' | 'upper' | 'lower'; // the observer marked it as the critical layer
   comment?: string;
 };
 
 type FractureCharacter = { quality?: 'Q1' | 'Q2' | 'Q3'; type?: 'SP' | 'SC' | 'PC' | 'RP' | 'BRK' };
 
-type StabilityTest = { raw?: string; depthCm?: number; fracture?: FractureCharacter;
-  observerRating?: 'good' | 'medium' | 'poor'; comment?: string } & (
+type StabilityTest = {
+  raw?: string;
+  depthCm?: number;
+  fracture?: FractureCharacter;
+  observerRating?: 'good' | 'medium' | 'poor';
+  comment?: string;
+} & (
   | { kind: 'ECT'; result: 'PV' | 'P' | 'N' | 'X'; taps?: number; tapsPropagation?: number }
   | { kind: 'CT'; load: 'V' | 'E' | 'M' | 'H' | 'N'; taps?: number }
   | { kind: 'PST'; cutCm: number; columnCm: number; result: 'End' | 'Arr' | 'SF' }
-  | { kind: 'RB'; score: 1|2|3|4|5|6|7; release?: 'wB' | 'pB' | 'eB' }
-  | { kind: 'LBT' }                                     // small block test: finds the layer, no score
-  | { kind: 'ST'; load: 'V' | 'E' | 'M' | 'H' | 'N' }   // shovel shear, e.g. STM55cmQ1
-  | { kind: 'unknown' });
+  | { kind: 'RB'; score: 1 | 2 | 3 | 4 | 5 | 6 | 7; release?: 'wB' | 'pB' | 'eB' }
+  | { kind: 'LBT' } // small block test: finds the layer, no score
+  | { kind: 'ST'; load: 'V' | 'E' | 'M' | 'H' | 'N' } // shovel shear, e.g. STM55cmQ1
+  | { kind: 'unknown' }
+);
 
 type SnowProfile = {
-  totalCm?: number; toGround: boolean; aspectDeg?: number; slopeDeg?: number;
-  layers: SnowLayer[];                                   // top down
+  totalCm?: number;
+  toGround: boolean;
+  aspectDeg?: number;
+  slopeDeg?: number;
+  layers: SnowLayer[]; // top down
   temperatures: { depthCm: number; c: number }[];
   densities: { topCm: number; thicknessCm: number; kgm3: number }[];
   tests: StabilityTest[];
@@ -196,13 +209,12 @@ fixed keywords (like `Hele laget`) to the model's values.
 - **Test.** What was done, what happened, how deep, and what that usually means. Uses the handbook's dry-snow
   stability classes (p. 8):
 
-  | Stability | ECT | RB |
-  |---|---|---|
-  | Very poor | ECTPV, ECTP < 14 | RB1 (wB, pR), RB2 (wB) |
-  | Poor | ECTP 14–22 | RB2 (pR), RB3 (wB) |
-  | Moderate | ECTP > 22, ECTN ≤ 10 | RB3 (pR), RB4–5 (wB) |
-  | Good | ECTN > 10, ECTX | RB4–5 (pR), RB6–7 |
-
+  | Stability | ECT                  | RB                     |
+  | --------- | -------------------- | ---------------------- |
+  | Very poor | ECTPV, ECTP < 14     | RB1 (wB, pR), RB2 (wB) |
+  | Poor      | ECTP 14–22           | RB2 (pR), RB3 (wB)     |
+  | Moderate  | ECTP > 22, ECTN ≤ 10 | RB3 (pR), RB4–5 (wB)   |
+  | Good      | ECTN > 10, ECTX      | RB4–5 (pR), RB6–7      |
   - The handbook says what matters most in an ECT is whether the crack spreads (P), not the tap count. The wording
     leads with that.
   - Fracture character: Q1/SP/SC are "clean and sudden: a crack can spread easily"; Q2/RP are "smooth but needs
@@ -229,7 +241,7 @@ fixed keywords (like `Hele laget`) to the model's values.
 
 ## Phase 5: observations on the cards
 
-- **Side panel.** Drop the *Observations, 7 days* list. The forecast section keeps the regional overview (danger,
+- **Side panel.** Drop the _Observations, 7 days_ list. The forecast section keeps the regional overview (danger,
   summary, problems).
 - **Finding the nearest.** `nearbyObservations(obs, target, now, opts)` in core. The target is a point, or a route as
   a polyline: distance to the nearest segment, plus where along the route.
@@ -292,16 +304,16 @@ the observation. It replaces today's modal. Tapping an observation marker on the
 
 ## Order and size
 
-| Step | What | Rough size |
-|---|---|---|
-| 1 | Setting and gate (phase 1) | small |
-| 2 | Domain model, parsers and their tests (phases 2–3) | medium |
-| 3 | Regobs adapter mapping, bundle split, ingest (phases 3, 7) | medium |
-| 4 | Nearby observations on point and route cards, side panel trimmed (phase 5) | small–medium |
-| 5 | Observation card without the profile (phase 6) | medium |
-| 6 | Decoder (phase 4) | medium |
-| 7 | Snow profile graph and decoded profile (phase 6) | medium–large |
-| 8 | Docs, release notes, roadmap | small |
+| Step | What                                                                       | Rough size   |
+| ---- | -------------------------------------------------------------------------- | ------------ |
+| 1    | Setting and gate (phase 1)                                                 | small        |
+| 2    | Domain model, parsers and their tests (phases 2–3)                         | medium       |
+| 3    | Regobs adapter mapping, bundle split, ingest (phases 3, 7)                 | medium       |
+| 4    | Nearby observations on point and route cards, side panel trimmed (phase 5) | small–medium |
+| 5    | Observation card without the profile (phase 6)                             | medium       |
+| 6    | Decoder (phase 4)                                                          | medium       |
+| 7    | Snow profile graph and decoded profile (phase 6)                           | medium–large |
+| 8    | Docs, release notes, roadmap                                               | small        |
 
 Steps 1, 2 and 4 don't depend on each other. Step 3 needs 2. Steps 5–7 need 3, and 7 needs 6.
 

@@ -3,19 +3,47 @@
    right end. The graphs below keep the columns (graph | its key), so the graph lines up with the track. On a phone it
    is the bottom sheet. */
 .footer {
-  position: relative; grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 260px auto;
-  column-gap: 12px; padding: 0 max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  margin: 0 -10px -10px; border-width: var(--bw) 0 0; border-radius: 0; touch-action: pan-x;
-  &.dragging { user-select: none; }
+  position: relative;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px auto;
+  column-gap: 12px;
+  padding: 0 max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  margin: 0 -10px -10px;
+  border-width: var(--bw) 0 0;
+  border-radius: 0;
+  touch-action: pan-x;
+  &.dragging {
+    user-select: none;
+  }
 }
-.footer-time { min-width: 0; align-self: start; }
+.footer-time {
+  min-width: 0;
+  align-self: start;
+}
 /* The bottom sheet's handle: shown on a phone (drag or tap it); on a computer the footer's background drags. */
-.sheet-handle { display: none; }
-.footer-legend {
-  border-left: var(--bw) solid var(--line); padding: 6px 0 0 10px; margin-left: -2px; min-width: 0; align-self: stretch;
-  .legend-box { padding: 0; max-height: 30vh; }
+.sheet-handle {
+  display: none;
 }
-.footer-tools { display: flex; gap: 4px; align-self: start; padding-top: 5px; }
+.footer-legend {
+  border-left: var(--bw) solid var(--line);
+  padding: 6px 0 0 10px;
+  margin-left: -2px;
+  min-width: 0;
+  align-self: stretch;
+  .legend-box {
+    padding: 0;
+    max-height: 30vh;
+  }
+}
+.footer-tools {
+  display: flex;
+  gap: 4px;
+  align-self: start;
+  padding-top: 5px;
+}
 
 /* Big, on a computer: the time track across the whole width, the time and its controls under it, the graphs across
    the whole width, and at the foot the graphs' key on the left and the map legend in the right-hand corner. The size
@@ -23,29 +51,82 @@
 @media (min-width: 721px) {
   .footer.max {
     grid-template-columns: minmax(0, 1fr) 260px;
-    .footer-time { grid-column: 1 / -1; grid-row: 1; }
-    .footer-tools { grid-column: 2; grid-row: 1; justify-self: end; align-self: end; padding: 0 0 3px; }
-    .timebar .top { padding-right: 36px; }
-    .drawer-chart { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }
-    .drawer-side {
-      grid-column: 1; grid-row: 3; width: auto; min-width: 0; border-left: none; margin: 0; padding: 6px 0 0;
-      display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-height: none; overflow: visible;
+    .footer-time {
+      grid-column: 1 / -1;
+      grid-row: 1;
     }
-    .drawer-side .key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-    .footer-legend { grid-column: 2; grid-row: 3; margin-top: 0; }
+    .footer-tools {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      align-self: end;
+      padding: 0 0 3px;
+    }
+    .timebar .top {
+      padding-right: 36px;
+    }
+    .drawer-chart {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin-top: 4px;
+    }
+    .drawer-side {
+      grid-column: 1;
+      grid-row: 3;
+      width: auto;
+      min-width: 0;
+      border-left: none;
+      margin: 0;
+      padding: 6px 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 16px;
+      max-height: none;
+      overflow: visible;
+    }
+    .drawer-side .key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 12px;
+    }
+    .footer-legend {
+      grid-column: 2;
+      grid-row: 3;
+      margin-top: 0;
+    }
   }
-  .footer.max.with-graphs .footer-legend { border-top: var(--bw) solid var(--line); }
+  .footer.max.with-graphs .footer-legend {
+    border-top: var(--bw) solid var(--line);
+  }
 }
 
 /* Minimised: one thin line. Smaller buttons, a shorter track, the legend's colours and the ruler side by side. */
 .footer.min {
   padding-bottom: max(3px, env(safe-area-inset-bottom));
-  .footer-tools { padding-top: 3px; }
-  .footer-legend { padding-top: 4px; }
-  .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
-  .legend-box.minimal .item, .legend-box.minimal .sbar { flex: 1; min-width: 0; }
-  .sbar .sb-bar { height: 10px; }
-  .sbar .sb-bar .box { line-height: 8px; font-size: 0; }
+  .footer-tools {
+    padding-top: 3px;
+  }
+  .footer-legend {
+    padding-top: 4px;
+  }
+  .legend-box.minimal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .legend-box.minimal .item,
+  .legend-box.minimal .sbar {
+    flex: 1;
+    min-width: 0;
+  }
+  .sbar .sb-bar {
+    height: 10px;
+  }
+  .sbar .sb-bar .box {
+    line-height: 8px;
+    font-size: 0;
+  }
 }
 
 /* Phone: the bottom sheet. A handle on top, then the time row, the picked thing's pages (SheetPages), the legend on
@@ -55,50 +136,156 @@
   .footer {
     grid-template-columns: minmax(0, 1fr) auto;
     margin: 0 calc(-1 * max(var(--air), var(--safe-r))) 0 calc(-1 * max(var(--air), var(--safe-l)));
-    padding: 0 max(6px, var(--safe-r)) max(4px, var(--safe-b)) max(6px, var(--safe-l)); column-gap: 6px;
-    border-radius: 12px 12px 0 0; border-width: var(--bw) 0 0; touch-action: none; z-index: 5;
-    .legend-box.minimal { display: flex; align-items: center; gap: 8px; }
-    .legend-box.minimal .item, .legend-box.minimal .sbar { flex: 1; min-width: 0; }
-    .sbar .sb-bar { height: 10px; }
-    .sbar .sb-bar .box { line-height: 8px; font-size: 0; }
-    .drawer-chart { grid-row: 4; }
-    .drawer-side { grid-row: 6; max-height: none; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--soft); }
+    padding: 0 max(6px, var(--safe-r)) max(4px, var(--safe-b)) max(6px, var(--safe-l));
+    column-gap: 6px;
+    border-radius: 12px 12px 0 0;
+    border-width: var(--bw) 0 0;
+    touch-action: none;
+    z-index: 5;
+    .legend-box.minimal {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-box.minimal .item,
+    .legend-box.minimal .sbar {
+      flex: 1;
+      min-width: 0;
+    }
+    .sbar .sb-bar {
+      height: 10px;
+    }
+    .sbar .sb-bar .box {
+      line-height: 8px;
+      font-size: 0;
+    }
+    .drawer-chart {
+      grid-row: 4;
+    }
+    .drawer-side {
+      grid-row: 6;
+      max-height: none;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid var(--soft);
+    }
     /* Explainer lines stay off the phone screen (Help in settings has the explanations). */
-    .drawer-side > .muted { display: none; }
+    .drawer-side > .muted {
+      display: none;
+    }
   }
-  .footer-time { grid-column: 1 / -1; grid-row: 2; }
-  .footer-tools { grid-column: 2; grid-row: 1; display: none; }
+  .footer-time {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .footer-tools {
+    grid-column: 2;
+    grid-row: 1;
+    display: none;
+  }
   /* The handle's grab area is taller than it looks and ends before the track, so pulling the sheet never moves time. */
   .sheet-handle {
-    display: grid; place-items: center; grid-column: 1 / -1; grid-row: 1; height: 22px; margin-bottom: 4px; cursor: grab; touch-action: none;
-    i { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .6; }
+    display: grid;
+    place-items: center;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    height: 22px;
+    margin-bottom: 4px;
+    cursor: grab;
+    touch-action: none;
+    i {
+      display: block;
+      width: 40px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--muted);
+      opacity: 0.6;
+    }
   }
   .footer-card {
-    grid-column: 1 / -1; grid-row: 3; min-width: 0; margin-top: 4px; animation: rise-in .18s ease-out;
-    .card header { padding-top: 4px; }
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-width: 0;
+    margin-top: 4px;
+    animation: rise-in 0.18s ease-out;
+    .card header {
+      padding-top: 4px;
+    }
     /* In the sheet the card needs no × : the sheet itself is pulled down, and the next tap picks anew. */
-    .card header button[title="Close"] { display: none; }
+    .card header button[title="Close"] {
+      display: none;
+    }
   }
   /* The legend: one line at the foot whatever the sheet's size; a tap opens Help with the details. */
-  .footer-legend { grid-column: 1 / -1; grid-row: 4; border-left: none; padding: 4px 0 0; margin: 4px 0 0; border-top: 1px solid var(--soft); }
-  .footer.min .footer-legend { margin-top: 2px; padding: 2px 0 0; border-top: none; }
+  .footer-legend {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    border-left: none;
+    padding: 4px 0 0;
+    margin: 4px 0 0;
+    border-top: 1px solid var(--soft);
+  }
+  .footer.min .footer-legend {
+    margin-top: 2px;
+    padding: 2px 0 0;
+    border-top: none;
+  }
   /* Small sheet: the track across the top, then one row: play, the time, the picked point's avalanche danger (when
      there is one) and the legend; nothing else (the picked thing's pages are in the big sheet). The time slider's own
      box steps aside (display: contents) so its pieces sit in the sheet's grid. The forecast/history mark stays in the
      big sheet: the hatched track already shows the past. */
   .footer.min {
     grid-template-columns: auto auto auto minmax(0, 1fr);
-    .footer-time, .footer-time > .timebar { display: contents; }
-    .track { grid-column: 1 / -1; grid-row: 2; }
-    .timebar > button { grid-column: 1; grid-row: 3; }
-    .timebar > .when { grid-column: 2; grid-row: 3; align-self: center; min-width: 0; font-size: 14px; line-height: 1; }
-    .timebar > .level { grid-column: 3; grid-row: 3; align-self: center; }
-    .timebar > .src { display: none; }
-    .footer-legend { grid-column: 4; grid-row: 3; align-self: center; margin: 0; padding: 0 0 0 4px; }
+    .footer-time,
+    .footer-time > .timebar {
+      display: contents;
+    }
+    .track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .timebar > button {
+      grid-column: 1;
+      grid-row: 3;
+    }
+    .timebar > .when {
+      grid-column: 2;
+      grid-row: 3;
+      align-self: center;
+      min-width: 0;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .timebar > .level {
+      grid-column: 3;
+      grid-row: 3;
+      align-self: center;
+    }
+    .timebar > .src {
+      display: none;
+    }
+    .footer-legend {
+      grid-column: 4;
+      grid-row: 3;
+      align-self: center;
+      margin: 0;
+      padding: 0 0 0 4px;
+    }
     /* The colour bar gives way first on a narrow phone, so the unit never runs into the ruler. */
-    .footer-legend .sbar { grid-template-columns: auto auto minmax(40px, 1fr) auto auto auto; }
+    .footer-legend .sbar {
+      grid-template-columns: auto auto minmax(40px, 1fr) auto auto auto;
+    }
   }
 }
 
 /* Something new that appears in place (the card in the phone sheet): a short rise and fade. */
-@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

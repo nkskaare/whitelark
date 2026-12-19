@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { band, forecastsFromCaaml, regionsFromEaws, type CaamlDocument, type EawsRegions } from '../../src/common/caaml';
+import {
+  band,
+  forecastsFromCaaml,
+  regionsFromEaws,
+  type CaamlDocument,
+  type EawsRegions,
+} from '../../src/common/caaml';
 
 const load = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8'));
 const doc = load<CaamlDocument>('slf-bulletin.json');
@@ -16,7 +22,10 @@ test('SLF bulletin: one forecast per region, the highest danger rating, problems
   assert.equal(davos.dangerLevel, 4);
   assert.equal(davos.source, 'slf');
   assert.equal(davos.validFrom, '2026-12-10T16:00:00Z');
-  assert.deepEqual(davos.problems.map((p) => p.type), ['new-snow', 'persistent-slab']);
+  assert.deepEqual(
+    davos.problems.map((p) => p.type),
+    ['new-snow', 'persistent-slab'],
+  );
   assert.deepEqual(davos.problems[0].elevation, { kind: 'above', m: 1800 });
   assert.equal(davos.problems[0].aspects.length, 8);
   assert.ok(davos.summary.length > 50 && !davos.summary.includes('<br'), 'plain text');

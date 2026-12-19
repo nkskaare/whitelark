@@ -15,15 +15,17 @@ import './userMarker.css';
 export const watchState = (geo: GeolocateControl) => (geo as unknown as { _watchState?: string })._watchState ?? 'OFF';
 
 /** The beacon's cone, pointing up (north before MapLibre turns it): accent fading out from the spot. */
-const CONE = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><defs>'
-  + '<radialGradient id="user-cone" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="50">'
-  + '<stop offset="0.1" stop-color="var(--accent)" stop-opacity="0.9"/><stop offset="0.6" stop-color="var(--accent)" stop-opacity="0.45"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>'
-  + '</radialGradient></defs><path d="M0 0 L-24 -46 A52 52 0 0 1 24 -46 Z" fill="url(#user-cone)"/></svg>';
+const CONE =
+  '<svg viewBox="-50 -50 100 100" aria-hidden="true"><defs>' +
+  '<radialGradient id="user-cone" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="50">' +
+  '<stop offset="0.1" stop-color="var(--accent)" stop-opacity="0.9"/><stop offset="0.6" stop-color="var(--accent)" stop-opacity="0.45"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>' +
+  '</radialGradient></defs><path d="M0 0 L-24 -46 A52 52 0 0 1 24 -46 Z" fill="url(#user-cone)"/></svg>';
 
 /** The arrow, pointing up: the wind direction button's shape (TbNavigation, a notched tail), solid,
  * a small hole towards its back marking the spot (the origin, which it turns about). */
-const ARROW = '<svg viewBox="-32 -32 64 64" aria-hidden="true"><path class="fill" d="M0 -16 L11.5 10 L0 6.4 L-11.5 10Z"'
-  + ' stroke="var(--bg)" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/><circle r="1.8" fill="var(--bg)"/></svg>';
+const ARROW =
+  '<svg viewBox="-32 -32 64 64" aria-hidden="true"><path class="fill" d="M0 -16 L11.5 10 L0 6.4 L-11.5 10Z"' +
+  ' stroke="var(--bg)" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/><circle r="1.8" fill="var(--bg)"/></svg>';
 
 export function attachUserMarker(map: MlMap, geo: GeolocateControl): () => void {
   // Three markers: the dot stands up to the screen (round however the map is tilted); the heading (cone or arrow)
@@ -48,11 +50,16 @@ export function attachUserMarker(map: MlMap, geo: GeolocateControl): () => void 
   const circle = new maplibregl.Marker({ element: acc, pitchAlignment: 'map', rotationAlignment: 'map' });
   const all = [circle, cone, dot]; // added in this order: the dot on top
 
-  let at: maplibregl.LngLat | undefined, accuracy = 0, compass: number | undefined, stopCompass: (() => void) | undefined;
-  let heading: number | undefined, stale = false;
+  let at: maplibregl.LngLat | undefined,
+    accuracy = 0,
+    compass: number | undefined,
+    stopCompass: (() => void) | undefined;
+  let heading: number | undefined,
+    stale = false;
   const size = () => {
     if (!at) return;
-    const p = map.project(at), q = map.unproject([p.x + 100, p.y]);
+    const p = map.project(at),
+      q = map.unproject([p.x + 100, p.y]);
     const px = (2 * accuracy) / (at.distanceTo(q) / 100);
     acc.style.width = acc.style.height = `${Math.min(px, 4000).toFixed(1)}px`;
     acc.style.display = px < 18 ? 'none' : ''; // smaller than the dot: nothing to show
@@ -75,7 +82,8 @@ export function attachUserMarker(map: MlMap, geo: GeolocateControl): () => void 
     size();
     // No compass: the way the device moves, when it moves (walking pace and up).
     if (compass === undefined) {
-      const h = e.coords.heading, v = e.coords.speed;
+      const h = e.coords.heading,
+        v = e.coords.speed;
       face(h != null && Number.isFinite(h) && (v ?? 0) > 1 ? h : undefined);
     }
   };
@@ -84,12 +92,23 @@ export function attachUserMarker(map: MlMap, geo: GeolocateControl): () => void 
     if (w === 'OFF') {
       for (const mk of all) mk.remove();
       at = undefined;
-      stopCompass?.(); stopCompass = undefined; compass = undefined; face(undefined);
+      stopCompass?.();
+      stopCompass = undefined;
+      compass = undefined;
+      face(undefined);
     } else if (!stopCompass) {
-      stopCompass = watchHeading((deg) => { compass = deg; face(deg); });
+      stopCompass = watchHeading((deg) => {
+        compass = deg;
+        face(deg);
+      });
     }
   };
-  const onError = () => { stale = true; el.classList.add('stale'); coneEl.classList.add('stale'); onState(); };
+  const onError = () => {
+    stale = true;
+    el.classList.add('stale');
+    coneEl.classList.add('stale');
+    onState();
+  };
   look();
   const unsubscribe = subscribePrefs(look);
 

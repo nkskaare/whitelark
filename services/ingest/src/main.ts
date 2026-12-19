@@ -29,7 +29,17 @@ const weatherSources: WeatherModelSource[] = [new OpenMeteoAdapter(openMeteoUrl)
 const dailySources: DailyConditionsSource[] = makeDaily({ openMeteoUrl });
 
 const VARIABLES: WeatherVariable[] = [
-  'temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'rain', 'snowfall', 'cloudCover', 'freezingLevel', 'cloudBase', 'cloudTop',
+  'temperature',
+  'windSpeed',
+  'windGust',
+  'windDirection',
+  'precipitation',
+  'rain',
+  'snowfall',
+  'cloudCover',
+  'freezingLevel',
+  'cloudBase',
+  'cloudTop',
 ];
 const HOURS = 168; // 7 days
 const HOURLY_FOR = 72; // then 3-hourly
@@ -77,17 +87,48 @@ async function main() {
 
   const regions = await attempt(`${avalanche.id}:regions`, errors, () => avalanche.regions(area.bbox), []);
   const [forecasts, obs, weather, daily] = await Promise.all([
-    attempt(`${avalanche.id}:forecasts`, errors,
-      () => avalanche.forecasts(regions.map((r) => r.id), today, dayAfter), []),
+    attempt(
+      `${avalanche.id}:forecasts`,
+      errors,
+      () =>
+        avalanche.forecasts(
+          regions.map((r) => r.id),
+          today,
+          dayAfter,
+        ),
+      [],
+    ),
     Promise.all(observations.map((s) => attempt(s.id, errors, () => s.search(area.bbox, weekAgo), []))),
     // One request per source at a time: Open-Meteo counts every location as a call and rate-limits per minute.
-    inSeries(weatherSources.flatMap((s) => s.models().map((m) => () =>
-      attempt(`${s.id}:${m.id}`, errors,
-        () => s.grid(m.id, { bbox: area.bbox, ...GRID, hours: HOURS, hourlyFor: HOURLY_FOR, variables: VARIABLES, aloft: ALOFT }), null)))),
+    inSeries(
+      weatherSources.flatMap((s) =>
+        s.models().map(
+          (m) => () =>
+            attempt(
+              `${s.id}:${m.id}`,
+              errors,
+              () =>
+                s.grid(m.id, {
+                  bbox: area.bbox,
+                  ...GRID,
+                  hours: HOURS,
+                  hourlyFor: HOURLY_FOR,
+                  variables: VARIABLES,
+                  aloft: ALOFT,
+                }),
+              null,
+            ),
+        ),
+      ),
+    ),
     Promise.all(
       dailySources.map((s) =>
-        attempt(`${s.id}`, errors,
-          () => s.daily({ bbox: area.bbox, ...GRID, pastDays: PAST_DAYS, forecastDays: FORECAST_DAYS }), null),
+        attempt(
+          `${s.id}`,
+          errors,
+          () => s.daily({ bbox: area.bbox, ...GRID, pastDays: PAST_DAYS, forecastDays: FORECAST_DAYS }),
+          null,
+        ),
       ),
     ),
   ]);
@@ -115,19 +156,32 @@ async function main() {
     parts.push({ ...part, file, bytes: gz.length });
   };
   const days = (n: number) => `${Math.round(n / 24)} days`;
-  await write({ id: 'core', kind: 'core', label: 'Avalanche forecasts, regions, observations', detail: 'required' }, core);
+  await write(
+    { id: 'core', kind: 'core', label: 'Avalanche forecasts, regions, observations', detail: 'required' },
+    core,
+  );
   for (const g of grids) {
     const span = Date.parse(g.times[g.times.length - 1]) - Date.parse(g.times[0]);
-    await write({
-      id: `weather:${g.model.id}`, kind: 'weather', label: `${g.model.name} forecast`,
-      detail: `${days(span / 3600e3)}, hourly to ${HOURLY_FOR} h · ${g.model.resolutionKm} km`,
-    }, g);
+    await write(
+      {
+        id: `weather:${g.model.id}`,
+        kind: 'weather',
+        label: `${g.model.name} forecast`,
+        detail: `${days(span / 3600e3)}, hourly to ${HOURLY_FOR} h · ${g.model.resolutionKm} km`,
+      },
+      g,
+    );
   }
   for (const d of dailies)
-    await write({
-      id: `daily:${d.product.id}`, kind: 'daily', label: d.product.name,
-      detail: `${PAST_DAYS} days back, ${FORECAST_DAYS} ahead · ${Object.keys(d.values).length} variables`,
-    }, d);
+    await write(
+      {
+        id: `daily:${d.product.id}`,
+        kind: 'daily',
+        label: d.product.name,
+        detail: `${PAST_DAYS} days back, ${FORECAST_DAYS} ahead · ${Object.keys(d.values).length} variables`,
+      },
+      d,
+    );
 
   const index: BundleIndex = { version: 2, generatedAt, area, errors, parts };
   await writeFile(resolve(dir, 'index.json'), JSON.stringify(index, null, 2));

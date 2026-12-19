@@ -15,7 +15,16 @@ export type StationElement =
   | 'snowDepth' // cm
   | 'snowWater' // mm of water in the snowpack (snow pillows)
   | 'humidity'; // %
-export const STATION_ELEMENTS: StationElement[] = ['temperature', 'windSpeed', 'windGust', 'windDirection', 'precipitation', 'snowDepth', 'snowWater', 'humidity'];
+export const STATION_ELEMENTS: StationElement[] = [
+  'temperature',
+  'windSpeed',
+  'windGust',
+  'windDirection',
+  'precipitation',
+  'snowDepth',
+  'snowWater',
+  'humidity',
+];
 
 /**
  * How well the station is placed for what it measures (WMO's exposure category, as MET gives it): a wind sensor in a
@@ -55,7 +64,8 @@ export function mergeStations(lists: Station[][], withinM = 300): Station[] {
   const out: Station[] = [];
   for (const list of lists) {
     const before = out.length;
-    for (const s of list) if (!out.slice(0, before).some((o) => distanceM(o.position, s.position) <= withinM)) out.push(s);
+    for (const s of list)
+      if (!out.slice(0, before).some((o) => distanceM(o.position, s.position) <= withinM)) out.push(s);
   }
   return out;
 }
@@ -89,7 +99,8 @@ export function latestValues(hours: StationHours, now: number, maxAgeH = 6): Sta
       const t = Date.parse(hs[i].time);
       if (t > now + HOUR) continue;
       if (now - t > maxAgeH * HOUR) break;
-      for (const [k, v] of Object.entries(hs[i].values) as [StationElement, number][]) if (o[k] === undefined && Number.isFinite(v)) o[k] = { v, time: hs[i].time };
+      for (const [k, v] of Object.entries(hs[i].values) as [StationElement, number][])
+        if (o[k] === undefined && Number.isFinite(v)) o[k] = { v, time: hs[i].time };
     }
     if (Object.keys(o).length) out[id] = o;
   }
@@ -101,27 +112,39 @@ export function sumOver(series: StationSeries, el: StationElement, end: number, 
   const vs = series.values[el];
   if (!vs) return NaN;
   const t0 = Date.parse(series.from);
-  let sum = 0, have = 0;
+  let sum = 0,
+    have = 0;
   for (let k = 0; k < hours; k++) {
     const i = Math.round((end - k * HOUR - t0) / HOUR);
     const v = i >= 0 && i < vs.length ? vs[i] : null;
-    if (v != null && Number.isFinite(v)) { sum += v; have++; }
+    if (v != null && Number.isFinite(v)) {
+      sum += v;
+      have++;
+    }
   }
   return have >= hours * 0.75 ? sum : NaN;
 }
 
-export const inBBox = (p: LatLon, b: BBox) => p.lat >= b.south && p.lat <= b.north && p.lon >= b.west && p.lon <= b.east;
+export const inBBox = (p: LatLon, b: BBox) =>
+  p.lat >= b.south && p.lat <= b.north && p.lon >= b.west && p.lon <= b.east;
 
 export type NearbyStation = { station: Station; distanceM: number; alongM?: number };
 
 /** Stations within `radiusM` of a point or a route, nearest first. */
-export function nearbyStations(stations: Station[], target: LatLon | LatLon[], { radiusM = 15000, limit = 4 } = {}): NearbyStation[] {
+export function nearbyStations(
+  stations: Station[],
+  target: LatLon | LatLon[],
+  { radiusM = 15000, limit = 4 } = {},
+): NearbyStation[] {
   const line = Array.isArray(target) ? target : undefined;
   if (line && !line.length) return [];
   const out: NearbyStation[] = [];
   for (const s of stations) {
-    const d = line ? distanceToLine(s.position, line) : { distanceM: distanceM(s.position, target as LatLon), alongM: undefined };
-    if (d.distanceM <= radiusM) out.push({ station: s, distanceM: d.distanceM, ...(d.alongM != null ? { alongM: d.alongM } : {}) });
+    const d = line
+      ? distanceToLine(s.position, line)
+      : { distanceM: distanceM(s.position, target as LatLon), alongM: undefined };
+    if (d.distanceM <= radiusM)
+      out.push({ station: s, distanceM: d.distanceM, ...(d.alongM != null ? { alongM: d.alongM } : {}) });
   }
   return out.sort((a, b) => a.distanceM - b.distanceM).slice(0, limit);
 }
@@ -145,12 +168,14 @@ export class StationFiles {
   constructor(private read: <T>(key: string) => Promise<T | undefined>) {}
 
   async stations(): Promise<StationList | undefined> {
-    if (!this.list || Date.now() - this.list.at > 10 * 60e3) this.list = { at: Date.now(), list: await this.read<StationList>(STATION_LIST_KEY) };
+    if (!this.list || Date.now() - this.list.at > 10 * 60e3)
+      this.list = { at: Date.now(), list: await this.read<StationList>(STATION_LIST_KEY) };
     return this.list.list;
   }
 
   async day(day: string): Promise<StationDay | undefined> {
-    const c = this.days.get(day), today = day >= utcDay(Date.now() - HOUR);
+    const c = this.days.get(day),
+      today = day >= utcDay(Date.now() - HOUR);
     if (c && (!today || Date.now() - c.at < 60e3)) return c.file;
     const file = await this.read<StationDay>(stationDayKey(day));
     this.remember(day, file);
@@ -169,7 +194,10 @@ export class StationFiles {
     for (let d = Date.parse(utcDay(from)); d <= to; d += DAY) {
       const f = await this.day(utcDay(d));
       for (const [id, hs] of Object.entries(f?.hours ?? {})) {
-        const keep = hs.filter((h) => { const t = Date.parse(h.time); return t >= from && t <= to; });
+        const keep = hs.filter((h) => {
+          const t = Date.parse(h.time);
+          return t >= from && t <= to;
+        });
         if (keep.length) (out[id] ??= []).push(...keep);
       }
     }

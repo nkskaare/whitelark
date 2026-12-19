@@ -35,15 +35,15 @@ with basemap.at showing wherever BEV has no tile or the host can't be reached.
    `conditions.ts` already uses (moved to a shared `src/bucket.ts`). Compared with MapLibre reading the
    PMTiles file directly (the `pmtiles` protocol, byte ranges):
 
-   | | Worker per tile | Browser reads the archive |
-   |---|---|---|
-   | Cache | one URL per tile: Cloudflare's edge and the browser keep it a week | byte ranges of one 4.6 GB file: over Cloudflare's 512 MB cache limit, so every range goes to R2; browsers don't keep ranges well |
-   | Requests | one per tile | one per tile, plus the header and leaf directories at first |
-   | CORS | `*`, as the conditions API | needs `Range` allowed and `ETag` exposed, and a public bucket or a pass-through |
-   | Bucket | stays private, read only by the Worker | must be public, or the Worker passes ranges through anyway |
-   | Native app | a plain URL, like any tile | works, but range requests from the WebView are one more thing to test |
-   | Same as the tile cache | yes: `<base>/<name>/{z}/{x}/{y}`, so the local tile service and the Worker are interchangeable | no |
-   | Offline packs | BEV is `packable: false` today; a pack would fetch tiles by URL, as for other maps | same |
+   |                        | Worker per tile                                                                                | Browser reads the archive                                                                                                        |
+   | ---------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+   | Cache                  | one URL per tile: Cloudflare's edge and the browser keep it a week                             | byte ranges of one 4.6 GB file: over Cloudflare's 512 MB cache limit, so every range goes to R2; browsers don't keep ranges well |
+   | Requests               | one per tile                                                                                   | one per tile, plus the header and leaf directories at first                                                                      |
+   | CORS                   | `*`, as the conditions API                                                                     | needs `Range` allowed and `ETag` exposed, and a public bucket or a pass-through                                                  |
+   | Bucket                 | stays private, read only by the Worker                                                         | must be public, or the Worker passes ranges through anyway                                                                       |
+   | Native app             | a plain URL, like any tile                                                                     | works, but range requests from the WebView are one more thing to test                                                            |
+   | Same as the tile cache | yes: `<base>/<name>/{z}/{x}/{y}`, so the local tile service and the Worker are interchangeable | no                                                                                                                               |
+   | Offline packs          | BEV is `packable: false` today; a pack would fetch tiles by URL, as for other maps             | same                                                                                                                             |
 
    Cost to weigh: every tile, also a cache hit, is a Worker request (the script runs first for `/api/*`). The free
    plan allows 100 000 a day; Workers Paid ($5 a month) 10 million a month. A map session asks for a few hundred

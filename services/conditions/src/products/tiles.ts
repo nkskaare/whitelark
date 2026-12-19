@@ -3,8 +3,22 @@
 // 0 for 1 km models, 3 for the others). The builder fetches that level, all groups in one call per tile, from the
 // source's cells over land, and fits every coarser level from it (no calls to the source).
 import {
-  TILE_CELLS, TILE_GROUPS, childrenOf, decodeTile, encodeTile, tileGeometry, tilePath, tilePoints,
-  ALOFT_LEVELS, type TileGroup, type TileId, type TileSet, type TileVariable, type TileableWeatherSource, type WeatherGrid, type WeatherVariable,
+  TILE_CELLS,
+  TILE_GROUPS,
+  childrenOf,
+  decodeTile,
+  encodeTile,
+  tileGeometry,
+  tilePath,
+  tilePoints,
+  ALOFT_LEVELS,
+  type TileGroup,
+  type TileId,
+  type TileSet,
+  type TileVariable,
+  type TileableWeatherSource,
+  type WeatherGrid,
+  type WeatherVariable,
   unpackSync,
 } from '@whitelark/core';
 import { asBuffer, compression } from '../shared/compression';
@@ -26,13 +40,18 @@ const CHUNK = 100; // points per request to the source
 class Slots {
   private free: number;
   private waiting: (() => void)[] = [];
-  constructor(n: number) { this.free = n; }
+  constructor(n: number) {
+    this.free = n;
+  }
   async run<T>(fn: () => Promise<T>): Promise<T> {
     if (this.free > 0) this.free--;
     else await new Promise<void>((r) => this.waiting.push(r));
-    try { return await fn(); } finally {
+    try {
+      return await fn();
+    } finally {
       const next = this.waiting.shift();
-      if (next) next(); else this.free++;
+      if (next) next();
+      else this.free++;
     }
   }
 }
@@ -91,7 +110,15 @@ export class TileStore {
       if (this.grids.size > 300) this.grids.delete(this.grids.keys().next().value!);
       return u;
     };
-    return { file, get grid() { return unpacked().grid; }, get empty() { return unpacked().empty; } };
+    return {
+      file,
+      get grid() {
+        return unpacked().grid;
+      },
+      get empty() {
+        return unpacked().empty;
+      },
+    };
   }
 
   private writer = (model: string, run: string, group: TileGroup) => this.writing.get(`${model} ${run}`)?.get(group);
@@ -109,7 +136,10 @@ export class TileStore {
     const total = { tiles: 0, bytes: 0 };
     try {
       for (const w of sets.values()) {
-        if (!ok) { await w.abort(); continue; }
+        if (!ok) {
+          await w.abort();
+          continue;
+        }
         const r = await w.commit();
         total.tiles += r.tiles;
         total.bytes += r.bytes;
@@ -128,7 +158,8 @@ export class TileStore {
       this.remember(path, hit);
       return hit;
     }
-    const got = (await this.writer(model, run, group)?.get(id)) ?? (await this.storage.get(this.set(model, run, group), id));
+    const got =
+      (await this.writer(model, run, group)?.get(id)) ?? (await this.storage.get(this.set(model, run, group), id));
     if (!got) return undefined;
     const file = got;
     this.count(model, 'read');
@@ -166,12 +197,13 @@ export class TileStore {
     // Copies of their own size: a Buffer may be a slice of a larger one, and the whole of that would be sent.
     const input = kids.flatMap((k, i) => (files[i] ? [{ id: k, file: new Uint8Array(files[i]!) }] : []));
     // Neighbours' tiles help at the edges, where they are in memory (the 4 × 4 finer tiles around the children).
-    for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
-      if (dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1) continue;
-      const n = { level: id.level - 1, x: 2 * id.x + dx, y: 2 * id.y + dy };
-      const f = this.memory.get(tilePath(model, run, group, n));
-      if (f) input.push({ id: n, file: new Uint8Array(f) });
-    }
+    for (let dy = -1; dy <= 2; dy++)
+      for (let dx = -1; dx <= 2; dx++) {
+        if (dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1) continue;
+        const n = { level: id.level - 1, x: 2 * id.x + dx, y: 2 * id.y + dy };
+        const f = this.memory.get(tilePath(model, run, group, n));
+        if (f) input.push({ id: n, file: new Uint8Array(f) });
+      }
     const out = input.length ? await this.fitter.fit({ parent: id, run, files: input }) : undefined;
     if (!out) return this.save(model, run, group, id, this.emptyGrid(model, id));
     this.count(model, 'fitted');
@@ -181,19 +213,35 @@ export class TileStore {
   private emptyGrid(model: string, id: TileId): WeatherGrid {
     const { bbox, nx, ny } = tileGeometry(id);
     const m = this.source.models().find((x) => x.id === model)!;
-    return { model: m, source: this.source.id, fetchedAt: new Date().toISOString(), bbox, nx, ny, times: [], values: {} };
+    return {
+      model: m,
+      source: this.source.id,
+      fetchedAt: new Date().toISOString(),
+      bbox,
+      nx,
+      ny,
+      times: [],
+      values: {},
+    };
   }
 
   /**
    * Fetch several groups of one tile in one go (one call per 100 cells for all their variables) and write a file
    * per group. The builder's way at a model's finest level: five groups cost the time of one.
    */
-  private async fetchGroups(model: string, run: string, groups: TileGroup[], id: TileId, hours = this.opts.hours): Promise<Tile[]> {
+  private async fetchGroups(
+    model: string,
+    run: string,
+    groups: TileGroup[],
+    id: TileId,
+    hours = this.opts.hours,
+  ): Promise<Tile[]> {
     // Hourly weather variables, or (the aloft group) the pressure levels whose wind and height the source gives as AloftVariables.
     const all_ = [...new Set(groups.flatMap((g) => TILE_GROUPS[g]))];
     const variables = all_.filter((v): v is WeatherVariable => !v.startsWith('aloft'));
     const aloft = groups.includes('aloft') ? [...ALOFT_LEVELS] : undefined;
-    const all = tilePoints(id), mask = this.mask();
+    const all = tilePoints(id),
+      mask = this.mask();
     const wanted = all.flatMap((p, k) => (!mask || mask.covers(p.lat, p.lon, id.level) ? [k] : []));
     if (!wanted.length) {
       this.count(model, 'empty', groups.length);
@@ -203,33 +251,55 @@ export class TileStore {
     let times: string[] = [];
     const values: Partial<Record<TileVariable, number[][]>> = {};
     // The tile's requests (one per 100 cells) all at once, within the process's shared limit.
-    const chunks = Array.from({ length: Math.ceil(wanted.length / CHUNK) }, (_, c) => wanted.slice(c * CHUNK, (c + 1) * CHUNK));
-    const answers = await Promise.all(chunks.map(async (idx) => {
-      const cost = this.source.cost(idx.length, variables, aloft);
-      await this.budget.take(cost);
-      this.count(model, 'calls', cost);
-      return this.requests.run(() => this.source.points(model, idx.map((i) => all[i]), { hours, hourlyFor: this.opts.hourlyFor, variables, aloft }))
-        .catch((e) => {
-          if (!(e instanceof RateLimited)) throw e;
-          this.budget.block(Date.now() + e.retryAfterSec * 1000);
-          throw new BudgetExceeded(e.message);
-        });
-    }));
+    const chunks = Array.from({ length: Math.ceil(wanted.length / CHUNK) }, (_, c) =>
+      wanted.slice(c * CHUNK, (c + 1) * CHUNK),
+    );
+    const answers = await Promise.all(
+      chunks.map(async (idx) => {
+        const cost = this.source.cost(idx.length, variables, aloft);
+        await this.budget.take(cost);
+        this.count(model, 'calls', cost);
+        return this.requests
+          .run(() =>
+            this.source.points(
+              model,
+              idx.map((i) => all[i]),
+              { hours, hourlyFor: this.opts.hourlyFor, variables, aloft },
+            ),
+          )
+          .catch((e) => {
+            if (!(e instanceof RateLimited)) throw e;
+            this.budget.block(Date.now() + e.retryAfterSec * 1000);
+            throw new BudgetExceeded(e.message);
+          });
+      }),
+    );
     for (let c = 0; c < chunks.length; c++) {
-      const idx = chunks[c], s = answers[c];
+      const idx = chunks[c],
+        s = answers[c];
       if (!times.length) {
         times = s.times;
         for (const v of all_) values[v] = times.map(() => new Array<number>(N).fill(NaN));
       }
       for (const v of all_) {
-        s.values[v as keyof typeof s.values]?.forEach((row, t) => row.forEach((x, p) => { if (values[v]![t]) values[v]![t][idx[p]] = x; }));
+        s.values[v as keyof typeof s.values]?.forEach((row, t) =>
+          row.forEach((x, p) => {
+            if (values[v]![t]) values[v]![t][idx[p]] = x;
+          }),
+        );
       }
     }
     this.count(model, 'fetched', groups.length);
     const g = this.emptyGrid(model, id);
-    return Promise.all(groups.map((group) => this.save(model, run, group, id, {
-      ...g, times, values: Object.fromEntries(TILE_GROUPS[group].map((v) => [v, values[v]])) as typeof values,
-    })));
+    return Promise.all(
+      groups.map((group) =>
+        this.save(model, run, group, id, {
+          ...g,
+          times,
+          values: Object.fromEntries(TILE_GROUPS[group].map((v) => [v, values[v]])) as typeof values,
+        }),
+      ),
+    );
   }
 
   /**

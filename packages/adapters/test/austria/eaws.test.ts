@@ -10,9 +10,9 @@ const salzburg = load<CaamlDocument>('eaws-AT-05.json');
 const tirol = load<CaamlDocument>('eaws-AT-07.json');
 const southTyrol = load<CaamlDocument>('eaws-IT-32-BZ.json');
 
-test('the Euregio lists each other\'s bulletins: each comes once', () => {
+test("the Euregio lists each other's bulletins: each comes once", () => {
   const merged = mergeBulletins([tirol, southTyrol]);
-  assert.equal(merged.length, 2, 'the shared bulletin once, and South Tyrol\'s own');
+  assert.equal(merged.length, 2, "the shared bulletin once, and South Tyrol's own");
   const ids = forecastsFromCaaml({ bulletins: merged }, '2026-12-18T12:00:00Z', 'eaws-at').map((f) => f.regionId);
   assert.equal(ids.length, new Set(ids).size, 'one forecast per region');
   assert.ok(ids.includes('AT-07-27') && ids.includes('IT-32-BZ-09'), 'Tirol and South Tyrol in one bulletin');
@@ -34,14 +34,26 @@ test('a day split in two (earlier, later) lists its problems once, the danger at
   const split = southTyrol.bulletins.find((b) => b.dangerRatings?.some((r) => r.validTimePeriod === 'later'))!;
   const [f] = forecastsFromCaaml({ bulletins: [split] }, '2026-12-18T12:00:00Z', 'eaws-at');
   assert.equal(split.avalancheProblems?.length, 4, 'two problems, each twice');
-  assert.deepEqual(f.problems.map((p) => p.type), ['wind-slab', 'persistent-slab']);
+  assert.deepEqual(
+    f.problems.map((p) => p.type),
+    ['wind-slab', 'persistent-slab'],
+  );
   assert.equal(f.dangerLevel, 3, 'considerable later in the day');
 });
 
 test('regions: shapes matched to the bulletins, the rest left out', () => {
   const names = new Map(salzburg.bulletins.flatMap((b) => b.regions.map((r) => [r.regionID, r.name] as const)));
-  const regs = regionsFromEaws(load<EawsRegions>('eaws-AT-05-regions.json'), names, { south: -90, west: -180, north: 90, east: 180 });
-  assert.deepEqual(regs.map((r) => r.id), ['AT-05-02', 'AT-05-03', 'AT-05-04'], 'AT-05-01 has no bulletin here');
+  const regs = regionsFromEaws(load<EawsRegions>('eaws-AT-05-regions.json'), names, {
+    south: -90,
+    west: -180,
+    north: 90,
+    east: 180,
+  });
+  assert.deepEqual(
+    regs.map((r) => r.id),
+    ['AT-05-02', 'AT-05-03', 'AT-05-04'],
+    'AT-05-01 has no bulletin here',
+  );
   const [lon, lat] = regs[0].polygon[0];
   assert.ok(lon > 12 && lon < 14 && lat > 47 && lat < 48, 'lon, lat in Salzburg');
 });

@@ -15,7 +15,8 @@ const SIZE = 256;
 const LAYERS = 96;
 const MAX_STOPS = 16;
 const MISSING = -1e30;
-export const MAX_FORECASTS = 16, MAX_PROBLEMS = 48;
+export const MAX_FORECASTS = 16,
+  MAX_PROBLEMS = 48;
 
 const VERT = `#version 300 es
 void main() {
@@ -82,7 +83,8 @@ vec4 scaleColor(float v, float sv[${MAX_STOPS}], vec4 sc[${MAX_STOPS}], int cnt,
 }
 `;
 
-const SCALE = (s: string) => `uniform float sv${s}[${MAX_STOPS}]; uniform vec4 sc${s}[${MAX_STOPS}]; uniform int cnt${s}; uniform bool cls${s};\n`;
+const SCALE = (s: string) =>
+  `uniform float sv${s}[${MAX_STOPS}]; uniform vec4 sc${s}[${MAX_STOPS}]; uniform int cnt${s}; uniform bool cls${s};\n`;
 const color = (s: string, v: string) => `scaleColor(${v}, sv${s}, sc${s}, cnt${s}, cls${s})`;
 
 /** Grid sampling as core's sampleField / sampleFieldCubic, over grid textures (32-bit floats, missing = −1e30). */
@@ -382,7 +384,13 @@ export class TerrainGl {
 
   constructor() {
     // Straight colours (as ImageData): the bitmap goes to MapLibre as the CPU's did.
-    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
+    const gl = this.canvas.getContext('webgl2', {
+      premultipliedAlpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: false,
+    });
     if (!gl) throw new Error('WebGL2 is required');
     this.gl = gl;
     this.dem = gl.createTexture()!;
@@ -397,7 +405,9 @@ export class TerrainGl {
     this.dummy = this.texture(1, 1, new Float32Array([MISSING]));
   }
 
-  get lost() { return this.gl.isContextLost(); }
+  get lost() {
+    return this.gl.isContextLost();
+  }
 
   private nearest(target: number) {
     const gl = this.gl;
@@ -461,7 +471,8 @@ export class TerrainGl {
 
   /** A small texture of numbers (32-bit floats, one per texel), or of RGBA bytes; freed after the next draw. */
   texture(w: number, h: number, data: Float32Array | Uint8Array, keep = true): WebGLTexture {
-    const gl = this.gl, t = gl.createTexture()!;
+    const gl = this.gl,
+      t = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE7);
     gl.bindTexture(gl.TEXTURE_2D, t);
     this.nearest(gl.TEXTURE_2D);
@@ -471,7 +482,9 @@ export class TerrainGl {
     return t;
   }
 
-  deleteTexture(t: WebGLTexture) { this.gl.deleteTexture(t); }
+  deleteTexture(t: WebGLTexture) {
+    this.gl.deleteTexture(t);
+  }
 
   private program(key: string, frag: () => string): Prog {
     let pr = this.progs.get(key);
@@ -481,14 +494,16 @@ export class TerrainGl {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(`terrain shader ${key}: ${gl.getShaderInfoLog(s)}`);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        throw new Error(`terrain shader ${key}: ${gl.getShaderInfoLog(s)}`);
       return s;
     };
     const p = gl.createProgram()!;
     gl.attachShader(p, shader(gl.VERTEX_SHADER, VERT));
     gl.attachShader(p, shader(gl.FRAGMENT_SHADER, frag()));
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`terrain program ${key}: ${gl.getProgramInfoLog(p)}`);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+      throw new Error(`terrain program ${key}: ${gl.getProgramInfoLog(p)}`);
     pr = { p, loc: new Map() };
     this.progs.set(key, pr);
     return pr;
@@ -500,7 +515,8 @@ export class TerrainGl {
   }
 
   private read(): Promise<ImageBitmap> {
-    const gl = this.gl, px = new Uint8ClampedArray(SIZE * SIZE * 4);
+    const gl = this.gl,
+      px = new Uint8ClampedArray(SIZE * SIZE * 4);
     gl.readPixels(0, 0, SIZE, SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
     // Premultiplied, said outright: MapLibre draws rasters as premultiplied, and a WebGL upload takes an ImageBitmap's
     // pixels as they are. Left to the browser ('default'), Chrome and Safari premultiply but Firefox doesn't, and there
@@ -512,9 +528,17 @@ export class TerrainGl {
    * Draw one tile: `kind` is an overlay above, or 'phase' with the estimator's GLSL. `tile` is this tile's elevation
    * layer; `set` gives the overlay its numbers.
    */
-  draw(kind: string, tile: number, pixM: number, set: (u: Uniforms) => void, phase?: { id: string; glsl: string; inputs: number }): Promise<ImageBitmap> {
+  draw(
+    kind: string,
+    tile: number,
+    pixM: number,
+    set: (u: Uniforms) => void,
+    phase?: { id: string; glsl: string; inputs: number },
+  ): Promise<ImageBitmap> {
     const gl = this.gl;
-    const pr = phase ? this.program(`phase/${phase.id}`, () => phaseFrag(phase.glsl, phase.inputs)) : this.program(kind, FRAG[kind]);
+    const pr = phase
+      ? this.program(`phase/${phase.id}`, () => phaseFrag(phase.glsl, phase.inputs))
+      : this.program(kind, FRAG[kind]);
     gl.useProgram(pr.p);
     const loc = (name: string) => {
       if (!pr.loc.has(name)) pr.loc.set(name, gl.getUniformLocation(pr.p, name));
@@ -523,20 +547,28 @@ export class TerrainGl {
     const u: Uniforms = {
       i: (name, ...v) => {
         const l = loc(name);
-        if (v.length === 1) gl.uniform1i(l, v[0]); else if (v.length === 2) gl.uniform2i(l, v[0], v[1]); else gl.uniform4i(l, v[0], v[1], v[2], v[3]);
+        if (v.length === 1) gl.uniform1i(l, v[0]);
+        else if (v.length === 2) gl.uniform2i(l, v[0], v[1]);
+        else gl.uniform4i(l, v[0], v[1], v[2], v[3]);
       },
       f: (name, ...v) => {
         const l = loc(name);
-        if (v.length === 1) gl.uniform1f(l, v[0]); else if (v.length === 2) gl.uniform2f(l, v[0], v[1]);
-        else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]); else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
+        if (v.length === 1) gl.uniform1f(l, v[0]);
+        else if (v.length === 2) gl.uniform2f(l, v[0], v[1]);
+        else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]);
+        else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
       },
       fa: (name, v, size = 1) => {
         const l = loc(`${name}[0]`) ?? loc(name);
-        if (size === 1) gl.uniform1fv(l, v); else if (size === 2) gl.uniform2fv(l, v); else if (size === 3) gl.uniform3fv(l, v); else gl.uniform4fv(l, v);
+        if (size === 1) gl.uniform1fv(l, v);
+        else if (size === 2) gl.uniform2fv(l, v);
+        else if (size === 3) gl.uniform3fv(l, v);
+        else gl.uniform4fv(l, v);
       },
       ia: (name, v, size = 1) => {
         const l = loc(`${name}[0]`) ?? loc(name);
-        if (size === 1) gl.uniform1iv(l, v); else gl.uniform2iv(l, v);
+        if (size === 1) gl.uniform1iv(l, v);
+        else gl.uniform2iv(l, v);
       },
       tex: (name, unit, t) => {
         gl.activeTexture(gl.TEXTURE0 + unit);
@@ -545,8 +577,12 @@ export class TerrainGl {
       },
       scale: (s, scale) => {
         const stops = scale.stops.slice(0, MAX_STOPS);
-        const sv = new Float32Array(MAX_STOPS), sc = new Float32Array(4 * MAX_STOPS);
-        stops.forEach(([v, c], k) => { sv[k] = v; sc.set(hexToRgba(c), 4 * k); });
+        const sv = new Float32Array(MAX_STOPS),
+          sc = new Float32Array(4 * MAX_STOPS);
+        stops.forEach(([v, c], k) => {
+          sv[k] = v;
+          sc.set(hexToRgba(c), 4 * k);
+        });
         u.fa(`sv${s}`, sv);
         u.fa(`sc${s}`, sc, 4);
         u.i(`cnt${s}`, stops.length);
@@ -574,6 +610,7 @@ export function gridUniforms(u: Uniforms, g: GridGeometry, t: TilePlace) {
 }
 
 /** Aspects as bits, from N (bit 0) clockwise. */
-export const aspectBits = (aspects: readonly string[]) => aspects.reduce((m, a) => m | (1 << ASPECTS.indexOf(a as (typeof ASPECTS)[number])), 0);
+export const aspectBits = (aspects: readonly string[]) =>
+  aspects.reduce((m, a) => m | (1 << ASPECTS.indexOf(a as (typeof ASPECTS)[number])), 0);
 
 export { hexToRgba };

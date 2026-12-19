@@ -5,8 +5,22 @@
 // written once and never changed.
 import { asBuffer, compression } from '../shared/compression';
 import {
-  BASE_LEVEL, MAX_LEVEL, aggregateTile, dayKey, encodeTile, parentOf, tileGeometry, tileKey, tilePoints, tilesFor,
-  type BBox, type DailyVariable, type ManifestDaily, type TileGrid, type TileId, type TileableDailySource,
+  BASE_LEVEL,
+  MAX_LEVEL,
+  aggregateTile,
+  dayKey,
+  encodeTile,
+  parentOf,
+  tileGeometry,
+  tileKey,
+  tilePoints,
+  tilesFor,
+  type BBox,
+  type DailyVariable,
+  type ManifestDaily,
+  type TileGrid,
+  type TileId,
+  type TileableDailySource,
 } from '@whitelark/core';
 import { OpenMeteoDailyAdapter, SeNorgeAdapter, dailySources } from '@whitelark/adapters';
 import { config, publicApi } from '../shared/config';
@@ -36,13 +50,18 @@ const BUILD: Record<string, Omit<Product, 'source'>> = {
 
 export function dailyProducts(): Product[] {
   const all: Product[] = dailySources({ openMeteoUrl: config.openMeteoUrl }).map((source) => ({
-    source, ...(BUILD[source.product.id] ?? { fromHour: 12, concurrency: 2, centreOnLand: true }),
+    source,
+    ...(BUILD[source.product.id] ?? { fromHour: 12, concurrency: 2, centreOnLand: true }),
   }));
-  return all.filter((p) => config.build.daily.includes(p.source.product.id) && !(publicApi && p.source instanceof OpenMeteoDailyAdapter));
+  return all.filter(
+    (p) =>
+      config.build.daily.includes(p.source.product.id) && !(publicApi && p.source instanceof OpenMeteoDailyAdapter),
+  );
 }
 
 const osloDay = (d = new Date()) => d.toLocaleDateString('sv', { timeZone: 'Europe/Oslo' });
-const osloHour = (d = new Date()) => Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }));
+const osloHour = (d = new Date()) =>
+  Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }));
 
 /** Is a build of this product due: a new day past its hour, or today's again an hour after one with failed tiles? */
 export const dailyDue = (p: Product, m?: ManifestDaily) =>
@@ -50,16 +69,25 @@ export const dailyDue = (p: Product, m?: ManifestDaily) =>
 
 async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-    while (next < items.length) await fn(items[next++]);
-  }));
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) await fn(items[next++]);
+    }),
+  );
 }
 
 /** Build all levels of one product over the boxes. Returns what the manifest needs. */
 export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promise<ManifestDaily> {
-  const t0 = Date.now(), day = osloDay(), product = p.source.product, mask = ctx.maskFor(product.id);
+  const t0 = Date.now(),
+    day = osloDay(),
+    product = p.source.product,
+    mask = ctx.maskFor(product.id);
   const made = new Map<string, TileGrid>();
-  let fetched = 0, failed = 0, points = 0, days: string[] = [], forecastFrom: string | undefined;
+  let fetched = 0,
+    failed = 0,
+    points = 0,
+    days: string[] = [],
+    forecastFrom: string | undefined;
   // The day's tiles as one set, readable for everyone once all levels are made.
   const set = ctx.tileStorage.begin({ kind: 'daily', product: product.id, day });
   const save = async (id: TileId, g: TileGrid) => {
@@ -69,15 +97,21 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
   // Fetch level 3 tile by tile, then fit the coarser levels from it.
   const fill = async () => {
     const noCellKey = `state/${product.id}-no-cell.json`;
-    if (p.source instanceof SeNorgeAdapter) p.source.pointsWithoutCell = (await getJsonObject<string[]>(ctx.store, noCellKey)) ?? [];
+    if (p.source instanceof SeNorgeAdapter)
+      p.source.pointsWithoutCell = (await getJsonObject<string[]>(ctx.store, noCellKey)) ?? [];
     const level0 = [...new Map(boxes.flatMap((b) => tilesFor(b, BASE_LEVEL)).map((t) => [tileKey(t), t])).values()];
     await pool(level0, p.concurrency, async (id) => {
       const all = tilePoints(id);
-      const want = all.map((q, k) => ({ ...q, k })).filter((q) =>
-        mask.covers(q.lat, q.lon, BASE_LEVEL) && (!p.centreOnLand || mask.inside(q.lat, q.lon)));
+      const want = all
+        .map((q, k) => ({ ...q, k }))
+        .filter((q) => mask.covers(q.lat, q.lon, BASE_LEVEL) && (!p.centreOnLand || mask.inside(q.lat, q.lon)));
       if (!want.length) return;
       try {
-        const s = await p.source.dailyPoints({ points: want, pastDays: p.pastDays ?? config.build.pastDays, forecastDays: p.forecastDays ?? config.build.forecastDays });
+        const s = await p.source.dailyPoints({
+          points: want,
+          pastDays: p.pastDays ?? config.build.pastDays,
+          forecastDays: p.forecastDays ?? config.build.forecastDays,
+        });
         days = s.days;
         forecastFrom = s.forecastFrom;
         const values: TileGrid['values'] = {};
@@ -91,7 +125,13 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
         const { bbox, nx, ny } = tileGeometry(id);
         await save(id, {
           model: { id: product.id, name: product.name, provider: product.provider, resolutionKm: product.resolutionKm },
-          source: p.source.id, fetchedAt: new Date().toISOString(), bbox, nx, ny, times: s.days, values,
+          source: p.source.id,
+          fetchedAt: new Date().toISOString(),
+          bbox,
+          nx,
+          ny,
+          times: s.days,
+          values,
         });
         fetched++;
         points += want.length;
@@ -108,8 +148,13 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
       level = [...new Map(level.map(parentOf).map((t) => [tileKey(t), t])).values()];
       for (const id of level) {
         try {
-          await save(id, aggregateTile(id, (t) => made.get(tileKey(t))));
-        } catch { /* no finer tiles under it */ }
+          await save(
+            id,
+            aggregateTile(id, (t) => made.get(tileKey(t))),
+          );
+        } catch {
+          /* no finer tiles under it */
+        }
       }
     }
   };
@@ -120,9 +165,19 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
     throw e;
   }
   const w = await set.commit();
-  console.log(`  ✓ ${product.id} ${dayKey(day)}: ${fetched} tiles fetched (${points} points), ${failed} failed, ${made.size - fetched} fitted, ${((Date.now() - t0) / 1000).toFixed(0)} s, written ${w.tiles} tiles (${ctx.tileStorage.kind})`);
-  return { day, days: [day], forecastFrom, name: product.name, builtAt: new Date().toISOString(), failed: failed || undefined };
+  console.log(
+    `  ✓ ${product.id} ${dayKey(day)}: ${fetched} tiles fetched (${points} points), ${failed} failed, ${made.size - fetched} fitted, ${((Date.now() - t0) / 1000).toFixed(0)} s, written ${w.tiles} tiles (${ctx.tileStorage.kind})`,
+  );
+  return {
+    day,
+    days: [day],
+    forecastFrom,
+    name: product.name,
+    builtAt: new Date().toISOString(),
+    failed: failed || undefined,
+  };
 }
 
 /** Delete builds of a product older than the days kept. */
-export const pruneDaily = (ctx: Context, product: string, keep: string[]) => ctx.tileStorage.prune('daily', product, keep);
+export const pruneDaily = (ctx: Context, product: string, keep: string[]) =>
+  ctx.tileStorage.prune('daily', product, keep);

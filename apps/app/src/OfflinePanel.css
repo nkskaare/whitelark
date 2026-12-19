@@ -1,4 +1,20 @@
 /* Offline packs (OfflinePanel.tsx). */
-.pack { padding: 6px 0; display: grid; gap: 4px; }
-.badge { margin-left: 6px; font-size: 10px; border: var(--bw) solid var(--line); padding: 0 5px; border-radius: 2px; text-transform: uppercase; letter-spacing: .05em; }
-.detail { display: block; font-size: 12px; margin: 2px 0; }
+.pack {
+  padding: 6px 0;
+  display: grid;
+  gap: 4px;
+}
+.badge {
+  margin-left: 6px;
+  font-size: 10px;
+  border: var(--bw) solid var(--line);
+  padding: 0 5px;
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.detail {
+  display: block;
+  font-size: 12px;
+  margin: 2px 0;
+}

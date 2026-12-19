@@ -20,7 +20,12 @@ function Mark({ mark }: { mark: KeyItem['mark'] }) {
   return <i className={mark in line ? line[mark as keyof typeof line] : `sw ${mark}`} />;
 }
 
-export function GraphDrawer({ graph, note, readout, keys }: {
+export function GraphDrawer({
+  graph,
+  note,
+  readout,
+  keys,
+}: {
   /** The graph at the drawer's width (called once that is known), or what to say instead. */
   graph: (width: number) => ReactNode;
   /** What the graph shows: its place and source. Hidden in the phone's sheet, where the page says it. */
@@ -32,12 +37,19 @@ export function GraphDrawer({ graph, note, readout, keys }: {
   const [ref, width] = useWidth<HTMLDivElement>();
   return (
     <>
-      <div ref={ref} className="drawer-chart">{width > 0 && graph(width)}</div>
+      <div ref={ref} className="drawer-chart">
+        {width > 0 && graph(width)}
+      </div>
       <div className="drawer-side">
         {note && <div className="muted">{note}</div>}
         {readout && <div className="readout">{readout}</div>}
         <div className="key">
-          {keys.map((k) => <span key={k.text}><Mark mark={k.mark} />{k.text}</span>)}
+          {keys.map((k) => (
+            <span key={k.text}>
+              <Mark mark={k.mark} />
+              {k.text}
+            </span>
+          ))}
         </div>
       </div>
     </>

@@ -32,7 +32,8 @@ export type Fragment = { items: string[]; infra?: Infra };
 /** A release id: two numbers (0.64), compared as numbers. */
 export const ID = /^[0-9]+\.[0-9]+$/;
 export const compareIds = (a: string, b: string) => {
-  const [a1, a2] = a.split('.').map(Number), [b1, b2] = b.split('.').map(Number);
+  const [a1, a2] = a.split('.').map(Number),
+    [b1, b2] = b.split('.').map(Number);
   return a1 - b1 || a2 - b2;
 };
 export const nextId = (id: string) => {
@@ -68,8 +69,10 @@ export function splitFrontMatter(text: string): { meta: Record<string, Value>; b
     if (!m) throw new Error(`can't read front matter line: ${line}`);
     const [, indent, key, value = ''] = m;
     if (indent.length === 0) {
-      if (value.trim()) { meta[key] = scalar(value); nested = undefined; }
-      else meta[key] = nested = {};
+      if (value.trim()) {
+        meta[key] = scalar(value);
+        nested = undefined;
+      } else meta[key] = nested = {};
     } else if (indent.length === 2 && nested) nested[key] = scalar(value);
     else throw new Error(`front matter nests by two spaces, one level: ${line}`);
   }
@@ -107,7 +110,8 @@ export function parseRelease(id: string, text: string): Release {
   const { title, date } = meta;
   if (!ID.test(id)) throw new Error(`release id ${id}: two numbers, like 0.64`);
   if (typeof title !== 'string' || !title) throw new Error(`release ${id}: no title`);
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`release ${id}: date must be YYYY-MM-DD`);
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date))
+    throw new Error(`release ${id}: date must be YYYY-MM-DD`);
   const items = parseItems(body);
   if (!items.length) throw new Error(`release ${id}: no items`);
   const infra = parseInfra(meta.infra);
@@ -116,15 +120,20 @@ export function parseRelease(id: string, text: string): Release {
 
 export function parseFragment(text: string): Fragment {
   const { meta, body } = splitFrontMatter(text);
-  for (const k of Object.keys(meta)) if (k !== 'infra') throw new Error(`a note for the next release has only infra in front matter, not ${k}`);
+  for (const k of Object.keys(meta))
+    if (k !== 'infra') throw new Error(`a note for the next release has only infra in front matter, not ${k}`);
   const infra = parseInfra(meta.infra);
   return infra ? { items: parseItems(body), infra } : { items: parseItems(body) };
 }
 
 /** A plain string when YAML would read it back unchanged (so GitHub shows the front matter too), else quoted. */
 const plain = (s: string) =>
-  /^[^-?:,[\]{}#&*!|>'"%@`\s][^\n]*$/.test(s) && !/\s$/.test(s) && !/: | #|:$/.test(s) && !/^(true|false|null|~|[\d.]+)$/.test(s)
-    ? s : JSON.stringify(s);
+  /^[^-?:,[\]{}#&*!|>'"%@`\s][^\n]*$/.test(s) &&
+  !/\s$/.test(s) &&
+  !/: | #|:$/.test(s) &&
+  !/^(true|false|null|~|[\d.]+)$/.test(s)
+    ? s
+    : JSON.stringify(s);
 
 export function formatRelease(r: Release): string {
   const head = ['---', `title: ${plain(r.title)}`, `date: ${r.date}`];
@@ -158,8 +167,13 @@ export function releaseBody(r: Release): string {
   if (r.infra) {
     out.push('', '### For self-hosters', '');
     if (r.infra.note) out.push(r.infra.note, '');
-    if (r.infra.refetch?.length) out.push(`Fetch these Open-Meteo data sets again (delete their folders, restart the server and the syncs): ${r.infra.refetch.map((d) => `\`${d}\``).join(', ')}.`, '');
-    if (r.infra.manual) out.push('**Needs a step by hand** before the stack moves to this version (see the note above).', '');
+    if (r.infra.refetch?.length)
+      out.push(
+        `Fetch these Open-Meteo data sets again (delete their folders, restart the server and the syncs): ${r.infra.refetch.map((d) => `\`${d}\``).join(', ')}.`,
+        '',
+      );
+    if (r.infra.manual)
+      out.push('**Needs a step by hand** before the stack moves to this version (see the note above).', '');
   }
   return out.join('\n').trimEnd() + '\n';
 }

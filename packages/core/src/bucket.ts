@@ -15,8 +15,7 @@ export const MANIFEST_KEY = 'manifest.json';
 
 /** A set of tiles written together: one model run's group, or one product's day. */
 export type TileSet =
-  | { kind: 'tiles'; model: string; run: string; group: TileGroup }
-  | { kind: 'daily'; product: string; day: string };
+  { kind: 'tiles'; model: string; run: string; group: TileGroup } | { kind: 'daily'; product: string; day: string };
 
 /** The folder of a set's run or day, every format in it: tiles/<model>/<run>/, daily/<product>/<day>/. */
 export const timeFolder = (kind: TileSet['kind'], name: string, time: string) =>
@@ -24,7 +23,9 @@ export const timeFolder = (kind: TileSet['kind'], name: string, time: string) =>
 
 /** A set's own key, in today's format, with no ending. */
 export const setKey = (s: TileSet) =>
-  s.kind === 'tiles' ? `${timeFolder('tiles', s.model, s.run)}${TILE_FORMAT}/${s.group}` : `${timeFolder('daily', s.product, s.day)}${TILE_FORMAT}`;
+  s.kind === 'tiles'
+    ? `${timeFolder('tiles', s.model, s.run)}${TILE_FORMAT}/${s.group}`
+    : `${timeFolder('daily', s.product, s.day)}${TILE_FORMAT}`;
 
 /** A set packed as one PMTiles archive. */
 export const archiveKey = (s: TileSet) => `${setKey(s)}.pmtiles`;

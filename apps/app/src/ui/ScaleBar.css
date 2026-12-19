@@ -1,26 +1,89 @@
 /* ScaleBar (ScaleBar.tsx): icon | start | bar | end | unit | info. In a .scalebars box the slots are shared columns,
    so every bar starts and ends at the same place; an empty slot takes no room. */
 .sbar {
-  display: grid; grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto; align-items: center; font-size: 10px; min-width: 0;
-  .sb-icon { display: inline-flex; }
-  .sb-icon:not(:empty) { padding-right: 6px; }
-  .sb-start { text-align: right; white-space: nowrap; }
-  .sb-start:not(:empty) { padding-right: 4px; }
-  .sb-end { white-space: nowrap; }
-  .sb-end:not(:empty) { padding-left: 4px; }
-  .sb-unit { color: var(--muted); font-size: 11px; white-space: nowrap; }
-  .sb-unit:not(:empty) { padding-left: 6px; }
-  .sb-info { display: inline-flex; }
-  .sb-info:not(:empty) { padding-left: 4px; }
-  .sb-bar { grid-column: 3; display: flex; gap: 2px; height: 16px; min-width: 0; }
-  .sb-bar .grad { border-top: var(--bw) solid var(--line); border-bottom: var(--bw) solid var(--line); margin-right: -2px; min-width: 0; }
-  .sb-bar .grad:first-child { border-left: var(--bw) solid var(--line); }
-  .sb-bar .grad:last-child { border-right: var(--bw) solid var(--line); margin-right: 0; }
-  .sb-bar .box { border: var(--bw) solid var(--line); text-align: center; font-size: 10px; line-height: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
-  .sb-ticks { grid-column: 3; display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
+  display: grid;
+  grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto;
+  align-items: center;
+  font-size: 10px;
+  min-width: 0;
+  .sb-icon {
+    display: inline-flex;
+  }
+  .sb-icon:not(:empty) {
+    padding-right: 6px;
+  }
+  .sb-start {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .sb-start:not(:empty) {
+    padding-right: 4px;
+  }
+  .sb-end {
+    white-space: nowrap;
+  }
+  .sb-end:not(:empty) {
+    padding-left: 4px;
+  }
+  .sb-unit {
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .sb-unit:not(:empty) {
+    padding-left: 6px;
+  }
+  .sb-info {
+    display: inline-flex;
+  }
+  .sb-info:not(:empty) {
+    padding-left: 4px;
+  }
+  .sb-bar {
+    grid-column: 3;
+    display: flex;
+    gap: 2px;
+    height: 16px;
+    min-width: 0;
+  }
+  .sb-bar .grad {
+    border-top: var(--bw) solid var(--line);
+    border-bottom: var(--bw) solid var(--line);
+    margin-right: -2px;
+    min-width: 0;
+  }
+  .sb-bar .grad:first-child {
+    border-left: var(--bw) solid var(--line);
+  }
+  .sb-bar .grad:last-child {
+    border-right: var(--bw) solid var(--line);
+    margin-right: 0;
+  }
+  .sb-bar .box {
+    border: var(--bw) solid var(--line);
+    text-align: center;
+    font-size: 10px;
+    line-height: 14px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .sb-ticks {
+    grid-column: 3;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    margin-top: 2px;
+  }
 }
 .scalebars {
-  display: grid; grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto;
-  > .sbar { grid-column: 1 / -1; grid-template-columns: subgrid; }
-  > :not(.sbar) { grid-column: 1 / -1; }
+  display: grid;
+  grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto;
+  > .sbar {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  > :not(.sbar) {
+    grid-column: 1 / -1;
+  }
 }

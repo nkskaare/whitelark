@@ -15,7 +15,15 @@ const read = (): Set<string> => {
   }
 };
 
-export function Section({ id, title, extra, info, children, defaultClosed, className }: {
+export function Section({
+  id,
+  title,
+  extra,
+  info,
+  children,
+  defaultClosed,
+  className,
+}: {
   /** Remembers the folded state under this id. */
   id: string;
   title: ReactNode;
@@ -47,12 +55,17 @@ export function Section({ id, title, extra, info, children, defaultClosed, class
     <section className={`sec ${open ? '' : 'closed'} ${className ?? ''}`}>
       <h2>
         <button className="sec-head" aria-expanded={open} onClick={toggle}>
-          <Chevron size={13} className="chev" />{title}
+          <Chevron size={13} className="chev" />
+          {title}
           {extra != null && <span className="extra">{extra}</span>}
         </button>
         {info && <InfoTip>{info}</InfoTip>}
       </h2>
-      {fold.mounted && <div className={`sec-body ${fold.shown && open ? 'shown' : ''}`} inert={!open}><div>{children}</div></div>}
+      {fold.mounted && (
+        <div className={`sec-body ${fold.shown && open ? 'shown' : ''}`} inert={!open}>
+          <div>{children}</div>
+        </div>
+      )}
     </section>
   );
 }

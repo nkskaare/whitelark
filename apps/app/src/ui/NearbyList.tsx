@@ -7,7 +7,8 @@ import { Section } from './Section';
 import './NearbyList.css';
 
 /** A distance in words: metres to the nearest 50 under a km, then km. */
-export const km = (m: number) => (m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(m < 9500 ? 1 : 0)} km`);
+export const km = (m: number) =>
+  m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(m < 9500 ? 1 : 0)} km`;
 
 export type NearbyRow = {
   key: string;
@@ -24,7 +25,15 @@ export type NearbyRow = {
   onOpen: () => void;
 };
 
-export function NearbyList({ id, icon: Icon, title, here, empty, rows, className = '' }: {
+export function NearbyList({
+  id,
+  icon: Icon,
+  title,
+  here,
+  empty,
+  rows,
+  className = '',
+}: {
   /** Remembers whether it is folded (ui/Section). */
   id: string;
   icon: IconType;
@@ -37,8 +46,19 @@ export function NearbyList({ id, icon: Icon, title, here, empty, rows, className
   className?: string;
 }) {
   return (
-    <Section id={id} className={`nearby-obs ${className}`} title={<><Icon size={14} /> {title}</>} extra={rows.length || undefined}>
-      {!rows.length ? <p className="hint">{empty}</p> : (
+    <Section
+      id={id}
+      className={`nearby-obs ${className}`}
+      title={
+        <>
+          <Icon size={14} /> {title}
+        </>
+      }
+      extra={rows.length || undefined}
+    >
+      {!rows.length ? (
+        <p className="hint">{empty}</p>
+      ) : (
         <ul>
           {rows.map((r) => (
             <li key={r.key}>
@@ -47,17 +67,27 @@ export function NearbyList({ id, icon: Icon, title, here, empty, rows, className
                 <span className="what">
                   <b>{r.name}</b>
                   <span className="muted">
-                    {r.elevation != null && Number.isFinite(r.elevation) && <>
-                      {Math.round(r.elevation)} m
-                      {here != null && (
-                        <> <span className={r.elevation >= here ? 'up' : 'down'}>({r.elevation >= here ? '+' : '−'}{Math.abs(Math.round(r.elevation - here))})</span></>
-                      )}
-                    </>}
+                    {r.elevation != null && Number.isFinite(r.elevation) && (
+                      <>
+                        {Math.round(r.elevation)} m
+                        {here != null && (
+                          <>
+                            {' '}
+                            <span className={r.elevation >= here ? 'up' : 'down'}>
+                              ({r.elevation >= here ? '+' : '−'}
+                              {Math.abs(Math.round(r.elevation - here))})
+                            </span>
+                          </>
+                        )}
+                      </>
+                    )}
                   </span>
                 </span>
                 <span className="where">
                   <b>{r.alongM != null ? `km ${(r.alongM / 1000).toFixed(1)}` : km(r.distanceM)}</b>
-                  <span className="muted">{[r.alongM != null && `${km(r.distanceM)} off`, r.note].filter(Boolean).join(' · ')}</span>
+                  <span className="muted">
+                    {[r.alongM != null && `${km(r.distanceM)} off`, r.note].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
               </button>
             </li>

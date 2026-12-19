@@ -12,7 +12,10 @@ export class Budget {
   /** The source refused us until then (its own count, which may differ from ours). */
   private blockedUntil = 0;
 
-  constructor(private limits: Limits, private file: string) {
+  constructor(
+    private limits: Limits,
+    private file: string,
+  ) {
     try {
       const d = JSON.parse(readFileSync(file, 'utf8'));
       this.spent = Array.isArray(d) ? d : d.spent;
@@ -39,11 +42,14 @@ export class Budget {
   }
 
   async take(cost: number) {
-    if (this.blockedUntil > Date.now()) throw new BudgetExceeded(`the source asked us to wait until ${new Date(this.blockedUntil).toISOString()}`);
+    if (this.blockedUntil > Date.now())
+      throw new BudgetExceeded(`the source asked us to wait until ${new Date(this.blockedUntil).toISOString()}`);
     for (const w of ['day', 'hour'] as const) {
-      if (this.used(w) + cost > this.limits[w]) throw new BudgetExceeded(`over the ${w}'s calls (${this.used(w)} of ${this.limits[w]})`);
+      if (this.used(w) + cost > this.limits[w])
+        throw new BudgetExceeded(`over the ${w}'s calls (${this.used(w)} of ${this.limits[w]})`);
     }
-    if (cost > this.limits.minute) throw new BudgetExceeded(`one request of ${cost} calls is over the minute's ${this.limits.minute}`);
+    if (cost > this.limits.minute)
+      throw new BudgetExceeded(`one request of ${cost} calls is over the minute's ${this.limits.minute}`);
     while (this.used('minute') + cost > this.limits.minute) await new Promise((r) => setTimeout(r, 2000));
     const now = Date.now();
     this.spent = this.spent.filter(([t]) => t > now - WINDOW.day);

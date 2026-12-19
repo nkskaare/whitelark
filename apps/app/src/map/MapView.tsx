@@ -36,7 +36,15 @@ import {
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { fetchTile } from './tileFetch';
 import { clipTile, tileArea, type TileArea } from './tileMask';
-import { dangerContext, fieldContext, filterContext, onlineDem, registerAnalysisProtocols, setDemProvider, sunContext } from './analysisProtocol';
+import {
+  dangerContext,
+  fieldContext,
+  filterContext,
+  onlineDem,
+  registerAnalysisProtocols,
+  setDemProvider,
+  sunContext,
+} from './analysisProtocol';
 import { onTerrain, rendererFor } from './fieldRenderers';
 import { pictureSize, WeatherGl, type WeatherPicture } from './weatherGl';
 import type { WindStyle } from './wind';
@@ -68,11 +76,28 @@ export type LayerToggles = {
 
 /** Opacity per layer, 0–1. Base fades the base map, to let overlays stand out. */
 export type LayerOpacity = {
-  base: number; hillshade: number; weather: number; slope: number; aspect: number; danger: number; filter: number;
+  base: number;
+  hillshade: number;
+  weather: number;
+  slope: number;
+  aspect: number;
+  danger: number;
+  filter: number;
   /** Base map look: brightness 0.3–1 (dims the map under the overlays), saturation −1 (grey) to 0.5. */
-  brightness: number; saturation: number;
+  brightness: number;
+  saturation: number;
 };
-export const DEFAULT_OPACITY: LayerOpacity = { base: 1, hillshade: 0.35, weather: 1, slope: 0.75, aspect: 0.7, danger: 0.7, filter: 0.7, brightness: 1, saturation: 0 };
+export const DEFAULT_OPACITY: LayerOpacity = {
+  base: 1,
+  hillshade: 0.35,
+  weather: 1,
+  slope: 0.75,
+  aspect: 0.7,
+  danger: 0.7,
+  filter: 0.7,
+  brightness: 1,
+  saturation: 0,
+};
 
 /** A route on the map. With a profile, the line is coloured by the terrain's slope under it. */
 export type RouteLayer = {
@@ -84,25 +109,48 @@ export type RouteLayer = {
 };
 
 export type Camera = {
-  center: [number, number]; zoom: number; pitch: number; bearing: number;
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+  bearing: number;
   /** What the map shows (reported, not applied; not saved in views). */
   bounds?: BBox;
 };
 
 /** A value per grid cell, drawn as a smooth colour layer. `key` changes when the content does. */
 export type FieldLayer = {
-  key: string; layer: FieldLayerId; grid: GridGeometry; values: ArrayLike<number | null>; scale: Scale;
+  key: string;
+  layer: FieldLayerId;
+  grid: GridGeometry;
+  values: ArrayLike<number | null>;
+  scale: Scale;
   /** For a layer of air (cloud): its top; values is its base. */
   upper?: ArrayLike<number | null>;
   /** A second field with its own scale (rain beside snow): per pixel, the larger in water shows. */
   second?: { values: ArrayLike<number | null>; scale: Scale; water: number; firstWater: number };
   /** Rain or snow on the terrain: values are all precipitation (mm/h); the estimator splits it per point, snow in `scale`. */
-  phase?: { inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>; estimator: PhaseEstimator; time: number; rain: Scale; snowCmPerMm: number };
+  phase?: {
+    inputs: Partial<Record<WeatherVariable, ArrayLike<number | null>>>;
+    estimator: PhaseEstimator;
+    time: number;
+    rain: Scale;
+    snowCmPerMm: number;
+  };
 };
 /** Sun and shade on the terrain at `time`; cloud cover (%) dims it. `key` changes when either does. */
-export type SunLayer = { key: string; time: number; model: 'shadows' | 'light'; cloud?: { grid: GridGeometry; values: ArrayLike<number | null> } };
+export type SunLayer = {
+  key: string;
+  time: number;
+  model: 'shadows' | 'light';
+  cloud?: { grid: GridGeometry; values: ArrayLike<number | null> };
+};
 /** Arrows per grid cell. dir: where the wind comes from, degrees. */
-export type ArrowLayer = { key: string; grid: GridGeometry; dir: ArrayLike<number | null>; spd: ArrayLike<number | null> };
+export type ArrowLayer = {
+  key: string;
+  grid: GridGeometry;
+  dir: ArrayLike<number | null>;
+  spd: ArrayLike<number | null>;
+};
 
 /** What the map's own buttons work with (map/MapButtons): the map, MapLibre's location control and attribution text. */
 export type MapControls = { map: MlMap; geo: maplibregl.GeolocateControl; attribution: HTMLElement };
@@ -163,7 +211,15 @@ type Props = {
  * A station on the map: a dot in the colour of its value (grey when it doesn't measure what the layer shows; hollow
  * when the value is old), the value beside it, and for wind an arrow where the wind blows.
  */
-export type StationPoint = { id: string; lon: number; lat: number; color: string; label: string; dir?: number; old: boolean };
+export type StationPoint = {
+  id: string;
+  lon: number;
+  lat: number;
+  color: string;
+  label: string;
+  dir?: number;
+  old: boolean;
+};
 export type StationLayer = { key: string; points: StationPoint[] };
 
 const aloftLayers = new WeakMap<MlMap, WindAloftLayer>();
@@ -184,7 +240,8 @@ export function fieldPixels({ grid: g, values, scale, second }: WeatherPicture):
   const { w, h } = pictureSize(g);
   const img = new ImageData(w, h);
   const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-  const yN = merc(g.bbox.north), yS = merc(g.bbox.south);
+  const yN = merc(g.bbox.north),
+    yS = merc(g.bbox.south);
   for (let py = 0; py < h; py++) {
     const y = yN - ((py + 0.5) / h) * (yN - yS);
     const lat = (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
@@ -211,7 +268,8 @@ function weatherPainter(m: MlMap) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     weatherPainters.set(m, (w = { canvas, gl: WeatherGl.create(canvas) }));
-    if (import.meta.env.DEV) (window as unknown as { whitelarkWeather: unknown }).whitelarkWeather = { compare: () => compareWeather(m) };
+    if (import.meta.env.DEV)
+      (window as unknown as { whitelarkWeather: unknown }).whitelarkWeather = { compare: () => compareWeather(m) };
   }
   return w;
 }
@@ -222,16 +280,28 @@ function compareWeather(m: MlMap) {
   if (!w?.last) return { field: false };
   const t0 = performance.now();
   w.gl.draw(w.last);
-  const gpu = w.gl.read(), t1 = performance.now();
-  const cpu = fieldPixels(w.last).data, t2 = performance.now();
-  let maxDiff = 0, off = 0, painted = 0;
+  const gpu = w.gl.read(),
+    t1 = performance.now();
+  const cpu = fieldPixels(w.last).data,
+    t2 = performance.now();
+  let maxDiff = 0,
+    off = 0,
+    painted = 0;
   for (let k = 0; k < cpu.length; k++) {
     const d = Math.abs(cpu[k] - gpu[k]);
     if (d > maxDiff) maxDiff = d;
     if (d > 1) off++;
   }
   for (let k = 3; k < cpu.length; k += 4) if (cpu[k]) painted++;
-  return { layer: w.last.layer, size: `${w.canvas.width}×${w.canvas.height}`, maxDiff, channelsOffByMoreThan1: off, painted, gpuMs: +(t1 - t0).toFixed(1), cpuMs: +(t2 - t1).toFixed(1) };
+  return {
+    layer: w.last.layer,
+    size: `${w.canvas.width}×${w.canvas.height}`,
+    maxDiff,
+    channelsOffByMoreThan1: off,
+    painted,
+    gpuMs: +(t1 - t0).toFixed(1),
+    cpuMs: +(t2 - t1).toFixed(1),
+  };
 }
 function paintWeather(m: MlMap, f: FieldLayer) {
   const w = weatherPainter(m);
@@ -251,11 +321,21 @@ function paintWeather(m: MlMap, f: FieldLayer) {
 
 function corners(g: GridGeometry): [[number, number], [number, number], [number, number], [number, number]] {
   const { west, east, north, south } = g.bbox;
-  return [[west, north], [east, north], [east, south], [west, south]];
+  return [
+    [west, north],
+    [east, north],
+    [east, south],
+    [west, south],
+  ];
 }
 
 /** An observation's colour, by its kind. */
-const obsColor = ['match', ['get', 'kind'], ...OBSERVATION_KINDS.flatMap((k) => [k.kind, k.color]), '#777'] as unknown as maplibregl.ExpressionSpecification;
+const obsColor = [
+  'match',
+  ['get', 'kind'],
+  ...OBSERVATION_KINDS.flatMap((k) => [k.kind, k.color]),
+  '#777',
+] as unknown as maplibregl.ExpressionSpecification;
 
 const vis = (on: boolean) => (on ? 'visible' : 'none');
 
@@ -291,8 +371,21 @@ export function MapView(p: Props) {
         sources: {
           // Two sources (MapLibre draws 3D terrain and relief shading best from separate ones), one download per tile:
           // whitelark-dem:// (below).
-          dem: { type: 'raster-dem', tiles: ['whitelark-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: TERRAIN_TILES.attribution },
-          hillshadeDem: { type: 'raster-dem', tiles: ['whitelark-dem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+          dem: {
+            type: 'raster-dem',
+            tiles: ['whitelark-dem://{z}/{x}/{y}'],
+            encoding: 'terrarium',
+            tileSize: 256,
+            maxzoom: 15,
+            attribution: TERRAIN_TILES.attribution,
+          },
+          hillshadeDem: {
+            type: 'raster-dem',
+            tiles: ['whitelark-dem://{z}/{x}/{y}'],
+            encoding: 'terrarium',
+            tileSize: 256,
+            maxzoom: 15,
+          },
         },
         layers: [
           { id: 'background', type: 'background', paint: { 'background-color': '#ffffff' } },
@@ -307,17 +400,23 @@ export function MapView(p: Props) {
     // Its dot is replaced by ours (userMarker: the theme's accent and a cone towards where the phone faces). GPS
     // accuracy, and time for a cold start out in the mountains.
     const geo = new maplibregl.GeolocateControl({
-      trackUserLocation: true, showUserLocation: false, showAccuracyCircle: false,
+      trackUserLocation: true,
+      showUserLocation: false,
+      showAccuracyCircle: false,
       positionOptions: { enableHighAccuracy: true, maximumAge: 10e3, timeout: 20e3 },
     });
     m.addControl(geo, 'top-right');
     const detachMarker = attachUserMarker(m, geo);
     // Only a guess (first visit): the device's own position, if location is already allowed (no prompt).
     let touched = false; // the user moved the map first: leave it where they put it
-    m.on('movestart', (e) => { if (e.originalEvent) touched = true; });
-    if (start.guess) quietPosition().then((p) => {
-      if (p && !touched && map.current === m && watchState(geo) === 'OFF') m.jumpTo({ center: [p.lon, p.lat], zoom: 10, pitch: 55 });
+    m.on('movestart', (e) => {
+      if (e.originalEvent) touched = true;
     });
+    if (start.guess)
+      quietPosition().then((p) => {
+        if (p && !touched && map.current === m && watchState(geo) === 'OFF')
+          m.jumpTo({ center: [p.lon, p.lat], zoom: 10, pitch: 55 });
+      });
     const attribution = new maplibregl.AttributionControl({ compact: false }).onAdd(m);
     attribution.remove();
     props.current.onControls?.({ map: m, geo, attribution });
@@ -328,16 +427,29 @@ export function MapView(p: Props) {
     scaleEl.current.remove();
     const camera = () => {
       const c = m.getCenter();
-      const b = m.getBounds(), r = (x: number) => +x.toFixed(3);
+      const b = m.getBounds(),
+        r = (x: number) => +x.toFixed(3);
       return {
-        center: [+c.lng.toFixed(5), +c.lat.toFixed(5)] as [number, number], zoom: +m.getZoom().toFixed(2), pitch: Math.round(m.getPitch()), bearing: Math.round(m.getBearing()),
+        center: [+c.lng.toFixed(5), +c.lat.toFixed(5)] as [number, number],
+        zoom: +m.getZoom().toFixed(2),
+        pitch: Math.round(m.getPitch()),
+        bearing: Math.round(m.getBearing()),
         bounds: { south: r(b.getSouth()), west: r(b.getWest()), north: r(b.getNorth()), east: r(b.getEast()) },
       };
     };
-    m.on('moveend', () => { const c = camera(); props.current.onCameraChange?.(c); saveCamera(c); });
+    m.on('moveend', () => {
+      const c = camera();
+      props.current.onCameraChange?.(c);
+      saveCamera(c);
+    });
     m.once('idle', () => props.current.onCameraChange?.(camera()));
     m.on('sourcedata', (e) => {
-      if (e.sourceId === 'sun' && m.getSource('sun') && m.isSourceLoaded('sun') && m.getLayoutProperty('sun', 'visibility') === 'visible')
+      if (
+        e.sourceId === 'sun' &&
+        m.getSource('sun') &&
+        m.isSourceLoaded('sun') &&
+        m.getLayoutProperty('sun', 'visibility') === 'visible'
+      )
         props.current.onSunDrawn?.(sunContext.time);
     });
 
@@ -347,18 +459,52 @@ export function MapView(p: Props) {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
       });
-      m.addLayer({ id: 'regions-fill', type: 'fill', source: 'regions', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0 } });
-      m.addLayer({ id: 'regions-line', type: 'line', source: 'regions', paint: { 'line-color': '#000', 'line-width': 1.2, 'line-dasharray': [4, 2] } });
       m.addLayer({
-        id: 'regions-label', type: 'symbol', source: 'regions',
-        layout: { 'text-field': ['concat', ['get', 'name'], '  ', ['get', 'level']], 'text-size': 13, 'symbol-placement': 'point' },
+        id: 'regions-fill',
+        type: 'fill',
+        source: 'regions',
+        paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0 },
+      });
+      m.addLayer({
+        id: 'regions-line',
+        type: 'line',
+        source: 'regions',
+        paint: { 'line-color': '#000', 'line-width': 1.2, 'line-dasharray': [4, 2] },
+      });
+      m.addLayer({
+        id: 'regions-label',
+        type: 'symbol',
+        source: 'regions',
+        layout: {
+          'text-field': ['concat', ['get', 'name'], '  ', ['get', 'level']],
+          'text-size': 13,
+          'symbol-placement': 'point',
+        },
         paint: { 'text-color': '#000', 'text-halo-color': '#fff', 'text-halo-width': 2 },
       });
 
       // The weather picture: a canvas the graphics card draws into (paintWeather), draped on the terrain like an image.
-      m.addSource('weather', { type: 'canvas', canvas: weatherPainter(m).canvas, animate: false, coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]] });
+      m.addSource('weather', {
+        type: 'canvas',
+        canvas: weatherPainter(m).canvas,
+        animate: false,
+        coordinates: [
+          [0, 1],
+          [1, 1],
+          [1, 0],
+          [0, 0],
+        ],
+      });
       // Scale colours carry their own alpha, so the layer is drawn at full opacity.
-      m.addLayer({ id: 'weather', type: 'raster', source: 'weather', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'regions-fill');
+      m.addLayer(
+        {
+          id: 'weather',
+          type: 'raster',
+          source: 'weather',
+          paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' },
+        },
+        'regions-fill',
+      );
 
       addWindModelLayers(m);
       // The ground wind (arrows, barbs, particles) on the graphics card: windGl.ts.
@@ -369,9 +515,13 @@ export function MapView(p: Props) {
 
       m.addSource('obs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addLayer({
-        id: 'obs', type: 'circle', source: 'obs',
+        id: 'obs',
+        type: 'circle',
+        source: 'obs',
         paint: {
-          'circle-radius': 6, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#000',
+          'circle-radius': 6,
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#000',
           'circle-color': obsColor,
         },
       });
@@ -384,35 +534,92 @@ export function MapView(p: Props) {
       m.on('mouseleave', 'obs', () => (m.getCanvas().style.cursor = ''));
       // Stations: under the observations (a report beats a station when both sit at the same spot).
       m.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({
-        id: 'stations-dir', type: 'symbol', source: 'stations', filter: ['has', 'dir'],
-        layout: { 'icon-image': 'arrow', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 0.7,
-          // The tail at the station, the head where the wind blows.
-          'icon-offset': [0, -14] },
-      }, 'obs');
-      m.addLayer({
-        id: 'stations', type: 'circle', source: 'stations',
-        paint: {
-          'circle-radius': 5.5, 'circle-stroke-width': 2, 'circle-stroke-color': '#000',
-          'circle-color': ['case', ['get', 'old'], '#ffffff', ['get', 'color']],
+      m.addLayer(
+        {
+          id: 'stations-dir',
+          type: 'symbol',
+          source: 'stations',
+          filter: ['has', 'dir'],
+          layout: {
+            'icon-image': 'arrow',
+            'icon-rotate': ['get', 'dir'],
+            'icon-rotation-alignment': 'map',
+            'icon-allow-overlap': true,
+            'icon-size': 0.7,
+            // The tail at the station, the head where the wind blows.
+            'icon-offset': [0, -14],
+          },
         },
-      }, 'obs');
-      m.addLayer({
-        id: 'stations-label', type: 'symbol', source: 'stations', minzoom: 7.5, filter: ['!=', ['get', 'label'], ''],
-        layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [0.8, 0], 'text-optional': true },
-        paint: { 'text-color': '#000', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
-      }, 'obs');
+        'obs',
+      );
+      m.addLayer(
+        {
+          id: 'stations',
+          type: 'circle',
+          source: 'stations',
+          paint: {
+            'circle-radius': 5.5,
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#000',
+            'circle-color': ['case', ['get', 'old'], '#ffffff', ['get', 'color']],
+          },
+        },
+        'obs',
+      );
+      m.addLayer(
+        {
+          id: 'stations-label',
+          type: 'symbol',
+          source: 'stations',
+          minzoom: 7.5,
+          filter: ['!=', ['get', 'label'], ''],
+          layout: {
+            'text-field': ['get', 'label'],
+            'text-size': 12,
+            'text-anchor': 'left',
+            'text-offset': [0.8, 0],
+            'text-optional': true,
+          },
+          paint: { 'text-color': '#000', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+        },
+        'obs',
+      );
       // The picked observation or station: a white ring with a thin black edge, as the dots have, on a soft dark halo
       // that lifts it off the map. No colour of its own: colour is for data. The halo lies under the dots, the ring over.
       m.addSource('selected', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({ id: 'selected-halo', type: 'circle', source: 'selected',
-        paint: { 'circle-radius': 26, 'circle-color': '#000', 'circle-opacity': 0.55, 'circle-blur': 1 } }, 'stations-dir');
-      m.addLayer({ id: 'selected', type: 'circle', source: 'selected',
-        paint: { 'circle-radius': 7.5, 'circle-opacity': 0, 'circle-stroke-color': '#fff', 'circle-stroke-width': 4.5 } });
-      m.addLayer({ id: 'selected-edge', type: 'circle', source: 'selected',
-        paint: { 'circle-radius': 12, 'circle-opacity': 0, 'circle-stroke-color': '#000', 'circle-stroke-width': 1.5 } });
-      m.addLayer({ id: 'selected-dot', type: 'circle', source: 'selected', filter: ['has', 'kind'],
-        paint: { 'circle-radius': 7, 'circle-color': obsColor, 'circle-stroke-color': '#000', 'circle-stroke-width': 1.5 } });
+      m.addLayer(
+        {
+          id: 'selected-halo',
+          type: 'circle',
+          source: 'selected',
+          paint: { 'circle-radius': 26, 'circle-color': '#000', 'circle-opacity': 0.55, 'circle-blur': 1 },
+        },
+        'stations-dir',
+      );
+      m.addLayer({
+        id: 'selected',
+        type: 'circle',
+        source: 'selected',
+        paint: { 'circle-radius': 7.5, 'circle-opacity': 0, 'circle-stroke-color': '#fff', 'circle-stroke-width': 4.5 },
+      });
+      m.addLayer({
+        id: 'selected-edge',
+        type: 'circle',
+        source: 'selected',
+        paint: { 'circle-radius': 12, 'circle-opacity': 0, 'circle-stroke-color': '#000', 'circle-stroke-width': 1.5 },
+      });
+      m.addLayer({
+        id: 'selected-dot',
+        type: 'circle',
+        source: 'selected',
+        filter: ['has', 'kind'],
+        paint: {
+          'circle-radius': 7,
+          'circle-color': obsColor,
+          'circle-stroke-color': '#000',
+          'circle-stroke-width': 1.5,
+        },
+      });
       m.on('click', 'stations', (e) => {
         if (m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
         const id = e.features?.[0]?.properties?.id;
@@ -424,9 +631,19 @@ export function MapView(p: Props) {
         if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
         const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
         // The route's line is thin: a box about a finger wide around the tap finds it.
-        const r = 12, { x, y } = e.point;
-        if (props.current.onRouteTap && m.getLayer('route-casing')
-          && m.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ['route-casing'] }).length) {
+        const r = 12,
+          { x, y } = e.point;
+        if (
+          props.current.onRouteTap &&
+          m.getLayer('route-casing') &&
+          m.queryRenderedFeatures(
+            [
+              [x - r, y - r],
+              [x + r, y + r],
+            ],
+            { layers: ['route-casing'] },
+          ).length
+        ) {
           return props.current.onRouteTap(at);
         }
         props.current.onPick(at);
@@ -434,13 +651,32 @@ export function MapView(p: Props) {
 
       // Route: white casing, line coloured by slope class (black where gentler than the first class).
       m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#fff', 'line-width': 7 } });
-      m.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } });
+      m.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#fff', 'line-width': 7 },
+      });
+      m.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 },
+      });
       m.addSource('route-cursor', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({ id: 'route-cursor', type: 'circle', source: 'route-cursor',
-        paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#000', 'circle-stroke-width': 2.5 } });
+      m.addLayer({
+        id: 'route-cursor',
+        type: 'circle',
+        source: 'route-cursor',
+        paint: {
+          'circle-radius': 6,
+          'circle-color': '#fff',
+          'circle-stroke-color': '#000',
+          'circle-stroke-width': 2.5,
+        },
+      });
 
       loaded.current = true;
       sync(m, props.current, true);
@@ -484,8 +720,12 @@ export function MapView(p: Props) {
       w.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
     }
     // Dark on maps, white on imagery; in the night theme, the theme's red (the map under them is dark there).
-    const ink = document.documentElement.dataset.theme === 'night' ? '#ff3b30'
-      : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
+    const ink =
+      document.documentElement.dataset.theme === 'night'
+        ? '#ff3b30'
+        : p.pack || basemap(p.basemap).kind !== 'satellite'
+          ? '#000'
+          : '#fff';
     // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
     w.show(p.layers.arrows && !!p.arrows, p.windStyle, ink, p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
   });
@@ -553,8 +793,10 @@ function sync(m: MlMap, p: Props, first: boolean) {
   const renderer = p.field && rendererFor(p.field.layer);
   m.setLayoutProperty('weather', 'visibility', vis(renderer?.kind === 'colour'));
   m.setLayoutProperty('obs', 'visibility', vis(p.layers.observations));
-  for (const id of ['stations', 'stations-dir', 'stations-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.stations && !!p.stations));
-  for (const id of ['regions-fill', 'regions-line', 'regions-label']) m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
+  for (const id of ['stations', 'stations-dir', 'stations-label'])
+    m.setLayoutProperty(id, 'visibility', vis(p.layers.stations && !!p.stations));
+  for (const id of ['regions-fill', 'regions-line', 'regions-label'])
+    m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
   const packId = p.pack?.manifest.id ?? '';
   // Map detail (a device setting): the base map and analysis sources are made again at the new tile size.
@@ -577,20 +819,42 @@ function sync(m: MlMap, p: Props, first: boolean) {
   // Wind aloft follows the wind direction setting: arrows, barbs or particles, like the wind on the ground.
   // Ink as everywhere on the map: dark on maps, white on imagery, the theme's red at night. The ground icons and the
   // 3D symbols share it.
-  const ink = document.documentElement.dataset.theme === 'night' ? '#ff3b30' : p.pack || basemap(p.basemap).kind !== 'satellite' ? '#000' : '#fff';
-  const aloft = aloftLayers.get(m), al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
-  if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${p.basemap}/${document.documentElement.dataset.theme}` : '')) {
-    if (!al) aloft.clear(p.layers.terrain3d); // arrows and barbs sink back into the ground arrows
+  const ink =
+    document.documentElement.dataset.theme === 'night'
+      ? '#ff3b30'
+      : p.pack || basemap(p.basemap).kind !== 'satellite'
+        ? '#000'
+        : '#fff';
+  const aloft = aloftLayers.get(m),
+    al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
+  if (
+    aloft &&
+    changed(
+      'aloft',
+      al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${p.basemap}/${document.documentElement.dataset.theme}` : '',
+    )
+  ) {
+    if (!al)
+      aloft.clear(p.layers.terrain3d); // arrows and barbs sink back into the ground arrows
     else if (p.windStyle === 'particles') aloft.setParticles(al.field, getScales().wind);
     else aloft.setSymbols(al.arrows, p.windStyle, getScales().wind, ink);
   }
-  if (changed('windModel', [resultId(p.windModel?.result), JSON.stringify(p.windModel?.show), scalesVersion()].join('|')))
+  if (
+    changed('windModel', [resultId(p.windModel?.result), JSON.stringify(p.windModel?.show), scalesVersion()].join('|'))
+  )
     setWindModel(m, p.windModel?.result, getScales().wind, p.windModel?.show ?? { speed: false, lines: false });
   if (changed('radar', p.radar?.tiles ?? '')) applyRadar(m, p.radar);
   if (m.getLayer('radar')) m.setLayoutProperty('radar', 'visibility', vis(!!p.radar));
   if (p.sun && changed('sun', p.sun.key)) {
-    Object.assign(sunContext, { time: p.sun.time, model: p.sun.model, cloud: p.sun.cloud, version: sunContext.version + 1 });
-    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
+    Object.assign(sunContext, {
+      time: p.sun.time,
+      model: p.sun.model,
+      cloud: p.sun.cloud,
+      version: sunContext.version + 1,
+    });
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([
+      `whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`,
+    ]);
   }
   m.setLayoutProperty('danger', 'visibility', vis(p.layers.danger));
   m.setLayoutProperty('filter', 'visibility', vis(p.layers.filter && p.terrainFilter.some((r) => !r.off)));
@@ -598,14 +862,18 @@ function sync(m: MlMap, p: Props, first: boolean) {
     filterContext.rules = p.terrainFilter;
     filterContext.mix = p.filterMix;
     filterContext.version++;
-    (m.getSource('filter') as maplibregl.RasterTileSource).setTiles([`whitelark-filter://{z}/{x}/{y}?v=${filterContext.version}`]);
+    (m.getSource('filter') as maplibregl.RasterTileSource).setTiles([
+      `whitelark-filter://{z}/{x}/{y}?v=${filterContext.version}`,
+    ]);
   }
   m.setLayoutProperty('field-terrain', 'visibility', vis(onTerrain(renderer)));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
   if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
-    for (const id of [...BASE_LAYERS, 'topo-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
-    for (const id of ['hillshade', 'hillshade-pack']) if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
+    for (const id of [...BASE_LAYERS, 'topo-pack'])
+      if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
+    for (const id of ['hillshade', 'hillshade-pack'])
+      if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
     m.setPaintProperty('field-terrain', 'raster-opacity', o.weather);
     m.setPaintProperty('slope', 'raster-opacity', o.slope);
@@ -614,21 +882,30 @@ function sync(m: MlMap, p: Props, first: boolean) {
     if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
     m.setPaintProperty('filter', 'raster-opacity', o.filter);
-    for (const id of [...BASE_LAYERS, 'topo-pack']) if (m.getLayer(id)) {
-      m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
-      // A map underneath: its own calming, and the user's saturation on top of it.
-      const own = id.startsWith('base-under-') ? provider.under?.[Number(id.slice(11))]?.saturation ?? 0 : 0;
-      m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + o.saturation)));
-    }
+    for (const id of [...BASE_LAYERS, 'topo-pack'])
+      if (m.getLayer(id)) {
+        m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
+        // A map underneath: its own calming, and the user's saturation on top of it.
+        const own = id.startsWith('base-under-') ? (provider.under?.[Number(id.slice(11))]?.saturation ?? 0) : 0;
+        m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + o.saturation)));
+      }
   }
   // Edited colour scales: redraw the terrain overlays (they read the scales when a tile is made).
   if (changed('scales', String(scalesVersion())) && !first) {
-    (m.getSource('slope') as maplibregl.RasterTileSource).setTiles([`whitelark-slope://{z}/{x}/{y}?s=${scalesVersion()}`]);
-    (m.getSource('aspect') as maplibregl.RasterTileSource).setTiles([`whitelark-aspect://{z}/{x}/{y}?s=${scalesVersion()}`]);
+    (m.getSource('slope') as maplibregl.RasterTileSource).setTiles([
+      `whitelark-slope://{z}/{x}/{y}?s=${scalesVersion()}`,
+    ]);
+    (m.getSource('aspect') as maplibregl.RasterTileSource).setTiles([
+      `whitelark-aspect://{z}/{x}/{y}?s=${scalesVersion()}`,
+    ]);
     sunContext.version++;
-    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([`whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`]);
+    (m.getSource('sun') as maplibregl.RasterTileSource).setTiles([
+      `whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`,
+    ]);
     dangerContext.version++;
-    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
+    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([
+      `whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`,
+    ]);
     delete keys.route;
   }
   if (p.camera && changed('camera', p.camera.key) && !first) {
@@ -656,7 +933,9 @@ function sync(m: MlMap, p: Props, first: boolean) {
     dangerContext.regions = p.bundle.regions;
     dangerContext.forecasts = p.forecasts;
     dangerContext.version++;
-    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([`whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`]);
+    (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([
+      `whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`,
+    ]);
     (m.getSource('regions') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: p.bundle.regions.map((r) => {
@@ -684,17 +963,34 @@ function sync(m: MlMap, p: Props, first: boolean) {
   if (changed('selected', JSON.stringify(sel ?? null)) || first)
     (m.getSource('selected') as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: sel ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [sel.lon, sel.lat] }, properties: sel.kind ? { kind: sel.kind } : {} }] : [],
+      features: sel
+        ? [
+            {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [sel.lon, sel.lat] },
+              properties: sel.kind ? { kind: sel.kind } : {},
+            },
+          ]
+        : [],
     });
 
   if (p.field && renderer && changed('field', p.field.key)) {
-    if (renderer.kind === 'colour')
-      paintWeather(m, p.field);
+    if (renderer.kind === 'colour') paintWeather(m, p.field);
     else {
-      const ph = p.field.phase, style = renderer.kind === 'terrain-threshold' ? renderer : undefined;
+      const ph = p.field.phase,
+        style = renderer.kind === 'terrain-threshold' ? renderer : undefined;
       const phase = ph && renderer.kind === 'terrain-phase' ? { ...ph, snow: p.field.scale } : undefined;
-      Object.assign(fieldContext, { grid: p.field.grid, values: p.field.values, upper: p.field.upper, style, phase, version: fieldContext.version + 1 });
-      (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([`whitelark-field://{z}/{x}/{y}?v=${fieldContext.version}`]);
+      Object.assign(fieldContext, {
+        grid: p.field.grid,
+        values: p.field.values,
+        upper: p.field.upper,
+        style,
+        phase,
+        version: fieldContext.version + 1,
+      });
+      (m.getSource('field-terrain') as maplibregl.RasterTileSource).setTiles([
+        `whitelark-field://{z}/{x}/{y}?v=${fieldContext.version}`,
+      ]);
     }
   }
   const r = p.route;
@@ -703,7 +999,9 @@ function sync(m: MlMap, p: Props, first: boolean) {
   if (changed('routeCursor', JSON.stringify(r?.cursor ?? null)) || first)
     (m.getSource('route-cursor') as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: r?.cursor ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [r.cursor.lon, r.cursor.lat] }, properties: {} }] : [],
+      features: r?.cursor
+        ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [r.cursor.lon, r.cursor.lat] }, properties: {} }]
+        : [],
     });
 
   if (p.stations && changed('stations', p.stations.key)) {
@@ -713,14 +1011,15 @@ function sync(m: MlMap, p: Props, first: boolean) {
     (m.getSource('stations') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: p.stations.points.map(({ lon, lat, dir, ...props }) => ({
-        type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: dir === undefined ? props : { ...props, dir },
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [lon, lat] },
+        properties: dir === undefined ? props : { ...props, dir },
       })),
     });
   }
 
   lastKeys.set(m, keys);
 }
-
 
 /**
  * Labels without their fade for a moment. With the fade, MapLibre places the labels of new data at most every 300 ms
@@ -735,16 +1034,31 @@ function noFade(m: MlMap) {
   if (was) clearTimeout(was.timer);
   const fade = was?.fade ?? mm._fadeDuration;
   mm._fadeDuration = 0;
-  fadeBack.set(m, { fade, timer: setTimeout(() => { mm._fadeDuration = fade; fadeBack.delete(m); }, 1000) });
+  fadeBack.set(m, {
+    fade,
+    timer: setTimeout(() => {
+      mm._fadeDuration = fade;
+      fadeBack.delete(m);
+    }, 1000),
+  });
 }
 
 /** Route as line pieces: per profile sample, coloured by slope class; or straight legs before the profile is in. */
 function routeLines(r?: RouteLayer): FeatureCollection {
   if (!r || r.points.length < 2) return { type: 'FeatureCollection', features: [] };
   const line = (a: LatLon, b: LatLon, color: string): Feature => ({
-    type: 'Feature', geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] }, properties: { color },
+    type: 'Feature',
+    geometry: {
+      type: 'LineString',
+      coordinates: [
+        [a.lon, a.lat],
+        [b.lon, b.lat],
+      ],
+    },
+    properties: { color },
   });
-  if (!r.profile) return { type: 'FeatureCollection', features: r.points.slice(1).map((b, i) => line(r.points[i], b, '#000')) };
+  if (!r.profile)
+    return { type: 'FeatureCollection', features: r.points.slice(1).map((b, i) => line(r.points[i], b, '#000')) };
   const stops = getScales().slope.stops;
   const colorOf = (deg: number) => {
     let c = '#000000';
@@ -753,17 +1067,23 @@ function routeLines(r?: RouteLayer): FeatureCollection {
   };
   // Merge runs of the same colour: fewer features, smoother joins.
   const features: Feature[] = [];
-  let run: number[][] = [], color = '';
+  let run: number[][] = [],
+    color = '';
   r.profile.forEach((s, i) => {
     const c = i === 0 ? colorOf(s.slopeDeg) : colorOf(Math.max(s.slopeDeg, r.profile![i - 1].slopeDeg));
     if (c !== color && run.length) {
-      features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [...run, [s.lon, s.lat]] }, properties: { color } });
+      features.push({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: [...run, [s.lon, s.lat]] },
+        properties: { color },
+      });
       run = [run[run.length - 1]];
     }
     color = c;
     run.push([s.lon, s.lat]);
   });
-  if (run.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: run }, properties: { color } });
+  if (run.length > 1)
+    features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: run }, properties: { color } });
   return { type: 'FeatureCollection', features };
 }
 
@@ -772,7 +1092,13 @@ function applyRadar(m: MlMap, f?: RadarFrame) {
   if (m.getLayer('radar')) m.removeLayer('radar');
   if (m.getSource('radar')) m.removeSource('radar');
   if (!f) return;
-  m.addSource('radar', { type: 'raster', tiles: [f.tiles], tileSize: 256, maxzoom: f.maxZoom, attribution: f.attribution });
+  m.addSource('radar', {
+    type: 'raster',
+    tiles: [f.tiles],
+    tileSize: 256,
+    maxzoom: f.maxZoom,
+    attribution: f.attribution,
+  });
   m.addLayer({ id: 'radar', type: 'raster', source: 'radar', paint: { 'raster-fade-duration': 0 } }, 'field-terrain');
 }
 
@@ -783,17 +1109,30 @@ function applyRadar(m: MlMap, f?: RadarFrame) {
  * centre; only the nearer foreground may be finer and the far ground towards the horizon coarser (MapLibre's own
  * rule there). Not for the 3D terrain's mesh (`dem`).
  */
-const STEADY_NEAR = 0.5, STEADY_FAR = 2;
+const STEADY_NEAR = 0.5,
+  STEADY_FAR = 2;
 type TileZoomFn = (centreZoom: number, d2: number, dz: number, dCentre: number, fov: number) => number;
 function steadyCentre(m: MlMap) {
-  const ids = [...BASE_LAYERS, 'topo-pack', 'dem-pack', 'hillshadeDem', 'slope', 'danger', 'filter', 'field-terrain', 'aspect', 'sun'];
+  const ids = [
+    ...BASE_LAYERS,
+    'topo-pack',
+    'dem-pack',
+    'hillshadeDem',
+    'slope',
+    'danger',
+    'filter',
+    'field-terrain',
+    'aspect',
+    'sun',
+  ];
   for (const id of ids) {
     if (!m.getSource(id)) continue;
     m.setSourceTileLodParams(9.314, 3, id); // MapLibre's default rule, to fall back on away from the middle
     const src = m.getSource(id) as unknown as { calculateTileZoom: TileZoomFn };
     const own = src.calculateTileZoom;
     src.calculateTileZoom = (zc, d2, dz, dCentre, fov) => {
-      const z = own(zc, d2, dz, dCentre, fov), r = Math.hypot(d2, dz) / dCentre;
+      const z = own(zc, d2, dz, dCentre, fov),
+        r = Math.hypot(d2, dz) / dCentre;
       // MapLibre's own level at the screen's centre (a little coarser than flat when tilted, to save tiles), as a
       // whole level whether MapLibre then floors or rounds it.
       const centre = Math.round(own(zc, Math.sqrt(Math.max(0, dCentre * dCentre - dz * dz)), dz, dCentre, fov)) + 0.25;
@@ -813,26 +1152,43 @@ const FILL_MARGIN_KM = 3;
 function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) => boolean) | undefined {
   // A map above fills only from its minzoom. Our prebuilt tile sets never count: where their host can't be reached,
   // the map under them must show.
-  const tests = above.filter((p) => p.tiles && !isTileset(p.tiles)).flatMap((p): ((b: BBox, z: number) => boolean)[] => {
-    const minzoom = p.tiles!.minzoom ?? 0;
-    const region = p.fills ? REGIONS.find((r) => r.id === p.fills) : undefined;
-    if (region) return [(b, z) => z >= minzoom && boxInRegion(region, b, FILL_MARGIN_KM)];
-    // A map kept to its country (`area`, all maps above are in a stack) fills nothing outside it.
-    const o = p.bounds, area = tileArea(p);
-    return o ? [(b, z) => z >= minzoom && b.west >= o.west && b.east <= o.east && b.south >= o.south && b.north <= o.north
-      && (!area || boxInRegion(area.region, b, FILL_MARGIN_KM))] : [];
-  });
+  const tests = above
+    .filter((p) => p.tiles && !isTileset(p.tiles))
+    .flatMap((p): ((b: BBox, z: number) => boolean)[] => {
+      const minzoom = p.tiles!.minzoom ?? 0;
+      const region = p.fills ? REGIONS.find((r) => r.id === p.fills) : undefined;
+      if (region) return [(b, z) => z >= minzoom && boxInRegion(region, b, FILL_MARGIN_KM)];
+      // A map kept to its country (`area`, all maps above are in a stack) fills nothing outside it.
+      const o = p.bounds,
+        area = tileArea(p);
+      return o
+        ? [
+            (b, z) =>
+              z >= minzoom &&
+              b.west >= o.west &&
+              b.east <= o.east &&
+              b.south >= o.south &&
+              b.north <= o.north &&
+              (!area || boxInRegion(area.region, b, FILL_MARGIN_KM)),
+          ]
+        : [];
+    });
   return tests.length ? (b, z) => tests.some((t) => t(b, z)) : undefined;
 }
 /** The box around a map's coverage; none when it reaches round the world. */
 function coverageBox(c: BBox[]): BBox | undefined {
-  const b = { south: Math.min(...c.map((x) => x.south)), north: Math.max(...c.map((x) => x.north)),
-    west: Math.min(...c.map((x) => x.west)), east: Math.max(...c.map((x) => x.east)) };
+  const b = {
+    south: Math.min(...c.map((x) => x.south)),
+    north: Math.max(...c.map((x) => x.north)),
+    west: Math.min(...c.map((x) => x.west)),
+    east: Math.max(...c.map((x) => x.east)),
+  };
   return b.east - b.west >= 359 ? undefined : b;
 }
 /** A web map tile's box in degrees. */
 function mercatorBox(z: number, x: number, y: number): BBox {
-  const n = 2 ** z, lat = (t: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * t) / n))) * 180) / Math.PI;
+  const n = 2 ** z,
+    lat = (t: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * t) / n))) * 180) / Math.PI;
   return { west: (x / n) * 360 - 180, east: ((x + 1) / n) * 360 - 180, north: lat(y), south: lat(y + 1) };
 }
 /**
@@ -866,7 +1222,16 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
 });
 
 /** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
-const BASE_LAYERS = ['base-under-0', 'base-under-1', 'base-under-2', 'base-under-3', 'base-under-4', 'base', 'base-over-0', 'base-over-1'];
+const BASE_LAYERS = [
+  'base-under-0',
+  'base-under-1',
+  'base-under-2',
+  'base-under-3',
+  'base-under-4',
+  'base',
+  'base-over-0',
+  'base-over-1',
+];
 
 /**
  * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
@@ -885,17 +1250,32 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
   // `stacked`: one of a stack's maps underneath (Auto), drawn only in its area.
-  const add = (id: string, p: ReturnType<typeof basemap>, above: ReturnType<typeof basemap>[] = [], stacked = false) => {
+  const add = (
+    id: string,
+    p: ReturnType<typeof basemap>,
+    above: ReturnType<typeof basemap>[] = [],
+    stacked = false,
+  ) => {
     if (!p.tiles) return;
     // Tiles only where the map has data: its bounds, else the box around its coverage (Kartverket: Norway and Svalbard,
     // not asked for over Switzerland). A map for the whole world has none.
-    const { tileSize, minzoom, maxzoom } = p.tiles, b = p.bounds ?? coverageBox(p.coverage);
-    const filled = fillTest(above), area = stacked ? tileArea(p) : undefined;
+    const { tileSize, minzoom, maxzoom } = p.tiles,
+      b = p.bounds ?? coverageBox(p.coverage);
+    const filled = fillTest(above),
+      area = stacked ? tileArea(p) : undefined;
     // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
-    const url = isTileset(p.tiles) ? undefined : p.tiles.url, own = !url || !!filled || !!area;
+    const url = isTileset(p.tiles) ? undefined : p.tiles.url,
+      own = !url || !!filled || !!area;
     if (own) rasters.set(id, { tiles: p.tiles, filled, area });
-    m.addSource(id, { type: 'raster', tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!], tileSize: tileSize / detail, minzoom, maxzoom,
-      attribution: p.attribution, ...(b && { bounds: [b.west, b.south, b.east, b.north] }) });
+    m.addSource(id, {
+      type: 'raster',
+      tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!],
+      tileSize: tileSize / detail,
+      minzoom,
+      maxzoom,
+      attribution: p.attribution,
+      ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
+    });
     m.addLayer({ id, type: 'raster', source: id }, before);
   };
   const under = provider.under?.map((u) => basemap(u.id)) ?? [];
@@ -910,9 +1290,11 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
  */
 function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
   const size = 256 / detail;
-  for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'hillshade-pack', 'topo-pack']) if (m.getLayer(id)) m.removeLayer(id);
+  for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'hillshade-pack', 'topo-pack'])
+    if (m.getLayer(id)) m.removeLayer(id);
   m.setTerrain(null);
-  for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'dem-pack', 'topo-pack']) if (m.getSource(id)) m.removeSource(id);
+  for (const id of ['field-terrain', 'sun', 'filter', 'danger', 'aspect', 'slope', 'dem-pack', 'topo-pack'])
+    if (m.getSource(id)) m.removeSource(id);
 
   let analysis: { maxzoom: number; bounds?: [number, number, number, number] } = { maxzoom: onlineDem.maxZoom };
   if (pack) {
@@ -921,11 +1303,36 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
     pmtiles.add(pack.archives.topo);
     pmtiles.add(pack.archives.dem);
     const url = (k: 'topo' | 'dem') => `pmtiles://${pack.archives[k].source.getKey()}/{z}/{x}/{y}`;
-    m.addSource('topo-pack', { type: 'raster', tiles: [url('topo')], tileSize: size, bounds, minzoom: zooms.topo[0], maxzoom: zooms.topo[1], attribution: pack.manifest.attribution?.topo ?? '© Kartverket' });
-    m.addSource('dem-pack', { type: 'raster-dem', tiles: [url('dem')], encoding: 'terrarium', tileSize: 256, bounds, minzoom: zooms.dem[0], maxzoom: zooms.dem[1], attribution: pack.manifest.attribution?.dem ?? 'DTM 10 m © Kartverket' });
+    m.addSource('topo-pack', {
+      type: 'raster',
+      tiles: [url('topo')],
+      tileSize: size,
+      bounds,
+      minzoom: zooms.topo[0],
+      maxzoom: zooms.topo[1],
+      attribution: pack.manifest.attribution?.topo ?? '© Kartverket',
+    });
+    m.addSource('dem-pack', {
+      type: 'raster-dem',
+      tiles: [url('dem')],
+      encoding: 'terrarium',
+      tileSize: 256,
+      bounds,
+      minzoom: zooms.dem[0],
+      maxzoom: zooms.dem[1],
+      attribution: pack.manifest.attribution?.dem ?? 'DTM 10 m © Kartverket',
+    });
     m.addLayer({ id: 'topo-pack', type: 'raster', source: 'topo-pack' }, 'hillshade');
-    m.addLayer({ id: 'hillshade-pack', type: 'hillshade', source: 'dem-pack', paint: { 'hillshade-exaggeration': 0.35 },
-      layout: { visibility: pack.manifest.hillshade === false ? 'none' : 'visible' } }, 'hillshade');
+    m.addLayer(
+      {
+        id: 'hillshade-pack',
+        type: 'hillshade',
+        source: 'dem-pack',
+        paint: { 'hillshade-exaggeration': 0.35 },
+        layout: { visibility: pack.manifest.hillshade === false ? 'none' : 'visible' },
+      },
+      'hillshade',
+    );
     setDemProvider({
       id: `pack:${pack.manifest.id}`,
       maxZoom: zooms.dem[1],
@@ -936,16 +1343,82 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
     setDemProvider(onlineDem);
   }
 
-  m.addSource('slope', { type: 'raster', tiles: [`whitelark-slope://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
-  m.addSource('danger', { type: 'raster', tiles: [`whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`], tileSize: size, ...analysis });
-  m.addSource('filter', { type: 'raster', tiles: [`whitelark-filter://{z}/{x}/{y}?v=${filterContext.version}`], tileSize: size, ...analysis });
-  m.addSource('field-terrain', { type: 'raster', tiles: [`whitelark-field://{z}/{x}/{y}?v=${fieldContext.version}`], tileSize: size, ...analysis });
-  m.addSource('aspect', { type: 'raster', tiles: [`whitelark-aspect://{z}/{x}/{y}?s=${scalesVersion()}`], tileSize: size, ...analysis });
-  m.addSource('sun', { type: 'raster', tiles: [`whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`], tileSize: size, ...analysis, maxzoom: Math.min(analysis.maxzoom, 14) });
-  m.addLayer({ id: 'sun', type: 'raster', source: 'sun', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
-  m.addLayer({ id: 'field-terrain', type: 'raster', source: 'field-terrain', paint: { 'raster-fade-duration': 0 } }, 'regions-fill');
-  m.addLayer({ id: 'aspect', type: 'raster', source: 'aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
-  m.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }, 'regions-fill');
-  m.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
-  m.addLayer({ id: 'filter', type: 'raster', source: 'filter', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' } }, 'regions-fill');
+  m.addSource('slope', {
+    type: 'raster',
+    tiles: [`whitelark-slope://{z}/{x}/{y}?s=${scalesVersion()}`],
+    tileSize: size,
+    ...analysis,
+  });
+  m.addSource('danger', {
+    type: 'raster',
+    tiles: [`whitelark-danger://{z}/{x}/{y}?v=${dangerContext.version}`],
+    tileSize: size,
+    ...analysis,
+  });
+  m.addSource('filter', {
+    type: 'raster',
+    tiles: [`whitelark-filter://{z}/{x}/{y}?v=${filterContext.version}`],
+    tileSize: size,
+    ...analysis,
+  });
+  m.addSource('field-terrain', {
+    type: 'raster',
+    tiles: [`whitelark-field://{z}/{x}/{y}?v=${fieldContext.version}`],
+    tileSize: size,
+    ...analysis,
+  });
+  m.addSource('aspect', {
+    type: 'raster',
+    tiles: [`whitelark-aspect://{z}/{x}/{y}?s=${scalesVersion()}`],
+    tileSize: size,
+    ...analysis,
+  });
+  m.addSource('sun', {
+    type: 'raster',
+    tiles: [`whitelark-sun://{z}/{x}/{y}?t=${sunContext.time}&m=${sunContext.model}&v=${sunContext.version}`],
+    tileSize: size,
+    ...analysis,
+    maxzoom: Math.min(analysis.maxzoom, 14),
+  });
+  m.addLayer(
+    { id: 'sun', type: 'raster', source: 'sun', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0 } },
+    'regions-fill',
+  );
+  m.addLayer(
+    { id: 'field-terrain', type: 'raster', source: 'field-terrain', paint: { 'raster-fade-duration': 0 } },
+    'regions-fill',
+  );
+  m.addLayer(
+    {
+      id: 'aspect',
+      type: 'raster',
+      source: 'aspect',
+      layout: { visibility: 'none' },
+      paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' },
+    },
+    'regions-fill',
+  );
+  m.addLayer(
+    { id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } },
+    'regions-fill',
+  );
+  m.addLayer(
+    {
+      id: 'danger',
+      type: 'raster',
+      source: 'danger',
+      paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' },
+    },
+    'regions-fill',
+  );
+  m.addLayer(
+    {
+      id: 'filter',
+      type: 'raster',
+      source: 'filter',
+      layout: { visibility: 'none' },
+      paint: { 'raster-opacity': 0.7, 'raster-resampling': 'nearest' },
+    },
+    'regions-fill',
+  );
 }

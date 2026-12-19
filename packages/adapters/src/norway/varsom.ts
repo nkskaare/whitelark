@@ -63,14 +63,18 @@ function problem(p: VarsomProblem): AvalancheProblem {
 
 /** "lat,lon lat,lon ..." → [[lon, lat], ...] */
 function parseRing(s: string): [number, number][] {
-  return s.trim().split(/\s+/).map((pair) => {
-    const [lat, lon] = pair.split(',').map(Number);
-    return [lon, lat];
-  });
+  return s
+    .trim()
+    .split(/\s+/)
+    .map((pair) => {
+      const [lat, lon] = pair.split(',').map(Number);
+      return [lon, lat];
+    });
 }
 
 function ringBBox(ring: [number, number][]): BBox {
-  const lons = ring.map((p) => p[0]), lats = ring.map((p) => p[1]);
+  const lons = ring.map((p) => p[0]),
+    lats = ring.map((p) => p[1]);
   return { west: Math.min(...lons), east: Math.max(...lons), south: Math.min(...lats), north: Math.max(...lats) };
 }
 
@@ -98,9 +102,7 @@ export class VarsomAdapter implements AvalancheForecastSource {
     const fetchedAt = new Date().toISOString();
     const perRegion = await Promise.all(
       regionIds.map((id) =>
-        getJson<VarsomWarning[]>(
-          `${BASE}/AvalancheWarningByRegion/Detail/${id}/${this.lang}/${day(from)}/${day(to)}`,
-        ),
+        getJson<VarsomWarning[]>(`${BASE}/AvalancheWarningByRegion/Detail/${id}/${this.lang}/${day(from)}/${day(to)}`),
       ),
     );
     return perRegion.flat().map((w) => ({

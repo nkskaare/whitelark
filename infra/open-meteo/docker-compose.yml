@@ -12,8 +12,7 @@
 # refreshed every 10 minutes, so the API no longer depends on S3 for it. See README.md for the size.
 name: whitelark
 
-x-image: &image
-  # The same image as ghcr.io/open-meteo/open-meteo, from Open-Meteo's mirror on AWS.
+x-image: &image # The same image as ghcr.io/open-meteo/open-meteo, from Open-Meteo's mirror on AWS.
   image: public.ecr.aws/w5w8t1y7/openmeteo:latest
 
 x-sync: &sync
@@ -67,20 +66,64 @@ services:
   # both 43.2,1.5,71.5,31.5. Widening a box: infra/README.md, "Sync notes".
   open-meteo-sync-metno:
     <<: *sync
-    command: [sync, "metno_nordic_pp", *variables, --bounding-box, "55.3,4.2,71.5,31.5", --past-days, "1", --repeat-interval, "10"]
+    command:
+      [
+        sync,
+        "metno_nordic_pp",
+        *variables,
+        --bounding-box,
+        "55.3,4.2,71.5,31.5",
+        --past-days,
+        "1",
+        --repeat-interval,
+        "10",
+      ]
 
   open-meteo-sync-icon-ch:
     <<: *sync
-    command: [sync, "meteoswiss_icon_ch1,meteoswiss_icon_ch2", *variables, --bounding-box, "43.2,1.5,49.5,16.8", --past-days, "1", --repeat-interval, "10"]
+    command:
+      [
+        sync,
+        "meteoswiss_icon_ch1,meteoswiss_icon_ch2",
+        *variables,
+        --bounding-box,
+        "43.2,1.5,49.5,16.8",
+        --past-days,
+        "1",
+        --repeat-interval,
+        "10",
+      ]
 
   # ICON's blend: ICON-D2 (2 km, south of 58 °N), ICON-EU (7 km), global (13 km).
   open-meteo-sync-icon:
     <<: *sync
-    command: [sync, "dwd_icon_d2_native,dwd_icon_eu_native,dwd_icon_global_native", *variables, --bounding-box, "43.2,1.5,71.5,31.5", --past-days, "1", --repeat-interval, "10"]
+    command:
+      [
+        sync,
+        "dwd_icon_d2_native,dwd_icon_eu_native,dwd_icon_global_native",
+        *variables,
+        --bounding-box,
+        "43.2,1.5,71.5,31.5",
+        --past-days,
+        "1",
+        --repeat-interval,
+        "10",
+      ]
 
   open-meteo-sync-global:
     <<: *sync
-    command: [sync, "ecmwf_ifs025,ncep_gfs013,ncep_gfs025", *variables, --bounding-box, "43.2,1.5,71.5,31.5", --past-days, "1", --repeat-interval, "10"]
+    command:
+      [
+        sync,
+        "ecmwf_ifs025,ncep_gfs013,ncep_gfs025",
+        *variables,
+        --bounding-box,
+        "43.2,1.5,71.5,31.5",
+        --past-days,
+        "1",
+        --repeat-interval,
+        "10",
+      ]
 
   # The last 15 days of MET Nordic's surface variables: the daily history (new snow, rain, wind, temperature) for all
   # of Norway reads these. Read cold from AWS, 14 days at 100 points takes minutes; from disk, milliseconds.

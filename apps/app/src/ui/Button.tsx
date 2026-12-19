@@ -31,16 +31,29 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'>
 
 export function Button({ icon: Icon, label, on, small, dot, className = '', children, role, ...rest }: ButtonProps) {
   return (
-    <button type="button" title={label} aria-label={label} role={role}
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      role={role}
       aria-pressed={on === undefined || role ? undefined : on}
-      className={`ib ${small ? 'small' : ''} ${on ? 'on' : ''} ${dot ? 'has-dot' : ''} ${className}`} {...rest}>
+      className={`ib ${small ? 'small' : ''} ${on ? 'on' : ''} ${dot ? 'has-dot' : ''} ${className}`}
+      {...rest}
+    >
       {Icon ? <Icon /> : null}
       {children}
     </button>
   );
 }
 
-export function ButtonGroup({ vertical, label, role = 'group', className = '', children, ...rest }: {
+export function ButtonGroup({
+  vertical,
+  label,
+  role = 'group',
+  className = '',
+  children,
+  ...rest
+}: {
   vertical?: boolean;
   /** For screen readers: what the buttons are for. */
   label: string;

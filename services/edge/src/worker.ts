@@ -10,7 +10,8 @@ import { error, send, type App, type Env } from './http';
 import { tilesets } from './tilesets';
 
 /** Marks a cached answer whose bytes are gzip, and its content type. */
-const PACKED = 'X-Whitelark-Packed', TYPE = 'X-Whitelark-Type';
+const PACKED = 'X-Whitelark-Packed',
+  TYPE = 'X-Whitelark-Type';
 
 /**
  * The app, over a bucket and a cache: on Cloudflare the S3 bucket and `caches.default`; the tests pass their own.
@@ -19,20 +20,39 @@ const PACKED = 'X-Whitelark-Packed', TYPE = 'X-Whitelark-Type';
 export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache | undefined = () => undefined) {
   /** Cloudflare's cache: the address is the key (our answers don't depend on the headers). */
   const cached: MiddlewareHandler<App> = async (c, next) => {
-    const cache = cacheFor(), url = new URL(c.req.url), key = new Request(url.origin + url.pathname + url.search);
+    const cache = cacheFor(),
+      url = new URL(c.req.url),
+      key = new Request(url.origin + url.pathname + url.search);
     const hit = await cache?.match(key).catch(() => undefined); // a cache in trouble: read the bucket
     if (hit) {
-      return send(hit.body, { gzip: hit.headers.get(PACKED) === '1', cache: hit.headers.get('Cache-Control')!, type: hit.headers.get(TYPE) ?? undefined, status: hit.status });
+      return send(hit.body, {
+        gzip: hit.headers.get(PACKED) === '1',
+        cache: hit.headers.get('Cache-Control')!,
+        type: hit.headers.get(TYPE) ?? undefined,
+        status: hit.status,
+      });
     }
     c.set('bucket', bucketFor(c.env));
     await next();
-    const res = c.res, kept = res.headers.get('Cache-Control') ?? 'no-store';
+    const res = c.res,
+      kept = res.headers.get('Cache-Control') ?? 'no-store';
     // In the cache as plain bytes, with no Content-Encoding: with one, a cached answer is packed a second time on its
     // way out (seen in Wrangler's local runtime).
-    if (cache && !kept.includes('no-store')) c.executionCtx.waitUntil(cache.put(key, new Response(res.clone().body, {
-      status: res.status,
-      headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': kept, [PACKED]: res.headers.get('Content-Encoding') === 'gzip' ? '1' : '0', [TYPE]: res.headers.get('Content-Type') ?? 'application/json' },
-    })));
+    if (cache && !kept.includes('no-store'))
+      c.executionCtx.waitUntil(
+        cache.put(
+          key,
+          new Response(res.clone().body, {
+            status: res.status,
+            headers: {
+              'Content-Type': 'application/octet-stream',
+              'Cache-Control': kept,
+              [PACKED]: res.headers.get('Content-Encoding') === 'gzip' ? '1' : '0',
+              [TYPE]: res.headers.get('Content-Type') ?? 'application/json',
+            },
+          }),
+        ),
+      );
   };
 
   return new Hono<App>()
@@ -53,12 +73,18 @@ export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache |
 /** One client per Worker instance: its settings don't change while it runs. */
 let bucket: S3Bucket | undefined;
 
-export default makeApp((env) => (bucket ??= new S3Bucket(env)), () => caches.default) satisfies ExportedHandler<Env>;
+export default makeApp(
+  (env) => (bucket ??= new S3Bucket(env)),
+  () => caches.default,
+) satisfies ExportedHandler<Env>;
 
 /** The wind model, from its own service (services/wind): solved per request, never cached here. */
 async function wind(address: string, origin?: string): Promise<Response> {
   if (!origin) return error(404, 'no wind model here');
   const res = await fetch(`${origin.replace(/\/$/, '')}/wind${new URL(address).search}`).catch(() => undefined);
   if (!res) return error(502, 'the wind service did not answer');
-  return new Response(res.body, { status: res.status, headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'application/json', 'Cache-Control': 'no-store' } });
+  return new Response(res.body, {
+    status: res.status,
+    headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'application/json', 'Cache-Control': 'no-store' },
+  });
 }

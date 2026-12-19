@@ -3,7 +3,10 @@
 import type { RadarFrame, RadarSource } from '@whitelark/core';
 import { getJson } from '../common/http';
 
-type Maps = { host: string; radar: { past: { time: number; path: string }[]; nowcast: { time: number; path: string }[] } };
+type Maps = {
+  host: string;
+  radar: { past: { time: number; path: string }[]; nowcast: { time: number; path: string }[] };
+};
 
 export class RainViewerAdapter implements RadarSource {
   readonly id = 'rainviewer';

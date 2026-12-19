@@ -59,8 +59,8 @@ export type StabilityTest = {
   observerRating?: 'good' | 'medium' | 'poor';
   comment?: string;
 } & (
-  /** Extended column test: PV propagates on isolation, P propagates after taps, N fractures without propagating, X no fracture. */
-  | { kind: 'ECT'; result: 'PV' | 'P' | 'N' | 'X'; taps?: number; tapsPropagation?: number }
+  | /** Extended column test: PV propagates on isolation, P propagates after taps, N fractures without propagating, X no fracture. */
+  { kind: 'ECT'; result: 'PV' | 'P' | 'N' | 'X'; taps?: number; tapsPropagation?: number }
   /** Compression test. */
   | { kind: 'CT'; load: TapLoad; taps?: number }
   /** Propagation saw test: the saw had cut `cutCm` of a `columnCm` column; End = across the column, Arr = arrested, SF = slab fracture. */

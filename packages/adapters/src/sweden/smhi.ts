@@ -23,7 +23,10 @@ export const HOURLY: Partial<Record<StationElement, number>> = {
   humidity: 6, // relative humidity, on the hour
 };
 export const SNOW_DEPTH = 8;
-const ELEMENT_OF = new Map<number, StationElement>([...Object.entries(HOURLY).map(([e, p]) => [p!, e as StationElement] as const), [SNOW_DEPTH, 'snowDepth']]);
+const ELEMENT_OF = new Map<number, StationElement>([
+  ...Object.entries(HOURLY).map(([e, p]) => [p!, e as StationElement] as const),
+  [SNOW_DEPTH, 'snowDepth'],
+]);
 
 /** SMHI's quality codes: G checked and approved, Y suspect or aggregated (kept), others not trusted. */
 const TRUSTED = new Set(['G', 'Y']);
@@ -31,7 +34,15 @@ const LATE = 2 * 3600e3;
 
 export type SmhiStationList = {
   key: string;
-  station: { key: string; name: string; owner?: string; latitude: number; longitude: number; height?: number; active?: boolean }[];
+  station: {
+    key: string;
+    name: string;
+    owner?: string;
+    latitude: number;
+    longitude: number;
+    height?: number;
+    active?: boolean;
+  }[];
 };
 export type SmhiData = {
   parameter?: { key: string; unit?: string };
@@ -39,9 +50,16 @@ export type SmhiData = {
 };
 
 /** One station's data (the latest-day call): its values at the top level. */
-export type SmhiStationData = { parameter?: SmhiData['parameter']; station?: { key: string }; value?: SmhiData['station'][number]['value'] };
+export type SmhiStationData = {
+  parameter?: SmhiData['parameter'];
+  station?: { key: string };
+  value?: SmhiData['station'][number]['value'];
+};
 /** As the all-stations shape, so one reader does both. */
-export const fromStationData = (d: SmhiStationData, key: string): SmhiData => ({ parameter: d.parameter, station: [{ key, value: d.value }] });
+export const fromStationData = (d: SmhiStationData, key: string): SmhiData => ({
+  parameter: d.parameter,
+  station: [{ key, value: d.value }],
+});
 
 /** The stations of several parameters as ours: active ones inside the box, each with the elements it measures. */
 export function stationsFromSmhi(lists: SmhiStationList[], bbox: BBox): Station[] {
@@ -54,8 +72,13 @@ export function stationsFromSmhi(lists: SmhiStationList[], bbox: BBox): Station[
       if (!s.active || lat < bbox.south || lat > bbox.north || lon < bbox.west || lon > bbox.east) continue;
       const id = `SMHI:${s.key}`;
       const st = byId.get(id) ?? {
-        id, name: s.name.trim(), position: { lat, lon }, elevation: s.height ?? NaN,
-        owners: [s.owner?.trim() || 'SMHI'], elements: [], source: 'SMHI',
+        id,
+        name: s.name.trim(),
+        position: { lat, lon },
+        elevation: s.height ?? NaN,
+        owners: [s.owner?.trim() || 'SMHI'],
+        elements: [],
+        source: 'SMHI',
       };
       if (!st.elements.includes(el)) st.elements.push(el);
       byId.set(id, st);
@@ -94,7 +117,8 @@ export function hoursFromSmhi(sets: SmhiData[], wanted?: Set<string>, from = -In
     }
   }
   const out: StationHours = {};
-  for (const [id, hours] of acc) out[id] = [...hours].sort(([a], [b]) => a.localeCompare(b)).map(([time, values]) => ({ time, values }));
+  for (const [id, hours] of acc)
+    out[id] = [...hours].sort(([a], [b]) => a.localeCompare(b)).map(([time, values]) => ({ time, values }));
   return out;
 }
 
@@ -115,7 +139,10 @@ export class SmhiAdapter implements StationSource {
   private snowDay?: string;
   private snowStations?: Set<string>;
 
-  constructor(private base = BASE, private concurrency = 4) {}
+  constructor(
+    private base = BASE,
+    private concurrency = 4,
+  ) {}
 
   private get<T>(path: string) {
     return getJson<T>(`${this.base}${path}`);
@@ -133,12 +160,16 @@ export class SmhiAdapter implements StationSource {
     const mine = new Set(stationIds.filter((s) => s.startsWith('SMHI:')));
     // Only the latest hour exists for all stations at once: a span that ended a while ago gets nothing.
     if (!mine.size || to.getTime() < Date.now() - LATE) return {};
-    const sets = await Promise.all(Object.values(HOURLY).map((p) =>
-      this.get<SmhiData>(`/parameter/${p}/station-set/all/period/latest-hour/data.json`)));
+    const sets = await Promise.all(
+      Object.values(HOURLY).map((p) =>
+        this.get<SmhiData>(`/parameter/${p}/station-set/all/period/latest-hour/data.json`),
+      ),
+    );
     let out = hoursFromSmhi(sets, mine, from.getTime(), to.getTime());
 
     // Snow depth: once a UTC day, after the 06 UTC reading is in.
-    const now = new Date(), day = now.toISOString().slice(0, 10);
+    const now = new Date(),
+      day = now.toISOString().slice(0, 10);
     if (this.snowDay !== day && now.getUTCHours() >= 8) {
       this.snowDay = day;
       if (!this.snowStations) {
@@ -148,10 +179,18 @@ export class SmhiAdapter implements StationSource {
       const ids = [...mine].filter((id) => this.snowStations!.has(id));
       const sets: SmhiData[] = [];
       for (let i = 0; i < ids.length; i += this.concurrency) {
-        sets.push(...(await Promise.all(ids.slice(i, i + this.concurrency).map((id) =>
-          this.get<SmhiStationData>(`/parameter/${SNOW_DEPTH}/station/${id.slice(5)}/period/latest-day/data.json`)
-            .then((d) => fromStationData(d, id.slice(5)))
-            .catch((e): SmhiData => { if (e instanceof HttpError && e.status === 404) return { station: [] }; throw e; })))));
+        sets.push(
+          ...(await Promise.all(
+            ids.slice(i, i + this.concurrency).map((id) =>
+              this.get<SmhiStationData>(`/parameter/${SNOW_DEPTH}/station/${id.slice(5)}/period/latest-day/data.json`)
+                .then((d) => fromStationData(d, id.slice(5)))
+                .catch((e): SmhiData => {
+                  if (e instanceof HttpError && e.status === 404) return { station: [] };
+                  throw e;
+                }),
+            ),
+          )),
+        );
       }
       out = mergeHours(out, hoursFromSmhi(sets, mine));
     }

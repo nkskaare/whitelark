@@ -40,11 +40,11 @@ downloads and the file stay in `cache/` (git-ignored). Run it again when BEV pub
 
 For Hemsedal (25 × 20 km):
 
-| Detail | Map down to | Terrain | Size |
-|---|---|---|---|
-| Overview | ~1:70 000 (z13) | ~20 m (z12) | 5 MB |
-| Standard | ~1:35 000 (z14) | 10 m (z13) | 13 MB |
-| Detailed | ~1:17 000 (z15) | 10 m (z13) | 22 MB |
+| Detail   | Map down to     | Terrain     | Size  |
+| -------- | --------------- | ----------- | ----- |
+| Overview | ~1:70 000 (z13) | ~20 m (z12) | 5 MB  |
+| Standard | ~1:35 000 (z14) | 10 m (z13)  | 13 MB |
+| Detailed | ~1:17 000 (z15) | 10 m (z13)  | 22 MB |
 
 Tiles are stored zoom by zoom, so a lower detail level is just the first part of the file: the app downloads it with
 an HTTP range request (the manifest's `zoomBytes`). Zipping gains nothing, since WebP is already compressed. In pack

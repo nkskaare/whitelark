@@ -116,10 +116,14 @@ export type WeatherPicture = {
 };
 
 /** The picture's size for a grid: 8 pixels a cell, at most 1024 a side (as the CPU path). */
-export const pictureSize = (g: GridGeometry) => ({ w: Math.min(1024, (g.nx - 1) * 8), h: Math.min(1024, (g.ny - 1) * 8) });
+export const pictureSize = (g: GridGeometry) => ({
+  w: Math.min(1024, (g.nx - 1) * 8),
+  h: Math.min(1024, (g.ny - 1) * 8),
+});
 
 const hexRgba = (hex: string) => {
-  const h = hex.replace('#', ''), c = (i: number) => parseInt(h.slice(i, i + 2), 16);
+  const h = hex.replace('#', ''),
+    c = (i: number) => parseInt(h.slice(i, i + 2), 16);
   return [c(0), c(2), c(4), h.length >= 8 ? c(6) : 255];
 };
 
@@ -133,7 +137,12 @@ export class WeatherGl {
 
   static create(canvas: HTMLCanvasElement): WeatherGl {
     // Straight (not premultiplied) colours, kept between frames: MapLibre reads the canvas when it uploads it.
-    const gl = canvas.getContext('webgl2', { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false, depth: false });
+    const gl = canvas.getContext('webgl2', {
+      premultipliedAlpha: false,
+      preserveDrawingBuffer: true,
+      antialias: false,
+      depth: false,
+    });
     if (!gl) throw new Error('WebGL2 is required');
     return new WeatherGl(canvas, gl);
   }
@@ -161,7 +170,25 @@ export class WeatherGl {
     const loc = gl.getAttribLocation(p, 'pos');
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    for (const name of ['va', 'vb', 'n', 'box', 'merc', 'size', 'hasB', 'waterA', 'waterB', 'svA', 'scA', 'cntA', 'classesA', 'svB', 'scB', 'cntB', 'classesB'])
+    for (const name of [
+      'va',
+      'vb',
+      'n',
+      'box',
+      'merc',
+      'size',
+      'hasB',
+      'waterA',
+      'waterB',
+      'svA',
+      'scA',
+      'cntA',
+      'classesA',
+      'svB',
+      'scB',
+      'cntB',
+      'classesB',
+    ])
       this.u[name] = gl.getUniformLocation(p, name);
     const tex = () => {
       const t = gl.createTexture()!;
@@ -177,7 +204,8 @@ export class WeatherGl {
 
   private upload(i: 0 | 1, g: GridGeometry, values: ArrayLike<number | null>) {
     if (this.loaded[i] === values) return;
-    const gl = this.gl, data = new Float32Array(g.nx * g.ny);
+    const gl = this.gl,
+      data = new Float32Array(g.nx * g.ny);
     for (let k = 0; k < data.length; k++) {
       const v = values[k];
       data[k] = v == null || Number.isNaN(v) ? MISSING : v;
@@ -190,9 +218,14 @@ export class WeatherGl {
   }
 
   private scale(suffix: 'A' | 'B', s: Scale) {
-    const gl = this.gl, stops = s.stops.slice(0, MAX_STOPS);
-    const sv = new Float32Array(MAX_STOPS), sc = new Float32Array(MAX_STOPS * 4);
-    stops.forEach(([v, c], k) => { sv[k] = v; sc.set(hexRgba(c), 4 * k); });
+    const gl = this.gl,
+      stops = s.stops.slice(0, MAX_STOPS);
+    const sv = new Float32Array(MAX_STOPS),
+      sc = new Float32Array(MAX_STOPS * 4);
+    stops.forEach(([v, c], k) => {
+      sv[k] = v;
+      sc.set(hexRgba(c), 4 * k);
+    });
     gl.uniform1fv(this.u[`sv${suffix}`], sv);
     gl.uniform4fv(this.u[`sc${suffix}`], sc);
     gl.uniform1i(this.u[`cnt${suffix}`], stops.length);
@@ -201,8 +234,13 @@ export class WeatherGl {
 
   /** Draw the picture into the canvas (resized to the grid's picture size). */
   draw(p: WeatherPicture) {
-    const gl = this.gl, g = p.grid, { w, h } = pictureSize(g);
-    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    const gl = this.gl,
+      g = p.grid,
+      { w, h } = pictureSize(g);
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.prog);
     this.upload(0, g, p.values);
@@ -224,7 +262,9 @@ export class WeatherGl {
 
   /** The canvas's pixels, top row first (for comparing with the CPU). */
   read(): Uint8ClampedArray {
-    const gl = this.gl, w = this.canvas.width, h = this.canvas.height;
+    const gl = this.gl,
+      w = this.canvas.width,
+      h = this.canvas.height;
     const px = new Uint8Array(w * h * 4);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     const out = new Uint8ClampedArray(px.length);

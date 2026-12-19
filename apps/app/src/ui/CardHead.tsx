@@ -7,7 +7,13 @@ import { TbX } from 'react-icons/tb';
 import { Button } from './Button';
 import './card.css';
 
-export function CardHead({ icon: Icon, title, back, actions, onClose }: {
+export function CardHead({
+  icon: Icon,
+  title,
+  back,
+  actions,
+  onClose,
+}: {
   icon: IconType;
   /** A name, coordinates, or a field to rename it: it takes the room left. */
   title: ReactNode;

@@ -18,20 +18,32 @@ const bucket: Bucket = {
 /** Cloudflare's cache, in memory, as `caches.default` answers. */
 class MemoryCache {
   stored = new Map<string, Response>();
-  async match(req: Request) { return this.stored.get(req.url)?.clone(); }
-  async put(req: Request, res: Response) { this.stored.set(req.url, new Response(await res.arrayBuffer(), res)); }
+  async match(req: Request) {
+    return this.stored.get(req.url)?.clone();
+  }
+  async put(req: Request, res: Response) {
+    this.stored.set(req.url, new Response(await res.arrayBuffer(), res));
+  }
 }
 /** waitUntil's work, to wait for in the test. */
 const ctx = () => {
   const work: Promise<unknown>[] = [];
-  return { work, waitUntil: (p: Promise<unknown>) => void work.push(p), passThroughOnException() {}, props: {} } as unknown as ExecutionContext & { work: Promise<unknown>[] };
+  return {
+    work,
+    waitUntil: (p: Promise<unknown>) => void work.push(p),
+    passThroughOnException() {},
+    props: {},
+  } as unknown as ExecutionContext & { work: Promise<unknown>[] };
 };
 const CORE = '/api/conditions/core/no/t1/core.json.gz';
 
 test('CORS on every answer, a preflight answered, and only GET and HEAD', async () => {
   const app = makeApp(() => bucket);
   assert.equal((await app.request(CORE)).headers.get('Access-Control-Allow-Origin'), '*');
-  const pre = await app.request(CORE, { method: 'OPTIONS', headers: { Origin: 'https://x', 'Access-Control-Request-Method': 'GET' } });
+  const pre = await app.request(CORE, {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://x', 'Access-Control-Request-Method': 'GET' },
+  });
   assert.equal(pre.status, 204);
   assert.equal(pre.headers.get('Access-Control-Allow-Methods'), 'GET,HEAD');
   assert.equal(pre.headers.get('Access-Control-Allow-Headers'), 'Content-Type');
@@ -44,7 +56,12 @@ test('CORS on every answer, a preflight answered, and only GET and HEAD', async 
 });
 
 test('a bucket in trouble is a 500 that is not kept; a missing bucket setting too', async () => {
-  for (const app of [makeApp(() => bucket), makeApp(() => { throw new Error('S3_ENDPOINT is not set'); })]) {
+  for (const app of [
+    makeApp(() => bucket),
+    makeApp(() => {
+      throw new Error('S3_ENDPOINT is not set');
+    }),
+  ]) {
     const res = await app.request('/api/conditions/core/no/broken/core.json.gz');
     assert.equal(res.status, 500);
     assert.equal(res.headers.get('Cache-Control'), 'no-store');
@@ -53,8 +70,13 @@ test('a bucket in trouble is a 500 that is not kept; a missing bucket setting to
 });
 
 test('the cache keeps the bytes plain with their marks, and a hit goes out as the first answer did', async () => {
-  const cache = new MemoryCache(), app = makeApp(() => bucket, () => cache as unknown as Cache);
-  const first = ctx(), miss = await app.request(`${CORE}?a=1`, {}, {}, first);
+  const cache = new MemoryCache(),
+    app = makeApp(
+      () => bucket,
+      () => cache as unknown as Cache,
+    );
+  const first = ctx(),
+    miss = await app.request(`${CORE}?a=1`, {}, {}, first);
   await Promise.all(first.work);
   const kept = cache.stored.get(`http://localhost${CORE}?a=1`)!;
   assert.equal(kept.headers.get('Content-Encoding'), null);
@@ -63,7 +85,8 @@ test('the cache keeps the bytes plain with their marks, and a hit goes out as th
   reads.length = 0;
   const hit = await app.request(`${CORE}?a=1`, {}, {}, ctx());
   assert.deepEqual(reads, []);
-  for (const k of ['Content-Type', 'Content-Encoding', 'Cache-Control', 'Access-Control-Allow-Origin']) assert.equal(hit.headers.get(k), miss.headers.get(k), k);
+  for (const k of ['Content-Type', 'Content-Encoding', 'Cache-Control', 'Access-Control-Allow-Origin'])
+    assert.equal(hit.headers.get(k), miss.headers.get(k), k);
   assert.deepEqual(new Uint8Array(await hit.arrayBuffer()), core);
   // A 404 is not kept.
   const none = ctx();
@@ -75,7 +98,8 @@ test('wind: a 404 without a wind service; with one, passed on and never kept', a
   const app = makeApp(() => bucket);
   assert.equal((await app.request('/api/wind?lat=1', {}, {})).status, 404);
   const real = globalThis.fetch;
-  globalThis.fetch = (async (u: string) => Response.json({ asked: u }, { headers: { 'Cache-Control': 'max-age=99' } })) as typeof fetch;
+  globalThis.fetch = (async (u: string) =>
+    Response.json({ asked: u }, { headers: { 'Cache-Control': 'max-age=99' } })) as typeof fetch;
   try {
     const res = await app.request('/api/wind?lat=1&lon=2', {}, { WIND_ORIGIN: 'http://wind:5200/' });
     assert.deepEqual(await res.json(), { asked: 'http://wind:5200/wind?lat=1&lon=2' });

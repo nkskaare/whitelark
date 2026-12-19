@@ -1,10 +1,25 @@
 /* The weather symbol in the terrain row (WeatherIcon.tsx): a glyph at the row's icon size, a small badge on it. */
 .wx {
-  position: relative; display: inline-block; color: var(--fg);
-  > svg { display: block; }
+  position: relative;
+  display: inline-block;
+  color: var(--fg);
+  > svg {
+    display: block;
+  }
 }
 .wx-badge {
-  position: absolute; display: grid; place-items: center; background: var(--bg); border-radius: 50%; line-height: 0;
-  &.tl { top: -4px; left: -5px; }
-  &.br { bottom: -3px; right: -5px; }
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border-radius: 50%;
+  line-height: 0;
+  &.tl {
+    top: -4px;
+    left: -5px;
+  }
+  &.br {
+    bottom: -3px;
+    right: -5px;
+  }
 }

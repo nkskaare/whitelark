@@ -4,7 +4,8 @@ import { promisify } from 'node:util';
 import { gunzip, gunzipSync, gzip, gzipSync } from 'node:zlib';
 import { streamGzip, type SyncCompression } from '@whitelark/core';
 
-const gzipAsync = promisify(gzip), gunzipAsync = promisify(gunzip);
+const gzipAsync = promisify(gzip),
+  gunzipAsync = promisify(gunzip);
 
 /**
  * gzip with Node's zlib. The async calls run on Node's worker pool, off the main thread. Default level: 0.4 % larger

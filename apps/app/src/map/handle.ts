@@ -3,5 +3,7 @@
 import type { Map as MlMap } from 'maplibre-gl';
 
 let current: MlMap | undefined;
-export const setMapHandle = (m: MlMap | undefined) => { current = m; };
+export const setMapHandle = (m: MlMap | undefined) => {
+  current = m;
+};
 export const mapHandle = () => current;

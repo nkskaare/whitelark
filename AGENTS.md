@@ -31,18 +31,18 @@ Let these weigh in on design choices:
 - **Open to contributors.** Write code and docs so someone new can add their sport's layer or their country's source
   (`packages/adapters/README.md`, "Adding a data source").
 
-| Path | Rule |
-|---|---|
-| `packages/core` | Domain types, ports and pure logic. No DOM, no fetch, no upstream field names. |
-| `packages/adapters` | One file per upstream API, translating it into core types, in a folder per provider's country (`global/`, `norway/`, `sweden/`; helpers in `common/`). The only place that knows Varsom, Regobs, Open-Meteo, seNorge, SMHI or RainViewer formats. |
-| `packages/windmodel` | The local wind solver, pure TypeScript, no dependencies. |
-| `services/ingest` | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`. |
-| `services/wind` | HTTP service for the wind model (port 5200). |
-| `services/conditions` | The builder: weather tiles, daily products, stations and a core file per region (Norway, Sweden, Switzerland), made ahead and written to the bucket (`pnpm conditions`). It answers nothing. See `docs/PLAN-norway.md`, `docs/PLAN-regions.md` and `docs/PLAN-one-read-path.md`. |
-| `services/edge` | The Cloudflare Worker, the app's one front door: the hosted app's files, and the whole `/api`: `/api/conditions` (built ahead, the point card's cells, stations) and `/api/tilesets` (our prebuilt map tile sets) from the bucket over the S3 API, `/api/wind` passed on to `WIND_ORIGIN`. Also runs locally in Docker Compose (port 8787). |
-| `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the Worker (`infra/README.md`). `API_S3_*` in `infra/.env` points the Worker at another bucket. |
-| `apps/app` | The UI. All MapLibre code in `src/map/`; storage in `src/data/`. |
-| `pipeline/packs` | Python (uv) offline pack builder. |
+| Path                  | Rule                                                                                                                                                                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`       | Domain types, ports and pure logic. No DOM, no fetch, no upstream field names.                                                                                                                                                                                                                                                              |
+| `packages/adapters`   | One file per upstream API, translating it into core types, in a folder per provider's country (`global/`, `norway/`, `sweden/`; helpers in `common/`). The only place that knows Varsom, Regobs, Open-Meteo, seNorge, SMHI or RainViewer formats.                                                                                           |
+| `packages/windmodel`  | The local wind solver, pure TypeScript, no dependencies.                                                                                                                                                                                                                                                                                    |
+| `services/ingest`     | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`.                                                                                                                                                                                                                                                             |
+| `services/wind`       | HTTP service for the wind model (port 5200).                                                                                                                                                                                                                                                                                                |
+| `services/conditions` | The builder: weather tiles, daily products, stations and a core file per region (Norway, Sweden, Switzerland), made ahead and written to the bucket (`pnpm conditions`). It answers nothing. See `docs/PLAN-norway.md`, `docs/PLAN-regions.md` and `docs/PLAN-one-read-path.md`.                                                            |
+| `services/edge`       | The Cloudflare Worker, the app's one front door: the hosted app's files, and the whole `/api`: `/api/conditions` (built ahead, the point card's cells, stations) and `/api/tilesets` (our prebuilt map tile sets) from the bucket over the S3 API, `/api/wind` passed on to `WIND_ORIGIN`. Also runs locally in Docker Compose (port 8787). |
+| `infra`               | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the Worker (`infra/README.md`). `API_S3_*` in `infra/.env` points the Worker at another bucket.                                                                                                                                                      |
+| `apps/app`            | The UI. All MapLibre code in `src/map/`; storage in `src/data/`.                                                                                                                                                                                                                                                                            |
+| `pipeline/packs`      | Python (uv) offline pack builder.                                                                                                                                                                                                                                                                                                           |
 
 ## Commands
 
@@ -52,6 +52,7 @@ pnpm ingest      # fetch live data into apps/app/public/data (≈ 40 s); needed 
 pnpm dev         # app on http://localhost:5199 (.claude/launch.json entry "app")
 pnpm test        # node:test via tsx, in core and adapters
 pnpm typecheck   # every package
+pnpm format      # Biome over TS, JSON, CSS, Markdown and YAML (ruff over pipeline/packs when uv is there); format:check only checks
 docker compose -f infra/docker-compose.yml --profile sync up -d --build   # conditions stack, the Worker's /api on :8787
 pnpm wind        # the wind model on :5200, passed on by the Worker (hidden in the app when not running)
 ```
@@ -62,8 +63,15 @@ Single package: `pnpm --filter @whitelark/core test`, `cd apps/app && npx tsc --
 
 - **Work on `main`.** Commit only when the user asks ("commit", "commit and continue"). End commit messages with the
   co-author line the session gives you. `main` on GitHub is protected: others come in by pull request with CI
-  (`.github/workflows/ci.yml`: typecheck, test, app build) passing; the maintainer may push directly. Before pushing,
-  run the same three locally, so `main` stays green.
+  (`.github/workflows/ci.yml`: format, typecheck, test, app build) passing; the maintainer may push directly. Before
+  pushing, run the same locally, so `main` stays green.
+- **Formatting is Biome's** (`biome.json`, `docs/PLAN-format.md`): `pnpm install` installs a pre-commit hook
+  (lefthook) that formats the staged files, and CI runs `pnpm format:check`. Don't hand-format against it. A commit
+  that only reformats goes in `.git-blame-ignore-revs`.
+- **Commit messages and PR titles are Conventional Commits** (`commitlint.config.js`): `type(scope): what changed`,
+  e.g. `feat(app): …`, `fix(adapters): …`, `chore: …`; types feat, fix, refactor, perf, docs, style, test, build, ci,
+  chore, revert. The commit-msg hook checks commits; `.github/workflows/pr-title.yml` checks the PR title, which the
+  squash merge puts on `main`.
 - **Ask, then build in steps.** For a big feature, write a plan in `docs/PLAN-<feature>.md` first, with a Decisions
   section the user confirms; keep its Status section current.
 - **Verify in the browser** (the dev server, built-in browser) before calling UI work done. Debug hook:

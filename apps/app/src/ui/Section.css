@@ -1,21 +1,74 @@
 /* Foldable sections (Section.tsx): the whole heading is the button; the body unfolds to its height and folds away. */
 .sec-head {
-  display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; border: none; background: none; cursor: pointer;
-  font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left;
-  .chev { margin-left: -2px; flex: none; }
-  .extra { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; }
-  &:hover { color: var(--fg); }
-  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  .chev {
+    margin-left: -2px;
+    flex: none;
+  }
+  .extra {
+    margin-left: auto;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  &:hover {
+    color: var(--fg);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
 }
-.sec.closed { padding-bottom: 0; }
+.sec.closed {
+  padding-bottom: 0;
+}
 .sec-body {
-  display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .18s ease-out, opacity .18s ease-out;
-  &.shown { grid-template-rows: 1fr; opacity: 1; }
-  > div { min-height: 0; overflow: hidden; }
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.18s ease-out,
+    opacity 0.18s ease-out;
+  &.shown {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  > div {
+    min-height: 0;
+    overflow: hidden;
+  }
 }
-.sec.closed h2 { margin-bottom: 12px; }
-.sec > h2 { display: flex; align-items: center; gap: 4px; }
+.sec.closed h2 {
+  margin-bottom: 12px;
+}
+.sec > h2 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 /* Sections inside cards and the sheet: tighter, one thin line between them. */
-.card .sec, .footer .sec { border-top: 1px solid var(--soft); padding-bottom: 2px; }
-.card .sec > h2, .footer .sec > h2 { margin: 6px 0 4px; }
-.card .sec.closed > h2, .footer .sec.closed > h2 { margin-bottom: 6px; }
+.card .sec,
+.footer .sec {
+  border-top: 1px solid var(--soft);
+  padding-bottom: 2px;
+}
+.card .sec > h2,
+.footer .sec > h2 {
+  margin: 6px 0 4px;
+}
+.card .sec.closed > h2,
+.footer .sec.closed > h2 {
+  margin-bottom: 6px;
+}

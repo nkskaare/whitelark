@@ -10,11 +10,28 @@
 // the Euregio's files list each other's regions, so a bulletin can come twice. Texts are the services' own; the files
 // are in English. Shapes from the EAWS region file of each service.
 import type { AvalancheForecast, AvalancheForecastSource, BBox, ForecastRegion } from '@whitelark/core';
-import { eawsRegionsUrl, forecastsFromCaaml, regionsFromEaws, type CaamlBulletin, type CaamlDocument, type EawsRegions } from '../common/caaml';
+import {
+  eawsRegionsUrl,
+  forecastsFromCaaml,
+  regionsFromEaws,
+  type CaamlBulletin,
+  type CaamlDocument,
+  type EawsRegions,
+} from '../common/caaml';
 import { getJson, HttpError } from '../common/http';
 
 const FILES = 'https://static.avalanche.report/eaws_bulletins';
-export const AUSTRIAN_SERVICES = ['AT-02', 'AT-03', 'AT-04', 'AT-05', 'AT-06', 'AT-07', 'AT-08', 'IT-32-BZ', 'IT-32-TN'];
+export const AUSTRIAN_SERVICES = [
+  'AT-02',
+  'AT-03',
+  'AT-04',
+  'AT-05',
+  'AT-06',
+  'AT-07',
+  'AT-08',
+  'IT-32-BZ',
+  'IT-32-TN',
+];
 
 /** Every bulletin once: the Euregio's services list each other's (same bulletin id). */
 export function mergeBulletins(docs: CaamlDocument[]): CaamlBulletin[] {
@@ -37,10 +54,14 @@ export class EawsAdapter implements AvalancheForecastSource {
     let p = this.files.get(key);
     if (!p) {
       p = (async () => {
-        const tries = days.flatMap((d) => this.services.map((s) => getJson<CaamlDocument>(`${FILES}/${d}/${d}-${s}.json`)));
+        const tries = days.flatMap((d) =>
+          this.services.map((s) => getJson<CaamlDocument>(`${FILES}/${d}/${d}-${s}.json`)),
+        );
         const got = await Promise.allSettled(tries);
         const docs = got.flatMap((g) => (g.status === 'fulfilled' ? [g.value] : []));
-        const failed = got.flatMap((g) => (g.status === 'rejected' && !(g.reason instanceof HttpError && g.reason.status === 404) ? [g.reason] : []));
+        const failed = got.flatMap((g) =>
+          g.status === 'rejected' && !(g.reason instanceof HttpError && g.reason.status === 404) ? [g.reason] : [],
+        );
         // One service down still leaves the others; nothing at all is an error.
         if (!docs.length && failed.length) throw failed[0];
         return mergeBulletins(docs);
@@ -64,7 +85,13 @@ export class EawsAdapter implements AvalancheForecastSource {
 
   async forecasts(regionIds: string[], from: Date, to: Date): Promise<AvalancheForecast[]> {
     const wanted = new Set(regionIds);
-    const all = forecastsFromCaaml({ bulletins: await this.bulletins(from.getTime()) }, new Date().toISOString(), this.id);
-    return all.filter((f) => wanted.has(f.regionId) && Date.parse(f.validTo) > from.getTime() && Date.parse(f.validFrom) < to.getTime());
+    const all = forecastsFromCaaml(
+      { bulletins: await this.bulletins(from.getTime()) },
+      new Date().toISOString(),
+      this.id,
+    );
+    return all.filter(
+      (f) => wanted.has(f.regionId) && Date.parse(f.validTo) > from.getTime() && Date.parse(f.validFrom) < to.getTime(),
+    );
   }
 }

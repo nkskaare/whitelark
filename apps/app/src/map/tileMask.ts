@@ -13,10 +13,16 @@ export function tileArea(p: BasemapProvider): TileArea | undefined {
 const ringBoxes = new WeakMap<[number, number][], BBox>();
 function ringBox(ring: [number, number][]): BBox {
   let b = ringBoxes.get(ring);
-  if (!b) ringBoxes.set(ring, (b = {
-    south: Math.min(...ring.map((q) => q[1])), north: Math.max(...ring.map((q) => q[1])),
-    west: Math.min(...ring.map((q) => q[0])), east: Math.max(...ring.map((q) => q[0])),
-  }));
+  if (!b)
+    ringBoxes.set(
+      ring,
+      (b = {
+        south: Math.min(...ring.map((q) => q[1])),
+        north: Math.max(...ring.map((q) => q[1])),
+        west: Math.min(...ring.map((q) => q[0])),
+        east: Math.max(...ring.map((q) => q[0])),
+      }),
+    );
   return b;
 }
 
@@ -29,14 +35,18 @@ const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) /
  */
 export async function clipTile(data: ArrayBuffer, a: TileArea, b: BBox): Promise<ImageBitmap> {
   const img = await createImageBitmap(new Blob([data]));
-  const w = img.width, h = img.height;
+  const w = img.width,
+    h = img.height;
   const ctx = new OffscreenCanvas(w, h).getContext('2d')!;
-  const yN = mercY(b.north), yS = mercY(b.south);
+  const yN = mercY(b.north),
+    yS = mercY(b.south);
   const px = (lon: number) => ((lon - b.west) / (b.east - b.west)) * w;
   const py = (lat: number) => ((yN - mercY(lat)) / (yN - yS)) * h;
   const kx = 111.32 * Math.cos((((b.south + b.north) / 2) * Math.PI) / 180);
   const grow = (a.growKm / ((b.east - b.west) * kx)) * w; // the margin in pixels: a web map tile is square on the ground
-  const near = Math.abs(a.growKm), dLon = near / kx, dLat = near / 110.57;
+  const near = Math.abs(a.growKm),
+    dLon = near / kx,
+    dLat = near / 110.57;
   const rings = (a.region.outline ?? []).filter((ring) => {
     const r = ringBox(ring);
     return !(r.north < b.south - dLat || r.south > b.north + dLat || r.east < b.west - dLon || r.west > b.east + dLon);
@@ -56,7 +66,10 @@ export async function clipTile(data: ArrayBuffer, a: TileArea, b: BBox): Promise
   }
   if (grow < 0) {
     ctx.globalCompositeOperation = 'destination-out';
-    for (const ring of rings) { trace(ring); ctx.stroke(); }
+    for (const ring of rings) {
+      trace(ring);
+      ctx.stroke();
+    }
   }
   ctx.globalCompositeOperation = 'source-in';
   ctx.drawImage(img, 0, 0);

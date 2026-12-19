@@ -23,11 +23,13 @@ A `BasemapProvider` port, like the data sources:
 
 ```ts
 type BasemapProvider = {
-  id: string; name: string; icon: string;
-  coverage: BBox[];            // where it has data; the picker hides providers that don't cover the view
+  id: string;
+  name: string;
+  icon: string;
+  coverage: BBox[]; // where it has data; the picker hides providers that don't cover the view
   tiles: { url: string; tileSize: number; maxzoom: number; scheme?: 'xyz' | 'wmts' };
   attribution: string;
-  packable: boolean;           // allowed/possible to put in an offline pack
+  packable: boolean; // allowed/possible to put in an offline pack
 };
 ```
 
@@ -282,10 +284,10 @@ An archive of our own, filled by the same adapters on a schedule:
 - **Uses:** faster ingest (fetch only what's new), longer history in the app (whole season), and training data.
 
 **Prediction models** on top of it, in increasing ambition:
+
 1. Reproduce the published regional danger level from weather and snowpack features (a sanity check, and a way to
    estimate danger between forecast days or outside forecast regions).
 2. Predict avalanche activity per region and day from observations (labels are sparse and biased to popular areas:
    handle with care).
 3. Slope-scale hazard: combine the regional prediction with terrain (slope, aspect, elevation, wind exposure) for a
    per-slope indication, clearly marked as experimental.
-

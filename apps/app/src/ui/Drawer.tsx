@@ -8,7 +8,17 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref }
 import { useFade } from './useFade';
 import { useSwipe } from './useSwipe';
 
-export function Drawer({ open, from, onClose, appear = true, pageClass, className, style, ref, children }: {
+export function Drawer({
+  open,
+  from,
+  onClose,
+  appear = true,
+  pageClass,
+  className,
+  style,
+  ref,
+  children,
+}: {
   open: boolean;
   /** The side it comes from: a swipe that way closes it. */
   from: 'left' | 'right';
@@ -42,8 +52,13 @@ export function Drawer({ open, from, onClose, appear = true, pageClass, classNam
 
   if (!fade.mounted) return null;
   return (
-    <div ref={ref} className={`panel ${className} ${fade.shown && open ? 'shown' : ''}`} inert={!open} {...swipe.handlers}
-      style={swipe.dx ? { ...style, transform: `translateX(${swipe.dx}px)`, transition: 'none' } : style}>
+    <div
+      ref={ref}
+      className={`panel ${className} ${fade.shown && open ? 'shown' : ''}`}
+      inert={!open}
+      {...swipe.handlers}
+      style={swipe.dx ? { ...style, transform: `translateX(${swipe.dx}px)`, transition: 'none' } : style}
+    >
       {open ? children : last.current}
     </div>
   );

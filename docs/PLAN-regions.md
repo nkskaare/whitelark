@@ -28,16 +28,16 @@ Two lists of data in `packages/core` (no fetching, no upstream formats):
 
 Example (illustrative):
 
-| Port | Norway | Sweden | Switzerland | Everywhere else |
-|---|---|---|---|---|
-| Weather (surface) | MET Nordic 2.5 km | MET Nordic 2.5 km | MeteoSwiss ICON-CH1 (1 km, 33 h), then ICON-CH2 (2 km, 5 days) | ECMWF, ICON, GFS |
-| Wind aloft | MET Nordic | MET Nordic | ICON or ECMWF (ICON-CH has no pressure levels on Open-Meteo yet) | ECMWF |
-| Daily history, snowpack | seNorge, MET Nordic daily | MET Nordic daily (SMHI snow maps to check) | model daily only (SLF snow maps not open) | model daily |
-| Avalanche forecast | Varsom | Lavinprognoser (no open feed found) | SLF (CAAML) | none |
-| Observations | Regobs | to check | none open | none |
-| Stations | Frost, NVE, Vegvesen | SMHI MetObs (open, no key), Trafikverket | SLF IMIS, MeteoSwiss SwissMetNet | none |
-| Base map, topo | Kartverket | Lantmäteriet topowebb (key) | swisstopo (no key) | OpenTopoMap or similar |
-| Terrain for packs | Kartverket DTM 10 m | Lantmäteriet elevation model | swissALTI3D | Mapzen |
+| Port                    | Norway                    | Sweden                                     | Switzerland                                                      | Everywhere else        |
+| ----------------------- | ------------------------- | ------------------------------------------ | ---------------------------------------------------------------- | ---------------------- |
+| Weather (surface)       | MET Nordic 2.5 km         | MET Nordic 2.5 km                          | MeteoSwiss ICON-CH1 (1 km, 33 h), then ICON-CH2 (2 km, 5 days)   | ECMWF, ICON, GFS       |
+| Wind aloft              | MET Nordic                | MET Nordic                                 | ICON or ECMWF (ICON-CH has no pressure levels on Open-Meteo yet) | ECMWF                  |
+| Daily history, snowpack | seNorge, MET Nordic daily | MET Nordic daily (SMHI snow maps to check) | model daily only (SLF snow maps not open)                        | model daily            |
+| Avalanche forecast      | Varsom                    | Lavinprognoser (no open feed found)        | SLF (CAAML)                                                      | none                   |
+| Observations            | Regobs                    | to check                                   | none open                                                        | none                   |
+| Stations                | Frost, NVE, Vegvesen      | SMHI MetObs (open, no key), Trafikverket   | SLF IMIS, MeteoSwiss SwissMetNet                                 | none                   |
+| Base map, topo          | Kartverket                | Lantmäteriet topowebb (key)                | swisstopo (no key)                                               | OpenTopoMap or similar |
+| Terrain for packs       | Kartverket DTM 10 m       | Lantmäteriet elevation model               | swissALTI3D                                                      | Mapzen                 |
 
 Per port, not per region: Switzerland shows why. Its best surface model has no wind aloft, so that port falls back to
 another model while temperature and snow still come from ICON-CH.
@@ -75,16 +75,17 @@ best model here**.
    a tile proxy, so the key is never in the app.
 10. **No scraping.** Where a service has no open feed (Sweden's avalanche forecasts as far as found), we ask the
     provider (Naturvårdsverket) for one and leave the port empty until then.
-12. **Open sources first.** Sources with no key and no sign-up come first. Those that need a key, an account or a
+11. **Open sources first.** Sources with no key and no sign-up come first. Those that need a key, an account or a
     mailing list (Lantmäteriet's topo map, Trafikverket, SLF's IMIS live data, Sweden's avalanche feed) are noted
     on `docs/ROADMAP.md` and come after.
-11. **Order: the registry first, with Norway only and no visible change; then Sweden; then Switzerland.** Sweden first
+12. **Order: the registry first, with Norway only and no visible change; then Sweden; then Switzerland.** Sweden first
     because it reuses MET Nordic and the same latitudes; Switzerland brings a new model, a new avalanche service and
     steep terrain.
 
 ## How a region is defined
 
 Today the map has no notion of a country. "Norway" appears three ways, none of them a border:
+
 - a box (`NORWAY` in `packages/core/src/tiles.ts` and `basemaps.ts`), for the core file and the coverage of maps;
 - Varsom's forecast region outlines (`services/conditions/src/products/mask.ts`), for where weather is fetched
   (since 2026-12-10 the country outlines, see below);
@@ -115,6 +116,7 @@ de facto borders; for mountains on a border (Sweden–Norway, the Swiss Alps) th
 ## Step 4 in detail: Switzerland (2026-12-10)
 
 Sources, all checked live:
+
 - **ICON-CH** through Open-Meteo (`meteoswiss_icon_seamless`: ICON-CH1, 1 km, to +33 h; then ICON-CH2, 2 km, to
   +5 days). All our ground variables; no pressure levels, so 3D wind aloft there comes from ICON and ECMWF. Our own
   Open-Meteo serves it already (it reads models it doesn't sync from Open-Meteo's bucket); a sync over the Alps is
@@ -171,6 +173,7 @@ swissALTI3D, served by the conditions service, would fit the hosting work. Also 
 reads across a border (open questions below).
 
 Decisions (confirmed 2026-12-11): all four.
+
 - A. The map is a kind, with each country's own map where it covers (1). Confirmed.
 - B. IMIS now, in step 4 (3). Confirmed.
 - C. The pack's map from swisstopo's download service, cut into tiles by our pack builder; the app downloads one

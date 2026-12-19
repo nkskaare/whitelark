@@ -19,19 +19,37 @@ export type BarPart =
 /** Black or white text, whichever reads on this colour (painted over white, as bars are). */
 export function inkOn(css: string): string {
   const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(css.trim()) ?? /^#([0-9a-f]{3})$/i.exec(css.trim());
-  let r = 255, g = 255, b = 255, a = 1;
-  if (m && m[1].length === 6) { [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); a = m[2] ? parseInt(m[2], 16) / 255 : 1; }
-  else if (m) [r, g, b] = [0, 1, 2].map((i) => parseInt(m[1][i] + m[1][i], 16));
+  let r = 255,
+    g = 255,
+    b = 255,
+    a = 1;
+  if (m && m[1].length === 6) {
+    [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+    a = m[2] ? parseInt(m[2], 16) / 255 : 1;
+  } else if (m) [r, g, b] = [0, 1, 2].map((i) => parseInt(m[1][i] + m[1][i], 16));
   else {
     const n = /rgba?\(([^)]+)\)/.exec(css)?.[1].split(',').map(Number);
-    if (n) { [r, g, b] = n; a = n[3] ?? 1; }
+    if (n) {
+      [r, g, b] = n;
+      a = n[3] ?? 1;
+    }
   }
   const mix = (c: number) => (c * a + 255 * (1 - a)) / 255;
   const lum = 0.2126 * mix(r) + 0.7152 * mix(g) + 0.0722 * mix(b);
   return lum < 0.45 ? '#fff' : '#000';
 }
 
-export function ScaleBar({ icon: Icon, title, start, end, unit, info, parts, ticks, className }: {
+export function ScaleBar({
+  icon: Icon,
+  title,
+  start,
+  end,
+  unit,
+  info,
+  parts,
+  ticks,
+  className,
+}: {
   icon?: IconType;
   /** Hover text for the whole row. */
   title?: string;
@@ -51,16 +69,43 @@ export function ScaleBar({ icon: Icon, title, start, end, unit, info, parts, tic
       <span className="sb-icon">{Icon && <Icon size={15} />}</span>
       <span className="sb-start">{start}</span>
       <div className="sb-bar">
-        {parts.map((p, i) => 'gradient' in p
-          ? <span key={i} className="grad" title={p.title}
-            style={{ flex: p.weight ?? 1, background: `linear-gradient(to right, ${p.gradient.length === 1 ? `${p.gradient[0]}, ${p.gradient[0]}` : p.gradient.join(', ')}), #fff` }} />
-          : <span key={i} className="box" title={p.title}
-            style={{ flex: p.weight ?? 1, background: `linear-gradient(${p.color}, ${p.color}), #fff`, color: inkOn(p.color) }}>{p.label}</span>)}
+        {parts.map((p, i) =>
+          'gradient' in p ? (
+            <span
+              key={i}
+              className="grad"
+              title={p.title}
+              style={{
+                flex: p.weight ?? 1,
+                background: `linear-gradient(to right, ${p.gradient.length === 1 ? `${p.gradient[0]}, ${p.gradient[0]}` : p.gradient.join(', ')}), #fff`,
+              }}
+            />
+          ) : (
+            <span
+              key={i}
+              className="box"
+              title={p.title}
+              style={{
+                flex: p.weight ?? 1,
+                background: `linear-gradient(${p.color}, ${p.color}), #fff`,
+                color: inkOn(p.color),
+              }}
+            >
+              {p.label}
+            </span>
+          ),
+        )}
       </div>
       <span className="sb-end">{end}</span>
       <span className="sb-unit">{unit}</span>
       <span className="sb-info">{info && <InfoTip>{info}</InfoTip>}</span>
-      {ticks && <div className="sb-ticks">{ticks.map((t, i) => <span key={i}>{t}</span>)}</div>}
+      {ticks && (
+        <div className="sb-ticks">
+          {ticks.map((t, i) => (
+            <span key={i}>{t}</span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,8 @@
 // the old one moves over, so views, routes, settings and the accepted disclaimer stay. Imported first in main.tsx:
 // other modules read localStorage when they load.
 
-const OLD = 'snowy.', NEW = 'whitelark.';
+const OLD = 'snowy.',
+  NEW = 'whitelark.';
 
 try {
   const old: string[] = [];
@@ -15,9 +16,18 @@ try {
     if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k)!);
     localStorage.removeItem(k);
   }
-} catch { /* storage blocked: nothing to move */ }
+} catch {
+  /* storage blocked: nothing to move */
+}
 
 // Old caches refill from the network under their new names.
 if (typeof caches !== 'undefined') {
-  for (const c of ['snowy-bundles-v2', 'snowy-bundles-v3', 'snowy-conditions-v1', 'snowy-conditions-v2', 'snowy-stations-v1']) caches.delete(c).catch(() => {});
+  for (const c of [
+    'snowy-bundles-v2',
+    'snowy-bundles-v3',
+    'snowy-conditions-v1',
+    'snowy-conditions-v2',
+    'snowy-stations-v1',
+  ])
+    caches.delete(c).catch(() => {});
 }

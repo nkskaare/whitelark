@@ -5,7 +5,15 @@
 //   /sources/v0.jsonld                         stations: name, position, height, owners
 //   /observations/availableTimeSeries/v0.jsonld which station measures what (and how well it is placed)
 //   /observations/v0.jsonld                    the values
-import type { BBox, Station, StationElement, StationExposure, StationHours, StationSource, StationValues } from '@whitelark/core';
+import type {
+  BBox,
+  Station,
+  StationElement,
+  StationExposure,
+  StationHours,
+  StationSource,
+  StationValues,
+} from '@whitelark/core';
 import { HttpError, getJson } from '../common/http';
 
 const BASE = 'https://frost.met.no';
@@ -27,17 +35,32 @@ const MAX_QUALITY = 4;
 /** Sources per request: Frost suggests splitting large requests, e.g. into 100 stations each. */
 const BATCH = 100;
 
-const EXPOSURE: Record<string, StationExposure> = { '1': 'good', '2': 'assumed-good', '4': 'assumed-poor', '5': 'poor' };
+const EXPOSURE: Record<string, StationExposure> = {
+  '1': 'good',
+  '2': 'assumed-good',
+  '4': 'assumed-poor',
+  '5': 'poor',
+};
 
 // ---------- Frost's shapes (only the fields we read) ----------
 
 type FrostSource = {
-  id: string; name?: string; shortName?: string; masl?: number; stationHolders?: string[]; countryCode?: string;
+  id: string;
+  name?: string;
+  shortName?: string;
+  masl?: number;
+  stationHolders?: string[];
+  countryCode?: string;
   geometry?: { coordinates?: [number, number] };
 };
 type FrostSeries = { sourceId: string; elementId: string; timeResolution?: string; exposureCategory?: string };
 type FrostObs = {
-  elementId: string; value: number; unit?: string; timeResolution?: string; timeSeriesId?: number; qualityCode?: number;
+  elementId: string;
+  value: number;
+  unit?: string;
+  timeResolution?: string;
+  timeSeriesId?: number;
+  qualityCode?: number;
   level?: { levelType?: string; value?: number };
 };
 type FrostItem = { sourceId: string; referenceTime: string; observations: FrostObs[] };
@@ -53,16 +76,24 @@ const stationId = (sourceId: string) => sourceId.split(':')[0];
 export function frostValue(el: StationElement, v: number): number | undefined {
   if (!Number.isFinite(v)) return undefined;
   switch (el) {
-    case 'windDirection': return v < 0 ? undefined : v % 360;
-    case 'snowDepth': return v === -3 ? undefined : Math.max(0, v);
-    case 'precipitation': return Math.max(0, v);
-    case 'windSpeed': case 'windGust': case 'humidity': return v < 0 ? undefined : v;
-    default: return v;
+    case 'windDirection':
+      return v < 0 ? undefined : v % 360;
+    case 'snowDepth':
+      return v === -3 ? undefined : Math.max(0, v);
+    case 'precipitation':
+      return Math.max(0, v);
+    case 'windSpeed':
+    case 'windGust':
+    case 'humidity':
+      return v < 0 ? undefined : v;
+    default:
+      return v;
   }
 }
 
 /** Rank of a value of the same element and hour, lower wins: hourly before 10-minute values, the main series first. */
-const rank = (o: FrostObs) => (o.timeResolution === 'PT1H' ? 0 : o.timeResolution === 'PT10M' ? 10 : 20) + (o.timeSeriesId ?? 0);
+const rank = (o: FrostObs) =>
+  (o.timeResolution === 'PT1H' ? 0 : o.timeResolution === 'PT10M' ? 10 : 20) + (o.timeSeriesId ?? 0);
 
 /** Frost's observations as hourly values per station: values on the hour only, the best series per element. */
 export function hoursFromObservations(items: FrostItem[]): StationHours {
@@ -70,7 +101,8 @@ export function hoursFromObservations(items: FrostItem[]): StationHours {
   for (const it of items) {
     const t = Date.parse(it.referenceTime);
     if (!Number.isFinite(t) || t % 3600e3 !== 0) continue; // 10-minute values: only the one on the hour
-    const id = stationId(it.sourceId), time = new Date(t).toISOString();
+    const id = stationId(it.sourceId),
+      time = new Date(t).toISOString();
     const byTime = best.get(id) ?? new Map();
     best.set(id, byTime);
     const h = byTime.get(time) ?? { values: {}, rank: {} };
@@ -78,7 +110,8 @@ export function hoursFromObservations(items: FrostItem[]): StationHours {
     for (const o of it.observations) {
       const el = BY_FROST[o.elementId];
       if (!el || (o.qualityCode ?? 0) > MAX_QUALITY) continue;
-      const r = rank(o), v = frostValue(el, o.value);
+      const r = rank(o),
+        v = frostValue(el, o.value);
       if (v === undefined || (h.rank[el] ?? Infinity) <= r) continue;
       h.values[el] = v;
       h.rank[el] = r;
@@ -98,18 +131,27 @@ export function stationsFrom(sources: FrostSource[], series: FrostSeries[]): Sta
   for (const s of series) {
     const el = BY_FROST[s.elementId];
     if (!el) continue;
-    const id = stationId(s.sourceId), w = what.get(id) ?? { els: new Set() };
+    const id = stationId(s.sourceId),
+      w = what.get(id) ?? { els: new Set() };
     w.els.add(el);
-    if ((el === 'windSpeed' || !w.exposure) && s.exposureCategory && EXPOSURE[s.exposureCategory]) w.exposure = EXPOSURE[s.exposureCategory];
+    if ((el === 'windSpeed' || !w.exposure) && s.exposureCategory && EXPOSURE[s.exposureCategory])
+      w.exposure = EXPOSURE[s.exposureCategory];
     what.set(id, w);
   }
   const out: Station[] = [];
   for (const s of sources) {
-    const w = what.get(s.id), c = s.geometry?.coordinates;
+    const w = what.get(s.id),
+      c = s.geometry?.coordinates;
     if (!w || !c || (s.countryCode && s.countryCode !== 'NO')) continue; // Norway's stations only (others' terms differ)
     out.push({
-      id: s.id, name: tidyName(s.shortName || s.name || s.id), position: { lat: c[1], lon: c[0] }, elevation: s.masl ?? NaN,
-      owners: (s.stationHolders ?? []).map(tidyOwner), elements: [...w.els], exposure: w.exposure, source: 'MET Norway (Frost)',
+      id: s.id,
+      name: tidyName(s.shortName || s.name || s.id),
+      position: { lat: c[1], lon: c[0] },
+      elevation: s.masl ?? NaN,
+      owners: (s.stationHolders ?? []).map(tidyOwner),
+      elements: [...w.els],
+      exposure: w.exposure,
+      source: 'MET Norway (Frost)',
     });
   }
   return out;
@@ -117,24 +159,38 @@ export function stationsFrom(sources: FrostSource[], series: FrostSeries[]): Sta
 
 /** Frost's names are in capitals ("FINSEVATN"): written as a name ("Finsevatn"). */
 export function tidyName(s: string) {
-  return s.toLowerCase().replace(/(^|[\s\-/(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\s+/g, ' ').trim();
+  return s
+    .toLowerCase()
+    .replace(/(^|[\s\-/(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 const OWNERS: Record<string, string> = {
-  'MET.NO': 'MET Norway', 'STATENS VEGVESEN': 'Statens vegvesen', NVE: 'NVE', 'BANE NOR': 'Bane NOR', 'NORGES VASSDRAGS- OG ENERGIDIREKTORAT': 'NVE',
+  'MET.NO': 'MET Norway',
+  'STATENS VEGVESEN': 'Statens vegvesen',
+  NVE: 'NVE',
+  'BANE NOR': 'Bane NOR',
+  'NORGES VASSDRAGS- OG ENERGIDIREKTORAT': 'NVE',
 };
 const tidyOwner = (s: string) => OWNERS[s.toUpperCase()] ?? tidyName(s);
 
-const polygon = (b: BBox) => `POLYGON((${b.west} ${b.south}, ${b.east} ${b.south}, ${b.east} ${b.north}, ${b.west} ${b.north}, ${b.west} ${b.south}))`;
+const polygon = (b: BBox) =>
+  `POLYGON((${b.west} ${b.south}, ${b.east} ${b.south}, ${b.east} ${b.north}, ${b.west} ${b.north}, ${b.west} ${b.south}))`;
 const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 export class FrostAdapter implements StationSource {
   readonly id = 'frost';
-  constructor(private clientId: string, private base = BASE) {}
+  constructor(
+    private clientId: string,
+    private base = BASE,
+  ) {}
 
   private async get<T>(path: string, params: Record<string, string>): Promise<T[]> {
     const url = `${this.base}${path}?${new URLSearchParams(params)}`;
     try {
-      const r = await getJson<{ data?: T[] }>(url, { headers: { Authorization: `Basic ${btoa(`${this.clientId}:`)}` } });
+      const r = await getJson<{ data?: T[] }>(url, {
+        headers: { Authorization: `Basic ${btoa(`${this.clientId}:`)}` },
+      });
       return r.data ?? [];
     } catch (e) {
       // Frost says "no data" with 404 (nothing found) or 412 (no time series match): not an error for us.
@@ -144,11 +200,13 @@ export class FrostAdapter implements StationSource {
   }
 
   async stations(bbox: BBox): Promise<Station[]> {
-    const now = new Date(), dayAgo = new Date(now.getTime() - 86400e3);
+    const now = new Date(),
+      dayAgo = new Date(now.getTime() - 86400e3);
     const [sources, series] = await Promise.all([
       this.get<FrostSource>('/sources/v0.jsonld', { types: 'SensorSystem', geometry: polygon(bbox), validtime: 'now' }),
       this.get<FrostSeries>('/observations/availableTimeSeries/v0.jsonld', {
-        elements: Object.values(ELEMENTS).join(','), referencetime: `${iso(dayAgo)}/${iso(now)}`,
+        elements: Object.values(ELEMENTS).join(','),
+        referencetime: `${iso(dayAgo)}/${iso(now)}`,
       }),
     ]);
     return stationsFrom(sources, series);
@@ -158,8 +216,10 @@ export class FrostAdapter implements StationSource {
     const out: StationHours = {};
     for (let i = 0; i < stationIds.length; i += BATCH) {
       const items = await this.get<FrostItem>('/observations/v0.jsonld', {
-        sources: stationIds.slice(i, i + BATCH).join(','), elements: Object.values(ELEMENTS).join(','),
-        referencetime: `${iso(from)}/${iso(to)}`, qualities: '0,1,2,3,4',
+        sources: stationIds.slice(i, i + BATCH).join(','),
+        elements: Object.values(ELEMENTS).join(','),
+        referencetime: `${iso(from)}/${iso(to)}`,
+        qualities: '0,1,2,3,4',
       });
       Object.assign(out, hoursFromObservations(items));
     }

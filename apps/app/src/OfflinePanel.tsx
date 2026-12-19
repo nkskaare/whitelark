@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { TbCloudDownload, TbDownload, TbMap, TbTrash, TbWorld } from 'react-icons/tb';
 import {
-  DETAIL_LEVELS, atDetail, detailHint, opfsPackStore as store, packBytes, type DetailId, type OpenPack, type PackManifest, type Progress,
+  DETAIL_LEVELS,
+  atDetail,
+  detailHint,
+  opfsPackStore as store,
+  packBytes,
+  type DetailId,
+  type OpenPack,
+  type PackManifest,
+  type Progress,
 } from './data/packStore';
 import { Section } from './ui/Section';
 import './OfflinePanel.css';
@@ -43,7 +51,14 @@ export function OfflinePanel({ active, onUse }: { active?: OpenPack; onUse: (p?:
   };
 
   return (
-    <Section id="offline" title={<><TbCloudDownload size={14} /> Offline areas</>}>
+    <Section
+      id="offline"
+      title={
+        <>
+          <TbCloudDownload size={14} /> Offline areas
+        </>
+      }
+    >
       {all.length === 0 && <p className="hint">No packs. Build one with pipeline/packs/build_pack.py.</p>}
       {all.map((m) => {
         const isInstalled = installed.some((i) => i.id === m.id);
@@ -65,9 +80,13 @@ export function OfflinePanel({ active, onUse }: { active?: OpenPack; onUse: (p?:
             ) : isInstalled ? (
               <div className="row">
                 {isActive ? (
-                  <button className="btn" onClick={() => onUse(undefined)}><TbWorld /> Online map</button>
+                  <button className="btn" onClick={() => onUse(undefined)}>
+                    <TbWorld /> Online map
+                  </button>
                 ) : (
-                  <button className="btn" onClick={async () => onUse(await store.open(m.id))}><TbMap /> Use offline</button>
+                  <button className="btn" onClick={async () => onUse(await store.open(m.id))}>
+                    <TbMap /> Use offline
+                  </button>
                 )}
                 <button
                   className="btn"
@@ -85,18 +104,31 @@ export function OfflinePanel({ active, onUse }: { active?: OpenPack; onUse: (p?:
               <>
                 {DETAIL_LEVELS.map((l) => (
                   <label key={l.id} className="detail">
-                    <input type="radio" name={`detail-${m.id}`} checked={(detail[m.id] ?? 'standard') === l.id}
-                      onChange={() => setDetail((s) => ({ ...s, [m.id]: l.id }))} />
-                    <b>{l.label}</b> <span className="muted">{mb(packBytes(atDetail(m, l)))} · {detailHint(m, l)}</span>
+                    <input
+                      type="radio"
+                      name={`detail-${m.id}`}
+                      checked={(detail[m.id] ?? 'standard') === l.id}
+                      onChange={() => setDetail((s) => ({ ...s, [m.id]: l.id }))}
+                    />
+                    <b>{l.label}</b>{' '}
+                    <span className="muted">
+                      {mb(packBytes(atDetail(m, l)))} · {detailHint(m, l)}
+                    </span>
                   </label>
                 ))}
-                <button className="btn" onClick={() => install(m)}><TbDownload /> Download</button>
+                <button className="btn" onClick={() => install(m)}>
+                  <TbDownload /> Download
+                </button>
               </>
             )}
           </div>
         );
       })}
-      {error && <p className="hint" style={{ color: '#b91c1c' }}>{error}</p>}
+      {error && (
+        <p className="hint" style={{ color: '#b91c1c' }}>
+          {error}
+        </p>
+      )}
       {quota && <p className="hint">Storage: {quota}</p>}
     </Section>
   );

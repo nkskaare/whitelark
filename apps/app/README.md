@@ -29,14 +29,14 @@ client in `data/query.ts`, and a small hook per kind of data in the file that ow
 `useManifest(pack)` instead of an effect. The query key is what the answer depends on; an answer for an old key never
 shows under a new one, and the same key asked twice is one request.
 
-| Hook | File | What it does besides loading |
-|---|---|---|
-| `useManifest`, `useCore` | `data/conditions.ts` | manifest every 5 min while in front and on coming back; `startConditions` asks before the map is made |
-| `useWeatherInView`, `useDailyInView`, `useAloftInView` | `data/conditions.ts` | draws what is in memory at once, then again when the view's tiles are in |
-| `useCells` | `data/conditions.ts` | the point's and the route's cells; the last answer for the same box stays while a new run loads |
-| `useStations`, `useStationSeries` | `stations.ts`, `StationCard.tsx` (queries in `data/stations.ts`) | the last hour's values stay while the next hour loads |
-| `useRadarFrames` | `data/radar.ts` | every 5 min while in front |
-| `useWindModel`, `useTerrain`, `useSky`, `useRouteProfile`, `useRouteSun` | `windModel.ts`, `PointCard.tsx`, `sunHours.ts`, `route/` | wait for their inputs to settle (`data/useSettled.ts`) |
+| Hook                                                                     | File                                                             | What it does besides loading                                                                          |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `useManifest`, `useCore`                                                 | `data/conditions.ts`                                             | manifest every 5 min while in front and on coming back; `startConditions` asks before the map is made |
+| `useWeatherInView`, `useDailyInView`, `useAloftInView`                   | `data/conditions.ts`                                             | draws what is in memory at once, then again when the view's tiles are in                              |
+| `useCells`                                                               | `data/conditions.ts`                                             | the point's and the route's cells; the last answer for the same box stays while a new run loads       |
+| `useStations`, `useStationSeries`                                        | `stations.ts`, `StationCard.tsx` (queries in `data/stations.ts`) | the last hour's values stay while the next hour loads                                                 |
+| `useRadarFrames`                                                         | `data/radar.ts`                                                  | every 5 min while in front                                                                            |
+| `useWindModel`, `useTerrain`, `useSky`, `useRouteProfile`, `useRouteSun` | `windModel.ts`, `PointCard.tsx`, `sunHours.ts`, `route/`         | wait for their inputs to settle (`data/useSettled.ts`)                                                |
 
 The client's defaults: queries run whatever the browser says about the network (`networkMode: 'always'`: our
 fetchers answer from the Cache API when offline), no retries, no deep comparison of answers (they hold large grids;
@@ -60,8 +60,8 @@ The map fills the screen; the middle stays free.
 - **Your location** (`map/userMarker.ts`, `map/heading.ts`): a dot in the theme's accent, the accuracy circle, and a
   cone towards where the phone faces, from its compass (on an iPhone asked for with the first tap on location), else
   the direction you move in. A second look, the wind direction arrow in the accent, is built in but not in settings
-yet (`locationMarker` in `prefs.ts`). MapLibre's GeolocateControl does the watching and following, its own dot turned
-off.
+  yet (`locationMarker` in `prefs.ts`). MapLibre's GeolocateControl does the watching and following, its own dot turned
+  off.
 - **Footer** along the bottom (`ui/Footer.tsx`): the time track, the legend, and when big (F, or drag it up) the graphs
   for the picked point or route. On a phone it is a bottom sheet, and picks open in it as pages you swipe between
   (`ui/SheetPages.tsx`).
@@ -203,6 +203,7 @@ The app shell is bundled into the iOS app, so it starts without network. Data an
 (`.env.native`, default `http://localhost:5199`). `pnpm --filter @whitelark/app exec cap open ios` opens Xcode.
 
 **On a real iPhone** (free Apple ID, the install lasts 7 days):
+
 1. Put the Mac's Wi-Fi address in `.env.native.local` (git ignores it): `VITE_DATA_BASE=http://<ip>:5199`
    (`ipconfig getifaddr en0`). Keep `pnpm dev` running, the phone and the
    Mac on the same Wi-Fi.

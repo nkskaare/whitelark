@@ -31,7 +31,10 @@ test('amounts, fog and night', () => {
 });
 
 test('in words', () => {
-  assert.equal(weatherSymbolText(weatherSymbol({ cloudCover: 60, precipitationMm: 0.2, snowfallCm: 0.2 })), 'Partly cloudy, light snow');
+  assert.equal(
+    weatherSymbolText(weatherSymbol({ cloudCover: 60, precipitationMm: 0.2, snowfallCm: 0.2 })),
+    'Partly cloudy, light snow',
+  );
   assert.equal(weatherSymbolText(weatherSymbol({ cloudCover: 95, precipitationMm: 1, snowfallCm: 0.7 })), 'Snow');
   assert.equal(weatherSymbolText(weatherSymbol({ cloudCover: 0, sunAltitude: 20 })), 'Sunny');
   assert.equal(weatherSymbolText(weatherSymbol({ cloudCover: 0, sunAltitude: -20 })), 'Clear');

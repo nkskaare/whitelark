@@ -8,9 +8,16 @@ import { makeApp } from '../src/worker';
 
 const tile = new TextEncoder().encode('a webp tile');
 const head = encodeArchiveHead({
-  tiles: [{ tileId: pmTileId(14, 8710, 5760), offset: 0, length: tile.length }], tileDataLength: tile.length, tileContents: 1, metadata: {},
-  internalCompression: PmCompression.Gzip, compress: (b) => new Uint8Array(gzipSync(b)), tileCompression: PmCompression.None,
-  tileType: PmTileType.Webp, clustered: true, bounds: { minLon: 9, minLat: 46, maxLon: 17, maxLat: 49 },
+  tiles: [{ tileId: pmTileId(14, 8710, 5760), offset: 0, length: tile.length }],
+  tileDataLength: tile.length,
+  tileContents: 1,
+  metadata: {},
+  internalCompression: PmCompression.Gzip,
+  compress: (b) => new Uint8Array(gzipSync(b)),
+  tileCompression: PmCompression.None,
+  tileType: PmTileType.Webp,
+  clustered: true,
+  bounds: { minLon: 9, minLat: 46, maxLon: 17, maxLat: 49 },
 });
 const files = new Map<string, Uint8Array>([[tilesetKey('bev-oek'), new Uint8Array([...head, ...tile])]]);
 const bucket = (f: Map<string, Uint8Array>): Bucket => ({
@@ -33,14 +40,19 @@ test('a tile of a set, as webp, kept a week', async () => {
 });
 
 test('no tile there, outside its zooms, or no file: a 404 kept a day', async () => {
-  for (const [path, b] of [['14/8711/5760', files], ['16/0/0', files], ['5/0/0', files], ['14/8710/5760', new Map()]] as const) {
+  for (const [path, b] of [
+    ['14/8711/5760', files],
+    ['16/0/0', files],
+    ['5/0/0', files],
+    ['14/8710/5760', new Map()],
+  ] as const) {
     const a = await ask(`bev-oek/${path}`, b);
     assert.equal(a.status, 404, path);
     assert.match(a.headers.get('Cache-Control')!, /max-age=86400/);
   }
 });
 
-test('a set the maps don\'t use, or another path: not served here', async () => {
+test("a set the maps don't use, or another path: not served here", async () => {
   for (const path of ['secret/14/1/1', 'bev-oek/14/1', 'bev-oek/123/1/1']) {
     const a = await ask(path);
     assert.equal(a.status, 404, path);

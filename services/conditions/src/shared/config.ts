@@ -58,12 +58,25 @@ export const config = {
   /** Tile files kept in memory (packed), in MB: the fitting reads the finer tiles from here, not the store. */
   memoryMB: num('TILE_MEMORY_MB', 1024),
   build: {
-    regions: (process.env.BUILD_REGIONS ?? REGIONS.map((r) => r.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
-    models: (process.env.BUILD_MODELS || sourcesFor('weather').map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
-    bbox: process.env.BUILD_BBOX ? (() => {
-      const [south, west, north, east] = process.env.BUILD_BBOX!.split(',').map(Number);
-      return { south, west, north, east } as BBox;
-    })() : undefined,
+    regions: (process.env.BUILD_REGIONS ?? REGIONS.map((r) => r.id).join(','))
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    models: (
+      process.env.BUILD_MODELS ||
+      sourcesFor('weather')
+        .map((s) => s.id)
+        .join(',')
+    )
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    bbox: process.env.BUILD_BBOX
+      ? (() => {
+          const [south, west, north, east] = process.env.BUILD_BBOX!.split(',').map(Number);
+          return { south, west, north, east } as BBox;
+        })()
+      : undefined,
     everyMin: num('BUILD_EVERY_MIN', 5),
     /**
      * Minutes to wait after the source has a new run before building it: our own Open-Meteo's sync checks for new
@@ -81,7 +94,13 @@ export const config = {
      */
     requests: num('SOURCE_REQUESTS', publicApi ? 4 : 32),
     /** Daily history and the snow model: products built once a day, days back and ahead, days of builds kept. */
-    daily: (process.env.BUILD_DAILY ?? [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack'), ...sourcesFor('uv')].map((s) => s.id).join(',')).split(',').map((s) => s.trim()).filter(Boolean),
+    daily: (
+      process.env.BUILD_DAILY ??
+      [...sourcesFor('dailyWeather'), ...sourcesFor('snowpack'), ...sourcesFor('uv')].map((s) => s.id).join(',')
+    )
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
     pastDays: num('DAILY_PAST_DAYS', 14),
     forecastDays: num('DAILY_FORECAST_DAYS', 2),
     keepDays: num('KEEP_DAYS', 3),
@@ -116,7 +135,12 @@ export const buildPlan: RegionBuild[] = REGIONS.filter((r) => config.build.regio
 export const boxesUsing = (port: keyof Region['prefer'], id: string) =>
   buildPlan.filter((p) => p.region.prefer[port]?.includes(id)).map((p) => p.bbox);
 /** The smallest box around some boxes. */
-export const around = (boxes: BBox[]): BBox | undefined => boxes.length ? {
-  south: Math.min(...boxes.map((b) => b.south)), west: Math.min(...boxes.map((b) => b.west)),
-  north: Math.max(...boxes.map((b) => b.north)), east: Math.max(...boxes.map((b) => b.east)),
-} : undefined;
+export const around = (boxes: BBox[]): BBox | undefined =>
+  boxes.length
+    ? {
+        south: Math.min(...boxes.map((b) => b.south)),
+        west: Math.min(...boxes.map((b) => b.west)),
+        north: Math.max(...boxes.map((b) => b.north)),
+        east: Math.max(...boxes.map((b) => b.east)),
+      }
+    : undefined;

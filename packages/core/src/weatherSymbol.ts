@@ -46,7 +46,8 @@ export function weatherSymbol(i: WeatherSymbolInput): WeatherSymbol {
     let snowShare: number | undefined;
     if (ok(i.snowfallCm)) snowShare = Math.min(1, i.snowfallCm / CM_PER_MM / mm);
     else if (ok(i.temperature)) snowShare = i.temperature <= 0.5 ? 1 : i.temperature >= 2.5 ? 0 : 0.5;
-    const kind: PrecipKind = snowShare == null ? 'rain' : snowShare >= 0.8 ? 'snow' : snowShare <= 0.2 ? 'rain' : 'sleet';
+    const kind: PrecipKind =
+      snowShare == null ? 'rain' : snowShare >= 0.8 ? 'snow' : snowShare <= 0.2 ? 'rain' : 'sleet';
     const amount: PrecipAmount = mm < 0.5 ? 'light' : mm < 2.5 ? 'moderate' : 'heavy';
     precip = { kind, amount };
   }

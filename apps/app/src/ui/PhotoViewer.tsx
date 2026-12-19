@@ -33,7 +33,10 @@ export function PhotoViewer({ photos, start, onClose }: { photos: Photos; start:
     const h = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       e.stopImmediatePropagation();
-      if (/^(Escape|ArrowLeft|ArrowRight)$/.test(e.key)) { e.preventDefault(); onKey.current?.(e.key); }
+      if (/^(Escape|ArrowLeft|ArrowRight)$/.test(e.key)) {
+        e.preventDefault();
+        onKey.current?.(e.key);
+      }
     };
     window.addEventListener('keydown', h, true);
     return () => window.removeEventListener('keydown', h, true);
@@ -41,30 +44,71 @@ export function PhotoViewer({ photos, start, onClose }: { photos: Photos; start:
 
   const p = photos[at];
   return (
-    <dialog ref={box} className="photo-viewer" aria-label="Observation photos" onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <dialog
+      ref={box}
+      className="photo-viewer"
+      aria-label="Observation photos"
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="photo-box">
         <header>
           <span>{photos.length > 1 ? `Photo ${at + 1} of ${photos.length}` : 'Photo'}</span>
           <Button icon={TbX} label="Close (Esc)" onClick={onClose} />
         </header>
-        <div className="photo-strip" ref={strip}
-          onScroll={(e) => setAt(Math.max(0, Math.min(photos.length - 1, Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))))}>
+        <div
+          className="photo-strip"
+          ref={strip}
+          onScroll={(e) =>
+            setAt(
+              Math.max(
+                0,
+                Math.min(photos.length - 1, Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth)),
+              ),
+            )
+          }
+        >
           {photos.map((ph, i) => (
             // Only the one shown and its neighbours are fetched: the photos are large.
             <figure key={i}>
-              {failed.has(i) ? <p>The photo could not be loaded. Photos need a network connection.</p>
-                : Math.abs(i - at) <= 1 && <img src={ph.large} alt={ph.caption ?? 'Observation photo'} onError={() => setFailed((f) => new Set(f).add(i))} />}
+              {failed.has(i) ? (
+                <p>The photo could not be loaded. Photos need a network connection.</p>
+              ) : (
+                Math.abs(i - at) <= 1 && (
+                  <img
+                    src={ph.large}
+                    alt={ph.caption ?? 'Observation photo'}
+                    onError={() => setFailed((f) => new Set(f).add(i))}
+                  />
+                )
+              )}
             </figure>
           ))}
         </div>
         {photos.length > 1 && (
           <>
-            <Button icon={TbChevronLeft} className="prev" label="Previous photo (←)" disabled={at === 0} onClick={() => go(at - 1)} />
-            <Button icon={TbChevronRight} className="next" label="Next photo (→)" disabled={at === photos.length - 1} onClick={() => go(at + 1)} />
+            <Button
+              icon={TbChevronLeft}
+              className="prev"
+              label="Previous photo (←)"
+              disabled={at === 0}
+              onClick={() => go(at - 1)}
+            />
+            <Button
+              icon={TbChevronRight}
+              className="next"
+              label="Next photo (→)"
+              disabled={at === photos.length - 1}
+              onClick={() => go(at + 1)}
+            />
           </>
         )}
-        {(p.caption || p.credit) && <footer>{p.caption && <i>{p.caption}</i>}{p.credit && <span>© {p.credit}</span>}</footer>}
+        {(p.caption || p.credit) && (
+          <footer>
+            {p.caption && <i>{p.caption}</i>}
+            {p.credit && <span>© {p.credit}</span>}
+          </footer>
+        )}
       </div>
     </dialog>
   );

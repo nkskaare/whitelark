@@ -5,10 +5,28 @@ import { Button, Chip, Tile } from './Button';
 import { useState } from 'react';
 import type { IconType } from 'react-icons';
 import {
-  TbArrowNarrowUp, TbBrightnessHalf, TbChevronDown, TbChevronRight, TbColorFilter, TbMap, TbMountain, TbPalette, TbPhoto,
-  TbSatellite, TbSnowflake, TbSparkles, TbWind,
+  TbArrowNarrowUp,
+  TbBrightnessHalf,
+  TbChevronDown,
+  TbChevronRight,
+  TbColorFilter,
+  TbMap,
+  TbMountain,
+  TbPalette,
+  TbPhoto,
+  TbSatellite,
+  TbSnowflake,
+  TbSparkles,
+  TbWind,
 } from 'react-icons/tb';
-import { BASEMAP_KINDS, basemap, basemapsFor, type AvalancheProblem, type BBox, type BasemapKind } from '@whitelark/core';
+import {
+  BASEMAP_KINDS,
+  basemap,
+  basemapsFor,
+  type AvalancheProblem,
+  type BBox,
+  type BasemapKind,
+} from '@whitelark/core';
 import { TerrainFilterEditor } from './TerrainFilter';
 import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
@@ -16,29 +34,68 @@ import type { ViewState } from '../views';
 import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
 import './LayerPanel.css';
 
-const KIND_ICON: Record<BasemapKind, IconType> = { topo: TbMap, grey: TbMap, winter: TbSnowflake, satellite: TbSatellite };
+const KIND_ICON: Record<BasemapKind, IconType> = {
+  topo: TbMap,
+  grey: TbMap,
+  winter: TbSnowflake,
+  satellite: TbSatellite,
+};
 export const WIND_STYLES: { id: WindStyle; icon: IconType; label: string }[] = [
   { id: 'arrows', icon: TbArrowNarrowUp, label: 'Arrows: where the wind blows, longer = stronger' },
   { id: 'barbs', icon: TbWind, label: 'Barbs: where the wind comes from; feathers = knots (half 5, full 10, flag 50)' },
   { id: 'particles', icon: TbSparkles, label: 'Particles: they drift with the wind, faster = stronger' },
 ];
 
-type Slider = { key: keyof LayerOpacity; icon: IconType; label: string; min: number; max: number; enabled?: (s: ViewState, pack: boolean) => boolean };
+type Slider = {
+  key: keyof LayerOpacity;
+  icon: IconType;
+  label: string;
+  min: number;
+  max: number;
+  enabled?: (s: ViewState, pack: boolean) => boolean;
+};
 const SLIDERS: Slider[] = [
   { key: 'base', icon: TbPhoto, label: 'Base map', min: 0, max: 1 },
   { key: 'brightness', icon: TbBrightnessHalf, label: 'Base map brightness', min: 0.3, max: 1 },
   { key: 'saturation', icon: TbColorFilter, label: 'Base map colour (left: grey)', min: -1, max: 0.5 },
-  { key: 'hillshade', icon: TbMountain, label: 'Relief shading', min: 0, max: 1, enabled: (s, pack) => pack || basemap(s.basemap).hillshade },
+  {
+    key: 'hillshade',
+    icon: TbMountain,
+    label: 'Relief shading',
+    min: 0,
+    max: 1,
+    enabled: (s, pack) => pack || basemap(s.basemap).hillshade,
+  },
   { key: 'weather', icon: TbPalette, label: 'Weather layer', min: 0, max: 1, enabled: (s) => !!s.field },
   { key: 'slope', ...OVERLAY_SYMBOLS.slope, min: 0, max: 1, enabled: (s) => s.layers.slope },
   { key: 'aspect', ...OVERLAY_SYMBOLS.aspect, min: 0, max: 1, enabled: (s) => s.layers.aspect },
-  { key: 'danger', ...OVERLAY_SYMBOLS.danger, label: 'Avalanche danger', min: 0, max: 1, enabled: (s) => s.layers.danger },
-  { key: 'filter', ...OVERLAY_SYMBOLS.filter, label: 'Terrain filter', min: 0, max: 1, enabled: (s) => s.layers.filter },
+  {
+    key: 'danger',
+    ...OVERLAY_SYMBOLS.danger,
+    label: 'Avalanche danger',
+    min: 0,
+    max: 1,
+    enabled: (s) => s.layers.danger,
+  },
+  {
+    key: 'filter',
+    ...OVERLAY_SYMBOLS.filter,
+    label: 'Terrain filter',
+    min: 0,
+    max: 1,
+    enabled: (s) => s.layers.filter,
+  },
 ];
 
 const ADV_KEY = 'whitelark.menu.advanced';
 
-export function LayerPanel({ area, state, onChange, packMode, forecast }: {
+export function LayerPanel({
+  area,
+  state,
+  onChange,
+  packMode,
+  forecast,
+}: {
   area: BBox;
   /** The forecast at the map centre (avalanche insight on): the terrain filter's "From the forecast". */
   forecast?: { region: string; problems: AvalancheProblem[] };
@@ -60,7 +117,8 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
       {(() => {
         // The kind first (Topo, Grey, Winter, Satellite: those with a map here), then that kind's maps by source. The
         // map in use stays listed when the view moves off its country.
-        const maps = basemapsFor(area), current = basemap(state.basemap);
+        const maps = basemapsFor(area),
+          current = basemap(state.basemap);
         const kinds = BASEMAP_KINDS.filter((k) => k.id === current.kind || maps.some((p) => p.kind === k.id));
         // Auto (a stack) first, then the national maps, then the ones for everywhere.
         const rank = (p: typeof current) => (p.under && !p.tiles ? 0 : p.coverage.some((c) => c.west <= -179) ? 2 : 1);
@@ -70,11 +128,19 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
           <div title={packMode ? 'Offline pack in use: base map from the pack' : undefined}>
             <div className="ibar basemaps">
               {kinds.map((k) => {
-                const Icon = KIND_ICON[k.id], on = current.kind === k.id;
+                const Icon = KIND_ICON[k.id],
+                  on = current.kind === k.id;
                 return (
-                  <Tile key={k.id} className={k.id} on={on} disabled={packMode} title={k.note}
-                    onClick={() => !on && onChange({ basemap: maps.find((p) => p.kind === k.id)!.id })}>
-                    <Icon size={18} /><span>{k.name}</span>
+                  <Tile
+                    key={k.id}
+                    className={k.id}
+                    on={on}
+                    disabled={packMode}
+                    title={k.note}
+                    onClick={() => !on && onChange({ basemap: maps.find((p) => p.kind === k.id)!.id })}
+                  >
+                    <Icon size={18} />
+                    <span>{k.name}</span>
                   </Tile>
                 );
               })}
@@ -82,8 +148,13 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
             {sources.length > 1 && (
               <div className="chips" role="group" aria-label="Map source">
                 {sources.map((p) => (
-                  <Chip key={p.id} on={p.id === current.id} disabled={packMode}
-                    title={[p.name, p.note, p.attribution].filter(Boolean).join('\n')} onClick={() => onChange({ basemap: p.id })}>
+                  <Chip
+                    key={p.id}
+                    on={p.id === current.id}
+                    disabled={packMode}
+                    title={[p.name, p.note, p.attribution].filter(Boolean).join('\n')}
+                    onClick={() => onChange({ basemap: p.id })}
+                  >
                     {p.label}
                   </Chip>
                 ))}
@@ -99,7 +170,14 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
           const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
           const on = layers[id];
           return (
-            <Button small icon={Icon} on={on} key={id} label={label} onClick={() => onChange({ layers: { ...layers, [id]: !on } })} />
+            <Button
+              small
+              icon={Icon}
+              on={on}
+              key={id}
+              label={label}
+              onClick={() => onChange({ layers: { ...layers, [id]: !on } })}
+            />
           );
         })}
       </div>
@@ -107,12 +185,19 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
       {layers.filter && (
         <>
           <h3 className="menu-h">Terrain filter</h3>
-          <TerrainFilterEditor rules={state.terrainFilter} onChange={(terrainFilter) => onChange({ terrainFilter })} forecast={forecast}
-            mix={state.filterMix} onMix={(filterMix) => onChange({ filterMix })} />
+          <TerrainFilterEditor
+            rules={state.terrainFilter}
+            onChange={(terrainFilter) => onChange({ terrainFilter })}
+            forecast={forecast}
+            mix={state.filterMix}
+            onMix={(filterMix) => onChange({ filterMix })}
+          />
         </>
       )}
 
-      <button className="fold-head" aria-expanded={adv} onClick={toggleAdv}><Fold size={14} /> Opacity and colour</button>
+      <button className="fold-head" aria-expanded={adv} onClick={toggleAdv}>
+        <Fold size={14} /> Opacity and colour
+      </button>
       {adv && (
         <div className="layers">
           {SLIDERS.filter((r) => state.avalanche || !isAvalancheFeature(r.key)).map((r) => {
@@ -123,12 +208,25 @@ export function LayerPanel({ area, state, onChange, packMode, forecast }: {
               <label key={r.key} className="layer" title={r.label}>
                 <Icon size={16} />
                 <span className="name">{r.label}</span>
-                <input type="range" min={r.min} max={r.max} step={0.05} value={v} disabled={!on}
-                  aria-label={r.label} onChange={(e) => onChange({ opacity: { ...opacity, [r.key]: +e.target.value } })} />
+                <input
+                  type="range"
+                  min={r.min}
+                  max={r.max}
+                  step={0.05}
+                  value={v}
+                  disabled={!on}
+                  aria-label={r.label}
+                  onChange={(e) => onChange({ opacity: { ...opacity, [r.key]: +e.target.value } })}
+                />
               </label>
             );
           })}
-          <button className="btn small" onClick={() => onChange({ opacity: { ...opacity, brightness: 1, saturation: 0 } })}>Reset base map colour</button>
+          <button
+            className="btn small"
+            onClick={() => onChange({ opacity: { ...opacity, brightness: 1, saturation: 0 } })}
+          >
+            Reset base map colour
+          </button>
         </div>
       )}
     </>

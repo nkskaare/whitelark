@@ -13,8 +13,19 @@ import { mkdir, open, readFile, rm, type FileHandle } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import {
-  LatticeArchive, PmCompression, PmTileType, TILE_FORMAT, archiveKey, encodeArchiveHead, latticeTileId, latticeTileOf, tileBBox,
-  tileFileKey, timeFolder, type TileId, type TileSet,
+  LatticeArchive,
+  PmCompression,
+  PmTileType,
+  TILE_FORMAT,
+  archiveKey,
+  encodeArchiveHead,
+  latticeTileId,
+  latticeTileOf,
+  tileBBox,
+  tileFileKey,
+  timeFolder,
+  type TileId,
+  type TileSet,
 } from '@whitelark/core';
 import { compression } from './compression';
 import type { ObjectStore } from './store';
@@ -41,7 +52,11 @@ export interface TileStorage {
   prune(kind: TileSet['kind'], name: string, keep: string[]): Promise<void>;
 }
 
-const putOpts = { contentType: 'application/json', encoding: compression.encoding, cacheControl: 'public, max-age=31536000, immutable' };
+const putOpts = {
+  contentType: 'application/json',
+  encoding: compression.encoding,
+  cacheControl: 'public, max-age=31536000, immutable',
+};
 
 async function prune(store: ObjectStore, kind: TileSet['kind'], name: string, keep: string[]) {
   const prefix = `${kind}/${name}/`;
@@ -56,24 +71,40 @@ export class FileTileStorage implements TileStorage {
   readonly kind = 'files';
   constructor(private store: ObjectStore) {}
 
-  get(s: TileSet, id: TileId) { return this.store.get(tileFileKey(s, id)); }
-  put(s: TileSet, id: TileId, file: Buffer) { return this.store.put(tileFileKey(s, id), file, putOpts); }
+  get(s: TileSet, id: TileId) {
+    return this.store.get(tileFileKey(s, id));
+  }
+  put(s: TileSet, id: TileId, file: Buffer) {
+    return this.store.put(tileFileKey(s, id), file, putOpts);
+  }
   begin(s: TileSet): TileSetWriter {
-    let tiles = 0, bytes = 0;
+    let tiles = 0,
+      bytes = 0;
     return {
-      put: async (id, file) => { await this.put(s, id, file); tiles++; bytes += file.length; },
+      put: async (id, file) => {
+        await this.put(s, id, file);
+        tiles++;
+        bytes += file.length;
+      },
       get: (id) => this.get(s, id),
       commit: async () => ({ tiles, bytes }),
       abort: async () => {},
     };
   }
-  prune(kind: TileSet['kind'], name: string, keep: string[]) { return prune(this.store, kind, name, keep); }
+  prune(kind: TileSet['kind'], name: string, keep: string[]) {
+    return prune(this.store, kind, name, keep);
+  }
 }
 
 /** The store's object as a byte-range source for Protomaps' reader. */
 class StoreSource {
-  constructor(private store: ObjectStore, private key: string) {}
-  getKey() { return this.key; }
+  constructor(
+    private store: ObjectStore,
+    private key: string,
+  ) {}
+  getKey() {
+    return this.key;
+  }
   async getBytes(offset: number, length: number) {
     const b = await this.store.getRange(this.key, offset, length);
     if (!b) throw new ArchiveMissing(this.key);
@@ -90,7 +121,11 @@ export class PmTilesStorage implements TileStorage {
   /** Open archives, newest use last. One found missing is looked for again after a minute (a build may land). */
   private readers = new Map<string, { archive: LatticeArchive; missingAt?: number }>();
 
-  constructor(private store: ObjectStore, private tmpDir: string, private maxReaders = 256) {
+  constructor(
+    private store: ObjectStore,
+    private tmpDir: string,
+    private maxReaders = 256,
+  ) {
     this.files = new FileTileStorage(store);
   }
 
@@ -105,7 +140,8 @@ export class PmTilesStorage implements TileStorage {
   }
 
   async get(s: TileSet, id: TileId) {
-    const key = archiveKey(s), r = this.reader(key);
+    const key = archiveKey(s),
+      r = this.reader(key);
     if (!r.missingAt) {
       try {
         const b = await r.archive.tile(id);
@@ -113,19 +149,26 @@ export class PmTilesStorage implements TileStorage {
       } catch (e) {
         // Not there (not built yet, or pruned since): single files only, for a minute. Anything else: open it anew.
         if (e instanceof ArchiveMissing) r.missingAt ??= Date.now();
-        else { this.readers.delete(key); throw e; }
+        else {
+          this.readers.delete(key);
+          throw e;
+        }
       }
     }
     return this.files.get(s, id);
   }
 
-  put(s: TileSet, id: TileId, file: Buffer) { return this.files.put(s, id, file); }
+  put(s: TileSet, id: TileId, file: Buffer) {
+    return this.files.put(s, id, file);
+  }
 
   begin(s: TileSet): TileSetWriter {
     return new PmTilesWriter(s, this.store, this.tmpDir, archiveKey(s), () => this.readers.delete(archiveKey(s)));
   }
 
-  prune(kind: TileSet['kind'], name: string, keep: string[]) { return prune(this.store, kind, name, keep); }
+  prune(kind: TileSet['kind'], name: string, keep: string[]) {
+    return prune(this.store, kind, name, keep);
+  }
 }
 
 /**
@@ -138,7 +181,13 @@ class PmTilesWriter implements TileSetWriter {
   private file?: Promise<FileHandle>;
   private path: string;
 
-  constructor(private set: TileSet, private store: ObjectStore, private tmpDir: string, private key: string, private landed: () => void) {
+  constructor(
+    private set: TileSet,
+    private store: ObjectStore,
+    private tmpDir: string,
+    private key: string,
+    private landed: () => void,
+  ) {
     this.path = resolve(tmpDir, `${randomUUID()}.tiles`);
   }
 
@@ -174,11 +223,13 @@ class PmTilesWriter implements TileSetWriter {
     const out = resolve(this.tmpDir, `${randomUUID()}.pmtiles`);
     const ids = [...this.index.keys()].sort((a, b) => a - b);
     // The tile data: in id order, each distinct content once.
-    const seen = new Map<string, { offset: number; length: number }>(), parts: Buffer[] = [];
+    const seen = new Map<string, { offset: number; length: number }>(),
+      parts: Buffer[] = [];
     const tiles: { tileId: number; offset: number; length: number }[] = [];
     let at = 0;
     for (const tileId of ids) {
-      const src = this.index.get(tileId)!, b = all.subarray(src.offset, src.offset + src.length);
+      const src = this.index.get(tileId)!,
+        b = all.subarray(src.offset, src.offset + src.length);
       const hash = createHash('sha1').update(b).digest('base64');
       let where = seen.get(hash);
       if (!where) {
@@ -192,14 +243,27 @@ class PmTilesWriter implements TileSetWriter {
     const bounds = { minLon: 180, minLat: 90, maxLon: -180, maxLat: -90 };
     for (const t of ids) {
       const b = tileBBox(latticeTileOf(t)!);
-      bounds.minLon = Math.min(bounds.minLon, b.west); bounds.minLat = Math.min(bounds.minLat, b.south);
-      bounds.maxLon = Math.max(bounds.maxLon, b.east); bounds.maxLat = Math.max(bounds.maxLat, b.north);
+      bounds.minLon = Math.min(bounds.minLon, b.west);
+      bounds.minLat = Math.min(bounds.minLat, b.south);
+      bounds.maxLon = Math.max(bounds.maxLon, b.east);
+      bounds.maxLat = Math.max(bounds.maxLat, b.north);
     }
     const head = encodeArchiveHead({
-      tiles, tileDataLength: at, tileContents: seen.size,
-      metadata: { ...this.set, format: TILE_FORMAT, lattice: 'level = 11 − zoom; x, y from 90 °S, 180 °W', writtenAt: new Date().toISOString() },
-      internalCompression: PmCompression.Gzip, compress: (b) => new Uint8Array(gzipSync(b)),
-      tileCompression: PmCompression.Gzip, tileType: PmTileType.Unknown, clustered: true, bounds,
+      tiles,
+      tileDataLength: at,
+      tileContents: seen.size,
+      metadata: {
+        ...this.set,
+        format: TILE_FORMAT,
+        lattice: 'level = 11 − zoom; x, y from 90 °S, 180 °W',
+        writtenAt: new Date().toISOString(),
+      },
+      internalCompression: PmCompression.Gzip,
+      compress: (b) => new Uint8Array(gzipSync(b)),
+      tileCompression: PmCompression.Gzip,
+      tileType: PmTileType.Unknown,
+      clustered: true,
+      bounds,
     });
     const g = await open(out, 'w');
     try {
@@ -209,7 +273,10 @@ class PmTilesWriter implements TileSetWriter {
       await g.close();
     }
     try {
-      await this.store.putFile(this.key, out, { contentType: 'application/vnd.pmtiles', cacheControl: putOpts.cacheControl });
+      await this.store.putFile(this.key, out, {
+        contentType: 'application/vnd.pmtiles',
+        cacheControl: putOpts.cacheControl,
+      });
     } finally {
       await rm(out, { force: true });
     }

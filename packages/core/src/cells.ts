@@ -5,7 +5,18 @@
 // regions) there is nothing.
 import type { TileSet } from './bucket';
 import type { BBox, DailyGrid, WeatherGrid } from './domain';
-import { BASE_LEVEL, PREBUILT_GROUPS, TILE_CELLS, cellCentre, cellOf, dailyFromTiles, type ConditionsManifest, type TileGrid, type TileId, type TileVariable } from './tiles';
+import {
+  BASE_LEVEL,
+  PREBUILT_GROUPS,
+  TILE_CELLS,
+  cellCentre,
+  cellOf,
+  dailyFromTiles,
+  type ConditionsManifest,
+  type TileGrid,
+  type TileId,
+  type TileVariable,
+} from './tiles';
 
 /** At most this many cells a side (~390 km × 360 km): a long route, not a region. */
 export const MAX_CELLS = 48;
@@ -23,23 +34,33 @@ export async function cellsFor(m: ConditionsManifest, b: BBox, tile: TileReader)
    * still interpolates; the tiles they are in; and a cutter that takes them out of whole tiles (all of one run or day).
    */
   const at = (level: number) => {
-    const lo = cellOf(b.south, b.west, level), hi = cellOf(b.north, b.east, level);
-    const i0 = lo.i - 1, j0 = lo.j - 1, i1 = hi.i + 1, j1 = hi.j + 1;
-    const nx = i1 - i0 + 1, ny = j1 - j0 + 1;
-    const sw = cellCentre(i0, j0, level), ne = cellCentre(i1, j1, level);
+    const lo = cellOf(b.south, b.west, level),
+      hi = cellOf(b.north, b.east, level);
+    const i0 = lo.i - 1,
+      j0 = lo.j - 1,
+      i1 = hi.i + 1,
+      j1 = hi.j + 1;
+    const nx = i1 - i0 + 1,
+      ny = j1 - j0 + 1;
+    const sw = cellCentre(i0, j0, level),
+      ne = cellCentre(i1, j1, level);
     const bbox = { south: sw.lat, west: sw.lon, north: ne.lat, east: ne.lon };
-    const N = TILE_CELLS, ids: TileId[] = [];
-    for (let y = Math.floor(j0 / N); y <= Math.floor(j1 / N); y++) for (let x = Math.floor(i0 / N); x <= Math.floor(i1 / N); x++) ids.push({ level, x, y });
+    const N = TILE_CELLS,
+      ids: TileId[] = [];
+    for (let y = Math.floor(j0 / N); y <= Math.floor(j1 / N); y++)
+      for (let x = Math.floor(i0 / N); x <= Math.floor(i1 / N); x++) ids.push({ level, x, y });
     const cut = (tiles: { id: TileId; grid: TileGrid }[]): TileGrid | undefined => {
       const full = tiles.filter((t) => t.grid.times.length);
       if (!full.length) return undefined;
-      const base = full[0].grid, values: TileGrid['values'] = {};
+      const base = full[0].grid,
+        values: TileGrid['values'] = {};
       for (const { id, grid } of full) {
         for (const [v, steps] of Object.entries(grid.values) as [TileVariable, number[][]][]) {
           const out = (values[v] ??= base.times.map(() => new Array<number>(nx * ny).fill(NaN)));
           for (let j = Math.max(j0, id.y * N); j <= Math.min(j1, id.y * N + N - 1); j++)
             for (let i = Math.max(i0, id.x * N); i <= Math.min(i1, id.x * N + N - 1); i++)
-              for (let t = 0; t < steps.length; t++) out[t][(j - j0) * nx + (i - i0)] = steps[t][(j - id.y * N) * N + (i - id.x * N)];
+              for (let t = 0; t < steps.length; t++)
+                out[t][(j - j0) * nx + (i - i0)] = steps[t][(j - id.y * N) * N + (i - id.x * N)];
         }
       }
       return { ...base, bbox, nx, ny, values, aloft: undefined };
@@ -62,17 +83,27 @@ export async function cellsFor(m: ConditionsManifest, b: BBox, tile: TileReader)
   };
   const present = <T>(xs: (T | undefined)[]) => xs.filter((x): x is T => !!x);
 
-  const weather = present(await Promise.all(Object.entries(m.models).map(async ([model, mm]) => {
-    const { ids, cut } = levelOf(mm.finest);
-    const tiles = await Promise.all(ids.flatMap((id) => PREBUILT_GROUPS.map((group) => read({ kind: 'tiles', model, run: mm.run, group }, id))));
-    return cut(present(tiles)) as WeatherGrid | undefined;
-  })));
+  const weather = present(
+    await Promise.all(
+      Object.entries(m.models).map(async ([model, mm]) => {
+        const { ids, cut } = levelOf(mm.finest);
+        const tiles = await Promise.all(
+          ids.flatMap((id) => PREBUILT_GROUPS.map((group) => read({ kind: 'tiles', model, run: mm.run, group }, id))),
+        );
+        return cut(present(tiles)) as WeatherGrid | undefined;
+      }),
+    ),
+  );
 
-  const daily = present(await Promise.all(Object.entries(m.daily ?? {}).map(async ([product, d]) => {
-    const tiles = await Promise.all(base.ids.map((id) => read({ kind: 'daily', product, day: d.day }, id)));
-    const g = base.cut(present(tiles));
-    return g && dailyFromTiles(g, d.forecastFrom);
-  })));
+  const daily = present(
+    await Promise.all(
+      Object.entries(m.daily ?? {}).map(async ([product, d]) => {
+        const tiles = await Promise.all(base.ids.map((id) => read({ kind: 'daily', product, day: d.day }, id)));
+        const g = base.cut(present(tiles));
+        return g && dailyFromTiles(g, d.forecastFrom);
+      }),
+    ),
+  );
 
   return { generatedAt: new Date().toISOString(), weather, daily };
 }
