@@ -57,7 +57,7 @@ import { AltitudeBand } from './ui/AltitudeBand';
 import { useFade } from './ui/useFade';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { ObservationCard } from './ui/ObservationCard';
-import { fetchWindModel, type WindModelResult } from './windModel';
+import { fetchWindModel, windServed, type WindModelResult } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
 import { RouteCard } from './route/RouteCard';
 import { RouteAvalanche } from './route/RouteAvalanche';
@@ -164,6 +164,9 @@ export function App() {
   const [tab, setTab] = useState<SideTab>('layers');
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
   const [phoneSide, setPhoneSide] = useState<'layers' | 'wind' | 'map'>('layers');
+  // The wind model only where a wind service answers (windModel.ts).
+  const [windOn, setWindOn] = useState(false);
+  useEffect(() => { void windServed().then(setWindOn); }, []);
   const [footer, setFooter] = useState<FooterMode>(() => footerMode(localStorage.getItem('whitelark.footer')));
   // Phone: the sheet's page (docs/PLAN-sheet-pages.md). Ids are shared by every kind of pick, so the page stays the
   // same from one pick to the next where the next has it.
@@ -716,7 +719,7 @@ export function App() {
     <NearbyStations stations={st.list} latest={st.latest} target={target} elevation={elevation} onOpen={(s) => { openStation(s.id); goTo(s.position); }} />
   );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
-  const available = new Set<SideTab>(['layers', 'map', 'wind', ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
+  const available = new Set<SideTab>(['layers', 'map', ...(windOn ? ['wind' as const] : []), ...(narrow ? [] : [...(pick ? ['point' as const] : []), ...(route ? ['route' as const] : []), ...(obs && insight ? ['obs' as const] : []), ...(station ? ['station' as const] : [])])]);
   const setTimeFromChart = (x: number) => { setPlaying(false); setTime(x); };
 
   // Pinned weather layers exclude each other: each run of them on the rail is one vertical segmented group. Map

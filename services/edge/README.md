@@ -1,12 +1,15 @@
 # @whitelark/edge
 
 A Cloudflare Worker for hosting Whitelark without a web server of your own. Cloudflare serves the built web app
-(`apps/app/dist`) as static files; the script (`src/worker.ts`, `src/conditions.ts`) answers `/api/conditions/…`
-from the bucket that the conditions builder writes to: the manifest, weather and daily tiles, the avalanche
-forecasts and observations. It also answers `/api/tilesets/<name>/{z}/{x}/{y}` (`src/tilesets.ts`): our prebuilt map
+(`apps/app/dist`) as static files; the script is the app's whole `/api`. It answers `/api/conditions/…`
+(`src/conditions.ts`) from the bucket that the conditions builder writes to: the manifest, weather and daily tiles,
+the avalanche forecasts and observations, the point card's cells (cut from the tiles here) and the weather stations.
+It also answers `/api/tilesets/<name>/{z}/{x}/{y}` (`src/tilesets.ts`): our prebuilt map
 tile sets (Austria's BEV map, `docs/PLAN-tilesets.md`), read by byte range from `tilesets/<name>.pmtiles` in the same
-bucket, kept a week in Cloudflare's cache and the browser. The point card's forecast, the stations list and the wind
-model still need a server and aren't served here. Static files are free on Workers' free plan; R2 is free up to 10 GB.
+bucket, kept a week in Cloudflare's cache and the browser. `/api/wind` is passed on to the wind service when
+`WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the
+wind model. Cutting cells takes 50–230 ms of CPU, past the free plan's 10 ms: the Worker needs Workers Paid ($5 a
+month, 30M CPU-ms included, about 375 000 point cards). R2 is free up to 10 GB.
 
 The script reads the bucket over the S3 API (`src/bucket.ts`, signed with `aws4fetch`), so any S3-compatible store
 works: R2 on Cloudflare, the local SeaweedFS in Docker Compose, where the same script runs in Wrangler's local runtime

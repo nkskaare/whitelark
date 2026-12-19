@@ -38,9 +38,9 @@ Let these weigh in on design choices:
 | `packages/windmodel` | The local wind solver, pure TypeScript, no dependencies. |
 | `services/ingest` | Wires adapters, writes the conditions bundle to `apps/app/public/data/<area>/`. |
 | `services/wind` | HTTP service for the wind model (port 5200). |
-| `services/conditions` | Weather tiles, daily products, stations and a core file per region (Norway, Sweden, Switzerland), built ahead by the builder and served by the API (port 5201, `pnpm conditions`). See `docs/PLAN-norway.md` and `docs/PLAN-regions.md`. |
-| `services/edge` | The Cloudflare Worker: the hosted app's files, and `/api/conditions` (built ahead) and `/api/tilesets` (our prebuilt map tile sets) from the bucket over the S3 API. Also runs locally in Docker Compose (port 8787). |
-| `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder, the API and the Worker (`infra/README.md`). `API_S3_*` in `infra/.env` points the readers at another bucket. |
+| `services/conditions` | The builder: weather tiles, daily products, stations and a core file per region (Norway, Sweden, Switzerland), made ahead and written to the bucket (`pnpm conditions`). It answers nothing. See `docs/PLAN-norway.md`, `docs/PLAN-regions.md` and `docs/PLAN-one-read-path.md`. |
+| `services/edge` | The Cloudflare Worker, the app's one front door: the hosted app's files, and the whole `/api`: `/api/conditions` (built ahead, the point card's cells, stations) and `/api/tilesets` (our prebuilt map tile sets) from the bucket over the S3 API, `/api/wind` passed on to `WIND_ORIGIN`. Also runs locally in Docker Compose (port 8787). |
+| `infra` | Docker Compose for the conditions stack: our own Open-Meteo, a bucket, the builder and the Worker (`infra/README.md`). `API_S3_*` in `infra/.env` points the Worker at another bucket. |
 | `apps/app` | The UI. All MapLibre code in `src/map/`; storage in `src/data/`. |
 | `pipeline/packs` | Python (uv) offline pack builder. |
 
@@ -52,7 +52,8 @@ pnpm ingest      # fetch live data into apps/app/public/data (≈ 40 s); needed 
 pnpm dev         # app on http://localhost:5199 (.claude/launch.json entry "app")
 pnpm test        # node:test via tsx, in core and adapters
 pnpm typecheck   # every package
-docker compose -f infra/docker-compose.yml --profile sync up -d --build   # conditions stack, API on :5201
+docker compose -f infra/docker-compose.yml --profile sync up -d --build   # conditions stack, the Worker's /api on :8787
+pnpm wind        # the wind model on :5200, passed on by the Worker (hidden in the app when not running)
 ```
 
 Single package: `pnpm --filter @whitelark/core test`, `cd apps/app && npx tsc --noEmit -p .`.

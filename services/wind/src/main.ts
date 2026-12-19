@@ -26,7 +26,7 @@ function inflowOf(p: WindProfile): Inflow {
 const cache = new Map<string, Promise<unknown>>();
 
 async function solve(q: URLSearchParams) {
-  const lat = Number(q.get('lat')), lon = Number(q.get('lon')), sizeM = Math.min(12, Math.max(2, Number(q.get('size') ?? 6))) * 1000;
+  const lat = Number(q.get('lat') ?? NaN), lon = Number(q.get('lon') ?? NaN), sizeM = Math.min(12, Math.max(2, Number(q.get('size') ?? 6))) * 1000;
   const time = Number(q.get('time') ?? Date.now()), model = q.get('model') ?? 'met-nordic', stable = q.get('stable') === '1';
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('lat and lon are needed');
   const t0 = performance.now();

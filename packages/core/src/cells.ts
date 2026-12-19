@@ -1,14 +1,12 @@
-// The finest cells around a point or a route: every model and every daily product as small grids, read from the
-// finest tiles of each model (1 km for MET Nordic and ICON-CH; made on the spot where the builder didn't). The point card, its graphs and a route's timing need all
-// variables of all models at a few cells; fetching whole tiles for that would cost a device ~1 MB.
-import { compression } from '../shared/compression';
-import {
-  BASE_LEVEL, TILE_CELLS, PREBUILT_GROUPS, cellCentre, cellOf, dailyFromTiles, decodeTile, unpackSync,
-  type BBox, type ConditionsManifest, type DailyGrid, type TileGrid, type TileGroup, type TileId, type TileVariable, type WeatherGrid,
-} from '@whitelark/core';
-import type { Context } from '../shared/context';
+// The finest cells around a point or a route: every model and every daily product as small grids, cut out of the
+// built tiles of each model (1 km for MET Nordic and ICON-CH). The point card, its graphs and a route's timing need all
+// variables of all models at a few cells; fetching whole tiles for that would cost a device ~1 MB. Served by the
+// Worker (services/edge) at /api/conditions/cells; `tile` reads a built tile, so where nothing was built (outside the
+// regions) there is nothing.
+import type { TileSet } from './bucket';
+import type { BBox, DailyGrid, WeatherGrid } from './domain';
+import { BASE_LEVEL, PREBUILT_GROUPS, TILE_CELLS, cellCentre, cellOf, dailyFromTiles, type ConditionsManifest, type TileGrid, type TileId, type TileVariable } from './tiles';
 
-const GROUPS = PREBUILT_GROUPS; // the aloft group is made when asked for
 /** At most this many cells a side (~390 km × 360 km): a long route, not a region. */
 export const MAX_CELLS = 48;
 
@@ -16,7 +14,10 @@ export type Cells = { generatedAt: string; weather: WeatherGrid[]; daily: DailyG
 
 export class TooLarge extends Error {}
 
-export async function cellsFor(ctx: Context, m: ConditionsManifest, b: BBox): Promise<Cells> {
+/** A built tile, decoded; undefined where there is none. */
+export type TileReader = (set: TileSet, id: TileId) => Promise<TileGrid | undefined>;
+
+export async function cellsFor(m: ConditionsManifest, b: BBox, tile: TileReader): Promise<Cells> {
   /**
    * The box's cells at a level: those whose centres surround it, and one more on each side so a point near an edge
    * still interpolates; the tiles they are in; and a cutter that takes them out of whole tiles (all of one run or day).
@@ -55,25 +56,23 @@ export async function cellsFor(ctx: Context, m: ConditionsManifest, b: BBox): Pr
     }
     return base;
   };
+  const read = async (set: TileSet, id: TileId) => {
+    const grid = await tile(set, id).catch(() => undefined);
+    return grid && { id, grid };
+  };
+  const present = <T>(xs: (T | undefined)[]) => xs.filter((x): x is T => !!x);
 
-  const weather = (await Promise.all(Object.entries(m.models).map(async ([model, mm]) => {
+  const weather = present(await Promise.all(Object.entries(m.models).map(async ([model, mm]) => {
     const { ids, cut } = levelOf(mm.finest);
-    const tiles = await Promise.all(ids.flatMap((id) => GROUPS.map(async (group) => {
-      const t = await ctx.tiles.make(model, mm.run, group, id, 'request').catch(() => undefined);
-      return t && { id, grid: t.grid as TileGrid };
-    })));
-    return cut(tiles.filter((t) => !!t)) as WeatherGrid | undefined;
-  }))).filter((g): g is WeatherGrid => !!g);
+    const tiles = await Promise.all(ids.flatMap((id) => PREBUILT_GROUPS.map((group) => read({ kind: 'tiles', model, run: mm.run, group }, id))));
+    return cut(present(tiles)) as WeatherGrid | undefined;
+  })));
 
-  const daily = (await Promise.all(Object.entries(m.daily ?? {}).map(async ([product, d]) => {
-    const { ids, cut } = base;
-    const tiles = await Promise.all(ids.map(async (id) => {
-      const file = await ctx.tileStorage.get({ kind: 'daily', product, day: d.day }, id);
-      return file && { id, grid: decodeTile<TileGrid>(unpackSync(compression, file)).grid };
-    }));
-    const g = cut(tiles.filter((t) => !!t));
+  const daily = present(await Promise.all(Object.entries(m.daily ?? {}).map(async ([product, d]) => {
+    const tiles = await Promise.all(base.ids.map((id) => read({ kind: 'daily', product, day: d.day }, id)));
+    const g = base.cut(present(tiles));
     return g && dailyFromTiles(g, d.forecastFrom);
-  }))).filter((g): g is DailyGrid => !!g);
+  })));
 
   return { generatedAt: new Date().toISOString(), weather, daily };
 }
