@@ -1,8 +1,12 @@
-# Weekly update pull requests, grouped so they don't flood the queue. CI checks each one.
+# Weekly update pull requests, grouped so they don't flood the queue. CI checks each one. Titles as
+# `chore(deps): bump …`, so they pass commitlint (commitlint.config.js).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    commit-message:
+      prefix: chore
+      include: scope
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -11,6 +15,9 @@ updates:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: chore
+      include: scope
     schedule:
       interval: weekly
     groups:
@@ -18,6 +25,9 @@ updates:
         patterns: ["*"]
   - package-ecosystem: uv
     directory: /pipeline/packs
+    commit-message:
+      prefix: chore
+      include: scope
     schedule:
       interval: weekly
     groups:

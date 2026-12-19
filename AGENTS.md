@@ -68,6 +68,10 @@ Single package: `pnpm --filter @whitelark/core test`, `cd apps/app && npx tsc --
 - **Formatting is Biome's** (`biome.json`, `docs/PLAN-format.md`): `pnpm install` installs a pre-commit hook
   (lefthook) that formats the staged files, and CI runs `pnpm format:check`. Don't hand-format against it. A commit
   that only reformats goes in `.git-blame-ignore-revs`.
+- **Commit messages and PR titles are Conventional Commits** (`commitlint.config.js`): `type(scope): what changed`,
+  e.g. `feat(app): …`, `fix(adapters): …`, `chore: …`; types feat, fix, refactor, perf, docs, style, test, build, ci,
+  chore, revert. The commit-msg hook checks commits; `.github/workflows/pr-title.yml` checks the PR title, which the
+  squash merge puts on `main`.
 - **Ask, then build in steps.** For a big feature, write a plan in `docs/PLAN-<feature>.md` first, with a Decisions
   section the user confirms; keep its Status section current.
 - **Verify in the browser** (the dev server, built-in browser) before calling UI work done. Debug hook:

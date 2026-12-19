@@ -32,10 +32,10 @@ line length 120): +79 / −31.
 
 ## Decisions (confirmed 2026-12-19)
 
-1. **Biome** (MIT / Apache-2.0, one binary, no plugins) formats TS, TSX, JS, JSON, CSS, Markdown and YAML. Settings: two spaces,
-   line width **120**, single quotes (double in JSX attributes), semicolons, arrow parentheses always, trailing
-   commas **`all`** (the most common now, and smaller diffs later). Formatting only: Biome's linter and import sorting
-   off; a short list of lint rules may come later, as its own step.
+1. **Biome** (MIT / Apache-2.0, one binary, no plugins) formats TS, TSX, JS, JSON, CSS, and (added by the user)
+   Markdown and YAML. Settings: two spaces, line width **120**, single quotes (double in JSX attributes), semicolons,
+   arrow parentheses always, trailing commas **`all`** (the most common now, and smaller diffs later). Formatting
+   only: Biome's linter and import sorting off; a short list of lint rules may come later, as its own step.
 2. **Left out:** `packages/core/src/outlines.ts` (generated), `packages/adapters/test/fixtures/` (saved responses),
    `apps/app/ios` and other native or built folders, `pnpm-lock.yaml`, and `apps/app/release-notes/`: Biome 2.6 reads
    a file's front matter as Markdown and flattens its YAML (`infra:` loses its keys), which breaks `release.ts`.
@@ -50,11 +50,17 @@ line length 120): +79 / −31.
    caught. Root scripts `pnpm format` (write) and `pnpm format:check`.
 7. **One reformat commit** for the whole repo, its hash in `.git-blame-ignore-revs` (GitHub reads it; locally
    `git config blame.ignoreRevsFile .git-blame-ignore-revs`). The repo merges by squash only, so the hash is known
-   only once the PR is on `main`: the file comes in a small follow-up that names the squashed commit. Timing: after PR #14 (`claude/app-query`, TanStack
-   Query, 67 files), which would have conflicted on nearly every file; it merged the same day. Dependabot's PRs touch
-   only `package.json`, the lockfile and workflows, so they are fine.
+   only once the PR is on `main`: the file comes in a small follow-up that names the squashed commit. Timing: after
+   PR #14 (`claude/app-query`, TanStack Query, 67 files), which would have conflicted on nearly every file; it merged
+   the same day. Dependabot's PRs touch only `package.json`, the lockfile and workflows, so they are fine.
 8. **AGENTS.md:** a line in "Commands" (`pnpm format`) and one in "Working agreements" (the hook, the CI check, the
    blame file). `CONTRIBUTING.md` the same in its own words.
+
+9. **commitlint** (MIT, added on the user's wish the same day): commit messages and PR titles follow Conventional
+   Commits, as the PR titles since #4 already do. `@commitlint/config-conventional`, with subjects free to start with
+   a name (`subject-case` off), lines up to 120, and `pnpm release`'s `Release <id>: …` let through. A commit-msg hook
+   (lefthook) checks each commit; `.github/workflows/pr-title.yml` checks the PR title (squash merges put it on
+   `main`), rerun when the title is edited. Dependabot's titles become `chore(deps): bump …`.
 
 ## Steps
 
@@ -71,12 +77,15 @@ line length 120): +79 / −31.
 - 2026-12-19: Biome 2.6.11 and lefthook 2.3.3 (exact versions, so everyone formats alike), `biome.json`,
   `lefthook.yml`, `pnpm format` / `format:check`, the CI step, AGENTS.md and CONTRIBUTING.md. Then the reformat
   commit. `.git-blame-ignore-revs` waits for the merge.
+- 2026-12-20: commitlint 21.3.0, the commit-msg hook, the PR title workflow, Dependabot's prefix. The last ten
+  commits on `main` pass.
 
 Notes:
 
-- The reformat: 278 files, about +17,800 / −4,850 lines (Markdown: tables padded, a blank line before lists, `*x*`
-  as `_x_`, the code blocks in it formatted as code; YAML: long flow lists one item per line, double quotes). Biome left one doc comment in `core/src/snowpack.ts` (before the
-  first `|` of a union) in a different place on each run; it now sits after the `|`, where it stays put.
+- The reformat: 276 files, +17,791 / −4,836 lines (Markdown: tables padded, a blank line before lists, `*x*` as
+  `_x_`, the code blocks in it formatted as code; YAML: long flow lists one item per line, double quotes).
+- Biome left one doc comment in `core/src/snowpack.ts` (before the first `|` of a union) in a different place on each
+  run; it now sits after the `|`, where it stays put.
 - Git worktrees share one hooks folder. In a checkout without `lefthook.yml` (a branch from before this), the hook
   finds no config and does nothing.
 - Python is not in the hook or CI: `pnpm format` runs `uvx ruff@0.17.8 format pipeline/packs` when uv is installed.

@@ -1,8 +1,14 @@
-# Git hooks, installed by `pnpm install` (the root package.json's `prepare` script runs `lefthook install`).
-# Skip once with `git commit --no-verify`. See docs/PLAN-format.md.
+# Git hooks, installed by `pnpm install` (the root package.json's `prepare` script runs `lefthook install`):
+# formatting of the staged files, and the commit message (commitlint.config.js). Skip both once with
+# `git commit --no-verify`. See docs/PLAN-format.md.
 pre-commit:
   jobs:
     - name: format
       glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,css,md,yml,yaml}"
       run: pnpm exec biome format --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
       stage_fixed: true
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
