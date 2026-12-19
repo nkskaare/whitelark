@@ -114,3 +114,7 @@ Each step: typecheck, tests, the app build, and the browser (map, point card, ro
   is left in the app. Checked in the browser, with the wind service running: a point's terrain and sun, a route's
   profile (189 points) and sun (24 places), the wind model (stepping the box size 7 → 4 km asked for 7 km, cancelled
   it, skipped 6 and 5 and solved 4).
+- 2026-12-19: step 6 done: `apps/app/README.md`, "How it loads data". `docs/ARCHITECTURE.md` described none of the
+  effects: unchanged. **Plan done.**
+- Found on the way, not part of this plan: the station list still asks the network in pack mode (its fetcher asks
+  the network first, then the Cache API), as it did before; the rule is that nothing in pack mode does.

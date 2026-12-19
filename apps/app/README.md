@@ -22,6 +22,29 @@ whitelark.app: the conditions, our map tile sets, and the wind model, which the 
   `/api/tilesets/<name>/{z}/{x}/{y}` (the Worker).
 - **Offline packs** in OPFS (`data/packStore.ts`). In pack mode nothing goes to the network.
 
+## How it loads data
+
+Everything the app asks for goes through [TanStack Query](https://tanstack.com/query) (`docs/PLAN-query.md`): one
+client in `data/query.ts`, and a small hook per kind of data in the file that owns it, so a component reads
+`useManifest(pack)` instead of an effect. The query key is what the answer depends on; an answer for an old key never
+shows under a new one, and the same key asked twice is one request.
+
+| Hook | File | What it does besides loading |
+|---|---|---|
+| `useManifest`, `useCore` | `data/conditions.ts` | manifest every 5 min while in front and on coming back; `startConditions` asks before the map is made |
+| `useWeatherInView`, `useDailyInView`, `useAloftInView` | `data/conditions.ts` | draws what is in memory at once, then again when the view's tiles are in |
+| `useCells` | `data/conditions.ts` | the point's and the route's cells; the last answer for the same box stays while a new run loads |
+| `useStations`, `useStationSeries` | `stations.ts`, `StationCard.tsx` (queries in `data/stations.ts`) | the last hour's values stay while the next hour loads |
+| `useRadarFrames` | `data/radar.ts` | every 5 min while in front |
+| `useWindModel`, `useTerrain`, `useSky`, `useRouteProfile`, `useRouteSun` | `windModel.ts`, `PointCard.tsx`, `sunHours.ts`, `route/` | wait for their inputs to settle (`data/useSettled.ts`) |
+
+The client's defaults: queries run whatever the browser says about the network (`networkMode: 'always'`: our
+fetchers answer from the Cache API when offline), no retries, no deep comparison of answers (they hold large grids;
+a query that should keep an equal answer says how), and no refetch on focus unless a query asks. The storage stays
+ours: tiles, core files and the last manifest in the Cache API, decoded tiles in `data/conditions.ts`' own memory,
+packs in OPFS. Query only holds answers in memory. A new kind of data: a `queryOptions` next to its fetcher and a
+`useX` hook, with `skipToken` while it has nothing to ask for.
+
 ## Screen
 
 The map fills the screen; the middle stays free.
