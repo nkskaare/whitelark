@@ -16,7 +16,7 @@
     "deploy:web": "pnpm --filter @whitelark/edge run deploy",
     "tilesets:upload": "pnpm --filter @whitelark/edge run upload-tileset",
     "release": "pnpm --filter @whitelark/app run release",
-    "prepare": "lefthook install"
+    "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; else echo \"Not a git checkout: git hooks not installed\"; fi"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
