@@ -143,6 +143,8 @@ app's README, a release note from step 5 on, this status.
 
 ## Later
 
+- A forecast-length picker (2, 5 or 7 days) that trims the hours kept, if packs' sizes call for it (decision D:
+  the whole run for now).
 - Our own terrain tile sets (Kartverket 10 m, swissALTI3D, BEV's 10 m), so packs get fine terrain again.
 - Satellite in packs (`basemap-ortho`, swisstopo's imagery) as a second map file.
 - A pack that updates its weather by itself when the phone is online (background fetch on iOS).
