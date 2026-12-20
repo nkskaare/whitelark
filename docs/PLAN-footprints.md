@@ -1,4 +1,4 @@
-# Plan: footprints, not countries
+# Plan: footprints, not countries (for every source, maps too)
 
 Before France and Italy (`docs/PLAN-france.md`, `docs/PLAN-italy.md`). Today a **region is a country**, and each
 country lists its sources per port (`packages/core/src/sources.ts`, `REGIONS`, `prefer`). That fits maps, which are
@@ -7,8 +7,10 @@ micro-regions are one set across Europe, published by many services. With France
 cost: each country repeats the same weather list, the build area is pieced together from country boxes, and the
 Euregio's bulletin (Tirol, South Tyrol, Trentino) has to be split between two countries' adapters.
 
-The idea: **each source has its own footprint, and a place takes whatever covers it.** Countries stay, but only for
-what really is national: the topo map, place names, and credits.
+The idea: **each source has its own footprint, and a place takes whatever covers it.** That holds for every kind of
+source: a weather model, an avalanche service, a station network, and a map too. A national map's footprint is its
+country's border, a model's is its domain, and South Tyrol's avalanche regions' is their own outlines. Countries are
+no longer a concept of their own, only shapes that some footprints are made of.
 
 ## Status
 
@@ -33,18 +35,21 @@ what really is national: the topo map, place names, and credits.
 So the builder already builds each model once. What ties it to countries is **where**: the area to build, the land
 mask, which core file a forecast goes in, and which box a station network is fetched over all come from countries.
 
-## The idea: three kinds of shapes
+## The idea: footprints and build areas, from one shape library
 
-All of them are named polygons in `packages/core` (`outlines.ts` grows into a small shape library), tested the same
-way (`inShape`, `kmToShape`, `boxAgainstShape`, as `inRegion` and its siblings today).
+The shapes are named polygons in `packages/core` (`outlines.ts` grows into a small shape library): countries and
+provinces from Natural Earth (as today), models' domains, the build areas below. They are tested the same way
+(`inShape`, `kmToShape`, `boxAgainstShape`, as `inRegion` and its siblings today), and a footprint may grow or shrink a
+shape by some km (swisstopo's is Switzerland's outline grown 5 km, as `area` says today).
 
-1. **Countries** (and provinces where a map is a province's, as South Tyrol's): Natural Earth's outlines, as today.
-   For: a national map's `area` and `fills`, place-name sources, credits. Nothing else.
-2. **Footprints**: where a source has data. Each catalog entry's `coverage` becomes a footprint: `'world'`, boxes as
-   today, or a named shape. For a weather model, its domain (ICON-CH's rotated grid, AROME's box, MET Nordic's). For
-   an avalanche service, the union of its micro-regions (comes with its data, so in the catalog only roughly). For a
-   station network or a daily product, its own area (seNorge's grid is Norway, SNOWGRID's Austria).
-3. **Build areas**: where our builder makes things ahead, because people go there. `nordic` (Norway and Sweden, as
+1. **Footprints**: where a source has data, for every source, maps included. Each catalog entry's `coverage`
+   becomes a footprint: `'world'`, boxes as today, or a shape (grown or shrunk). A weather model: its domain
+   (ICON-CH's rotated grid, AROME's box, MET Nordic's). An avalanche service: the union of its micro-regions (comes
+   with its data, so in the catalog only roughly). A station network or a daily product: its own area (seNorge's grid
+   is Norway, SNOWGRID's Austria). **A map: its country's border** (Kartverket: Norway; swisstopo: Switzerland grown
+   5 km; BEV and basemap.at: Austria shrunk 1.5 km; South Tyrol's basemap: the province). A place-name source for
+   search (PR #19, not merged yet): its country. Maps and weather tiles are both tiles: the footprint says which tiles to draw, fetch or pack where.
+2. **Build areas**: where our builder makes things ahead, because people go there. `nordic` (Norway and Sweden, as
    today), `alps` (from Nice to Vienna and Ljubljana), later `pyrenees`, `apennines`, `tatras`. A build area is the
    one knob for cost: the builder builds each source over its footprint ∩ the build areas. Self-hosters pick theirs
    (`BUILD_AREAS`, as `BUILD_REGIONS` today).
@@ -52,18 +57,26 @@ way (`inShape`, `kmToShape`, `boxAgainstShape`, as `inRegion` and its siblings t
 A place then gets, per port: the **first source in that port's one global list** whose footprint covers it and that
 is available. No per-country lists.
 
-| Port                | Global order (proposed)                                                                                      | Footprint                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| Weather             | `met-nordic, icon-ch, arome, icon-2i, icon, ecmwf, gfs` (finest first; the second-tier models stay pickable) | each model's domain         |
-| Wind aloft          | `icon, ecmwf, gfs`, except **Nordic: `ecmwf` first** (today's Norway and Sweden)                             | each model's domain         |
-| Avalanche           | every service; footprints don't overlap (EAWS's micro-regions), so order doesn't matter                      | the service's micro-regions |
-| Observations        | `regobs` (later others)                                                                                      | Regobs: Norway and Sweden   |
-| Stations            | all networks that cover the place, merged as today (`mergeStations`)                                         | each network's area         |
-| Daily, snowpack, UV | `senorge`, `snowgrid`, `met-nordic-daily`, `uv-daily`                                                        | their grids                 |
-| Map                 | unchanged: national maps by country, stacked (`basemaps.ts`)                                                 | countries (and provinces)   |
+| Port                                                                    | Global order (proposed)                                                                                                          | Footprint                                                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Weather                                                                 | `met-nordic, icon-ch, arome, icon-2i, icon, ecmwf, gfs` (finest first; the second-tier models stay pickable)                     | each model's domain                                                           |
+| Wind aloft                                                              | `icon, ecmwf, gfs`, except **Nordic: `ecmwf` first** (today's Norway and Sweden)                                                 | each model's domain                                                           |
+| Avalanche                                                               | every service; footprints don't overlap (EAWS's micro-regions), so order doesn't matter                                          | the service's micro-regions                                                   |
+| Observations                                                            | `regobs` (later others)                                                                                                          | Regobs: Norway and Sweden                                                     |
+| Stations                                                                | all networks that cover the place, merged as today (`mergeStations`)                                                             | each network's area                                                           |
+| Daily, snowpack, UV                                                     | `senorge`, `snowgrid`, `met-nordic-daily`, `uv-daily`                                                                            | their grids                                                                   |
+| Map (per kind: topo, grey, winter, satellite)                           | the stack's order, top first: `swisstopo, kartverket, bev, basemap-at, ign, …, opentopomap` (as `basemaps.ts` stacks them today) | each map's country or province, grown or shrunk                               |
+| Place names (search: `docs/PLAN-search.md`, PR #19, **not merged yet**) | every name source that covers the place; the search plan's own ranking merges them                                               | each source's country (Kartverket's names: Norway; geo.admin.ch: Switzerland) |
 
 Where one area needs another order (aloft in the Nordic area), the **build area** carries the override, not a
 country. That is the only per-place preference left, and the plan expects few.
+
+Maps differ in one way only: a map is clipped to its footprint per pixel at the edge (`map/tileMask.ts`, as now),
+where a weather model is picked per place. The rule is the same: the first source in the order whose footprint
+covers it. `area` and `fills` in `basemaps.ts` become the map's footprint and the fact that it fills it.
+
+Search is not in `main` yet (PR #19). When it lands, its name sources get footprints the same way; nothing in this
+plan waits for it.
 
 ## What it simplifies
 
@@ -79,14 +92,16 @@ country. That is the only per-place preference left, and the plan expects few.
   The manifest lists each part with its box; the app loads the parts whose box meets the map's view (or all: the Alps'
   shapes, simplified as Austria's, are a few hundred KB gzipped in all; decision B).
 - **Stations**: each network fetched over its own area ∩ the build areas.
-- **New countries**: a country is a map, place names and credits. Weather and avalanche come for free wherever a
+- **New countries**: a country is a shape that a map's, place names' and stations' footprints use. Weather and avalanche come for free wherever a
   footprint and a build area already cover them: Bavaria and Slovenia would get ICON-CH and their forecasts by adding
   two EAWS ids and growing `alps` a little (`docs/RESEARCH-germany-slovenia.md`).
 
 ## Decisions (proposed, to confirm)
 
-- A. **Three kinds of shapes** (countries, footprints, build areas) in `packages/core`, one shape library, one set
-  of tests. `Region.prefer` goes; `REGIONS` stays as the country list for maps and names.
+- A. **Footprints for every source, maps and place names included, and build areas**, all from one shape library
+  in `packages/core` (countries and provinces are shapes in it), one set of tests. `Region` and its `prefer` lists
+  go; `regionAt` remains only where something asks "which country" (credits, and the search plan's sources), as
+  "which shapes is this place in".
 - B. **Core files per part** (an EAWS id, Varsom, Regobs), each with its box in the manifest. The app loads the parts
   in view and around it (a margin of a few hundred km), not all of Europe. `manifest.core` stays Norway's for older
   apps, as now.
@@ -101,13 +116,13 @@ country. That is the only per-place preference left, and the plan expects few.
 - F. **The `nordic` build area** is Norway's and Sweden's outlines as today (with the 10 km coast margin), so
   Norway and Sweden build exactly the same cells as now.
 - G. **No change anyone can see in Norway, Sweden, Switzerland and Austria.** A test walks a grid of places across
-  the four and checks that the model, aloft source, avalanche service, stations and daily products picked are the
-  same before and after.
+  the four and checks that the model, aloft source, avalanche service, stations, daily products and maps picked are
+  the same before and after (the border test in `basemaps.test.ts` stays as it is).
 - H. **Offline packs are a box the user draws, plus a forecast length.** The user picks a box on the map and how far
   ahead the weather should reach (say 2 or 5 days). Only the tiles inside the box are downloaded, as packs do today
   (Davos's): a country decides which map, never how much of it. From the box we work out the rest, by shape:
-  - **the map**: the national maps whose country shapes meet the box, stacked as online (Auto), with the open map
-    under them; the pack builder's `--country` goes;
+  - **the map**: the maps whose footprints meet the box, stacked as online (Auto), with the open map under them;
+    the pack builder's `--country` goes;
   - **the terrain**: the finest open terrain model whose shape covers the box, else the global one;
   - **the weather**: the model Auto picks over the box (the first in the global list whose footprint covers it), its
     tiles for the box and the chosen hours, bundled with the map, plus the avalanche parts and stations in the box.
@@ -119,7 +134,8 @@ country. That is the only per-place preference left, and the plan expects few.
 
 ## Steps
 
-1. **Shapes and the picker (A, D, G).** The shape library; footprints on the catalog; build areas `nordic` and `alps`
+1. **Shapes and the picker (A, D, G).** The shape library; footprints on the catalog and on the maps (`area` and
+   `fills` become footprints); build areas `nordic` and `alps`
    (Switzerland and Austria only, for now); `ranked` and `pick` from the global lists and footprints; the
    before-and-after test. No change in the app's behaviour.
 2. **The builder (E, F, I).** Build areas instead of `buildPlan`'s countries: models, daily products and stations over
