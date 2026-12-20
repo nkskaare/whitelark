@@ -61,18 +61,22 @@ Conclusions:
 ```ts
 /** What a place is, in our words. The source's own word stays alongside (`sourceKind`). */
 export type PlaceKind =
+  // terrain
   | 'peak'
   | 'ridge'
   | 'pass'
   | 'glacier'
   | 'valley'
-  | 'area' // terrain
+  | 'area'
+  // water
   | 'lake'
-  | 'river' //                                          water
+  | 'river'
+  // where people are
   | 'hut'
   | 'farm'
   | 'village'
-  | 'town' //                       where people are
+  | 'town'
+  // the rest
   | 'transport'
   | 'other';
 
