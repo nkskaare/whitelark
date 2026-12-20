@@ -100,12 +100,11 @@ test('one weather model: Auto picks at the centre, a picked one is kept, and pas
 test('the size limit: a big box fits only at a lower detail, a huge one not at all', () => {
   const small = fittingDetail(HEMSEDAL, { basemap: 'topo' });
   assert.equal(small, 'detailed');
-  // Hemsedal and the mountains around, about 55 × 55 km.
-  const big = box(7.9, 60.7, 8.9, 61.2);
-  const b = planPack(big, { basemap: 'topo', detail: 'detailed' });
+  // Jotunheimen to Hemsedal, about 110 × 110 km: too big at Detailed, fits as an overview.
+  const big = box(7.6, 60.6, 9.6, 61.6);
+  const b = planPack(big, { basemap: 'topo', detail: 'detailed', stopPastLimit: true });
   assert.ok(!b.fits && b.bytes > PACK_MAX_BYTES);
-  const d = fittingDetail(big, { basemap: 'topo' });
-  assert.ok(d && d !== 'detailed', d);
-  // Jotunheimen to Hemsedal, about 110 × 110 km: too big even as an overview.
-  assert.equal(fittingDetail(box(7.6, 60.6, 9.6, 61.6), { basemap: 'topo' }), undefined);
+  assert.equal(fittingDetail(big, { basemap: 'topo' }), 'overview');
+  // Southern Norway, about 380 × 550 km: too big even as an overview.
+  assert.equal(fittingDetail(box(5, 59, 12, 64), { basemap: 'topo' }), undefined);
 });

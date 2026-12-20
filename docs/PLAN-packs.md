@@ -41,6 +41,24 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
     tiles on the device. Until then the limit allows smaller boxes than decision I's table: see the table there.
   - Along Austria's borders, the last 1.5 km of Austria is blank in a pack: online, OpenTopoMap shows there.
   - Next: step 2, building on the device.
+- 2026-12-20: **step 2 done** (`apps/app/src/data/packBuild.ts`, no button yet).
+  - `buildBoxPack(request)` fetches each map tile's layers through the same fetcher as the map. It draws them into
+    one image, clipped at footprints and greyed as in the stack, and re-encodes it: WebP where the browser writes it,
+    else JPEG, or PNG for a tile with a see-through part (Safari). Terrain tiles are kept as sent.
+  - Tiles go to OPFS in batches of 128, each its own file, with a journal. A stopped build resumes where the journal
+    ends (`unfinishedBuilds`). At the end the batches are joined behind a PMTiles head (core's `encodeArchiveHead`)
+    into the `topo` and `dem` archives and a manifest, so packStore lists and opens it like any pack.
+  - Checked in the browser:
+    - **Hemsedal at Standard:** stopped after the first batch, resumed, and finished: 573 map tiles (zoom 8–14, as
+      the prebuilt pack) and 57 terrain tiles. Map 7.8 MB (prebuilt 6.25 MB), terrain 6.6 MB; about 20 s with a
+      warm cache, 90 s cold. It opens in pack mode, with the map and relief from the pack.
+    - **A Rätikon box across the Swiss–Austrian border:** swisstopo from its archive, BEV and basemap.at; the border
+      looks as it does online.
+  - Size estimates (`packs.ts`) now use stored sizes (JPEG, a little above WebP), measured by re-encoding sample
+    tiles. In Norway a pack is about 2.5 / 3.8 / 6 MB per 100 km² (Overview, Standard, Detailed), so 250 MB holds
+    about 110 × 110 km as an overview or 65 × 65 km at Detailed. Decision I's table holds roughly; the terrain
+    (about 100 KB a tile, kept as PNG) is now the biggest part of an overview.
+  - Next: step 3, weather in the pack.
 
 ## What exists
 

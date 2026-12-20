@@ -26,25 +26,26 @@ export const PACK_TERRAIN_ZOOM = 12;
 export const PACK_MAX_BYTES = 250 * 2 ** 20;
 
 /**
- * Bytes per tile as each map's server sends them (KB, at z12 and coarser, z13, z14, z15 and finer), measured
- * 2026-12-20 on four mountain tiles each: Jotunheimen, Davos, Innsbruck. Tiles hold more detail as they zoom in, and
- * PNG maps less as the detail per tile thins out. A map not listed counts as DEFAULT_TILE_KB.
+ * Bytes per tile as a pack stores them (KB, at z12 and coarser, z13, z14, z15 and finer). Map tiles are re-encoded on
+ * the device (WebP, or JPEG where the browser can't write it); these are the JPEG sizes, a little above WebP's, so the
+ * estimate holds on any device. The terrain is kept as sent (PNG). Measured 2026-12-20 on four mountain tiles each:
+ * Jotunheimen, Davos, Innsbruck. basemap.at's colour map is 512 px a tile.
  */
 const TILE_KB: Record<string, [number, number, number, number]> = {
-  kartverket: [95, 82, 63, 24],
-  'kartverket-greyscale': [74, 65, 55, 29],
-  swisstopo: [23, 30, 32, 36],
-  'swisstopo-grey': [23, 28, 30, 35],
-  'basemap-at': [53, 45, 46, 35],
-  'basemap-at-grey': [108, 106, 99, 98],
-  bev: [26, 29, 31, 26],
+  kartverket: [16, 17, 16, 8],
+  'kartverket-greyscale': [16, 15, 15, 8],
+  swisstopo: [20, 27, 29, 30],
+  'swisstopo-grey': [20, 27, 29, 31],
+  'basemap-at': [51, 46, 36, 34],
+  'basemap-at-grey': [23, 21, 16, 17],
+  bev: [28, 31, 31, 29],
   terrain: [115, 108, 97, 77],
 };
-const DEFAULT_TILE_KB = 50;
+const DEFAULT_TILE_KB = 30;
 /** One weather tile file of one layer group, all of a run's hours, as sent (gzip): MET Nordic, ICON-CH, ECMWF. */
 const WEATHER_FILE_KB = 45;
 
-/** A map tile's size in bytes, as its server sends it. */
+/** A tile's size in bytes, as a pack stores it. */
 export function tileBytes(id: string, z: number): number {
   const kb = TILE_KB[id];
   return (kb ? kb[Math.max(0, Math.min(3, z - 12))] : DEFAULT_TILE_KB) * 1024;
