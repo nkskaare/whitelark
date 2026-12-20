@@ -8,12 +8,15 @@ It also answers `/api/tilesets/<name>/{z}/{x}/{y}` (`src/tilesets.ts`): our preb
 tile sets (Austria's BEV map, `docs/PLAN-tilesets.md`), read by byte range from `tilesets/<name>.pmtiles` in the same
 bucket, kept a week in Cloudflare's cache and the browser. `/api/wind` is passed on to the wind service when
 `WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the
-wind model. Cutting cells takes 50–230 ms of CPU, past the free plan's 10 ms: the Worker needs Workers Paid ($5 a
+wind model. `/api/search/<region>/<text>` (`src/search.ts`, `docs/PLAN-search.md`) asks that country's place-name
+API (Kartverket, geo.admin.ch; the adapters in `@whitelark/adapters`) and answers its places, kept a day in
+Cloudflare's cache; no bucket. geo.admin.ch asks for a contact in the User-Agent: set `SEARCH_CONTACT` (an e-mail
+address or a URL, a variable or a secret) on a stack of your own; without it the Worker sends whitelark.app's. Cutting cells takes 50–230 ms of CPU, past the free plan's 10 ms: the Worker needs Workers Paid ($5 a
 month, 30M CPU-ms included, about 375 000 point cards). R2 is free up to 10 GB.
 
 The script is a [Hono](https://hono.dev) app (MIT, built for Workers), so the endpoints read as a route table:
 `src/worker.ts` puts the routes together and adds what they share (CORS, GET and HEAD only, the 404 and the 500, and
-Cloudflare's cache for `/api/conditions` and `/api/tilesets`); `src/conditions.ts` and `src/tilesets.ts` hold the
+Cloudflare's cache for `/api/conditions`, `/api/tilesets` and `/api/search`); `src/conditions.ts`, `src/tilesets.ts` and `src/search.ts` hold the
 routes and check their parameters; reading the bucket and the archives stays in `src/bucket.ts` and `@whitelark/core`.
 The cache keys by address and keeps an answer as long as its `Cache-Control` says (nothing marked `no-store`); packed
 answers are kept as plain bytes with `X-Whitelark-Packed` and `X-Whitelark-Type` and go out packed again. The tests

@@ -69,6 +69,8 @@ services:
       S3_SECRET_ACCESS_KEY: ${API_S3_SECRET_ACCESS_KEY:-whitelark-local-only}
       # The wind model (services/wind, `pnpm wind` on this machine); unset: /api/wind answers 404, as on whitelark.app.
       WIND_ORIGIN: ${WIND_ORIGIN:-http://host.docker.internal:5200}
+      # For place search: a contact (e-mail or URL) in the User-Agent geo.admin.ch asks for. Unset: whitelark.app's.
+      SEARCH_CONTACT: ${SEARCH_CONTACT:-}
     ports: ["${WORKER_PORT:-8787}:8787"]
     depends_on: [storage]
     restart: unless-stopped

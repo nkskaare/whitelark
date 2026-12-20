@@ -49,6 +49,20 @@ unit tests alone miss most of a decoder's problems.
 Frost comes first; a station of a later network within 300 m of one already listed is the same one and is left out
 (`mergeStations` in core).
 
+## Place names
+
+For search (`docs/PLAN-search.md`), run in the Worker (`services/edge/src/search.ts`), not in the ingest. Each one
+implements core's `PlaceSearch` and maps the source's kinds to `PlaceKind` with a table next to it, keeping the
+source's own word (`sourceKind`). `placeSearches` in the registry makes them; `prefer.places` in core's `REGIONS`
+says which one a country uses.
+
+| Source                   | Adapter                   | Notes                                                                                                                                                                                |
+| ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kartverket (place names) | `norway/kartverket.ts`    | `/stedsnavn/v1/navn`, a prefix search, and a typo search when that found fewer than five. Active names only; addresses and the sea left out. Ids `ssr:<stedsnummer>`. CC BY 4.0      |
+| swisstopo (geo.admin.ch) | `switzerland/geoadmin.ts` | SearchServer, `origins=gazetteer`. Kind and canton from the label; single buildings and streets left out; huts found by name. Wants a User-Agent with a contact. Ids `geoadmin:<id>` |
+
+Both answer `PlaceSearchError` (`common/http.ts`) with the upstream's status when it refuses.
+
 ## Avalanche forecasts and observations
 
 - **Varsom** (`norway/varsom.ts`), **SLF** (`switzerland/slf.ts`) and the **Austrian services** (`austria/eaws.ts`).

@@ -25,8 +25,14 @@ export type MapDetailPref = 'screen' | 'standard';
  */
 export type LocationMarkerPref = 'beacon' | 'arrow';
 
-export type Prefs = { sunModel: SunModelPref; mapDetail: MapDetailPref; locationMarker: LocationMarkerPref };
-const DEFAULTS: Prefs = { sunModel: 'auto', mapDetail: 'screen', locationMarker: 'beacon' };
+export type Prefs = {
+  sunModel: SunModelPref;
+  mapDetail: MapDetailPref;
+  locationMarker: LocationMarkerPref;
+  /** The place search (ui/SearchBar): its button on the right rail and its hotkeys. */
+  search: boolean;
+};
+const DEFAULTS: Prefs = { sunModel: 'auto', mapDetail: 'screen', locationMarker: 'beacon', search: true };
 const KEY = 'whitelark.prefs';
 
 let prefs: Prefs = (() => {

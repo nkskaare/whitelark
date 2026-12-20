@@ -149,6 +149,9 @@ importers:
 
   services/edge:
     dependencies:
+      '@whitelark/adapters':
+        specifier: workspace:*
+        version: link:../../packages/adapters
       '@whitelark/core':
         specifier: workspace:*
         version: link:../../packages/core

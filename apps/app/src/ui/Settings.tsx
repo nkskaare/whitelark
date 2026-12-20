@@ -172,6 +172,20 @@ function Help({ legend, onTab }: { legend?: LegendProps; onTab: (t: SettingsTab)
   );
 }
 
+/** A device preference, not saved with views: search is about this device's user, not a trip. */
+function SearchSwitch() {
+  const prefs = usePrefs();
+  return (
+    <label className="check">
+      <input type="checkbox" checked={prefs.search} onChange={(e) => setPrefs({ search: e.target.checked })} />
+      <span>
+        Search for place names (Norway and Switzerland) and coordinates: the magnifier at the top of the right bar, or /
+        and Ctrl K. Kept on this device, not in saved views.
+      </span>
+    </label>
+  );
+}
+
 function Appearance(p: {
   theme: ThemeId;
   onTheme: (t: ThemeId) => void;
@@ -210,6 +224,9 @@ function Appearance(p: {
           summer view can leave it out; on by default from November to May.
         </span>
       </label>
+
+      <h4>Search</h4>
+      <SearchSwitch />
 
       <h4>Time track</h4>
       <label className="check">

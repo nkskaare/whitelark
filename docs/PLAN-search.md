@@ -1,6 +1,6 @@
 # Plan: search
 
-Status: all decisions confirmed 2026-12-20. Not started.
+Status: all decisions confirmed 2026-12-20. Built (steps 1–6), in review.
 
 A search field: type a mountain, hut, lake or town, or a coordinate, and the map goes there. Place-name resolution
 only, kept simple: no search over the app's own things for now. The roadmap sketched it as "Place search (later, online only)", with one adapter per country. That is
@@ -102,9 +102,6 @@ export type Place = {
 
 export type PlaceQuery = {
   text: string;
-  /** The map's centre, for sources that can narrow by it. */
-  near?: LatLon;
-  limit?: number;
   signal?: AbortSignal;
 };
 
@@ -114,27 +111,19 @@ export interface PlaceSearch {
   search(q: PlaceQuery): Promise<Place[]>;
 }
 
-/** One row of the app's list: a place, or a typed coordinate. */
-export type Hit = {
-  what: 'place' | 'coordinate';
-  id: string;
-  name: string;
-  /** The spelling that matched and where, for bold letters. */
-  matched: { text: string; from: number; to: number };
-  at?: LatLon;
-  bbox?: BBox;
-  place?: Place;
-  score: number;
-};
+/** A ranked place: how it matched (which spelling, where, for bold letters), its score and distance. */
+export type PlaceHit = { place: Place; match: NameMatch; score: number; distanceM?: number };
 ```
+
+As built, the coordinate row is the app's own (`ui/SearchBar.tsx`), not a core type.
 
 Also in core:
 
 - **`normalize(text)`**: lower case, accents folded, `ø → o`, `æ → ae`, `å → a`, `ß → ss`. Used to compare and rank
   only; the upstream gets the text as typed.
-- **`match(query, name)`**: which spelling matched and where, for the bold letters and the score: the whole name, its
-  start, the start of a later word, an alternative name, or none of these (the upstream's fuzzy match).
-- **`rank`, `merge`** (below), **`parseCoordinate`** (below).
+- **`matchName`, `matchPlace`**: which spelling matched and where, for the bold letters and the score: the whole name,
+  its start, the start of a later word, every word's start, a near spelling, or none.
+- **`rankPlaces`, `mergePlaces`** (below), **`parseCoordinate`**, **`formatLatLon`** (below).
 - **The source registry** gets the port `places`, the two sources in `SOURCES` (licence, credit, access), and
   `prefer.places` for Norway and Switzerland. Sweden, Austria and the world have none. The list's credits
   come from there.
@@ -146,11 +135,12 @@ the source's own word.
 
 - **`norway/kartverket.ts`**, Kartverket's place names (`/navn`). It asks `sok=<text>*` (prefix), and from five
   letters on also `sok=<text>&fuzzy=true` in parallel, since the two can't be combined (tried: `galdhopig*` with
-  fuzzy gives Galholman, Galdhøe, Gald). It asks up to 50 hits. With no location bias, a common start (`st*`) gives 50
-  of thousands, so with `near` it also asks within the municipality there (`knr`, found once per 10 km cell with
-  `/punkt`). It keeps the types a person outdoors looks for (terrain, water, huts and seters, farms, towns, passes,
-  lifts) and drops the rest (addresses, sea floor, school districts, roads, other buildings). Historical names go into
-  `alt`, and `stedsnummer` is the id.
+  fuzzy gives Galholman, Galdhøe, Gald). As built, the typo search is asked only when the prefix found fewer than
+  five, after it, not in parallel. It asks up to 50 hits. With no location bias, a common start (`st*`) gives 50 of
+  thousands; asking within the municipality (`knr` via `/punkt`) is left for later. It keeps the types a person
+  outdoors looks for (terrain, water, huts and seters, farms, towns, passes, lifts) and drops the rest (addresses, sea
+  floor, school districts, roads, other buildings). Historical names are left out; other spellings of the same place
+  (Sami, Kven) go into `alt`, and `stedsnummer` is the id.
 - **`switzerland/geoadmin.ts`**, geo.admin.ch's SearchServer, `origins=gazetteer`, `sr=4326`, `limit=50`. The kind
   comes from the label's `<i>…</i>` and `objectclass`; the name and canton from the label. A small table gives the
   kind (`Alpiner Gipfel`, `Hauptgipfel` → peak, `Gondelbahn` → transport, `Gletscher` → glacier, …).
@@ -190,11 +180,12 @@ What it costs, and how the plan meets it:
 
 ### The route
 
-- **`GET /api/search/<region>/<text>`**, `region` one of `no`, `se`, `ch` (from `REGIONS`), with `?near=<lat>,<lon>`
-  rounded to 0.1° (about 10 km, so neighbours share the cache) for sources that use it.
-- **The answer:** `{ source, places: Place[] }`, in the upstream's order, at most 50. Unknown region or no source:
-  404. An upstream timeout (3 s, `AbortSignal.timeout`): 504. A 429: 503 with `Retry-After`. Errors are `no-store`.
-- **Cache key:** the region, the text normalized (trimmed, lower case, single spaces) and the rounded `near`.
+- **`GET /api/search/<region>/<text>`**, `region` a region with a `places` source in `REGIONS` (`no`, `ch` for now).
+  No `near`: neither source uses one yet.
+- **The answer:** `{ region, places: Place[] }`, in the upstream's order, at most 50 per request. Unknown region or no
+  source: 404. Text under 2 or over 100 letters: 400. An upstream timeout (3 s, `AbortSignal.timeout`): 504. A 429:
+  503 with `Retry-After`. Other failures: 502. Errors are `no-store`.
+- **Cache key:** the region and the text normalized (trimmed, lower case, single spaces).
   `Cache-Control: public, max-age=86400`.
 - **CORS** as for the rest of `/api` (GET only).
 
@@ -219,7 +210,9 @@ What it costs, and how the plan meets it:
 One number per hit, from parts that are data in core (`RANK`), so they can be tuned without code:
 
 - **Match:** the whole name equal to the text > the name starts with it > a later word starts with it > a match on
-  an alternative name > the upstream's fuzzy match.
+  an alternative name > a near spelling (a typo: one letter off per four typed, or the text inside a word). A name
+  nothing like the text is left out: geo.admin.ch answers any text with loose guesses ("Goldbuck" for
+  "galdhopiggen").
 - **Kind:** a weight per `PlaceKind`. Places people travel to and from (peaks, huts, towns, passes, glaciers, lakes)
   weigh more than small ones (farms, rivers, `other`). The same for every sport, with no ski-only weights (decision 10).
 - **Distance from the view's centre:** nothing inside the view, then falling off slowly with the logarithm of the
@@ -235,19 +228,20 @@ One number per hit, from parts that are data in core (`RANK`), so they can be tu
 
 ### Time and cancelling
 
-- **One query per country:** `queryOptions` with `['search', region, normalized text, near]`, `staleTime` a day, the
+- **One query per country:** `queryOptions` with `['search', region, normalized text]`, `staleTime` a day, the
   query's `signal` passed to `fetch`, and a 5 s timeout. TanStack Query cancels a query nobody waits for any more
   (typing on, closing the field), so a late answer never shows under newer text.
-- **Results show as they come:** a coordinate at once, each country when it answers. A late
-  country adds its hits without moving the row under the pointer or the keyboard's selection (new hits go below until
-  the next key).
+- **Results show as they come:** a coordinate at once, each country when it answers. As built, the list is ranked
+  again as each country answers (both answer within a few tenths of a second); keeping the first order made a
+  late, better hit fall off the list.
 - **A country that failed** gets one line at the bottom ("Switzerland's names did not load", or "busy"), not an error over
   the list.
 
 ## Coordinates
 
-`parseCoordinate(text, near?)` in core returns zero, one or two candidates. Two means the order was unclear, and the
-one nearer the view comes first. Each is a hit at the top of the list with the coordinate written in decimal degrees.
+`parseCoordinate(text)` in core returns one coordinate or none. Without letters the first number is the latitude,
+unless it is over 90. The hit sits at the top of the list, written in decimal degrees, and no place names are asked
+for it.
 
 - **Decimal degrees:** `61.6364, 8.3125`, `61.6364 8.3125`, `61,6364 8,3125` (Norwegian comma), with `N`/`S`/`E`/`W`/`Ø`
   on either side.
@@ -381,6 +375,12 @@ release note.
 - Per-view kind weights (paddling: lakes and rivers first).
 
 ## Status
+
+- 2026-12-20: built: core (`places.ts`, `coords.ts`), the two adapters with saved answers, the Worker's
+  `/api/search`, the field, the setting, the docs. Checked in the browser on desktop and at 375 px: "galdhopiggen"
+  (the peak first, the map at zoom 13 with the point card), "Matterhorn" (the peak before the gondolas), "glitter",
+  `61°38'N 8°18'E`. Not done from the plan: the municipality search, a stable order while answers come in, a
+  measured Worker CPU time.
 
 - 2026-12-20: decision 9 narrowed: only decimal degrees and degrees-minutes(-seconds) for now.
 - 2026-12-20: decision 12 confirmed: no app's own things, only place names through the Worker, and coordinates.

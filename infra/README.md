@@ -25,6 +25,9 @@ The wind model (`services/wind`) isn't in Compose: run it with `pnpm wind` on po
 `/api/wind` on to it (`WIND_ORIGIN`, `http://host.docker.internal:5200` here). Where no wind service answers, the app
 hides the wind model (as on whitelark.app for now).
 
+Place search (`/api/search`) asks Kartverket and geo.admin.ch from the Worker. geo.admin.ch asks for a contact in the
+User-Agent: put `SEARCH_CONTACT=` (your e-mail address or site) in `infra/.env`; unset, the Worker sends whitelark.app's.
+
 ## Our prebuilt map tile sets
 
 `docs/PLAN-tilesets.md`. Maps we cut ahead ourselves, one PMTiles file each at `tilesets/<name>.pmtiles` in the bucket,

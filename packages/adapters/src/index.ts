@@ -3,7 +3,7 @@ export { RegobsAdapter } from './norway/regobs';
 export { OpenMeteoAdapter, OpenMeteoDailyAdapter, windProfile } from './global/openmeteo';
 export { SeNorgeAdapter } from './norway/senorge';
 export { RainViewerAdapter } from './global/rainviewer';
-export { HttpError, RateLimited, USER_AGENT } from './common/http';
+export { HttpError, PlaceSearchError, RateLimited, USER_AGENT } from './common/http';
 export { FrostAdapter } from './norway/frost';
 export { HydApiAdapter } from './norway/hydapi';
 export { VegvesenAdapter } from './norway/vegvesen';
@@ -15,4 +15,13 @@ export { LwdTirolAdapter } from './austria/lwdtirol';
 export { SnowgridAdapter } from './austria/snowgrid';
 export { MeteoSwissAdapter } from './switzerland/meteoswiss';
 export { ImisAdapter } from './switzerland/imis';
-export { avalancheSources, observationSources, stationSources, dailySources, type SourceKeys } from './registry';
+export { KartverketPlaces, placesFromKartverket } from './norway/kartverket';
+export { GeoAdminPlaces, placesFromGeoAdmin } from './switzerland/geoadmin';
+export {
+  avalancheSources,
+  observationSources,
+  stationSources,
+  dailySources,
+  placeSearches,
+  type SourceKeys,
+} from './registry';

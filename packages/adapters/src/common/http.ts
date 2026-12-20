@@ -22,6 +22,16 @@ export class RateLimited extends HttpError {
   }
 }
 
+/** A live search API's refusal or failure, with its status (429: busy). The Worker passes it on; nothing retries. */
+export class PlaceSearchError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 /** Longer waits than this are not waited out: the caller gets a RateLimited error and decides. */
 const MAX_WAIT_S = 120;
 
