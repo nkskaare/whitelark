@@ -28,6 +28,7 @@ import {
 import { clipTile } from '../map/tileMask';
 import { fetchTile } from '../map/tileFetch';
 import type { PackKind, PackManifest, Progress } from './packStore';
+import { fetchPackConditions } from './packWeather';
 
 export type BoxPackRequest = {
   /** The pack's id: lower-case letters, digits and dashes. */
@@ -36,6 +37,8 @@ export type BoxPackRequest = {
   box: BBox;
   basemap: string;
   detail: PackDetail;
+  /** The weather model; none: Auto, picked at the box's centre. */
+  model?: string;
 };
 
 /** Tiles fetched at once: a few per server, as a map in a browser asks. */
@@ -191,11 +194,11 @@ export async function unfinishedBuilds(): Promise<BoxPackRequest[]> {
 
 /**
  * Builds the pack of a box: the map's and the terrain's tiles fetched, the map's re-encoded, written in batches,
- * then joined into the two archives and the manifest. Starts again where a stopped build of the same id ended.
+ * then joined into the two archives; then the conditions (packWeather.ts), and the manifest last. Starts again where a stopped build of the same id ended.
  */
 export async function buildBoxPack(
   r: BoxPackRequest,
-  onProgress: (p: Progress & { kind: PackKind }) => void,
+  onProgress: (p: Progress & { kind: PackKind | 'weather' }) => void,
   signal: AbortSignal,
 ): Promise<PackManifest> {
   if (!/^[a-z0-9-]+$/.test(r.id)) throw new Error(`Bad pack id ${r.id}`);
@@ -284,6 +287,7 @@ export async function buildBoxPack(
     attribution: { topo: plan.map.credits.join(' · '), dem: plan.terrain.credit },
     hillshade: basemap(r.basemap).hillshade,
     detail: r.detail,
+    weather: await fetchPackConditions(r.id, r.box, r.model, (p) => onProgress({ ...p, kind: 'weather' }), signal),
   };
   await writeFile(dir, `${r.id}.pack.json`, [JSON.stringify(manifest)]);
   for (const kind of ['topo', 'dem'] as PackKind[])

@@ -6,6 +6,7 @@ import { mercatorBox, mercatorRange, stackLayers, tileLayers } from '../src/mapS
 import {
   fittingDetail,
   packSource,
+  packConditions,
   packTileLayers,
   packTiles,
   packWeather,
@@ -13,6 +14,7 @@ import {
   PACK_MAX_BYTES,
 } from '../src/packs';
 import { isArchive } from '../src/tileSources';
+import { tilesFor } from '../src/tiles';
 
 const box = (west: number, south: number, east: number, north: number): BBox => ({ west, south, east, north });
 const HEMSEDAL = box(8.3, 60.8, 8.75, 60.98);
@@ -107,4 +109,64 @@ test('the size limit: a big box fits only at a lower detail, a huge one not at a
   assert.equal(fittingDetail(big, { basemap: 'topo' }), 'overview');
   // Southern Norway, about 380 × 550 km: too big even as an overview.
   assert.equal(fittingDetail(box(5, 59, 12, 64), { basemap: 'topo' }), undefined);
+});
+
+test("a pack's conditions: one model's tiles, aloft, daily products and core parts in the box, nothing else", () => {
+  const NORWAY_BOX = box(4.5, 57.9, 31.3, 71.3),
+    ALPS_BOX = box(1.5, 43.2, 16.3, 49.5);
+  const model = (run: string, finest: number, built: BBox[]) => ({
+    run,
+    runs: [run, '2026-12-20T06:00:00.000Z'],
+    availableAt: run,
+    everySec: 3600,
+    builtAll: built,
+    finest,
+  });
+  const m = {
+    generatedAt: '2026-12-20T14:00:00.000Z',
+    models: {
+      'met-nordic': model('2026-12-20T13:00:00.000Z', 0, [NORWAY_BOX]),
+      'icon-ch': model('2026-12-20T12:00:00.000Z', 0, [ALPS_BOX]),
+      ecmwf: model('2026-12-20T06:00:00.000Z', 3, [NORWAY_BOX, ALPS_BOX]),
+    },
+    daily: {
+      senorge: { day: '2026-12-20', days: ['2026-12-20'], name: 'seNorge', builtAll: [NORWAY_BOX], builtAt: '' },
+      snowgrid: {
+        day: '2026-12-20',
+        days: ['2026-12-20'],
+        name: 'SNOWGRID',
+        builtAll: [box(9.5, 46.3, 17.2, 49.1)],
+        builtAt: '',
+      },
+    },
+    cores: {
+      varsom: { path: 'core/varsom/a.json', generatedAt: '', box: NORWAY_BOX, source: 'varsom' },
+      regobs: { path: 'core/regobs/a.json', generatedAt: '', box: NORWAY_BOX, source: 'regobs' },
+      slf: { path: 'core/slf/a.json', generatedAt: '', box: box(5.9, 45.8, 10.6, 47.9), source: 'slf' },
+    },
+  };
+  const c = packConditions(m, HEMSEDAL);
+  assert.equal(c.model, 'met-nordic');
+  assert.equal(c.aloft, 'ecmwf');
+  assert.deepEqual(Object.keys(c.manifest.models).sort(), ['ecmwf', 'met-nordic']);
+  assert.deepEqual(c.manifest.models['met-nordic'].builtAll, [HEMSEDAL]);
+  assert.deepEqual(Object.keys(c.manifest.daily ?? {}), ['senorge']);
+  assert.deepEqual(Object.keys(c.manifest.cores ?? {}).sort(), ['regobs', 'varsom']);
+  assert.equal(c.manifest.core?.path, 'core/varsom/a.json');
+  // Five groups of MET Nordic from level 0 up, aloft at levels 3 and 4, seNorge from level 3, two core files.
+  const tiles = (from: number, to = 5) => {
+    let n = 0;
+    for (let l = from; l <= to; l++) n += tilesFor(HEMSEDAL, l).length;
+    return n;
+  };
+  assert.equal(c.paths.length, 5 * tiles(0) + tiles(3, 4) + tiles(3) + 2);
+  assert.ok(c.paths.every((p) => !p.includes('icon-ch') && !p.includes('snowgrid') && !p.includes('slf')));
+  assert.equal(c.until, '2026-12-23T07:00:00.000Z'); // the run plus MET Nordic's 66 h
+  // A model picked by hand is kept. Davos gets ICON-CH and SLF, no seNorge; SNOWGRID as online, where it was built
+  // (Austria's box reaches Davos).
+  assert.equal(packConditions(m, HEMSEDAL, 'ecmwf').model, 'ecmwf');
+  const d = packConditions(m, DAVOS);
+  assert.equal(d.model, 'icon-ch');
+  assert.deepEqual(Object.keys(d.manifest.cores ?? {}), ['slf']);
+  assert.deepEqual(Object.keys(d.manifest.daily ?? {}), ['snowgrid']);
 });

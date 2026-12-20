@@ -4,6 +4,7 @@
 import { FileSource, PMTiles } from 'pmtiles';
 import type { BBox } from '@whitelark/core';
 import { DATA_BASE } from './base';
+import type { PackWeather } from './packWeather';
 
 export type PackKind = 'topo' | 'dem';
 
@@ -21,6 +22,8 @@ export type PackManifest = {
   hillshade?: boolean;
   /** Set on installed packs: the detail level that was downloaded. */
   detail?: DetailId;
+  /** A pack of a box built on the device: its conditions (data/packWeather.ts), in the folder `<id>.conditions`. */
+  weather?: PackWeather;
 };
 
 export type DetailId = 'overview' | 'standard' | 'detailed';
@@ -152,7 +155,8 @@ export const opfsPackStore: PackStore = {
 
   async remove(id) {
     const dir = await root();
-    for await (const [name] of dir.entries()) if (name.startsWith(`${id}.`)) await dir.removeEntry(name);
+    for await (const [name] of dir.entries())
+      if (name.startsWith(`${id}.`)) await dir.removeEntry(name, { recursive: true }); // the conditions are a folder
   },
 
   async open(id) {

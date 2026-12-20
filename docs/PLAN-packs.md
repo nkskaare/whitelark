@@ -59,6 +59,25 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
     about 110 × 110 km as an overview or 65 × 65 km at Detailed. Decision I's table holds roughly; the terrain
     (about 100 KB a tile, kept as PNG) is now the biggest part of an overview.
   - Next: step 3, weather in the pack.
+- 2026-12-20: **step 3 done** (`apps/app/src/data/packWeather.ts`, `packConditions` in core).
+  - A pack keeps the conditions as the files the app reads online, at the same paths under the conditions API. It
+    also keeps a manifest cut down to the pack: its one model (the user's, or Auto at the box's centre among the
+    models built), the aloft model, the daily products built over the box, and the core parts whose box meets it,
+    each "built" over the box only. So step 4 can answer the app's reads from the pack with the hooks unchanged.
+  - Plus the stations in the box: the list, their latest values and each one's last 72 hours, at the paths the app
+    asks. Files are kept packed (gzip) in `<id>.conditions/`.
+  - `buildBoxPack` fetches them after the map. `updatePackWeather` fetches the latest run: files already held are
+    kept, the manifest is written last, files it no longer lists go after. Removing a pack removes the folder.
+  - Checked in the browser against the local stack:
+    - **Hemsedal:** MET Nordic's latest run (104 hours, to 23 December), ECMWF's wind aloft, seNorge, MET Nordic
+      daily, UV, and the core files. 80 files, 3.5 MB. A tile reads back with all its hours.
+    - **A box around a station (Abisko):** the station with its series.
+    - **Update weather** with no new run fetched nothing, in 67 ms.
+  - The local stack's builder is older (one core file per country, no box), so a pack takes all four: the fallback
+    `coresNear` already has for such builders.
+  - Not checked: an update that brings a new run and removes the old one's files (the same code path as a first
+    fetch, then the removal).
+  - Next: step 4, pack mode reads the pack.
 
 ## What exists
 
