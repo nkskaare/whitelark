@@ -17,40 +17,6 @@ const topAt = (stack: (typeof BASEMAPS)[number], p: LatLon) =>
     .map((u) => basemap(u.id))
     .find((m) => !m.layerOnly && m.footprint && inShapeGrown(region(m.footprint.shape), p, m.footprint.growKm))?.id;
 
-/**
- * Every 300 m over the Swiss and Liechtenstein border with Austria, from the Rhine south of Lake Constance to the
- * Italian border. (On the lake and Austria's own shore of it, OpenTopoMap shows, as along Austria's other borders.)
- */
-function* border() {
-  for (let lon = 9.45; lon <= 10.55; lon += 0.004)
-    for (let lat = 46.75; lat <= 47.45; lat += 0.0027) yield { lat, lon };
-}
-
-/** Every 300 m over a box, near two outlines: within 3 km of both. */
-function* nearBoth(a: string, b: string, south: number, north: number, west: number, east: number) {
-  for (let lon = west; lon <= east; lon += 0.004)
-    for (let lat = south; lat <= north; lat += 0.0027) {
-      const p = { lat, lon };
-      if (inShapeGrown(region(a), p, 3) && inShapeGrown(region(b), p, 3)) yield p;
-    }
-}
-
-test('Auto: along the Swiss–Austrian border, every place gets swisstopo or an Austrian map, never a gap', () => {
-  const ch = region('ch'),
-    at = region('at');
-  for (const stack of auto) {
-    let checked = 0;
-    for (const p of border()) {
-      // Along the shared border: within 3 km of both outlines, inside either or in a sliver between them. (Along
-      // Austria's other borders, Italy's too, the Austrian maps stop short, by design, and OpenTopoMap shows there.)
-      if (!inShapeGrown(ch, p, 3) || !inShapeGrown(at, p, 3) || inShapeGrown(region('it'), p, 3)) continue;
-      checked++;
-      assert.ok(topAt(stack, p), `${stack.id}: nothing at ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`);
-    }
-    assert.ok(checked > 1000, `${stack.id}: ${checked} places`);
-  }
-});
-
 test('Auto: each country gets its own map, and swisstopo the first 2 km of Austria', () => {
   for (const stack of auto) {
     const maps = stack.under!.map((u) => basemap(u.id));
@@ -79,20 +45,9 @@ test('Auto: each country gets its own map, and swisstopo the first 2 km of Austr
   }
 });
 
-test('Auto: around Mont Blanc and along the Swiss–Italian border, a national map everywhere, each in its own country', () => {
+// The borders are walked for every map in maps.test.ts; these pin the choices made along them.
+test('Auto: around Mont Blanc and along the Swiss–Italian border, each country gets its own map', () => {
   for (const stack of auto) {
-    let checked = 0;
-    // Geneva to the Simplon (France, Switzerland, Italy), and the Simplon to the Stelvio (Switzerland, Italy).
-    for (const [a, b, box] of [
-      ['ch', 'fr', [45.8, 46.45, 5.95, 7.1]],
-      ['fr', 'it', [45.6, 46.0, 6.75, 7.1]],
-      ['ch', 'it', [45.8, 46.65, 7.0, 10.5]],
-    ] as const)
-      for (const p of nearBoth(a, b, ...box)) {
-        checked++;
-        assert.ok(topAt(stack, p), `${stack.id}: nothing at ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`);
-      }
-    assert.ok(checked > 3000, `${stack.id}: ${checked} places`);
     for (const [name, p, want] of [
       ['Chamonix', { lat: 45.92, lon: 6.87 }, 'ign'],
       ['Annecy', { lat: 45.9, lon: 6.13 }, 'ign'],
@@ -109,14 +64,6 @@ test('Auto: around Mont Blanc and along the Swiss–Italian border, a national m
     ] as const)
       assert.equal(topAt(stack, p)?.replace('-grey', ''), want, `${stack.id}: ${name}`);
   }
-});
-
-test("every map a stack names exists, and fits the stack's layers", () => {
-  for (const p of BASEMAPS) for (const u of p.under ?? []) assert.equal(basemap(u.id).id, u.id, `${p.id}: ${u.id}`);
-  assert.ok(
-    Math.max(...BASEMAPS.map((p) => p.under?.length ?? 0)) <= 8,
-    'MapView has eight layers underneath (BASE_LAYERS)',
-  );
 });
 
 test('boxAgainstShape: inside, outside, or across the outline', () => {

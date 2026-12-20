@@ -10,6 +10,14 @@ about ten other files. The aim: **adding a map is one new file and a release not
 
 - 2026-12-20: drafted, from a read of the Italy (IGMI) and France (IGN) commits and of the code they touched.
   Decisions proposed, **not confirmed**. Nothing built.
+- 2026-12-20: decisions **confirmed, with changes** (below, "Changes on confirming"), and built in one go rather than
+  in steps (pre-release: breaking between steps is fine). Nine map classes in `packages/core/src/maps/<country>/`,
+  the registry in Auto's order, `derive.ts` making all 22 entries (Auto stacks, editions, greys, the contour overlay),
+  outlines defined per country, the Worker's relays from maps made with its `MAP_KEY_*` secrets, `MapView`'s layer
+  slots from `MAX_UNDER`/`MAX_OVER`, `TILE_KB` gone into the maps, `maps.test.ts` over every map. Every entry's stack
+  was compared with a saved copy of the old one: the same, apart from the boxes (within 0.1°), the two renamed ids,
+  Kartverket's bounds (now Norway's outline: Jan Mayen to Svalbard), and OpenTopoMap now under swisstopo picked by
+  name. Not yet looked at in the browser. SCAN 25 waits for IGN's terms.
 
 ## Why a map touches so many files (read from the code, 2026-12-20)
 
@@ -418,7 +426,30 @@ export const ignScan25: MapDef = {
 - The key and Cloudflare's cache: the cache key is our own address (`/api/relay/ign-scan25/z/x/y`), so the key never
   appears in it.
 
-## Decisions (proposed, to confirm)
+## Changes on confirming (2026-12-20)
+
+What was built differs from the proposal where the user decided otherwise; `packages/core/src/maps/types.ts` and its
+README are the reference, the sketches above are kept as written.
+
+- **Maps are classes, made with the server's keys.** `MapClass = new (keys: MapKeys) => MapDef`; `createMaps(keys)`
+  makes them all. The Worker passes its `MAP_KEY_<NAME>` secrets as `{ <name>: value }` (`mapKeys` in
+  `services/edge/src/relay.ts`), so a keyed map puts its key in its own `upstream` and only the Worker's copy has it.
+  This replaces K's `RelayTiles.key` and `RELAY_` names. (Lantmäteriet for Sweden would come the same way.)
+- **Each country's folder defines its outline** (`maps/<country>/outline.ts`: Natural Earth's codes, tolerance, the
+  box to keep), and a map names its outline object, not a country id: `outline: ITALY`, `growKm: 0`. This replaces
+  `countries.ts`. `shapes.ts` and the outline script read the outlines from `maps/outlines.ts`; Sweden has an outline
+  folder with no map yet.
+- **More metadata per map**: `provider` (name, URL), `terms.licence` (name, URL), `terms.source`, `terms.note`. The
+  settings list each map with its provider, licence and credit.
+- **E, simpler**: coverage and bounds are the box of the outline (grown with the map). Norway's outline keeps only
+  the rings inside a box (as France's), which drops Bouvet Island; Jan Mayen and Svalbard stay.
+- **H, the rule refined**: a pair is skipped only where neither map grows past its border and one stops short of it
+  (Austria and Italy); two maps that stop at their borders must still cover the slivers. Checked by setting IGN's
+  `growKm` to 0 and swisstopo's to −1: the test fails at the border where it should.
+- **A confirmed**, in core. A self-registering pattern (maps registering themselves, so core needn't list them) is
+  left for later.
+
+## Decisions (confirmed 2026-12-20, with the changes above)
 
 - **A. Where it lives.** `packages/core/src/maps/`, one file per map in a folder per country, a registry in
   `maps/index.ts`. Not a new package: map files are data, and core's map logic and the Worker read them. (The brief
@@ -490,7 +521,7 @@ anything on purpose.
 7. **Later, when IGN's terms are known: SCAN 25** (J, K): `key` on `RelayTiles`, the Worker reads it, the map file,
    `infra/README.md`.
 
-Steps 1 to 6 have no user-visible change: one PR with `no-release-note`, or one per step.
+Steps 1 to 6 done together (2026-12-20), not one by one. Step 7 waits for IGN's terms.
 
 ## Open questions
 

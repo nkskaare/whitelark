@@ -4,7 +4,7 @@
 import type { BBox, LatLon } from './domain';
 import { pointInRing } from './grid';
 import { ALPS_RING } from './drawn';
-import { OUTLINES } from './outlines';
+import { COUNTRY_OUTLINES } from './maps/outlines';
 
 export type Shape = {
   id: string;
@@ -20,27 +20,22 @@ const ringBox = (ring: [number, number][]): BBox => ({
   east: Math.max(...ring.map((q) => q[0])),
 });
 
-const COUNTRY_NAMES: Record<string, string> = {
-  no: 'Norway',
-  se: 'Sweden',
-  ch: 'Switzerland',
-  at: 'Austria',
-  fr: 'France',
-};
+/**
+ * The countries a place is put in (`countryAt`), by their ids (ISO 3166 alpha-2, lower case), in the order a place is
+ * looked for in them: a sources matter (France is one, Italy not yet). Their outlines, and every other country's a map
+ * is cut at, are defined in the maps' country folders (maps/<country>/outline.ts).
+ */
+const COUNTRY_IDS = ['no', 'se', 'ch', 'at', 'fr'];
 
-/** The countries, by their ids (ISO 3166 alpha-2, lower case), in the order a place is looked for in them. */
-export const COUNTRIES: Shape[] = Object.entries(COUNTRY_NAMES).map(([id, name]) => ({
-  id,
-  name,
-  rings: OUTLINES[id],
-}));
+export const COUNTRIES: Shape[] = COUNTRY_IDS.map((id) => COUNTRY_OUTLINES.find((o) => o.id === id)!);
 
 /**
- * Shapes in the library that are not (yet) countries a place is put in (`countryAt`): footprints and build areas may
- * use them. Italy's outline (IGMI's map is cut at it), and the Alps we drew (drawn.ts) for the `alps` build area.
+ * Shapes in the library that are not (yet) countries a place is put in: footprints and build areas may use them.
+ * The other countries' outlines (Italy's: IGMI's map is cut at it), and the Alps we drew (drawn.ts) for the `alps`
+ * build area.
  */
 const OTHER_SHAPES: Shape[] = [
-  { id: 'it', name: 'Italy', rings: OUTLINES.it },
+  ...COUNTRY_OUTLINES.filter((o) => !COUNTRY_IDS.includes(o.id)),
   { id: 'alps', name: 'The Alps', rings: [ALPS_RING] },
 ];
 

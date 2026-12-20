@@ -178,27 +178,17 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 
 ## Maps, views and settings
 
-- **Base maps** (`packages/core/src/basemaps.ts`): **Topo** and **Topo grey** stack each country's own map
-  (Kartverket, BEV in Austria, swisstopo, Plan IGN in France, IGMI in Italy, over OpenTopoMap), so there is no choice to make. BEV's map is a tile set we
-  cut ourselves (`pipeline/packs/build_bev_map.py`) and host (`tileset` in `tileSources.ts`, `docs/PLAN-tilesets.md`):
-  `map/tileFetch.ts` asks the app's own `/api/tilesets`, from zoom 8; under it lies basemap.at's web map (no contour
-  lines), for the coarser zooms and wherever BEV has no tile or the API can't be reached. In the stack, each national map is drawn only in its own country (`area`;
-  `map/tileMask.ts` clips the tiles across the border and never fetches those outside): swisstopo in Switzerland and
-  Liechtenstein and 2 km past their border, BEV and basemap.at in Austria up to 1.5 km short of its border (past it
-  their tiles are blank or white), Plan IGN in France (with Monaco) and 1 km past it, IGMI in Italy (with San Marino
-  and the Vatican). Each country gets its own map; swisstopo, which draws its neighbours as fully as Switzerland, lies
-  above the others, so it is favoured where they meet, and Plan IGN (which draws its neighbours faintly) above IGMI
-  (white past Italy), so the slivers between two outlines are covered. Tests walk the Swiss borders and Mont Blanc's;
-  along Austria's other borders (Italy's too) OpenTopoMap shows the last stretch. Plan IGN (IGN's open WMTS, no key)
-  has faint contour lines of its own, so IGN's contour layer (`ign-contours`, `layerOnly`: an overlay, never offered on
-  its own and never counted as filling a tile) lies over it from zoom 13. Not in offline packs yet: France is blank
-  there until IGN's terms for tiles kept on a device are read (`docs/PLAN-france.md`). IGMI's map (CC BY 4.0, a faint
-  IGM logo on each tile) sends no CORS header, so it comes through our Worker (`relay` in `tileSources.ts`,
-  `/api/relay/igmi`, cached at the edge) and is packable. France is a country (`countryAt`: its name, e.g. in the
-  offline panel); Italy is an outline only. Their Alps are in the `alps` build area (a shape of our own,
-  `packages/core/src/drawn.ts`), so ICON-CH is built ahead there, as in Switzerland and Austria. Tiles a
-  map above fills are never downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria, IGN's in France, over Esri). swisstopo's
-  winter map with ski routes can be picked too.
+- **Base maps** (one file per map in `packages/core/src/maps/`, its README for adding one): **Topo**, **Topo grey** and
+  **Satellite** stack each country's own map over a map for everywhere (OpenTopoMap, Esri's imagery), so there is no
+  choice to make; each map can still be picked by name, with its grey, imagery or winter edition. The stacks, the greys
+  of maps without one (the colour map at saturation −1) and each map's boxes are made from the maps' files, in the
+  order of `maps/index.ts` (the first on top where two meet). In a stack each national map is drawn only in its own
+  country, grown or shrunk by its `growKm` (`map/tileMask.ts` clips the tiles across the border and never fetches those
+  outside); `test/maps.test.ts` walks every border between two of them. Tiles a map above fills are never downloaded.
+  How tiles are reached is the map's `tiles`: the provider's own server, our Worker (`/api/relay`, for IGMI, which
+  sends no CORS header), a tile set we host (BEV's, `/api/tilesets`, `docs/PLAN-tilesets.md`), or a provider's PMTiles
+  archive (swisstopo's, for packs); only `map/tileFetch.ts` and the Worker know how each is fetched. Each map's terms,
+  licence and credit are in its file, and the settings list them.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
   saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.

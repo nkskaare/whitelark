@@ -2,7 +2,7 @@
 // them (mapStack.ts), the terrain, and one weather model's tiles. Pure: the app's pack builder fetches what this lists,
 // and the box picker shows its sizes before anything is downloaded. Nothing here knows a provider: maps are stack
 // layers, each a TileSource, and models are sources by footprint.
-import { basemap, type BasemapProvider } from './basemaps';
+import { BASEMAPS, basemap, type BasemapProvider } from './basemaps';
 import type { BBox, LatLon } from './domain';
 import { mercatorBox, mercatorRange, tileLayers, type StackLayer } from './mapStack';
 import { countryAt } from './shapes';
@@ -46,24 +46,14 @@ export const PACK_MAX_BYTES = 250 * 2 ** 20;
  * estimate holds on any device. The terrain is kept as sent (PNG). Measured 2026-12-20 on four mountain tiles each:
  * Jotunheimen, Davos, Innsbruck. basemap.at's colour map is 512 px a tile.
  */
-const TILE_KB: Record<string, [number, number, number, number]> = {
-  kartverket: [16, 17, 16, 8],
-  'kartverket-greyscale': [16, 15, 15, 8],
-  swisstopo: [20, 27, 29, 30],
-  'swisstopo-grey': [20, 27, 29, 31],
-  'basemap-at': [51, 46, 36, 34],
-  'basemap-at-grey': [23, 21, 16, 17],
-  bev: [28, 31, 31, 29],
-  igmi: [105, 110, 100, 75],
-  terrain: [115, 108, 97, 77],
-};
+const TERRAIN_KB: [number, number, number, number] = [115, 108, 97, 77];
 const DEFAULT_TILE_KB = 30;
 /** One weather tile file of one layer group, all of a run's hours, as sent (gzip): MET Nordic, ICON-CH, ECMWF. */
 const WEATHER_FILE_KB = 45;
 
 /** A tile's size in bytes, as a pack stores it. */
 export function tileBytes(id: string, z: number): number {
-  const kb = TILE_KB[id];
+  const kb = id === 'terrain' ? TERRAIN_KB : BASEMAPS.find((p) => p.id === id)?.packKb;
   return (kb ? kb[Math.max(0, Math.min(3, z - 12))] : DEFAULT_TILE_KB) * 1024;
 }
 
