@@ -7,7 +7,22 @@ import type { BBox, LatLon } from './domain';
 import { mercatorBox, mercatorRange, tileLayers, type StackLayer } from './mapStack';
 import { countryAt } from './shapes';
 import { covers, pick, sourceInfo, type SourceInfo } from './sources';
-import { ALOFT_LEVEL, finestLevel, MAX_LEVEL, PREBUILT_GROUPS, tilesFor, type TileGroup, type TileId } from './tiles';
+import {
+  ALOFT_LEVEL,
+  ALOFT_TOP,
+  BASE_LEVEL,
+  coresNear,
+  dailyPath,
+  finestLevel,
+  MAX_LEVEL,
+  PREBUILT_GROUPS,
+  tilePath,
+  tilesFor,
+  type ConditionsManifest,
+  type CoreEntry,
+  type TileGroup,
+  type TileId,
+} from './tiles';
 import { TERRAIN_TILES, type TileSource } from './tileSources';
 
 export type PackDetail = 'overview' | 'standard' | 'detailed';
@@ -211,4 +226,81 @@ export function fittingDetail(box: BBox, o: Omit<PackOptions, 'detail'>): PackDe
   for (const detail of ['detailed', 'standard', 'overview'] as PackDetail[])
     if (planPack(box, { ...o, detail, stopPastLimit: true }).fits) return detail;
   return undefined;
+}
+
+// ---------- The conditions a pack holds (step 3) ----------
+//
+// The same files the app reads online, at the same paths under the conditions API (tiles, daily tiles, core files),
+// and a manifest cut down to the pack: its one model, the aloft model, the daily products and the avalanche parts in
+// the box, each "built" over the box only. In pack mode the app reads these instead of the network (step 4).
+
+export type PackConditions = {
+  /** The manifest as the pack has it. */
+  manifest: ConditionsManifest;
+  /** The files to fetch, as paths under the conditions API. */
+  paths: string[];
+  model: string;
+  aloft?: string;
+  /** The weather's last hour: the run plus the model's forecast length. */
+  until: string;
+};
+
+const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
+
+/** Tiles from a level up to the coarsest, over a box. */
+const levelsOver = (b: BBox, from: number, to = MAX_LEVEL) => {
+  const out: TileId[] = [];
+  for (let l = from; l <= to; l++) out.push(...tilesFor(b, l));
+  return out;
+};
+
+/**
+ * What a pack of a box keeps of the conditions, from the latest manifest: one weather model (Auto: the one picked at
+ * the box's centre among those built), every layer group from its finest level up; the aloft model's wind aloft; the
+ * daily products built over the box, their latest day; and the core parts (avalanche, observations) whose box meets
+ * it. Where the model has no data in the box, there is none in the pack: no other model fills in (decision E).
+ */
+export function packConditions(m: ConditionsManifest, box: BBox, modelId?: string): PackConditions {
+  const centre = centreOf(box),
+    built = (id: string) => !!m.models[id];
+  const model = modelId && built(modelId) ? modelId : pick('weather', centre, built)?.id;
+  if (!model) throw new Error('No weather model built for this box');
+  const aloft = pick('aloft', centre, built)?.id;
+  const mm = m.models[model];
+  const paths: string[] = [];
+  for (const g of PREBUILT_GROUPS)
+    for (const t of levelsOver(box, mm.finest ?? BASE_LEVEL)) paths.push(tilePath(model, mm.run, g, t));
+  const models: ConditionsManifest['models'] = { [model]: { ...mm, runs: [mm.run], built: box, builtAll: [box] } };
+  if (aloft) {
+    const am = m.models[aloft];
+    for (const t of levelsOver(box, ALOFT_LEVEL, ALOFT_TOP)) paths.push(tilePath(aloft, am.run, 'aloft', t));
+    models[aloft] ??= { ...am, runs: [am.run], built: box, builtAll: [box] };
+  }
+  const daily: NonNullable<ConditionsManifest['daily']> = {};
+  for (const [p, d] of Object.entries(m.daily ?? {})) {
+    if (!(d.builtAll ?? (d.built ? [d.built] : [])).some((b) => meets(b, box))) continue;
+    daily[p] = { ...d, days: [d.day], built: box, builtAll: [box] };
+    for (const t of levelsOver(box, BASE_LEVEL)) paths.push(dailyPath(p, d.day, t));
+  }
+  const cores: Record<string, CoreEntry> = {};
+  for (const c of coresNear(m))
+    if (!c.box || meets(c.box, box)) {
+      const { part, ...entry } = c;
+      cores[part] = entry;
+      paths.push(entry.path);
+    }
+  const horizon = sourceInfo(model)?.horizonH ?? 48;
+  return {
+    manifest: {
+      ...m,
+      models,
+      daily,
+      cores,
+      core: cores.varsom ? { path: cores.varsom.path, generatedAt: cores.varsom.generatedAt } : undefined,
+    },
+    paths,
+    model,
+    aloft,
+    until: new Date(Date.parse(mm.run) + horizon * 3600e3).toISOString(),
+  };
 }

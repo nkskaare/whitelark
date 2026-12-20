@@ -24,7 +24,10 @@ whitelark.app: the conditions, our map tile sets, and the wind model, which the 
 - **Offline packs** in OPFS (`data/packStore.ts`). In pack mode nothing goes to the network. A pack of any box is
   built on the device (`data/packBuild.ts`): each map tile made as the map shows it (core's `mapStack.ts`), through
   `map/tileFetch.ts`, re-encoded (WebP, or JPEG/PNG where the browser can't write WebP), in batches that resume after
-  a stop. No button for it yet (docs/PLAN-packs.md, step 5).
+  a stop. Its conditions (`data/packWeather.ts`): the files the app reads online, at the same paths, for the box only
+  (one model, its wind aloft, the daily products, the avalanche parts; no stations, whose values would be stale), in the
+  folder `<id>.conditions`; "Update weather" fetches the latest run. Pack mode doesn't read them yet (step 4). No
+  button for any of it yet (docs/PLAN-packs.md, step 5).
 
 ## How it loads data
 

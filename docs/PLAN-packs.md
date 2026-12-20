@@ -59,6 +59,26 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
     about 110 × 110 km as an overview or 65 × 65 km at Detailed. Decision I's table holds roughly; the terrain
     (about 100 KB a tile, kept as PNG) is now the biggest part of an overview.
   - Next: step 3, weather in the pack.
+- 2026-12-20: **step 3 done** (`apps/app/src/data/packWeather.ts`, `packConditions` in core).
+  - A pack keeps the conditions as the files the app reads online, at the same paths under the conditions API. It
+    also keeps a manifest cut down to the pack: its one model (the user's, or Auto at the box's centre among the
+    models built), the aloft model, the daily products built over the box, and the core parts whose box meets it,
+    each "built" over the box only. So step 4 can answer the app's reads from the pack with the hooks unchanged.
+  - Files are kept packed (gzip) in `<id>.conditions/`.
+  - `buildBoxPack` fetches them after the map. `updatePackWeather` fetches the latest run: files already held are
+    kept, the manifest is written last, files it no longer lists go after. Removing a pack removes the folder.
+  - Checked in the browser against the local stack:
+    - **Hemsedal:** MET Nordic's latest run (104 hours, to 23 December), ECMWF's wind aloft, seNorge, MET Nordic
+      daily, UV, and the core files. 80 files, 3.5 MB. A tile reads back with all its hours.
+    - **Update weather** with no new run fetched nothing, in 67 ms.
+  - The local stack's builder is older (one core file per country, no box), so a pack takes all four: the fallback
+    `coresNear` already has for such builders.
+  - Not checked: an update that brings a new run and removes the old one's files (the same code path as a first
+    fetch, then the removal).
+  - Next: step 4, pack mode reads the pack.
+- 2026-12-20: the user: **no stations in packs.** They tell what is measured now, and a pack's data is stale when it
+  is used: a pack holds the map and the forecasts. Taken out of step 3 (it had fetched the stations in the box with
+  their last 72 hours); decision F updated. Step 4: pack mode shows no stations.
 
 ## What exists
 
@@ -120,9 +140,10 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   model has no data in the box (past ICON-CH's or MET Nordic's edge, at sea), that part has no weather, as a part
   with no national map has no map (decision B). One rule for everything: download the bounding box's tiles; what
   isn't there is blank.
-- F. **Avalanche and stations, by box.** (confirmed 2026-12-20) The core parts whose box meets the pack's box (`coresNear` with no margin),
-  and the stations inside it with their last days of values. Updated with the weather.
-- G. **Pack mode reads everything from the pack.** (confirmed 2026-12-20) Weather tiles, daily tiles, core parts and stations come from the
+- F. **Avalanche by box, no stations** (confirmed 2026-12-20; stations dropped the same day). The core parts whose
+  box meets the pack's box (`coresNear` with no margin). No weather stations: what they measured is stale by the time
+  a pack is used; a pack holds the map and the forecasts. Updated with the weather.
+- G. **Pack mode reads everything from the pack.** (confirmed 2026-12-20) Weather tiles, daily tiles and core parts come from the
   pack's files in OPFS, behind the same hooks (`useWeatherInView`, `useCore`, …): a source per hook, online or pack.
   The fixed area's bundle (`services/ingest`, `cacheApiBundleStore`) is no longer what answers in pack mode; it stays
   as the offline fallback outside packs until a later plan drops it.
@@ -155,10 +176,10 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 
 ## What a pack holds
 
-One folder in OPFS per pack: `map.pmtiles` (the clipped maps, WebP), `dem.pmtiles` (terrain), `weather.pmtiles` (the
-model's tiles, as the bucket's archives: `LatticeArchive`), `daily.pmtiles`, `core.json.gz` (the parts merged),
-`stations.json.gz`, and `pack.json`: the box, detail level, sources and credits per file, the model and its run, when
-the weather was fetched.
+In the OPFS folder `packs`, per pack (as built in steps 2 and 3): `<id>.topo.pmtiles` (the map, each tile as the map
+shows it, WebP or JPEG/PNG), `<id>.dem.pmtiles` (terrain, PNG), the folder `<id>.conditions/` (the conditions files at
+their paths under the conditions API, packed, and a manifest cut down to the pack), and `<id>.pack.json`: the box,
+detail level, credits, zooms, and the weather's model, run, reach and when it was fetched.
 
 ## Steps
 
@@ -167,7 +188,7 @@ the weather was fetched.
 2. **Building on the device**: read the box's tiles (tiles, PMTiles by range, our tile sets), clip at footprints,
    write `map.pmtiles` and `dem.pmtiles`; resumable, with progress. Checked against a prebuilt pack of the same box
    (Hemsedal: the same map tiles).
-3. **Weather in the pack**: the model's tiles, daily tiles, core parts and stations into the pack; Update weather.
+3. **Weather in the pack**: the model's tiles, daily tiles and core parts into the pack (no stations); Update weather.
 4. **Pack mode reads the pack** (decision G), the area's bundle no longer answering there.
 5. **The box picker** in the offline panel (decision H). Then the prebuilt packs go (decision A).
 
