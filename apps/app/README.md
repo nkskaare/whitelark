@@ -183,9 +183,17 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   with editable colour scales, which buttons stay on the rail, the sun model and map detail, hotkeys, release notes
   (`releaseNotes.ts`: one file per release in `release-notes/`, read at build time; the newest is the version shown, and a
   release not yet seen puts a dot on the gear. Notes for the next release go in `release-notes/next/`, see its README).
+- **Search** (`ui/SearchBar.tsx`, `data/search.ts`, `docs/PLAN-search.md`): the magnifier at the top of the right
+  rail, `/` or Ctrl/⌘ K. Place names in Norway (Kartverket) and Switzerland (swisstopo), asked live through the
+  Worker's `/api/search/<region>/<text>`, one query per country, ranked in the app by `rankPlaces` in core (how well
+  the name matches, the kind, the distance from the map's centre); and coordinates in decimal degrees or degrees and
+  minutes (`parseCoordinate`). Picking one flies the map there (closer for a peak than for an area) and opens the
+  point card, as a tap there would. The last eight picks show before typing (`whitelark.search.recent`). Offline and
+  in pack mode only coordinates and recent picks; nothing is kept for offline. Off in Settings → Appearance (a device
+  preference, `prefs.search`).
 - **Hotkeys** (`ui/hotkeys.ts`, one list for the keys and the help): Space play · ←/→ an hour (Shift: a day) · N now ·
   1–6 a weather layer · W wind · S A D O R E map features · B base map · T 3D · L map layers · P side panel ·
-  F footer · ? legend · , settings · Esc close.
+  F footer · / or Ctrl/⌘ K search · ? legend · , settings · Esc close.
 - **Disclaimer** (`ui/Disclaimer.tsx`): accepted once per device and per version of its text, before the map loads.
 - Stored in localStorage under `whitelark.*`.
 

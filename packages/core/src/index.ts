@@ -26,3 +26,5 @@ export * from './bucket';
 export * from './pmtiles';
 export * from './startPlace';
 export * from './cells';
+export * from './places';
+export * from './coords';

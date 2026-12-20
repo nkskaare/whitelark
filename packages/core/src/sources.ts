@@ -17,7 +17,8 @@ export type Port =
   | 'avalanche' //     avalanche forecasts (AvalancheForecastSource)
   | 'observations' //  field observations (ObservationSource)
   | 'stations' //      weather station networks (StationSource)
-  | 'radar'; //        precipitation radar (RadarSource)
+  | 'radar' //         precipitation radar (RadarSource)
+  | 'places'; //       place-name search (PlaceSearch, places.ts), live, through the Worker
 
 /** Where a source has data: everywhere, or inside these boxes (outlines can come later). */
 export type Coverage = 'world' | BBox[];
@@ -76,6 +77,29 @@ const ALPS: BBox = { south: 43.2, west: 1.5, north: 49.5, east: 16.3 };
 const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
 
 export const SOURCES: SourceInfo[] = [
+  // Place names (docs/PLAN-search.md): each country's live search API, asked by the Worker.
+  {
+    id: 'kartverket-names',
+    name: 'Stedsnavn (SSR)',
+    provider: 'Kartverket',
+    ports: ['places'],
+    coverage: [NORWAY, SVALBARD],
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: '© Kartverket',
+    note: 'Alle stadnamn er henta frå SSR ©Kartverket.',
+  },
+  {
+    id: 'geoadmin-names',
+    name: 'swissNAMES3D (geo.admin.ch search)',
+    provider: 'swisstopo',
+    ports: ['places'],
+    coverage: [SWITZERLAND],
+    access: 'open',
+    licence: 'swisstopo OGD',
+    attribution: '© swisstopo',
+    note: 'Fair use; the Worker sends a User-Agent with a contact.',
+  },
   // Weather models, all through Open-Meteo.
   {
     id: 'met-nordic',
@@ -361,6 +385,7 @@ export const REGIONS: Region[] = [
       avalanche: ['varsom'],
       observations: ['regobs'],
       stations: ['frost', 'nve', 'vegvesen'],
+      places: ['kartverket-names'],
       uv: ['uv-daily'],
       radar: ['rainviewer'],
     },
@@ -392,6 +417,7 @@ export const REGIONS: Region[] = [
       aloft: ['icon', 'ecmwf', 'gfs'],
       avalanche: ['slf'],
       stations: ['meteoswiss', 'imis'],
+      places: ['geoadmin-names'],
       uv: ['uv-daily'],
       radar: ['rainviewer'],
     },

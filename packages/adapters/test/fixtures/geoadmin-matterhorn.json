@@ -1,0 +1,384 @@
+{
+  "results": [
+    {
+      "attrs": {
+        "detail": "matterhorn-express ii furi-schwarzsee zermatt",
+        "geom_quadindex": "023123",
+        "geom_st_box2d": "BOX(7.708936 45.992065,7.732151 46.001752)",
+        "label": "<i>Gondelbahn</i> <b>Matterhorn-Express II Furi-Schwarzsee</b> (VS) - Zermatt",
+        "lat": 45.996910095214844,
+        "lon": 7.7205281257629395,
+        "num": 1,
+        "objectclass": "TLM_UEBRIGE_BAHN",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.7205281257629395,
+        "y": 45.996910095214844,
+        "zoomlevel": 9
+      },
+      "id": 102554,
+      "weight": 1
+    },
+    {
+      "attrs": {
+        "detail": "matterhorn-express iii schwarzsee-furgg-trockener steg zermatt",
+        "geom_quadindex": "02312323",
+        "geom_st_box2d": "BOX(7.708815 45.971569,7.721774 45.992123)",
+        "label": "<i>Gondelbahn</i> <b>Matterhorn-Express III Schwarzsee-Furgg-Trockener Steg</b> (VS) - Zermatt",
+        "lat": 45.98167037963867,
+        "lon": 7.714638710021973,
+        "num": 1,
+        "objectclass": "TLM_UEBRIGE_BAHN",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.714638710021973,
+        "y": 45.98167037963867,
+        "zoomlevel": 9
+      },
+      "id": 102563,
+      "weight": 1
+    },
+    {
+      "attrs": {
+        "detail": "matterhorn-express i zermatt-furi zermatt",
+        "geom_quadindex": "02312330",
+        "geom_st_box2d": "BOX(7.732151 46.001666,7.742755 46.014775)",
+        "label": "<i>Gondelbahn</i> <b>Matterhorn-Express I Zermatt-Furi</b> (VS) - Zermatt",
+        "lat": 46.008216857910156,
+        "lon": 7.737440586090088,
+        "num": 1,
+        "objectclass": "TLM_UEBRIGE_BAHN",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.737440586090088,
+        "y": 46.008216857910156,
+        "zoomlevel": 9
+      },
+      "id": 129916,
+      "weight": 1
+    },
+    {
+      "attrs": {
+        "detail": "matterhorn mont cervin|monte cervino",
+        "geom_quadindex": "023123223000321333101",
+        "geom_st_box2d": "BOX(7.658624 45.976415,7.658624 45.976415)",
+        "label": "<i>Alpiner Gipfel</i> <b>Matterhorn Mont Cervin|Monte Cervino</b> () - ",
+        "lat": 45.97641372680664,
+        "lon": 7.658612251281738,
+        "num": 1,
+        "objectclass": "TLM_NAME_PKT",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.658612251281738,
+        "y": 45.97641372680664,
+        "zoomlevel": 10
+      },
+      "id": 149915,
+      "weight": 100
+    },
+    {
+      "attrs": {
+        "detail": "matterhorn terminal taesch",
+        "geom_quadindex": "023123103311223221333",
+        "geom_st_box2d": "BOX(7.775337 46.068637,7.775337 46.068637)",
+        "label": "<i>Gebaeude</i> <b>Matterhorn Terminal</b> (VS) - Täsch",
+        "lat": 46.068634033203125,
+        "lon": 7.775328636169434,
+        "num": 1,
+        "objectclass": "TLM_GEBAEUDE",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.775328636169434,
+        "y": 46.068634033203125,
+        "zoomlevel": 9
+      },
+      "id": 431514,
+      "weight": 100
+    },
+    {
+      "attrs": {
+        "detail": "golfplatz matterhorn randa,taesch",
+        "geom_quadindex": "023123110",
+        "geom_st_box2d": "BOX(7.77843 46.081464,7.78045 46.087661)",
+        "label": "<i>Golfplatzareal</i> <b>Golfplatz Matterhorn</b> (VS) - Randa,Täsch",
+        "lat": 46.08469009399414,
+        "lon": 7.779351234436035,
+        "num": 1,
+        "objectclass": "TLM_FREIZEITAREAL",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.779351234436035,
+        "y": 46.08469009399414,
+        "zoomlevel": 9
+      },
+      "id": 20759,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "3s zermatt trockener steg-klein matterhorn zermatt",
+        "geom_quadindex": "023",
+        "geom_st_box2d": "BOX(7.721204 45.938421,7.729376 45.971546)",
+        "label": "<i>Gondelbahn</i> <b>3S Zermatt Trockener Steg-Klein Matterhorn</b> (VS) - Zermatt",
+        "lat": 45.95498275756836,
+        "lon": 7.725279331207275,
+        "num": 1,
+        "objectclass": "TLM_UEBRIGE_BAHN",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.725279331207275,
+        "y": 45.95498275756836,
+        "zoomlevel": 9
+      },
+      "id": 47236,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "golfplatz matterhorn randa",
+        "geom_quadindex": "023123101331102001111",
+        "geom_st_box2d": "BOX(7.77656 46.083091,7.77656 46.083091)",
+        "label": "<i>Golfplatzareal</i> <b>Golfplatz Matterhorn</b> (VS) - Randa",
+        "lat": 46.08308792114258,
+        "lon": 7.776552677154541,
+        "num": 1,
+        "objectclass": "TLM_FREIZEITAREAL",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.776552677154541,
+        "y": 46.08308792114258,
+        "zoomlevel": 10
+      },
+      "id": 48437,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "klein matterhorn zermatt",
+        "geom_quadindex": "023301102020031313003",
+        "geom_st_box2d": "BOX(7.730219 45.93942,7.730219 45.93942)",
+        "label": "<i>Übrige Bahnen</i> <b>Klein Matterhorn</b> (VS) - Zermatt",
+        "lat": 45.93941879272461,
+        "lon": 7.730207443237305,
+        "num": 1,
+        "objectclass": "TLM_HALTESTELLE",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.730207443237305,
+        "y": 45.93941879272461,
+        "zoomlevel": 10
+      },
+      "id": 71512,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "matterhorngletscher zermatt",
+        "geom_quadindex": "023123221032221210301",
+        "geom_st_box2d": "BOX(7.662967 45.987031,7.662967 45.987031)",
+        "label": "<i>Gletscher</i> <b>Matterhorngletscher</b> (VS) - Zermatt",
+        "lat": 45.987030029296875,
+        "lon": 7.6629557609558105,
+        "num": 1,
+        "objectclass": "TLM_GELAENDENAME",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.6629557609558105,
+        "y": 45.987030029296875,
+        "zoomlevel": 10
+      },
+      "id": 134894,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "klein matterhorn zermatt",
+        "geom_quadindex": "023301102020231023211",
+        "geom_st_box2d": "BOX(7.729942 45.938421,7.729942 45.938421)",
+        "label": "<i>Hauptgipfel</i> <b>Klein Matterhorn</b> (VS) - Zermatt",
+        "lat": 45.938419342041016,
+        "lon": 7.729930400848389,
+        "num": 1,
+        "objectclass": "TLM_NAME_PKT",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.729930400848389,
+        "y": 45.938419342041016,
+        "zoomlevel": 10
+      },
+      "id": 149356,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "trockener steg-klein matterhorn zermatt",
+        "geom_quadindex": "023",
+        "geom_st_box2d": "BOX(7.722189 45.939168,7.729693 45.970925)",
+        "label": "<i>Luftseilbahn</i> <b>Trockener Steg-Klein Matterhorn</b> (VS) - Zermatt",
+        "lat": 45.95504379272461,
+        "lon": 7.7259392738342285,
+        "num": 1,
+        "objectclass": "TLM_UEBRIGE_BAHN",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.7259392738342285,
+        "y": 45.95504379272461,
+        "zoomlevel": 9
+      },
+      "id": 295781,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "restaurant matterhorn glacier paradise zermatt",
+        "geom_quadindex": "023301102022030000111",
+        "geom_st_box2d": "BOX(7.729539 45.937482,7.729539 45.937482)",
+        "label": "<i>Gebaeude</i> <b>Restaurant Matterhorn Glacier Paradise</b> (VS) - Zermatt",
+        "lat": 45.93748092651367,
+        "lon": 7.729527950286865,
+        "num": 1,
+        "objectclass": "TLM_GEBAEUDE",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.729527950286865,
+        "y": 45.93748092651367,
+        "zoomlevel": 9
+      },
+      "id": 320714,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "restaurant matterhorn glacier paradise zermatt",
+        "geom_quadindex": "023301102022003232213",
+        "geom_st_box2d": "BOX(7.729229 45.937494,7.729229 45.937494)",
+        "label": "<i>Gebaeude</i> <b>Restaurant Matterhorn Glacier Paradise</b> (VS) - Zermatt",
+        "lat": 45.93749237060547,
+        "lon": 7.729217052459717,
+        "num": 1,
+        "objectclass": "TLM_GEBAEUDE",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.729217052459717,
+        "y": 45.93749237060547,
+        "zoomlevel": 9
+      },
+      "id": 321550,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "klein matterhorn zermatt",
+        "geom_quadindex": "023301102020231213012",
+        "geom_st_box2d": "BOX(7.730034 45.938367,7.730034 45.938367)",
+        "label": "<i>Aussichtspunkt</i> <b>Klein Matterhorn</b> (VS) - Zermatt",
+        "lat": 45.9383659362793,
+        "lon": 7.73002290725708,
+        "num": 1,
+        "objectclass": "TLM_EINZELOBJEKT",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.73002290725708,
+        "y": 45.9383659362793,
+        "zoomlevel": 9
+      },
+      "id": 375142,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "3s testa grigia-klein matterhorn zermatt",
+        "geom_quadindex": "023301",
+        "geom_st_box2d": "BOX(7.707748 45.934796,7.729238 45.938285)",
+        "label": "<i>Gondelbahn</i> <b>3S Testa Grigia-Klein Matterhorn</b> (VS) - Zermatt",
+        "lat": 45.93653106689453,
+        "lon": 7.7184834480285645,
+        "num": 1,
+        "objectclass": "TLM_UEBRIGE_BAHN",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.7184834480285645,
+        "y": 45.93653106689453,
+        "zoomlevel": 9
+      },
+      "id": 378592,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "golfplatz matterhorn randa",
+        "geom_quadindex": "023123110",
+        "geom_st_box2d": "BOX(7.778368 46.086948,7.778851 46.088077)",
+        "label": "<i>Golfplatzareal</i> <b>Golfplatz Matterhorn</b> (VS) - Randa",
+        "lat": 46.087467193603516,
+        "lon": 7.778600215911865,
+        "num": 1,
+        "objectclass": "TLM_FREIZEITAREAL",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.778600215911865,
+        "y": 46.087467193603516,
+        "zoomlevel": 9
+      },
+      "id": 407117,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "restaurant matterhorn glacier paradise zermatt",
+        "geom_quadindex": "023301102022003232213",
+        "geom_st_box2d": "BOX(7.729229 45.937494,7.729229 45.937494)",
+        "label": "<i>Gebaeude Einzelhaus</i> <b>Restaurant Matterhorn Glacier Paradise</b> (VS) - Zermatt",
+        "lat": 45.93749237060547,
+        "lon": 7.729217052459717,
+        "num": 1,
+        "objectclass": "tlm_gebaeude",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.729217052459717,
+        "y": 45.93749237060547,
+        "zoomlevel": 10
+      },
+      "id": 442041,
+      "weight": 6
+    },
+    {
+      "attrs": {
+        "detail": "klein matterhorngletscher zermatt",
+        "geom_quadindex": "023301102032313213203",
+        "geom_st_box2d": "BOX(7.737567 45.936485,7.737567 45.936485)",
+        "label": "<i>Gletscher</i> <b>Klein Matterhorngletscher</b> (VS) - Zermatt",
+        "lat": 45.93648147583008,
+        "lon": 7.737555027008057,
+        "num": 1,
+        "objectclass": "TLM_GELAENDENAME",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.737555027008057,
+        "y": 45.93648147583008,
+        "zoomlevel": 10
+      },
+      "id": 24450,
+      "weight": 4
+    },
+    {
+      "attrs": {
+        "detail": "zermatt _matterhorn talstat._ zermatt",
+        "geom_quadindex": "023123300320123131012",
+        "geom_st_box2d": "BOX(7.743489 46.015121,7.743489 46.015121)",
+        "label": "<i>Übrige Bahnen</i> <b>Zermatt (Matterhorn Talstat.)</b> (VS) - Zermatt",
+        "lat": 46.01511764526367,
+        "lon": 7.7434797286987305,
+        "num": 1,
+        "objectclass": "TLM_HALTESTELLE",
+        "origin": "gazetteer",
+        "rank": 6,
+        "x": 7.7434797286987305,
+        "y": 46.01511764526367,
+        "zoomlevel": 10
+      },
+      "id": 181591,
+      "weight": 2
+    }
+  ]
+}

@@ -17,6 +17,7 @@ export const HOTKEYS: [string, string][] = [
   ['L', 'Map layers menu'],
   ['P', 'Side panel open / folded'],
   ['F', 'Footer smaller / bigger (bigger: with the graphs for the picked point or route)'],
+  ['/ Ctrl+K', 'Search places or coordinates'],
   ['?', 'Help: what is on the map, explained'],
   [',', 'Settings: appearance, full legend and colours, rail, hotkeys, release notes'],
   ['Esc', 'Close a menu or popup, then let go of the picked point'],

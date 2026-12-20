@@ -3,7 +3,8 @@ import type { Context } from 'hono';
 import type { Answer, Bucket, S3Env } from './bucket';
 
 /** The Worker's settings (wrangler.jsonc, secrets) and what a request carries through the routes. */
-export type Env = S3Env & { WIND_ORIGIN?: string };
+/** `SEARCH_CONTACT`: an e-mail address or URL for the place-name APIs' User-Agent (geo.admin.ch asks for one). */
+export type Env = S3Env & { WIND_ORIGIN?: string; SEARCH_CONTACT?: string };
 export type App = { Bindings: Env; Variables: { bucket: Bucket } };
 
 /** Packed bytes go out as they are ('manual') and the browser unpacks them. */

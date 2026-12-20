@@ -40,6 +40,7 @@ import {
   TbMapPins,
   TbPointFilled,
   TbRoute,
+  TbSearch,
   TbSettings,
   TbStack2,
   TbWifiOff,
@@ -92,6 +93,8 @@ import { Rail } from './ui/Rail';
 import { Settings, type SettingsTab } from './ui/Settings';
 import { hasUnseenNotes } from './releaseNotes';
 import { moveTo } from './map/moveTo';
+import { SearchBar, type SearchPick } from './ui/SearchBar';
+import { useOnline } from './data/search';
 import { PhotoViewer, type Photos } from './ui/PhotoViewer';
 import { sunModelOf, usePrefs } from './prefs';
 import { loadRail, saveRail, type RailItem } from './rail';
@@ -235,6 +238,8 @@ export function App() {
   const [rail, setRail] = useState<RailItem[]>(loadRail);
   const [details, setDetails] = useState(false);
   const [settings, setSettings] = useState<SettingsTab>();
+  const [searching, setSearching] = useState(false);
+  const online = useOnline();
   const perfOpen = usePerfOpen();
   const [news, setNews] = useState(hasUnseenNotes);
   const openSettings = (t: SettingsTab = 'appearance') => {
@@ -778,8 +783,22 @@ export function App() {
     else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'max' : 'min');
     else if (k === '?' || k === 'h' || k === 'H') openSettings('help');
     else if (k === ',') openSettings();
+    else if (k === '/' && prefs.search) setSearching(true);
     else return false;
   });
+
+  // Ctrl/⌘ K, which the hotkeys above leave to the browser: opens search, even from a field.
+  useEffect(() => {
+    if (!prefs.search) return;
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearching(true);
+      }
+    };
+    addEventListener('keydown', h);
+    return () => removeEventListener('keydown', h);
+  }, [prefs.search]);
 
   // Phone: the picked thing's card sits in the bottom sheet; closing it lets the sheet down again.
   const sheetCard = !!(
@@ -873,15 +892,26 @@ export function App() {
     show('station');
   };
   /** Opened from a "nearby" list: the map goes there too, at the same zoom, clear of the panel and the footer. */
-  const goTo = (p: LatLon) => {
+  const goTo = (p: LatLon, zoom?: number) => {
     if (!mapCtl) return;
     // Once the card is in: the footer may have grown for it.
     setTimeout(() => {
       const panel = narrow ? undefined : document.querySelector('.dock.left .dock-body')?.getBoundingClientRect();
       const footerSpace = parseFloat(document.documentElement.style.getPropertyValue('--footer-space')) || 0;
-      moveTo(mapCtl.map, p, { left: panel?.right ?? 0, bottom: footerSpace });
+      moveTo(mapCtl.map, p, { left: panel?.right ?? 0, bottom: footerSpace }, zoom);
     }, 80);
   };
+  // A search result: as a tap on that spot (the point card), and the map flies there.
+  const searchPick = ({ at, zoom }: SearchPick) => {
+    setSearching(false);
+    setDetails(false);
+    if (narrow) setSideOpen(false);
+    setPick(at);
+    setStationId(undefined);
+    show('point');
+    goTo(at, zoom);
+  };
+
   const openNearObs = (o: Observation) => {
     openObs(o);
     goTo(o.position);
@@ -1572,6 +1602,15 @@ export function App() {
           hideKey="whitelark.rail.right.hidden"
           buttons={
             <>
+              {prefs.search && (
+                <Button
+                  icon={TbSearch}
+                  className="search-btn"
+                  on={searching}
+                  label="Search places or coordinates (/)"
+                  onClick={() => setSearching(!searching)}
+                />
+              )}
               <Button
                 icon={TbSettings}
                 className="settings-btn"
@@ -1589,6 +1628,23 @@ export function App() {
             </>
           }
         />
+
+        {searching && prefs.search && mapCtl && (
+          <SearchBar
+            offline={!!pack || !online}
+            where={() => {
+              const m = mapCtl.map,
+                c = m.getCenter(),
+                b = m.getBounds();
+              return {
+                near: { lat: c.lat, lon: c.lng },
+                view: { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() },
+              };
+            }}
+            onPick={searchPick}
+            onClose={() => setSearching(false)}
+          />
+        )}
 
         {/* In the map's part of the layout (above the footer), so it moves up and shrinks as the footer grows. */}
         {aloftFade.mounted && (

@@ -6,6 +6,7 @@ import {
   type AvalancheForecastSource,
   type DailyConditionsSource,
   type ObservationSource,
+  type PlaceSearch,
   type Port,
   type StationSource,
   type TileableDailySource,
@@ -25,6 +26,8 @@ import { MeteoSwissAdapter } from './switzerland/meteoswiss';
 import { ImisAdapter } from './switzerland/imis';
 import { VarsomAdapter } from './norway/varsom';
 import { VegvesenAdapter } from './norway/vegvesen';
+import { KartverketPlaces } from './norway/kartverket';
+import { GeoAdminPlaces } from './switzerland/geoadmin';
 
 /** The server's settings the adapters may need. Never in the app. */
 export type SourceKeys = {
@@ -35,6 +38,8 @@ export type SourceKeys = {
   vegvesenPassword?: string;
   /** Most observations to ask Regobs for at once. */
   regobsMax?: number;
+  /** For the place-name searches: who asks, with a contact (geo.admin.ch wants one). */
+  userAgent?: string;
 };
 
 const AVALANCHE: Record<string, (k: SourceKeys) => AvalancheForecastSource | undefined> = {
@@ -55,6 +60,10 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
   imis: () => new ImisAdapter(),
   tawes: () => new TawesAdapter(),
   'lwd-tirol': () => new LwdTirolAdapter(),
+};
+const PLACES: Record<string, (k: SourceKeys) => PlaceSearch | undefined> = {
+  'kartverket-names': (k) => new KartverketPlaces(k.userAgent),
+  'geoadmin-names': (k) => new GeoAdminPlaces(k.userAgent),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),
@@ -85,6 +94,7 @@ export const avalancheSources = (keys: SourceKeys = {}, ids?: string[]) => make(
 export const observationSources = (keys: SourceKeys = {}, ids?: string[]) =>
   make('observations', OBSERVATIONS, keys, ids);
 export const stationSources = (keys: SourceKeys = {}, ids?: string[]) => make('stations', STATIONS, keys, ids);
+export const placeSearches = (keys: SourceKeys = {}, ids?: string[]) => make('places', PLACES, keys, ids);
 
 /** Daily history, snow models and the daily UV together, keyed by their product id. */
 export const dailySources = (keys: SourceKeys = {}) => [

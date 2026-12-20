@@ -1,12 +1,14 @@
 // Cloudflare's entry point (README.md); locally the same script runs in Wrangler's runtime (infra/docker-compose.yml,
 // `worker`). The web app's files never come here: Cloudflare serves them itself. This is the app's whole /api: the
 // conditions (conditions.ts) and our prebuilt map tiles (tilesets.ts) from the bucket (bucket.ts, over the S3 API),
-// with Cloudflare's cache in front; and the wind model, passed on to its own service where one is set (WIND_ORIGIN).
+// with Cloudflare's cache in front; place search (search.ts), asking each country's place-name API, cached the same
+// way; and the wind model, passed on to its own service where one is set (WIND_ORIGIN).
 import { Hono, type MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { S3Bucket, type Bucket } from './bucket';
 import { conditions } from './conditions';
 import { error, send, type App, type Env } from './http';
+import { search } from './search';
 import { tilesets } from './tilesets';
 
 /** Marks a cached answer whose bytes are gzip, and its content type. */
@@ -32,7 +34,6 @@ export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache |
         status: hit.status,
       });
     }
-    c.set('bucket', bucketFor(c.env));
     await next();
     const res = c.res,
       kept = res.headers.get('Cache-Control') ?? 'no-store';
@@ -55,14 +56,22 @@ export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache |
       );
   };
 
+  /** The bucket, for the routes that read it; made after a cache miss only. */
+  const withBucket: MiddlewareHandler<App> = async (c, next) => {
+    c.set('bucket', bucketFor(c.env));
+    await next();
+  };
+
   return new Hono<App>()
     .use(cors({ origin: '*', allowMethods: ['GET', 'HEAD'], allowHeaders: ['Content-Type'] }))
     .use(async (c, next) => (c.req.method === 'GET' || c.req.method === 'HEAD' ? next() : error(405, 'read only')))
     .get('/api/wind', (c) => wind(c.req.url, c.env.WIND_ORIGIN))
-    .use('/api/conditions/*', cached)
-    .use('/api/tilesets/*', cached)
+    .use('/api/conditions/*', cached, withBucket)
+    .use('/api/tilesets/*', cached, withBucket)
+    .use('/api/search/*', cached)
     .route('/api/conditions', conditions)
     .route('/api/tilesets', tilesets)
+    .route('/api/search', search)
     .notFound(() => error(404, 'not served here'))
     .onError((e, c) => {
       console.error(new URL(c.req.url).pathname, e);
