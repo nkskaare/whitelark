@@ -20,6 +20,7 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - 2026-12-20: the user on the weather: one model per pack, chosen by the user, Auto by default; where the bounding
   box has no national map or the model has no data, that part is blank, with no special handling. Decision E
   **confirmed**; open questions 4 and 5 are settled by it.
+- 2026-12-20: decision D **confirmed** by the user: packs keep the whole weather run, no horizon picker.
 
 ## What exists
 
@@ -69,11 +70,10 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   about 30 m, the same as online). Kartverket's 10 m and swissALTI3D come in when they are tile sets of ours
   (`docs/ROADMAP.md`, "Our own terrain tiles"): cut on a device, both need a server (a WCS, GeoTIFFs). Until then a box
   pack's slopes are as online, coarser than the prebuilt packs'.
-- D. **The weather: the whole run, not a chosen horizon.** Measured above, the horizon would save a few hundred KB of
+- D. **The weather: the whole run, not a chosen horizon** (confirmed 2026-12-20). Measured above, the horizon would save a few hundred KB of
   a 15–25 MB pack, and a pack holds the run as the builder made it (the tiles measured hold 7 days). So no
   horizon picker: the pack panel says how far its weather reaches ("weather to Fri 26") and offers **Update weather**
-  when online (the weather alone, about 1–2 MB, a new run). _This departs from the user's idea: confirm, or keep a
-  picker (2, 5 or 7 days) that only trims the hours kept._
+  when online (the weather alone, about 1–2 MB, a new run).
 - E. **Which weather: one model per pack, Auto by default** (confirmed 2026-12-20). The user may pick any one model
   for the pack, as in the model picker online; Auto is the model Auto picks at the bounding box's centre
   (`pick('weather', centre)`). The pack holds that model's tiles for the bounding box: every layer group at its
