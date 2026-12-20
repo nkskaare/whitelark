@@ -10,7 +10,7 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 ## Status
 
 - 2026-12-20: drafted, from a read of today's packs, the conditions bundle and the tile sets, and from measurements
-  (below). Decisions proposed, **not confirmed**. Decision D departs from the user's horizon idea on the numbers:
+  (below). Decisions proposed then. Decision D departs from the user's horizon idea on the numbers:
   to be talked through.
 - 2026-12-20: the user asked for a limit on the box's size, something sensible to start with and generous rather
   than tight, to be tuned later: decision I, **confirmed** with 250 MB a pack as the starting value. Open question 3
@@ -21,6 +21,8 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   box has no national map or the model has no data, that part is blank, with no special handling. Decision E
   **confirmed**; open questions 4 and 5 are settled by it.
 - 2026-12-20: decision D **confirmed** by the user: packs keep the whole weather run, no horizon picker.
+- 2026-12-20: decisions A, C, F, G and H **confirmed** as drafted: all decisions confirmed. Next: step 1 (the
+  registry). Open: Kartverket's and basemap.at's terms for offline use (questions 1 and 2).
 
 ## What exists
 
@@ -48,9 +50,9 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - Core already writes PMTiles (`packages/core/src/pmtiles.ts`, `encodeArchiveHead`; the builder's archives), so a
   device can write a pack in the format packs use today.
 
-## Decisions (proposed)
+## Decisions (confirmed 2026-12-20)
 
-- A. **The device builds the pack.** The app reads the box's tiles from each source and writes the pack's PMTiles in
+- A. **The device builds the pack.** (confirmed 2026-12-20) The app reads the box's tiles from each source and writes the pack's PMTiles in
   OPFS; no pack is built or stored on our servers. It costs our servers nothing (self-hosters too), any box works, and
   the sources' own terms decide what can go in. The maintainer's prebuilt packs (Hemsedal, Davos) stay until box
   packs do as well (decision F), then go.
@@ -66,7 +68,7 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   - none: not in packs (OpenTopoMap: its terms forbid bulk downloads; Esri's imagery).
     **Where no packable map covers part of the box, that part is blank**, as pack mode is past a pack's edge today;
     the box picker says so before download ("no offline map for France: blank there").
-- C. **The terrain: the finest open terrain whose footprint covers the box; for now the global one** (AWS Terrarium,
+- C. **The terrain: the finest open terrain whose footprint covers the box; for now the global one** (confirmed 2026-12-20) (AWS Terrarium,
   about 30 m, the same as online). Kartverket's 10 m and swissALTI3D come in when they are tile sets of ours
   (`docs/ROADMAP.md`, "Our own terrain tiles"): cut on a device, both need a server (a WCS, GeoTIFFs). Until then a box
   pack's slopes are as online, coarser than the prebuilt packs'.
@@ -82,13 +84,13 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   model has no data in the box (past ICON-CH's or MET Nordic's edge, at sea), that part has no weather, as a part
   with no national map has no map (decision B). One rule for everything: download the bounding box's tiles; what
   isn't there is blank.
-- F. **Avalanche and stations, by box.** The core parts whose box meets the pack's box (`coresNear` with no margin),
+- F. **Avalanche and stations, by box.** (confirmed 2026-12-20) The core parts whose box meets the pack's box (`coresNear` with no margin),
   and the stations inside it with their last days of values. Updated with the weather.
-- G. **Pack mode reads everything from the pack.** Weather tiles, daily tiles, core parts and stations come from the
+- G. **Pack mode reads everything from the pack.** (confirmed 2026-12-20) Weather tiles, daily tiles, core parts and stations come from the
   pack's files in OPFS, behind the same hooks (`useWeatherInView`, `useCore`, …): a source per hook, online or pack.
   The fixed area's bundle (`services/ingest`, `cacheApiBundleStore`) is no longer what answers in pack mode; it stays
   as the offline fallback outside packs until a later plan drops it.
-- H. **Drawing the box.** "New offline area" in the offline panel: the map's view is the box to start with, with
+- H. **Drawing the box.** (confirmed 2026-12-20) "New offline area" in the offline panel: the map's view is the box to start with, with
   handles to change it; the panel shows the maps and terrain the box gets, the weather model (Auto, or one picked), its size at each detail level (from
   the tile counts, before download), and the countries without an offline map. Detail levels as today (Overview,
   Standard, Detailed). A box is limited in size (decision I). It also shows which part of the box will be
