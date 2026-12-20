@@ -1,6 +1,6 @@
 # Plan: search
 
-Status: decisions 1–5 confirmed 2026-12-20; 6–12 proposed.
+Status: decisions 1–10 confirmed 2026-12-20; 11 and 12 open.
 
 A search field: type a mountain, hut, lake or town, a weather station, one of your routes, or a coordinate, and the
 map goes there. The roadmap sketched it as "Place search (later, online only)", with one adapter per country. That is
@@ -46,12 +46,13 @@ Each was fetched and tried. "API" is a live search service, "download" is the wh
 
 What this means:
 
-- **Norway and Switzerland have good open APIs, and Sweden's needs a key.** A key may live only in the Worker's secrets
-  (AGENTS.md), and that is one more reason the APIs are asked from there.
+- **Norway and Switzerland have good open APIs.** These two come first.
+- **Sweden's needs a key** from a Geotorget account (decision 8: left out for now). When it comes, the key lives only
+  in the Worker's secrets (AGENTS.md).
 - **Austria has no search API** (decision 5: left out for now). Coordinates, stations, routes and views still work
   there, and the list says that place names are missing. Its open download (BEV) is the way in later.
 - **The public OSM servers don't allow a search field** (Nominatim), or allow only very occasional use (Photon).
-  Outside the three countries there are no place names (decision 3).
+  Outside Norway and Switzerland there are no place names (decisions 3, 5 and 8).
 - **No source ranks for us.** Kartverket has no location bias, geo.admin.ch puts gondolas before peaks, and the app
   ranks everything itself.
 
@@ -91,7 +92,7 @@ export type Place = {
   /** The source's word for it, as it comes (`Fjell`, `Alpiner Gipfel`, `TERRTX`), shown in parentheses. */
   sourceKind: string;
   at: LatLon;
-  /** Height where the source gives one; Kartverket, geo.admin.ch and Lantmäteriet give none. */
+  /** Height where the source gives one; Kartverket and geo.admin.ch give none. */
   heightM?: number;
   /** Where it is, as the source says: municipality, county or canton. */
   context?: string;
@@ -134,10 +135,10 @@ Also in core:
 - **`match(query, name)`**: which spelling matched and where, for the bold letters and the score: the whole name, its
   start, the start of a later word, an alternative name, or none of these (the upstream's fuzzy match).
 - **`rank`, `merge`** (below), **`parseCoordinate`** (below).
-- **Transverse Mercator** (`tm.ts`): to and from UTM and SWEREF 99 TM (the same projection, zone 33's meridian),
-  used by the Swedish adapter and the coordinate parser alike.
-- **The source registry** gets the port `places`, the three sources in `SOURCES` (licence, credit, access: `open` or
-  `key`), and `prefer.places` for Norway, Sweden and Switzerland. Austria and the world have none. The list's credits
+- **Transverse Mercator** (`tm.ts`): to and from UTM, for the coordinate parser (and SWEREF 99 TM, the same
+  projection, when Sweden comes).
+- **The source registry** gets the port `places`, the two sources in `SOURCES` (licence, credit, access), and
+  `prefer.places` for Norway and Switzerland. Sweden, Austria and the world have none. The list's credits
   come from there.
 
 ### Adapters (`packages/adapters`, one file per upstream API)
@@ -155,10 +156,8 @@ the source's own word.
 - **`switzerland/geoadmin.ts`**, geo.admin.ch's SearchServer, `origins=gazetteer`, `sr=4326`, `limit=50`. The kind
   comes from the label's `<i>…</i>` and `objectclass`; the name and canton from the label. A small table gives the
   kind (`Alpiner Gipfel`, `Hauptgipfel` → peak, `Gondelbahn` → transport, `Gletscher` → glacier, …).
-- **`sweden/lantmateriet.ts`**, Lantmäteriet's Ortnamn Direkt (v2.1), with the key from the Worker's environment. No
-  key: Sweden has no place names and the app says so (decision 8). SWEREF 99 TM → WGS84 with `tm.ts`.
 
-The registry (`registry.ts`) makes them, with their keys, as it does the weather sources.
+The registry (`registry.ts`) makes them, as it does the weather sources.
 
 ### The app's own things (`apps/app/src/search/local.ts`)
 
@@ -176,7 +175,7 @@ The registry (`registry.ts`) makes them, with their keys, as it does the weather
 Three ways were weighed: straight from the browser to each API, through the Worker, or an index of our own built ahead
 from the downloads. The Worker was chosen:
 
-- **Keys stay on our servers** (Sweden's), as AGENTS.md wants.
+- **Keys stay on our servers** (Sweden's, when it comes), as AGENTS.md wants.
 - **geo.admin.ch wants a User-Agent with an application name and a contact**, which a browser can't set. The Worker
   sends `Whitelark (<contact>)`, with the contact from its environment (`SEARCH_CONTACT`), so each self-hosted stack
   names itself.
@@ -188,7 +187,7 @@ What it costs, and how the plan meets it:
 - **It is request-time work for upstreams**, which `PLAN-one-read-path.md` removed for the weather. It is kept apart:
   its own route file (`services/edge/src/search.ts`), no bucket, and nothing else depends on it. When an upstream is
   down, only that country's names are missing.
-- **Shared limits:** every user's searches come from Cloudflare's addresses. None of the three publishes a number, and
+- **Shared limits:** every user's searches come from Cloudflare's addresses. Neither publishes a number, and
   geo.admin.ch calls a web app with 20 000 users a day fair use. Answers are cached for a day, and the app waits 250 ms
   after the last key before asking, so a word typed is one or two requests, not one per letter. An upstream's 429 is
   passed on as "busy", with no retries in the Worker.
@@ -208,12 +207,12 @@ What it costs, and how the plan meets it:
   `Cache-Control: public, max-age=86400`.
 - **CORS** as for the rest of `/api` (GET only).
 
-### Offline (decision 6, proposed)
+### Offline (decision 6)
 
-- The app's own things and coordinates always work, and so do recent picks.
-- **Answers fetched before are kept** in the Cache API, as tiles are, under the same address, so a search typed online
-  answers again without reception.
-- Otherwise the list says, in one line, "Place names need a connection." In pack mode search never asks the network.
+- **Only the app's own things, coordinates and recent picks.** Search answers are not kept on the device (TanStack
+  Query holds them in memory while the app runs, and that is all).
+- Offline or in pack mode search never asks the network, and the list says in one line "Place names need a
+  connection."
 - Names inside packs (a file built from the downloads) are left for later.
 
 ## Merging and ranking
@@ -221,8 +220,8 @@ What it costs, and how the plan meets it:
 ### Which sources
 
 - **The countries in and near the view** (`regionAt` of the centre, plus any region the view touches) are asked first.
-  The others are asked too, so "Matterhorn" typed over Jotunheimen still finds it. That makes three requests per
-  search at most, each cached.
+  The others are asked too, so "Matterhorn" typed over Jotunheimen still finds it. That makes two requests per search,
+  each cached.
 - **The app's own things** are always asked. They answer at once from memory.
 
 ### Score
@@ -240,8 +239,8 @@ One number per hit, from parts that are data in core (`RANK`), so they can be tu
 ### The same place twice
 
 - **From one source:** Kartverket answers both of its requests with some of the same names. The `id` decides.
-- **From two sources at a border:** a peak on the Norwegian–Swedish border can come from both Kartverket and
-  Lantmäteriet. Two hits are the same when their normalized names are equal, their kinds are in the same group
+- **From two sources at a border** (when Sweden comes: a peak on the Norwegian–Swedish border from both Kartverket
+  and Lantmäteriet). Two hits are the same when their normalized names are equal, their kinds are in the same group
   (terrain, water, settlement), and they lie within 500 m (peaks, huts), 2 km (towns, lakes) or 5 km (areas). The one
   kept is from the country it lies in (`regionAt`), and the other's spelling goes into `alt`.
 
@@ -253,7 +252,7 @@ One number per hit, from parts that are data in core (`RANK`), so they can be tu
 - **Results show as they come:** the app's own things and coordinates at once, each country when it answers. A late
   country adds its hits without moving the row under the pointer or the keyboard's selection (new hits go below until
   the next key).
-- **A country that failed** gets one line at the bottom ("Sweden's names did not load", or "busy"), not an error over
+- **A country that failed** gets one line at the bottom ("Switzerland's names did not load", or "busy"), not an error over
   the list.
 
 ## Coordinates
@@ -325,7 +324,7 @@ runs on the text.
 
 - **Empty field:** the last eight things you picked ("Recent"), with a "Clear" `Chip`. Stored as hits (name, kind, point,
   id) in `whitelark.search.recent`, on this device only. Text typed but not picked is not kept.
-- **Nothing found:** "No places named 'xyz' in Norway, Sweden or Switzerland." Plus, if the text looks like a
+- **Nothing found:** "No places named 'xyz' in Norway or Switzerland." Plus, if the text looks like a
   coordinate that didn't parse, an example of the formats behind an `InfoTip`.
 - **Under two letters:** only the app's own things and recent picks, no request.
 
@@ -342,25 +341,24 @@ Confirmed 2026-12-20:
    Cloudflare's cache. Not an index of our own, and not straight from the browser.
 2. **What picking does:** the map goes there and the point is picked (point card), as a tap on the map would. No new
    "search result" marker.
-3. **Outside Norway, Sweden and Switzerland: no place names.** No GeoNames, Photon or Nominatim.
+3. **Outside the countries with a source: no place names.** No GeoNames, Photon or Nominatim.
 4. **Turning it off:** a device preference in Settings (on by default), not a view field.
 5. **Austria is left out for now:** it has no search API. Coordinates and the app's own things work there.
-
-Proposed, to confirm:
-
-6. **Offline:** the app's own things, coordinates, recent picks, and answers fetched before (kept in the Cache API).
-   No names in packs for now.
+6. **Offline:** only the app's own things, coordinates and recent picks. Search answers are not kept on the device,
+   and packs have no names.
 7. **Where it sits:** a magnifier at the top of the right rail, opening a field along the top edge (desktop) or the
    whole top row (phone). `/` and Ctrl/⌘ K.
-8. **Sweden:** Lantmäteriet's Ortnamn Direkt, with a key from a Geotorget account in the Worker's secrets, once its
-   licence (CC0 or CC BY 4.0) and terms are read with an account. Without the key, Sweden has no place names, as
-   Austria. A self-hoster can leave the key out.
+8. **Sweden is left out for now:** its API needs a Geotorget account and a key. Later, with the key in the Worker's
+   secrets, once its licence (CC0 or CC BY 4.0) is read.
 9. **Coordinates:** decimal, degrees-minutes(-seconds), UTM, MGRS (`mgrs`, MIT) and Swiss LV95/LV03.
 10. **Kind weights in ranking:** one set for all sports (no per-view weights for now).
-11. **The app's own things in search:** stations, forecast regions (only with avalanche insight on), routes and views.
-    Not observations: they come and go, and the "nearby" lists already find them.
-12. **The typed text stays out of the Worker's logs** (the search paths left out of `observability`, or the text
-    hashed).
+
+Open:
+
+11. **The app's own things in search.** Proposed: stations, forecast regions (only with avalanche insight on), routes
+    and views; not observations. Not accepted as it stands: which to add or drop?
+12. **The typed text in the Worker's logs.** Proposed: leave the search paths out of Cloudflare's logs (or hash the
+    text). Not accepted as it stands: keep the text in the logs, or something else?
 
 ## Steps
 
@@ -369,9 +367,9 @@ release note.
 
 1. **Core:** `places.ts` (types, port, `normalize`, `match`, `rank`, `merge`), `tm.ts`, `coords.ts`
    (`parseCoordinate`), the `places` port in the registry. Tests: normalizing (ø, ß, Sami letters), matching (word
-   starts, alternative names), ranking (a nearby farm against a far peak), merging (a border peak from two sources),
-   and every coordinate format, with known points (Galdhøpiggen, the Matterhorn, Kebnekaise) checked against
-   Kartverket's, swisstopo's and Lantmäteriet's own values.
+   starts, alternative names), ranking (a nearby farm against a far peak), merging (the same id twice, a border peak from two sources),
+   and every coordinate format, with known points (Galdhøpiggen, the Matterhorn) checked against Kartverket's and
+   swisstopo's own values.
 2. **The field, without place names:** `ui/SearchBar.tsx` with the rail button, hotkeys, keyboard and touch, recent
    picks, empty and error states, and the app's own things plus coordinates (`search/local.ts`). Shippable alone: it
    finds coordinates, stations, regions, routes and views. Checked on desktop and at 375 px.
@@ -382,15 +380,16 @@ release note.
    near Lom.
 4. **Switzerland:** `switzerland/geoadmin.ts` with fixtures ("Matterhorn" with its gondolas, a hut, a name in
    Romansh). Checked: "Matterhorn" gives the peak first.
-5. **Sweden** (decision 8): an account, the key, the licence read; `sweden/lantmateriet.ts` with fixtures (Kebnekaise,
-   a Sami name), merging at the border. Checked: a border peak shows once.
-6. **Offline** (decision 6): answers kept in the Cache API, pack mode. Checked with the network blocked.
-7. **Docs:** `apps/app/README.md` (Search), `packages/adapters/README.md` (place names and credits),
-   `services/edge/README.md` (the route, `SEARCH_CONTACT`, the Swedish key), `infra/README.md` and the release note's
+5. **Offline** (decision 6): no requests offline or in pack mode, and the one-line note. Checked with the network
+   blocked and in pack mode.
+6. **Docs:** `apps/app/README.md` (Search), `packages/adapters/README.md` (place names and credits),
+   `services/edge/README.md` (the route, `SEARCH_CONTACT`), `infra/README.md` and the release note's
    `infra` front matter (the new environment values).
 
 ## Later
 
+- Sweden, from Lantmäteriet's Ortnamn Direkt with a key in the Worker's secrets: `sweden/lantmateriet.ts`, SWEREF 99
+  TM with `tm.ts`, and merging at the Norwegian border (decision 8).
 - Austria, from BEV's open names (CC BY 4.0, a download only), and names in packs: both need an index built from
   downloads.
 - Saved points (a pin with a name), which search would then find.
@@ -400,6 +399,8 @@ release note.
 
 ## Status
 
+- 2026-12-20: decisions 6–10 confirmed: no names offline, the magnifier on the right rail, Sweden left out for now,
+  the coordinate formats, one set of kind weights. 11 (the app's own things) and 12 (logs) not accepted as proposed.
 - 2026-12-20: first draft proposed our own index built ahead; the user chose live APIs through the Worker, no names
   outside the three countries, Austria left out for now, picking opens the point card, and a device setting to turn it
-  off. Plan rewritten to match. Waiting for decisions 6–12.
+  off. Plan rewritten to match.
