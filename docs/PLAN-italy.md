@@ -20,6 +20,10 @@ Friuli Venezia Giulia. This plan takes the ones that are open and checked, and l
   wherever it covers, ICON-2I second and built only over Italy's part), and its avalanche adapter as EAWS ids
   (`IT-21`, `IT-23`, `IT-25`, `IT-25-SO-LI`, `IT-34`, `IT-36`; `IT-32-BZ` and `IT-32-TN` in their own parts) added to the one EAWS adapter. The country (`it`) keeps only the map, place names and credits. The
   sources, the costs and the open questions below stay as they are.
+- 2026-12-20: the user: **the Alps first, ICON-CH only for weather for now** (more models later, with the
+  Apennines); **the topo maps first**, then the other layers (stations, then whatever is missing, such as the
+  avalanche regions). Decision B changed and confirmed; ICON-2I moved to "Later"; the steps put in that order.
+  Decision I rewritten for packs of a box (`docs/PLAN-packs.md`, now built). The other decisions stay proposed.
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 
@@ -59,9 +63,9 @@ Not found: a licence for AINEVA's bulletins or for EAWS's files (the same open q
   Ligurian Alps to the Julian Alps. Outside it (the Apennines, Sicily's Etna, Sardinia) Italy gets the world's
   models on request. The box holds the Po plain too; building only the mountains (a mask from the terrain) is a
   later saving, not needed to start.
-- B. **Weather: ICON-CH first**, as in Switzerland, Austria and France: `icon-ch, icon-2i, icon, ecmwf, gfs`. One 1 km
-  model over the whole Alps, already synced. **ICON-2I as a new catalog model**, second: pickable, and the base for
-  the Apennines later, where ICON-CH stops.
+- B. **Weather: ICON-CH only**, as in Switzerland, Austria and France (confirmed 2026-12-20). One 1 km model over the
+  whole Alps, already synced: the `alps` build area grows over Italy's Alps, nothing new in the catalog or the syncs.
+  ICON-2I comes later, with the Apennines, where ICON-CH stops ("Later").
 - C. **Wind aloft from ICON, then ECMWF.**
 - D. **Avalanche forecasts from AINEVA's EAWS files**, through `common/caaml.ts`: a new `italy/aineva.ts` reading
   `IT-21, IT-23, IT-25, IT-25-SO-LI, IT-34, IT-36` and, **moved from `austria/eaws.ts`**, `IT-32-BZ` and `IT-32-TN`.
@@ -84,7 +88,10 @@ Not found: a licence for AINEVA's bulletins or for EAWS's files (the same open q
 - G. **Place names: none at first** (as Austria in the search plan): coordinates work, the list says names are
   missing in Italy. GeoNames' Italian dump as the later way in.
 - H. **Observations: none.** Ask AINEVA and the Euregio (roadmap).
-- I. **No offline pack for Italy yet.** TINITALY is the terrain for it when it comes.
+- I. **Offline packs: blank map outside South Tyrol, for now.** Packs are built on the device from any box
+  (`docs/PLAN-packs.md`) and keep only maps whose terms allow it (`packable`); OpenTopoMap's don't, so a box in
+  Italy keeps its terrain and forecast and its map is blank offline. South Tyrol's basemap goes in packs if its
+  licence allows (open question 1). TINITALY as a pack's terrain is for later.
 
 ## What the box pays
 
@@ -93,23 +100,25 @@ In `docs/PLAN-france.md`, "What the box pays", for both countries. Italy's share
 - **ICON-CH** over the Italian box: no new disk (already synced); about 120 000 km² of Italian land in the box, so
   ICON-CH's cells about double (Switzerland and Austria are about 125 000 km² today). Its runs every 3 h go from
   about 3 min to about 6 min for Italy alone, 7–9 min with France.
-- **ICON-2I**: a new sync over the Italian box (about 3.4° × 7.3°), about 0.2–0.5 GB; built at level 1 (2.2 km
-  cells), about 26 000 cells, twice a day: a minute or two each.
-- **R2**: +5–15 MB a run for ICON-CH, +3–8 MB for ICON-2I, three runs each; Italy's core file about 150 KB (eight
+- **R2**: +5–15 MB a run for ICON-CH, three runs kept; Italy's core file about 150 KB (eight
   services' shapes, simplified as Austria's).
 - **Maps**: nothing in R2; South Tyrol's tiles come from the Province.
 
 ## Steps
 
-1. **Region, outline, box, weather (A, B, C).** Region `it`, Italy's outline (the outline script; San Marino and the
-   Vatican inside it), ICON-2I in the catalog and the Open-Meteo adapter. Check in the browser: Auto gives ICON-CH at
-   Cervinia, Bormio, Cortina and Sella Nevea; ICON-2I when picked.
-2. **Avalanche forecasts (D).** `italy/aineva.ts`; South Tyrol and Trentino moved from Austria's adapter (Austria's
-   tests updated); run over today's files (eight services, about 147 regions); the service's name on the point card.
+In the user's order (2026-12-20): the maps first, then the other layers.
+
+1. **Maps (F).** Italy's outline (the outline script; San Marino and the Vatican inside it). South Tyrol's licence
+   read (question 1); if open, its basemap in Topo and Satellite with a province outline. The borders checked at the
+   Brenner (BEV / South Tyrol), at Mont Blanc (IGN / OpenTopoMap) and at the Bernina (swisstopo). Contours from our
+   own terrain (`docs/PLAN-contours.md`) are the bigger gain where there is no open map.
+2. **The Alps' build area and the weather (A, B, C).** The `alps` build area grown over Italy's Alps; ICON-CH's
+   builds over it. Check in the browser: Auto gives ICON-CH at Cervinia, Bormio, Cortina and Sella Nevea. Measure
+   ICON-CH's build time on the box (with France's share).
 3. **Stations (E).** Trentino through the Open Data Hub, tested on saved responses, run over the live data.
-4. **Maps (F).** South Tyrol's basemap in Topo and Satellite, with a province outline; the borders checked at the
-   Brenner (BEV / South Tyrol), at Mont Blanc (IGN / OpenTopoMap) and at the Bernina (swisstopo).
-5. **Open-Meteo sync** for ICON-2I, and the infra note for self-hosters.
+4. **Avalanche forecasts (D), and what else is missing.** AINEVA's ids in the EAWS adapter; South Tyrol and
+   Trentino moved from Austria's part (Austria's tests updated); run over today's files (eight services, about 147
+   regions); the service's name on the point card.
 
 Each step: tests, the browser at a place in Italy, `apps/app/README.md`, a release note, this status.
 
@@ -129,5 +138,6 @@ Each step: tests, the browser at a place in Italy, `apps/app/README.md`, a relea
 - The Apennines: a second box with ICON-2I first, Meteomont's and Marche's forecasts.
 - The other regions' stations and maps, as their terms are read.
 - Place names from GeoNames' Italian dump (and South Tyrol's toponyms, in German, Italian and Ladin).
-- An offline pack with TINITALY.
+- ICON-2I (2.2 km) as a catalog model, with a sync over Italy: the base for the Apennines.
+- TINITALY (10 m) as the terrain in packs.
 - Observations, if AINEVA or the Euregio offer a feed.
