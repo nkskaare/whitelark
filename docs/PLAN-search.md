@@ -1,6 +1,6 @@
 # Plan: search
 
-Status: decisions 1–10 and 12 confirmed 2026-12-20; 11 open.
+Status: decisions 1–11 confirmed 2026-12-20; 12 open.
 
 A search field: type a mountain, hut, lake or town, a weather station, one of your routes, or a coordinate, and the
 map goes there. The roadmap sketched it as "Place search (later, online only)", with one adapter per country. That is
@@ -159,7 +159,7 @@ the source's own word.
 
 The registry (`registry.ts`) makes them, as it does the weather sources.
 
-### The app's own things (`apps/app/src/search/local.ts`)
+### The app's own things (`apps/app/src/search/local.ts`, decision 12, open)
 
 `Hit`s from what is already in memory, with no network:
 
@@ -194,7 +194,7 @@ What it costs, and how the plan meets it:
 - **Worker CPU** is small: one or two `fetch`es and mapping 50 records (a few milliseconds at most; waiting on
   the upstream is not CPU time). Measured in step 3.
 - **Logs:** the Worker has `observability` on, which logs the request's address, so the typed text sits in
-  Cloudflare's logs like any other request (decision 12). That also shows what people look for.
+  Cloudflare's logs like any other request (decision 11). That also shows what people look for.
 
 ### The route
 
@@ -355,7 +355,7 @@ Confirmed 2026-12-20:
 
 Open:
 
-11. **The app's own things in search.** Proposed: stations, forecast regions (only with avalanche insight on), routes
+12. **The app's own things in search.** Proposed: stations, forecast regions (only with avalanche insight on), routes
     and views; not observations. Not accepted as it stands: which to add or drop?
 
 ## Steps
@@ -398,7 +398,7 @@ release note.
 ## Status
 
 - 2026-12-20: decisions 6–10 confirmed: no names offline, the magnifier on the right rail, Sweden left out for now,
-  the coordinate formats, one set of kind weights. 12: search logged like any request. 11 (the app's own things)
+  the coordinate formats, one set of kind weights. 11: search logged like any request. 12 (the app's own things)
   open: the proposed list was not accepted.
 - 2026-12-20: first draft proposed our own index built ahead; the user chose live APIs through the Worker, no names
   outside the three countries, Austria left out for now, picking opens the point card, and a device setting to turn it
