@@ -17,6 +17,8 @@ removed).
 
 ## Adding a data source
 
+A base map is not an adapter: it is one file in `packages/core/src/maps/` (its README, "Adding a map").
+
 The **source registry** (`packages/core/src/sources.ts`, `docs/PLAN-regions.md`) says what each source is (which port
 it fills, its **footprint** (where it has data: boxes, countries, or the world), its detail, licence, and whether it
 needs a key), and one order per port for everywhere (`ORDER`), finest first; a build area (`nordic`, `alps`) may put

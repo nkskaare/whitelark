@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Bucket } from '../src/bucket';
+import type { Env } from '../src/http';
+import { mapKeys } from '../src/relay';
 import { makeApp } from '../src/worker';
 
 const noBucket: Bucket = { get: async () => null };
@@ -80,4 +82,9 @@ test('a Worker without a bucket still passes tiles on', async () => {
     async () => jpeg(),
   );
   assert.equal((await a.request('/api/relay/igmi/12/2183/1456')).status, 200);
+});
+
+test("the Worker's MAP_KEY_ secrets are the maps' keys, by name in lower case; nothing else is", () => {
+  const env = { MAP_KEY_IGN: 'k1', MAP_KEY_EMPTY: '', S3_SECRET_ACCESS_KEY: 'not a map key', WIND_ORIGIN: 'x' };
+  assert.deepEqual(mapKeys(env as unknown as Env), { ign: 'k1' });
 });

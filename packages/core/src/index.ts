@@ -7,6 +7,7 @@ export * from './daily';
 export * from './scales';
 export * from './conditions';
 export * from './basemaps';
+export * from './maps/index';
 export * from './tileSources';
 export * from './route';
 export * from './sun';

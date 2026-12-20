@@ -8,7 +8,7 @@ It also answers `/api/tilesets/<name>/{z}/{x}/{y}` (`src/tilesets.ts`): our preb
 tile sets (Austria's BEV map, `docs/PLAN-tilesets.md`), read by byte range from `tilesets/<name>.pmtiles` in the same
 bucket, kept a week in Cloudflare's cache and the browser. `/api/relay/<name>/{z}/{x}/{y}` (`src/relay.ts`) passes on
 a provider's map tiles that the app can't read itself (IGMI's map of Italy sends no CORS header): only the providers
-the maps name (`relays()` in `@whitelark/core`), at the address the catalog gives, kept 30 days in Cloudflare's cache
+the maps name (`relays()` in `@whitelark/core`), at the address the map gives (made with the Worker's `MAP_KEY_<NAME>` secrets, for a map behind a key: `packages/core/src/maps/README.md`), kept 30 days in Cloudflare's cache
 and the browser (maps rarely change), so each tile is asked of the provider about once a month per data centre; an error from the provider is a 502 that
 isn't kept. It needs no bucket. `/api/wind` is passed on to the wind service when
 `WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the

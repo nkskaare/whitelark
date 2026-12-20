@@ -22,7 +22,7 @@ import {
   TbRestore,
   TbX,
 } from 'react-icons/tb';
-import { BASEMAPS, SOURCES, type Scale, type ScaleId } from '@whitelark/core';
+import { MAPS, SOURCES, type Scale, type ScaleId } from '@whitelark/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
@@ -530,7 +530,6 @@ function Hotkeys() {
 
 /** Every source and map, with who makes it, its licence and the credit it asks for: from the catalogs in core. */
 function Sources() {
-  const maps = BASEMAPS.filter((b) => b.tiles);
   return (
     <div className="notes">
       <p className="hint">
@@ -554,9 +553,9 @@ function Sources() {
       <section>
         <h4>Maps and terrain</h4>
         <ul>
-          {maps.map((b) => (
-            <li key={b.id}>
-              <b>{b.name}</b>: {b.attribution}
+          {MAPS.map((m) => (
+            <li key={m.id}>
+              <b>{m.name}</b> ({m.provider.name}). {m.terms.licence.name}, credit: {m.attribution}.
             </li>
           ))}
           <li>

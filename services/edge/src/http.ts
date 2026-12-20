@@ -4,7 +4,10 @@ import type { Answer, Bucket, S3Env } from './bucket';
 
 /** The Worker's settings (wrangler.jsonc, secrets) and what a request carries through the routes. */
 /** `SEARCH_CONTACT`: an e-mail address or URL for the place-name APIs' User-Agent (geo.admin.ch asks for one). */
-export type Env = S3Env & { WIND_ORIGIN?: string; SEARCH_CONTACT?: string };
+/** `MAP_KEY_<NAME>`: a key a map needs (relay.ts `mapKeys`), a secret like the bucket's. */
+export type Env = S3Env & { WIND_ORIGIN?: string; SEARCH_CONTACT?: string } & {
+  [key: `MAP_KEY_${string}`]: string | undefined;
+};
 export type App = { Bindings: Env; Variables: { bucket: Bucket } };
 
 /** Packed bytes go out as they are ('manual') and the browser unpacks them. */

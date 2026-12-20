@@ -13,9 +13,9 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
-  isArchive,
-  isRelay,
-  isTileset,
+  directUrl,
+  MAX_OVER,
+  MAX_UNDER,
   mercatorBox,
   stackLayers,
   tilePlace,
@@ -1197,19 +1197,12 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
   return { data: place === 'clip' ? await clipTile(data, r.area!, mercatorBox(+z, +x, +y)) : data };
 });
 
-/** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
+/** The base map's layers: the maps underneath (`under`, bottom first), the provider's own, then its overlays: as many
+ * as the base maps with the most need (core's MAX_UNDER, MAX_OVER). */
 const BASE_LAYERS = [
-  'base-under-0',
-  'base-under-1',
-  'base-under-2',
-  'base-under-3',
-  'base-under-4',
-  'base-under-5',
-  'base-under-6',
-  'base-under-7',
+  ...Array.from({ length: MAX_UNDER }, (_, i) => `base-under-${i}`),
   'base',
-  'base-over-0',
-  'base-over-1',
+  ...Array.from({ length: MAX_OVER }, (_, i) => `base-over-${i}`),
 ];
 
 /**
@@ -1235,7 +1228,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
     const { tileSize, minzoom, maxzoom } = l.tiles,
       b = l.bounds;
     // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
-    const url = isTileset(l.tiles) || isArchive(l.tiles) || isRelay(l.tiles) ? undefined : l.tiles.url,
+    const url = directUrl(l.tiles),
       own = !url || !!l.filled || !!l.area;
     if (own) rasters.set(id, l);
     m.addSource(id, {

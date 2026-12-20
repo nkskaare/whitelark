@@ -1,0 +1,2 @@
+- The settings list each base map with who makes it, its licence and the credit it asks for.
+- With a map picked by name, its sources are listed in the order Auto stacks them.

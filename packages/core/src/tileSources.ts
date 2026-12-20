@@ -4,7 +4,8 @@
 // the bucket), read tile by tile by the Worker (services/edge). A provider's tile archive is one PMTiles file on its own
 // server, read by range (swisstopo's maps, for offline packs). Where each kind is fetched from is known by the code
 // that fetches it (apps/app/src/map/tileFetch.ts), not here.
-import { BASEMAPS } from './basemaps';
+import { MAPS } from './maps/index';
+import type { MapSource } from './maps/types';
 
 type TileGrid = {
   tileSize: number;
@@ -72,29 +73,45 @@ export const TERRAIN_TILES: ProviderTiles & { attribution: string } = {
   attribution: 'Terrain: Mapzen/AWS, © Kartverket (Norway), Copernicus EU-DEM, USGS',
 };
 
-/** The prebuilt tile sets the maps use, by name. */
-export function tilesets(): Map<string, TilesetTiles> {
-  const out = new Map<string, TilesetTiles>();
-  for (const p of BASEMAPS)
-    for (const t of [p.tiles, p.packTiles, ...(p.over ?? []).map((o) => o.tiles)]) {
-      if (!t || !isTileset(t)) continue;
-      if (!/^[a-z0-9-]+$/.test(t.tileset)) throw new Error(`Bad tile set name ${t.tileset}`);
-      out.set(t.tileset, t);
+/** Every tile source of the maps: each edition's tiles, its pack tiles and its overlays. */
+function* sourcesOf(maps: MapSource[]): Generator<TileSource> {
+  for (const m of maps)
+    for (const v of Object.values(m.variants)) {
+      if (!v || 'desaturate' in v) continue;
+      yield v.tiles;
+      if (v.packTiles) yield v.packTiles;
+      for (const o of v.over ?? []) yield o.tiles;
     }
+}
+
+/** The prebuilt tile sets the maps use, by name. */
+export function tilesets(maps: MapSource[] = MAPS): Map<string, TilesetTiles> {
+  const out = new Map<string, TilesetTiles>();
+  for (const t of sourcesOf(maps)) {
+    if (!isTileset(t)) continue;
+    if (!/^[a-z0-9-]+$/.test(t.tileset)) throw new Error(`Bad tile set name ${t.tileset}`);
+    out.set(t.tileset, t);
+  }
   return out;
 }
 
-/** The providers our Worker passes on, by name. */
-export function relays(): Map<string, RelayTiles> {
+/**
+ * The providers our Worker passes on, by name. The Worker makes the maps with its keys (`createMaps`), so a keyed
+ * map's upstream address carries its key there, and only there.
+ */
+export function relays(maps: MapSource[] = MAPS): Map<string, RelayTiles> {
   const out = new Map<string, RelayTiles>();
-  for (const p of BASEMAPS)
-    for (const t of [p.tiles, p.packTiles, ...(p.over ?? []).map((o) => o.tiles)]) {
-      if (!t || !isRelay(t)) continue;
-      if (!/^[a-z0-9-]+$/.test(t.relay)) throw new Error(`Bad relay name ${t.relay}`);
-      out.set(t.relay, t);
-    }
+  for (const t of sourcesOf(maps)) {
+    if (!isRelay(t)) continue;
+    if (!/^[a-z0-9-]+$/.test(t.relay)) throw new Error(`Bad relay name ${t.relay}`);
+    out.set(t.relay, t);
+  }
   return out;
 }
+
+/** The address MapLibre may fetch a tile from itself (the provider's own, open to us); none: through our protocol. */
+export const directUrl = (t: TileSource): string | undefined =>
+  isTileset(t) || isArchive(t) || isRelay(t) ? undefined : t.url;
 
 /** A relayed provider's tiles under a host's base (`…/api/relay`): `<base>/<name>/{z}/{x}/{y}`. */
 export const relayTileUrl = tilesetTileUrl;
