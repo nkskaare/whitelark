@@ -5,12 +5,16 @@ import {
   BUILD_AREAS,
   areaModels,
   buildAreas,
+  buildBoxes,
   countriesFor,
+  countryAt,
+  inBuildArea,
   sourceInfo,
   sourcesFor,
   type BBox,
   type BuildArea,
   type BuiltCountry,
+  type LatLon,
 } from '@whitelark/core';
 
 const num = (name: string, fallback: number) => {
@@ -136,15 +140,18 @@ export const config = {
 };
 
 /**
- * What the builder builds ahead (docs/PLAN-footprints.md): per build area, its countries' boxes and its models
- * (within BUILD_MODELS).
+ * What the builder builds ahead (docs/PLAN-footprints.md): per build area, its countries' boxes, the boxes its weather
+ * is fetched over (its countries' and its shape's) and its models (within BUILD_MODELS). BUILD_BBOX replaces them all.
  */
-export type AreaBuild = { area: BuildArea; countries: BuiltCountry[]; models: string[] };
+export type AreaBuild = { area: BuildArea; countries: BuiltCountry[]; boxes: BBox[]; models: string[] };
 export const buildPlan: AreaBuild[] = buildAreas(config.build.areas).map((area) => ({
   area,
   countries: area.countries.map((c) => ({ id: c.id, bbox: config.build.bbox ?? c.bbox })),
+  boxes: config.build.bbox ? [config.build.bbox] : buildBoxes(area),
   models: areaModels(area).filter((m) => config.build.models.includes(m)),
 }));
+/** Is a place in a build area the builder builds: where it fetches weather (the land mask, products/mask.ts). */
+export const inBuilt = (p: LatLon, country = countryAt(p)) => buildPlan.some((b) => inBuildArea(b.area, p, country));
 /** Every built country, in the build areas' order: the land the builder fetches weather for. */
 export const builtCountries = buildPlan.flatMap((p) => p.countries);
 /** The built countries where a source has data, by its footprint (a daily product, a station network). */
@@ -152,9 +159,15 @@ export const countriesUsing = (id: string) => {
   const s = sourceInfo(id);
   return s ? countriesFor(s, builtCountries) : [];
 };
-/** The boxes the builder builds a model over: the countries of the build areas that build it. */
+/**
+ * The boxes the builder builds a daily product over: all the build areas' for one that covers the world (UV), else
+ * the built countries in its footprint (seNorge: Norway).
+ */
+export const boxesForDaily = (id: string): BBox[] =>
+  sourceInfo(id)?.footprint === 'world' ? buildPlan.flatMap((p) => p.boxes) : countriesUsing(id).map((c) => c.bbox);
+/** The boxes the builder builds a model over: those of the build areas that build it. */
 export const boxesForModel = (model: string) =>
-  buildPlan.filter((p) => p.models.includes(model)).flatMap((p) => p.countries.map((c) => c.bbox));
+  buildPlan.filter((p) => p.models.includes(model)).flatMap((p) => p.boxes);
 /** The smallest box around some boxes. */
 export const around = (boxes: BBox[]): BBox | undefined =>
   boxes.length

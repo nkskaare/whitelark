@@ -1,16 +1,34 @@
-// Where to fetch weather: cells that touch a built country, by the same border as everything else (countryAt: the
-// country's Natural Earth outline and NEAR_KM around it, so skerries and coastal towns are in and open sea is not).
-// Sea and land outside the build areas cost calls and show nothing the app uses, so they stay empty. The mask is a
-// footprint applied: the build areas' countries, or a daily product's among them.
-import { BASE_LEVEL, cellCentre, cellOf, cellSize, countryAt, tileBBox, type TileId } from '@whitelark/core';
+// Where to fetch weather: cells that touch a build area: its countries, by the same border as everything else
+// (countryAt: the country's Natural Earth outline and NEAR_KM around it, so skerries and coastal towns are in and open
+// sea is not), and its own shape (the Alps). Sea and land outside the build areas cost calls and show nothing the app
+// uses, so they stay empty. The mask is a footprint applied: the build areas, or a daily product's countries in them.
+import {
+  BASE_LEVEL,
+  cellCentre,
+  cellOf,
+  cellSize,
+  countryAt,
+  tileBBox,
+  type LatLon,
+  type TileId,
+} from '@whitelark/core';
 
 export class LandMask {
-  constructor(private countries: Set<string>) {}
+  /** `test`: is a place in? A set of countries: is it in one of them? */
+  constructor(test: Set<string> | ((p: LatLon) => boolean)) {
+    this.test =
+      test instanceof Set
+        ? (p) => {
+            const c = countryAt(p);
+            return !!c && test.has(c);
+          }
+        : test;
+  }
+  private test: (p: LatLon) => boolean;
 
-  /** Is this point in one of the countries? */
+  /** Is this point in? */
   inside(lat: number, lon: number) {
-    const c = countryAt({ lat, lon });
-    return !!c && this.countries.has(c);
+    return this.test({ lat, lon });
   }
 
   /** Cells already tested: the same cells come up for every group and model. */

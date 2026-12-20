@@ -24,6 +24,11 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
 - 2026-12-20: **step 1 (the maps) built**: Plan IGN in Topo and Topo grey, with IGN's contour lines over it from
   zoom 13, and IGN's orthophoto in Satellite, each kept to France's outline (Natural Earth, with Monaco; `fr` in
   `shapes.ts`, a shape but not yet a country) and under swisstopo. Not in packs yet (decision I, question 1).
+- 2026-12-20: **France a country** (`countryAt`: its name, e.g. in the offline panel), not added to any build area's
+  countries: weather goes by the `alps` shape instead (the footprints plan's decision E).
+- 2026-12-20: **step 2 built** (weather): the `alps` build area's drawn shape (`packages/core/src/drawn.ts`) takes in
+  France's Alps from Lake Geneva to Nice (decision A's box, as a shape: Lyon and Marseille left out). ICON-CH is built
+  there, read back at Chamonix and Briançon from a real build. Next: stations (step 3).
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 

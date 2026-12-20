@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BBox, LatLon } from '../src/domain';
-import { countryAt } from '../src/shapes';
+import { countryAt, inShape, shape } from '../src/shapes';
 import { BUILD_AREAS, ORDER, areaModels, countriesFor, ranked, sourceInfo, sourcesIn, type Port } from '../src/sources';
 
 const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
@@ -100,9 +100,16 @@ for (const [port, ids] of Object.entries(ORDER) as [Port, string[]][])
 
 const inBox = (p: LatLon, b: BBox) => p.lat >= b.south && p.lat <= b.north && p.lon >= b.west && p.lon <= b.east;
 
+/**
+ * The Alps' order (Switzerland's and Austria's lists) where the `alps` build area's drawn shape reaches past them:
+ * the one change since footprints (decision E), in France's, Italy's, Germany's and Slovenia's Alps.
+ */
+const ALPS_ORDER: Prefer = { weather: OLD_REGIONS.ch.weather, aloft: OLD_REGIONS.ch.aloft };
+
 /** The old `ranked`: the place's country's list, then the world's, those that cover it and are available. */
 function oldRanked(port: Port, p: LatLon, country: string | undefined, available: (id: string) => boolean): string[] {
-  const region = OLD_REGIONS[country ?? ''] ?? OLD_WORLD;
+  const region =
+    OLD_REGIONS[country ?? ''] ?? (inShape(shape('alps'), p) ? { ...OLD_WORLD, ...ALPS_ORDER } : OLD_WORLD);
   const ids = [...(region[port] ?? []), ...(OLD_WORLD[port] ?? [])];
   return [...new Set(ids)].filter((id) => {
     const c = OLD_COVERAGE[id];
