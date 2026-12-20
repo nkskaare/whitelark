@@ -1,8 +1,31 @@
-/* Offline packs (OfflinePanel.tsx). */
+/* Offline areas (OfflinePanel.tsx). */
 .pack {
   padding: 6px 0;
   display: grid;
   gap: 4px;
+  font-size: 12px;
+  &.new {
+    border-top: var(--bw) solid var(--line);
+    padding-top: 8px;
+  }
+  .row {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  progress {
+    flex: 1;
+  }
+  .detail {
+    display: grid;
+    line-height: 1.2;
+    .muted {
+      font-size: 10px;
+    }
+  }
+  .warn {
+    border-left: 3px solid var(--ink, #000);
+    padding-left: 6px;
+  }
 }
 .badge {
   margin-left: 6px;
@@ -13,8 +36,6 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.detail {
-  display: block;
-  font-size: 12px;
-  margin: 2px 0;
+.hint.error {
+  color: #b91c1c;
 }

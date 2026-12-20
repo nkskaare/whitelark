@@ -1,0 +1,17 @@
+/* The handles of a new offline pack's box (map/packBox.ts). */
+.pack-box-handle {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: #fff;
+  border: 2px solid #000;
+  cursor: grab;
+  &.mid {
+    border-radius: 50%;
+    cursor: move;
+  }
+  @media (max-width: 720px) {
+    width: 24px;
+    height: 24px;
+  }
+}

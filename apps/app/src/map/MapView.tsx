@@ -1,5 +1,6 @@
 // The only React component that knows about MapLibre. It takes plain domain data as props.
 // Replacing the map engine means rewriting this folder, not the app.
+import { PackBoxEditor } from './packBox';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
@@ -207,6 +208,8 @@ type Props = {
   windModel?: { result?: WindModelResult; show: { speed: boolean; lines: boolean } };
   /** Wind aloft as 3D arrows (drawn only over 3D terrain). */
   aloft?: AloftView;
+  /** A new offline pack's box, with handles to change it (map/packBox.ts). */
+  packBox?: { box: BBox; onChange: (b: BBox) => void };
 };
 
 /**
@@ -731,6 +734,18 @@ export function MapView(p: Props) {
     // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
     w.show(p.layers.arrows && !!p.arrows, p.windStyle, ink, p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
   });
+
+  // A new offline pack's box: drawn with its handles while the offline panel makes one.
+  const boxEditor = useRef<PackBoxEditor>(undefined);
+  useEffect(() => {
+    const m = map.current,
+      b = p.packBox;
+    if (!b) {
+      boxEditor.current?.remove();
+      boxEditor.current = undefined;
+    } else if (m && boxEditor.current) boxEditor.current.set(b.box, b.onChange);
+    else if (m) boxEditor.current = new PackBoxEditor(m, b.box, b.onChange);
+  }, [p.packBox]);
 
   // Route points: numbered markers, draggable while editing. Double-click or right-click removes one.
   const routeMarkers = useRef<maplibregl.Marker[]>([]);
