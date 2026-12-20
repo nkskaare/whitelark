@@ -21,6 +21,9 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
   regions). Decision B changed and confirmed; AROME moved to "Later"; the steps put in that order. Decision I
   rewritten for packs of a box (`docs/PLAN-packs.md`, now built). The footprints plan is in, so France's map is cut
   at France's outline. The other decisions stay proposed.
+- 2026-12-20: **step 1 (the maps) built**: Plan IGN in Topo and Topo grey, with IGN's contour lines over it from
+  zoom 13, and IGN's orthophoto in Satellite, each kept to France's outline (Natural Earth, with Monaco; `fr` in
+  `shapes.ts`, a shape but not yet a country) and under swisstopo. Not in packs yet (decision I, question 1).
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 

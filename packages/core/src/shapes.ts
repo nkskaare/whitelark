@@ -28,7 +28,14 @@ export const COUNTRIES: Shape[] = Object.entries(COUNTRY_NAMES).map(([id, name])
   rings: OUTLINES[id],
 }));
 
-const BY_ID = new Map(COUNTRIES.map((s) => [s.id, s]));
+/**
+ * Outlines in the library that are not (yet) countries a place is put in (`countryAt`): map footprints may use them.
+ * France's map (Plan IGN) is cut at France's outline, but France has no sources of its own yet; made a country, it
+ * would take the French side of the Swiss border from Switzerland's builds (docs/PLAN-france.md, step 2).
+ */
+const OTHER_SHAPES: Shape[] = [{ id: 'fr', name: 'France', rings: OUTLINES.fr }];
+
+const BY_ID = new Map([...COUNTRIES, ...OTHER_SHAPES].map((s) => [s.id, s]));
 /** A shape by its id; throws for an unknown one (a typo in the catalog should fail loudly, in the tests). */
 export function shape(id: string): Shape {
   const s = BY_ID.get(id);
