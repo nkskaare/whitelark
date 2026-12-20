@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EawsAdapter, mergeBulletins } from '../../src/austria/eaws';
+import { EawsAdapter, mergeBulletins } from '../../src/europe/eaws';
 import { forecastsFromCaaml, regionsFromEaws, type CaamlDocument, type EawsRegions } from '../../src/common/caaml';
 
 const text = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8');
@@ -77,4 +77,14 @@ test('the adapter: a file not yet published (404) is skipped, a failing service 
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test('each member is a part: a region belongs to the longest member id it starts with', () => {
+  const a = new EawsAdapter(['AT-07', 'IT-32-BZ', 'IT-32-TN', 'IT-32']);
+  assert.equal(a.partOf('AT-07-27'), 'AT-07');
+  assert.equal(a.partOf('IT-32-BZ-09'), 'IT-32-BZ');
+  assert.equal(a.partOf('IT-32-TN-02'), 'IT-32-TN');
+  assert.equal(a.partOf('IT-32-05'), 'IT-32');
+  assert.equal(a.partOf('AT-070-1'), 'eaws-at', 'not a member: the source itself');
+  assert.equal(new EawsAdapter(['FR'], 'eaws-fr').partOf('FR-01'), 'FR');
 });

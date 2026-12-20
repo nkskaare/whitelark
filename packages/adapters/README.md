@@ -7,8 +7,9 @@ Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country
 - `norway/`: `varsom`, `regobs`, `senorge`, `frost`, `hydapi`, `vegvesen`; shared NVE codes in `nve`
 - `sweden/`: `smhi`
 - `switzerland/`: `slf`, `meteoswiss`, `imis`
-- `austria/`: `eaws` (the Austrian services' and the Euregio's avalanche bulletins), `tawes`, `lwdtirol`, `snowgrid`
-  (GeoSphere's daily snow model: snow depth at points, to yesterday)
+- `austria/`: `tawes`, `lwdtirol`, `snowgrid` (GeoSphere's daily snow model: snow depth at points, to yesterday)
+- `europe/`: `eaws` (the avalanche bulletins of EAWS's members, one adapter for all: today the Austrian services and
+  the Euregio, as `eaws-at`)
 - `common/`: `http`, `xml`, `grid`, `caaml` (the CAAML v6 bulletin format, for `slf` and `eaws`)
 
 `registry.ts` makes them. Tests in `test/<folder>/`, with saved real responses in `test/fixtures/` (personal names
@@ -69,12 +70,14 @@ Both answer `PlaceSearchError` (`common/http.ts`) with the upstream's status whe
 
 ## Avalanche forecasts and observations
 
-- **Varsom** (`norway/varsom.ts`), **SLF** (`switzerland/slf.ts`) and the **Austrian services** (`austria/eaws.ts`).
+- **Varsom** (`norway/varsom.ts`), **SLF** (`switzerland/slf.ts`) and the **EAWS members** (`europe/eaws.ts`: the
+  Austrian services and the Euregio today).
   SLF and Austria are CAAML v6, read by `common/caaml.ts`: per bulletin the highest danger rating, problems with
   aspects and a height band (repeats of a day split in two dropped), the headline as summary where there is one;
   region shapes from EAWS, simplified to about 15 m. Austria: one file per service and day on avalanche.report
   (`eaws_bulletins/<day>/<day>-AT-0N.json`), today's and tomorrow's (404 until 17:00); Tirol's comes with South Tyrol
-  and Trentino. Texts stay in the service's words.
+  and Trentino. Each member is a part (`parts`, `partOf`): the builder writes a core file per part, so the app loads
+  only those near the map (docs/PLAN-footprints.md, decision B). Texts stay in the service's words.
 - **Regobs** (`norway/regobs.ts`) maps every part of a registration into `ObservationDetail` and the snow profile model
   in core. Units: depths and snow depth in metres, grain size ×100 → mm, aspects as an 8-bit string from N clockwise,
   `ExposedHeightComboTID` 1 above / 2 below / 3 outside / 4 between. Free text is never translated; fixed keywords

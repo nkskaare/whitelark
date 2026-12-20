@@ -6,7 +6,7 @@
 //   tiles/<model>/<run>/<format>/<group>.pmtiles        a model run's tiles of one group, packed
 //   tiles/<model>/<run>/<format>/<group>/<l>/<x>/<y>.json  a tile made on request, beside the archive
 //   daily/<product>/<day>/<format>.pmtiles              a day's build of a daily product, packed
-//   core/<region>/<time>/core.json.gz                   a region's avalanche forecasts and observations
+//   core/<part>/<time>/core.json.gz                     a part's avalanche forecasts or observations (varsom, AT-07)
 //   stations/list.json                                  the weather stations (gzip)
 //   stations/day/<YYYY-MM-DD>.json                      every station's values in one UTC day (gzip)
 import { TILE_FORMAT, dayKey, runKey, type TileGroup, type TileId } from './tiles';

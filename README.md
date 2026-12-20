@@ -129,18 +129,18 @@ level, then **Download → Use offline map**. More, and Switzerland: [pipeline/p
 
 ## Where things are
 
-| Path                  | What                                                                                                          | Read more                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `apps/app`            | The React app: all MapLibre code in `src/map/`, storage in `src/data/`                                        | [README](apps/app/README.md)                       |
-| `packages/core`       | Domain types, ports and pure logic: scales, tiles, terrain, sun, routes, snow profiles                        | [README](packages/core/README.md)                  |
-| `packages/adapters`   | One file per upstream API, translating it into core types                                                     | [README](packages/adapters/README.md)              |
-| `packages/windmodel`  | The local wind model's solver, pure TypeScript                                                                | [README](packages/windmodel/README.md)             |
-| `services/conditions` | The builder: weather tiles, daily products, stations and each country's core file, made ahead into the bucket | [README](services/conditions/README.md)            |
-| `services/ingest`     | Writes one area's conditions bundle, for offline and for running without the stack                            | [README](services/ingest/README.md)                |
-| `services/wind`       | HTTP service that runs the wind model for a box                                                               | [README](packages/windmodel/README.md#the-service) |
-| `services/edge`       | The Worker: the hosted app, and the whole `/api`, from the bucket (also run locally)                          | [README](services/edge/README.md)                  |
-| `infra`               | Docker Compose for the whole conditions stack                                                                 | [README](infra/README.md)                          |
-| `pipeline/packs`      | Python (uv): builds offline area packs                                                                        | [README](pipeline/packs/README.md)                 |
+| Path                  | What                                                                                                                 | Read more                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `apps/app`            | The React app: all MapLibre code in `src/map/`, storage in `src/data/`                                               | [README](apps/app/README.md)                       |
+| `packages/core`       | Domain types, ports and pure logic: scales, tiles, terrain, sun, routes, snow profiles                               | [README](packages/core/README.md)                  |
+| `packages/adapters`   | One file per upstream API, translating it into core types                                                            | [README](packages/adapters/README.md)              |
+| `packages/windmodel`  | The local wind model's solver, pure TypeScript                                                                       | [README](packages/windmodel/README.md)             |
+| `services/conditions` | The builder: weather tiles, daily products, stations and the avalanche data's core files, made ahead into the bucket | [README](services/conditions/README.md)            |
+| `services/ingest`     | Writes one area's conditions bundle, for offline and for running without the stack                                   | [README](services/ingest/README.md)                |
+| `services/wind`       | HTTP service that runs the wind model for a box                                                                      | [README](packages/windmodel/README.md#the-service) |
+| `services/edge`       | The Worker: the hosted app, and the whole `/api`, from the bucket (also run locally)                                 | [README](services/edge/README.md)                  |
+| `infra`               | Docker Compose for the whole conditions stack                                                                        | [README](infra/README.md)                          |
+| `pipeline/packs`      | Python (uv): builds offline area packs                                                                               | [README](pipeline/packs/README.md)                 |
 
 Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·
 [notes for coding agents](AGENTS.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md).

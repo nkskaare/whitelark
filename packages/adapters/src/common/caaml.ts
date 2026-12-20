@@ -1,6 +1,6 @@
 // CAAML v6 JSON, the EAWS bulletin format: danger ratings, avalanche problems with aspects and a height band, and
 // texts, per bulletin, each bulletin for one or more micro-regions. Read the same way for SLF (switzerland/slf.ts) and
-// the Austrian services (austria/eaws.ts). The micro-regions' shapes are not in the bulletins: they come from the
+// the EAWS members (europe/eaws.ts). The micro-regions' shapes are not in the bulletins: they come from the
 // EAWS region files (regions.avalanches.org, CC0), matched by id (CH-1232, AT-07-14-01). Texts stay in the service's
 // words; never translated here.
 import {

@@ -1,10 +1,13 @@
-// The Austrian avalanche warning services' bulletins, as CAAML v6 (common/caaml.ts), from the daily files EAWS's
-// members publish on avalanche.report (the Euregio's server, which gathers them for avalanches.org):
+// The European avalanche warning services' bulletins (EAWS's members), as CAAML v6 (common/caaml.ts), from the daily
+// files they publish on avalanche.report (the Euregio's server, which gathers them for avalanches.org). One adapter for
+// every member we read (docs/PLAN-footprints.md, decision C): each source in the catalog names its members, and each
+// member is a part of its own, with its own core file (`parts`, `partOf`).
 //
 //   https://static.avalanche.report/eaws_bulletins/<day>/<day>-<service>.json
 //
 // One file per service and day, the day the bulletin is valid until 17:00 (published at 17:00 the day before, updated
-// at 08:00; tomorrow's file is 404 until then). Each bulletin names its service (`source.provider`). The services:
+// at 08:00; tomorrow's file is 404 until then). Each bulletin names its service (`source.provider`). The Austrian
+// source's services (`eaws-at`):
 // Kärnten (AT-02), Niederösterreich (AT-03), Oberösterreich (AT-04), Salzburg (AT-05), Steiermark (AT-06), Tirol
 // (AT-07), Vorarlberg (AT-08), and with Tirol the rest of the Euregio, South Tyrol (IT-32-BZ) and Trentino (IT-32-TN):
 // the Euregio's files list each other's regions, so a bulletin can come twice. Texts are the services' own; the files
@@ -21,7 +24,7 @@ import {
 import { getJson, HttpError } from '../common/http';
 
 const FILES = 'https://static.avalanche.report/eaws_bulletins';
-export const AUSTRIAN_SERVICES = [
+export const AUSTRIAN_SERVICES: readonly string[] = [
   'AT-02',
   'AT-03',
   'AT-04',
@@ -43,9 +46,21 @@ export function mergeBulletins(docs: CaamlDocument[]): CaamlBulletin[] {
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 export class EawsAdapter implements AvalancheForecastSource {
-  readonly id = 'eaws-at';
   private files = new Map<string, Promise<CaamlBulletin[]>>();
-  constructor(private services = AUSTRIAN_SERVICES) {}
+  /** Each member is a part: its regions get a core file of their own. */
+  readonly parts: readonly string[];
+  constructor(
+    private services: readonly string[] = AUSTRIAN_SERVICES,
+    readonly id = 'eaws-at',
+  ) {
+    // Longest first: IT-32-BZ before a shorter id it starts with.
+    this.parts = [...services].sort((a, b) => b.length - a.length);
+  }
+
+  /** The member a region belongs to (AT-07-27 → AT-07, IT-32-BZ-09 → IT-32-BZ); its own id when none. */
+  partOf(regionId: string): string {
+    return this.parts.find((s) => regionId === s || regionId.startsWith(`${s}-`)) ?? this.id;
+  }
 
   /** Each service's file for the day and the next (404 until published: skipped). Fetched once per adapter. */
   private bulletins(from = Date.now()): Promise<CaamlBulletin[]> {

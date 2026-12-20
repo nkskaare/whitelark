@@ -18,7 +18,7 @@ import { RegobsAdapter } from './norway/regobs';
 import { SeNorgeAdapter } from './norway/senorge';
 import { SmhiAdapter } from './sweden/smhi';
 import { SlfAdapter } from './switzerland/slf';
-import { EawsAdapter } from './austria/eaws';
+import { EawsAdapter } from './europe/eaws';
 import { TawesAdapter } from './austria/tawes';
 import { LwdTirolAdapter } from './austria/lwdtirol';
 import { SnowgridAdapter } from './austria/snowgrid';

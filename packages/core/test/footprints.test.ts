@@ -170,3 +170,33 @@ test('the builder builds what it built for each country (step 2)', () => {
     for (const port of ['avalanche', 'observations'] as Port[])
       assert.equal(sourcesIn(port, c)[0]?.id, OLD_REGIONS[c.id][port]?.[0], `core ${c.id} ${port}`);
 });
+
+test('the app loads the core files near the map, and every file without a box', async () => {
+  const { coresNear } = await import('../src/tiles');
+  const e = (box?: { south: number; west: number; north: number; east: number }) => ({
+    path: 'p',
+    generatedAt: 't',
+    box,
+  });
+  const m = {
+    generatedAt: 't',
+    models: {},
+    cores: {
+      varsom: e({ south: 58.5, west: 5, north: 71.3, east: 29 }),
+      'AT-07': e({ south: 46.65, west: 10.1, north: 47.75, east: 12.96 }),
+      'IT-32-TN': e({ south: 45.67, west: 10.45, north: 46.53, east: 11.96 }),
+      old: e(),
+    },
+  };
+  const near = (lat: number, lon: number) =>
+    coresNear(m, { south: lat, north: lat, west: lon, east: lon }).map((c) => c.part);
+  assert.deepEqual(near(61.6, 8.3), ['varsom', 'old'], 'Jotunheimen');
+  assert.deepEqual(near(47.27, 11.39), ['AT-07', 'IT-32-TN', 'old'], 'Innsbruck: Trentino is 80 km away');
+  assert.deepEqual(near(46.8, 9.84), ['AT-07', 'IT-32-TN', 'old'], 'Davos');
+  assert.equal(coresNear(m).length, 4, 'without a box, all');
+  assert.deepEqual(
+    coresNear({ generatedAt: 't', models: {}, core: { path: 'c', generatedAt: 't' } }).map((c) => c.part),
+    ['no'],
+    'the oldest builders: one file',
+  );
+});
