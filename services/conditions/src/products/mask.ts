@@ -1,14 +1,16 @@
-// Where to fetch weather: cells that touch a built region, by the same border as everything else (regionAt: the
+// Where to fetch weather: cells that touch a built country, by the same border as everything else (countryAt: the
 // country's Natural Earth outline and NEAR_KM around it, so skerries and coastal towns are in and open sea is not).
-// Sea and land outside the built regions cost calls and show nothing the app uses, so they stay empty.
-import { BASE_LEVEL, cellCentre, cellOf, cellSize, regionAt, tileBBox, type TileId } from '@whitelark/core';
+// Sea and land outside the build areas cost calls and show nothing the app uses, so they stay empty. The mask is a
+// footprint applied: the build areas' countries, or a daily product's among them.
+import { BASE_LEVEL, cellCentre, cellOf, cellSize, countryAt, tileBBox, type TileId } from '@whitelark/core';
 
 export class LandMask {
-  constructor(private regions: Set<string>) {}
+  constructor(private countries: Set<string>) {}
 
-  /** Is this point in one of the built regions? */
+  /** Is this point in one of the countries? */
   inside(lat: number, lon: number) {
-    return this.regions.has(regionAt({ lat, lon }).id);
+    const c = countryAt({ lat, lon });
+    return !!c && this.countries.has(c);
   }
 
   /** Cells already tested: the same cells come up for every group and model. */

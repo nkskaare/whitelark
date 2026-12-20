@@ -21,7 +21,7 @@ import {
   type ConditionsManifest,
   type TileId,
 } from '@whitelark/core';
-import { around, boxesUsing, buildPlan, config } from './shared/config';
+import { around, boxesForModel, buildPlan, builtCountries, config, countriesUsing } from './shared/config';
 import { finestOf } from './shared/context';
 import { BudgetExceeded } from './shared/budget';
 import { buildCore, pruneCore } from './products/core';
@@ -163,15 +163,15 @@ export async function buildOnce(ctx: Context) {
       models: {},
     };
 
-    // A core file per region (its avalanche forecasts and observations), every hour.
-    for (const { region } of buildPlan) {
+    // A core file per built country (its avalanche forecasts and observations), every hour.
+    for (const region of builtCountries) {
       const old = manifest.cores?.[region.id];
       if (old && Date.now() - Date.parse(old.generatedAt) <= 55 * 60e3) continue;
       const core = await buildCore(ctx.store, region).catch((e) => console.warn(`  ✗ core ${region.id}: ${e.message}`));
       if (!core) continue;
       await updateManifest(ctx, (m) => {
         m.cores = { ...m.cores, [region.id]: { path: core.path, generatedAt: core.generatedAt } };
-        if (region.id === buildPlan[0].region.id) m.core = m.cores[region.id];
+        if (region.id === builtCountries[0].id) m.core = m.cores[region.id];
       });
       await pruneCore(ctx.store, region.id);
     }
@@ -184,15 +184,15 @@ export async function buildOnce(ctx: Context) {
       const m = manifest.models[model];
       if (m?.run === latest.run && m.format === TILE_FORMAT) continue; // built, in today's file format
       if (Date.now() < Date.parse(latest.availableAt) + config.build.lagMin * 60e3) continue; // let our copy catch up
-      const ahead = buildPlan.filter((p) => p.models.includes(model)).map((p) => p.bbox);
+      const ahead = boxesForModel(model);
       void buildModel(ctx, model, latest.run, latest, ahead); // on its own: not waited for
     }
 
-    // Daily history and the snow model: once a day each, over the regions that use it.
+    // Daily history and the snow model: once a day each, over the built countries in its footprint.
     for (const p of dailyProducts()) {
       const id = p.source.product.id,
         old = manifest.daily?.[id];
-      const ahead = [...boxesUsing('dailyWeather', id), ...boxesUsing('snowpack', id), ...boxesUsing('uv', id)];
+      const ahead = countriesUsing(id).map((c) => c.bbox);
       if (!ahead.length || (!dailyDue(p, old) && old?.format === TILE_FORMAT)) continue;
       try {
         const built = await buildDaily(ctx, p, ahead);
@@ -212,10 +212,12 @@ export async function buildOnce(ctx: Context) {
 
 export function startBuilder(ctx: Context) {
   for (const p of buildPlan)
-    console.log(`Builder: ${p.region.name}: ${p.models.join(', ')} over ${JSON.stringify(p.bbox)}`);
+    console.log(
+      `Builder: ${p.area.name} (${p.countries.map((c) => c.id).join(', ')}): ${p.models.join(', ')} over ${JSON.stringify(p.countries.map((c) => c.bbox))}`,
+    );
   console.log(`  every ${config.build.everyMin} min, store ${ctx.store.kind}`);
-  // Each station network over the regions that use it (Frost over Norway, SMHI over Sweden, …).
-  const stationBox = (id: string) => around(boxesUsing('stations', id));
+  // Each station network over the built countries in its footprint (Frost over Norway, SMHI over Sweden, …).
+  const stationBox = (id: string) => around(countriesUsing(id).map((c) => c.bbox));
   console.log(
     ctx.stationSources.length
       ? `  Stations: ${ctx.stationSources.map((s) => s.id).join(', ')}`

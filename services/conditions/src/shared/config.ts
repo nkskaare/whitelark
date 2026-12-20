@@ -1,7 +1,17 @@
 // Settings, all from the environment, so the same service runs on localhost now and hosted later.
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REGIONS, sourcesFor, type BBox, type Region } from '@whitelark/core';
+import {
+  BUILD_AREAS,
+  areaModels,
+  buildAreas,
+  countriesFor,
+  sourceInfo,
+  sourcesFor,
+  type BBox,
+  type BuildArea,
+  type BuiltCountry,
+} from '@whitelark/core';
 
 const num = (name: string, fallback: number) => {
   const v = Number(process.env[name]);
@@ -47,9 +57,10 @@ export const config = {
    */
   tileStorage: (process.env.TILE_STORAGE ?? 'pmtiles') as 'pmtiles' | 'files',
   /**
-   * The builder: which regions it builds ahead (BUILD_REGIONS, default all in the source registry), each with the
-   * models it prefers over its box. BUILD_MODELS limits the models; BUILD_BBOX (lat1,lon1,lat2,lon2) replaces the
-   * regions' boxes (for trying one place). How often it checks for runs.
+   * The builder: which build areas it builds ahead (BUILD_AREAS, default all in the source registry: nordic, alps;
+   * BUILD_REGIONS, its name before build areas, is read too, and a country there stands for its area), each with its
+   * models over its countries' boxes. BUILD_MODELS limits the models; BUILD_BBOX (lat1,lon1,lat2,lon2) replaces the
+   * countries' boxes (for trying one place). How often it checks for runs.
    */
   /** Threads that read Open-Meteo's answers (0: on the main thread). A few: Docker keeps cores to spare. */
   sourceWorkers: num('SOURCE_WORKERS', publicApi ? 0 : 4),
@@ -58,7 +69,7 @@ export const config = {
   /** Tile files kept in memory (packed), in MB: the fitting reads the finer tiles from here, not the store. */
   memoryMB: num('TILE_MEMORY_MB', 1024),
   build: {
-    regions: (process.env.BUILD_REGIONS ?? REGIONS.map((r) => r.id).join(','))
+    areas: (process.env.BUILD_AREAS || process.env.BUILD_REGIONS || BUILD_AREAS.map((a) => a.id).join(','))
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
@@ -124,16 +135,26 @@ export const config = {
   hourlyFor: 72,
 };
 
-/** What the builder builds ahead, per region: its box and the models it prefers there (within BUILD_MODELS). */
-export type RegionBuild = { region: Region; bbox: BBox; models: string[] };
-export const buildPlan: RegionBuild[] = REGIONS.filter((r) => config.build.regions.includes(r.id)).map((region) => ({
-  region,
-  bbox: config.build.bbox ?? region.bbox,
-  models: (region.prefer.weather ?? []).filter((m) => config.build.models.includes(m)),
+/**
+ * What the builder builds ahead (docs/PLAN-footprints.md): per build area, its countries' boxes and its models
+ * (within BUILD_MODELS).
+ */
+export type AreaBuild = { area: BuildArea; countries: BuiltCountry[]; models: string[] };
+export const buildPlan: AreaBuild[] = buildAreas(config.build.areas).map((area) => ({
+  area,
+  countries: area.countries.map((c) => ({ id: c.id, bbox: config.build.bbox ?? c.bbox })),
+  models: areaModels(area).filter((m) => config.build.models.includes(m)),
 }));
-/** The boxes of the regions that use a source for a port. */
-export const boxesUsing = (port: keyof Region['prefer'], id: string) =>
-  buildPlan.filter((p) => p.region.prefer[port]?.includes(id)).map((p) => p.bbox);
+/** Every built country, in the build areas' order: the land the builder fetches weather for. */
+export const builtCountries = buildPlan.flatMap((p) => p.countries);
+/** The built countries where a source has data, by its footprint (a daily product, a station network). */
+export const countriesUsing = (id: string) => {
+  const s = sourceInfo(id);
+  return s ? countriesFor(s, builtCountries) : [];
+};
+/** The boxes the builder builds a model over: the countries of the build areas that build it. */
+export const boxesForModel = (model: string) =>
+  buildPlan.filter((p) => p.models.includes(model)).flatMap((p) => p.countries.map((c) => c.bbox));
 /** The smallest box around some boxes. */
 export const around = (boxes: BBox[]): BBox | undefined =>
   boxes.length

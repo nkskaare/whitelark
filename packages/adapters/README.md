@@ -24,8 +24,9 @@ a port in its own order. `pick(port, place)` gives the first source in that orde
 Earth), with 10 km around them.
 
 1. Implement the port in `src/<country>/<name>.ts` (`global/` for sources that cover the world), returning core types.
-2. Add it to the catalog with its footprint, and to `ORDER` for its port (`sources.ts`). Until the builder builds over
-   build areas (`docs/PLAN-footprints.md`, step 2), also to the `prefer` lists of the regions it builds for.
+2. Add it to the catalog with its footprint, and to `ORDER` for its port (`sources.ts`). The builder builds it over
+   the build areas its footprint reaches; a new weather model also goes in an area's `prefer.weather` if the area
+   has its own order.
 3. Add one line to `src/registry.ts` that makes the adapter (with its key from the server's environment, if it needs
    one). The conditions service and the ingest create their sources from there.
 

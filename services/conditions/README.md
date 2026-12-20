@@ -1,6 +1,6 @@
 # Conditions builder (`services/conditions`)
 
-Weather tiles, daily products, weather stations and each region's core file (avalanche forecasts and observations),
+Weather tiles, daily products, weather stations and each country's core file (avalanche forecasts and observations),
 made ahead once for every device and written to a bucket. It answers nothing: the Worker
 ([services/edge](../edge/README.md)) serves the bucket at `/api/conditions` (its routes are listed at the top of
 `services/edge/src/conditions.ts`). Run the whole stack with Docker ([infra/README.md](../../infra/README.md)), or the
@@ -10,12 +10,15 @@ builder alone with `pnpm conditions`. Plans: `docs/PLAN-norway.md`, `docs/PLAN-r
 `shared/` what they share (`config`, `context`, `store`, the call `budget`). What the Worker and the builder both
 need to know (the bucket's keys, reading tiles and station files, cutting cells) is in `packages/core`.
 
-## Regions
+## Build areas
 
-The service works per region, from the source registry (`packages/core/src/sources.ts`): Norway, Sweden and
-Switzerland today. Each region's preferred models are built over its box (there is no weather outside them), weather is fetched only over its land (the
-country's outline and 10 km around it, `regionAt`), and each region has its own core file. The app reads the
-manifest on start and every 5 minutes, and loads every region's core file.
+The service builds ahead over **build areas**, from the source registry (`packages/core/src/sources.ts`,
+`BUILD_AREAS`; `docs/PLAN-footprints.md`): `nordic` (Norway and Sweden) and `alps` (Switzerland and Austria) today.
+Each area's models are built over its countries' boxes (there is no weather outside them), and weather is fetched only
+over their land (the country's outline and 10 km around it, `countryAt`: the land mask). A daily product or a station
+network is built over the built countries its footprint takes in (seNorge in Norway, Tirol's stations in Austria).
+Each country has its own core file, from the first avalanche service and observation source whose footprint takes it
+in. The app reads the manifest on start and every 5 minutes, and loads every country's core file.
 
 ## Weather tiles
 
