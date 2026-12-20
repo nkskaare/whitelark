@@ -15,6 +15,8 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - 2026-12-20: the user asked for a limit on the box's size, something sensible to start with and generous rather
   than tight, to be tuned later: decision I, **confirmed** with 250 MB a pack as the starting value. Open question 3
   is now that decision.
+- 2026-12-20: the user on border boxes: download the box's tiles as the map shows them, whichever provider each comes
+  from. Decision B says so and is **confirmed** for the map; open question 4 keeps only the weather's side.
 
 ## What exists
 
@@ -48,8 +50,11 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   OPFS; no pack is built or stored on our servers. It costs our servers nothing (self-hosters too), any box works, and
   the sources' own terms decide what can go in. The maintainer's prebuilt packs (Hemsedal, Davos) stay until box
   packs do as well (decision F), then go.
-- B. **The map: what Auto would draw there, from the maps that may be packed.** The maps whose footprints meet the box,
-  each clipped to its footprint as online (the same mask, `map/tileMask.ts`), written into one map file so pack mode
+- B. **The map: the tiles the map shows in the box, whoever draws them** (confirmed 2026-12-20). A pack is the box's
+  tiles as Auto draws them online, so **a border box needs no rule of its own**: each tile is made as the map makes
+  it, from the maps whose footprints meet it, each clipped to its footprint (the same mask, `map/tileMask.ts`,
+  swisstopo over the first 5 km of Austria as online), and the layers flattened into one tile. Which provider a tile
+  came from doesn't matter to the pack; the pack's credits list every provider in it. One map file, so pack mode
   draws one layer. How each is read, a new field per map in `basemaps.ts`, `offline`:
   - `tiles`: tile by tile from the provider (Kartverket; basemap.at if its terms allow, question 2);
   - `pmtiles: <url>`: by range from the provider's own archive (swisstopo, as its terms ask);
@@ -125,8 +130,10 @@ app's README, a release note from step 5 on, this status.
 2. **basemap.at for offline**: are its terms fine with tiles kept on a device? If not, Austria's pack map is BEV only
    (our tile set, to zoom 15).
 3. **The size limit's number** (decision I): 250 MB to start; tune it from real packs' sizes and phones' space.
-4. **Border boxes** (decision H in `PLAN-footprints.md`): one model for the whole box, or each side its own; the
-   maps already split at their footprints.
+4. **Border boxes, the weather** (decision H in `PLAN-footprints.md`; the map is settled, decision B): by the same
+   rule as the map, the weather the map would show in the box: online, Auto picks one model by the map's centre, so a
+   box across ICON-CH's or MET Nordic's edge would hold each model Auto picks somewhere in it. Or one model for the
+   whole box (decision E as drafted)?
 5. **Weather that the box's centre doesn't pick**: offer the global model too, as a fallback past the finer model's
    edge (about 0.4 MB)?
 
