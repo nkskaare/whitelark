@@ -17,6 +17,9 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   is now that decision.
 - 2026-12-20: the user on border boxes: download the box's tiles as the map shows them, whichever provider each comes
   from. Decision B says so and is **confirmed** for the map; open question 4 keeps only the weather's side.
+- 2026-12-20: the user on the weather: one model per pack, chosen by the user, Auto by default; where the bounding
+  box has no national map or the model has no data, that part is blank, with no special handling. Decision E
+  **confirmed**; open questions 4 and 5 are settled by it.
 
 ## What exists
 
@@ -71,10 +74,14 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   horizon picker: the pack panel says how far its weather reaches ("weather to Fri 26") and offers **Update weather**
   when online (the weather alone, about 1–2 MB, a new run). _This departs from the user's idea: confirm, or keep a
   picker (2, 5 or 7 days) that only trims the hours kept._
-- E. **Which weather: the model Auto picks at the box's centre** (`pick('weather', centre)`), every layer group at its
-  finest level over the box and one tile per coarser level; the same for the aloft model (wind aloft), and the daily
-  products whose footprints meet the box (seNorge, SNOWGRID, the day's UV). A box whose centre has MET Nordic but whose
-  edge doesn't: MET Nordic's tiles are empty there (sea, abroad), as online. Border boxes are later (question 4).
+- E. **Which weather: one model per pack, Auto by default** (confirmed 2026-12-20). The user may pick any one model
+  for the pack, as in the model picker online; Auto is the model Auto picks at the bounding box's centre
+  (`pick('weather', centre)`). The pack holds that model's tiles for the bounding box: every layer group at its
+  finest level and one tile per coarser level; the same for the aloft model (wind aloft), and the daily products
+  whose footprints meet the box (seNorge, SNOWGRID, the day's UV). **No special handling anywhere**: where the
+  model has no data in the box (past ICON-CH's or MET Nordic's edge, at sea), that part has no weather, as a part
+  with no national map has no map (decision B). One rule for everything: download the bounding box's tiles; what
+  isn't there is blank.
 - F. **Avalanche and stations, by box.** The core parts whose box meets the pack's box (`coresNear` with no margin),
   and the stations inside it with their last days of values. Updated with the weather.
 - G. **Pack mode reads everything from the pack.** Weather tiles, daily tiles, core parts and stations come from the
@@ -82,9 +89,10 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   The fixed area's bundle (`services/ingest`, `cacheApiBundleStore`) is no longer what answers in pack mode; it stays
   as the offline fallback outside packs until a later plan drops it.
 - H. **Drawing the box.** "New offline area" in the offline panel: the map's view is the box to start with, with
-  handles to change it; the panel shows the maps, terrain and model the box gets, its size at each detail level (from
+  handles to change it; the panel shows the maps and terrain the box gets, the weather model (Auto, or one picked), its size at each detail level (from
   the tile counts, before download), and the countries without an offline map. Detail levels as today (Overview,
-  Standard, Detailed). A box is limited in size (decision I).
+  Standard, Detailed). A box is limited in size (decision I). It also shows which part of the box will be
+  blank: no offline map, or no data from the chosen model.
 
 - I. **A box has a limit, by the pack's size** (confirmed 2026-12-20; the number is a start, to tune). The limit is on the pack's estimated size, not the box's area, since
   the size depends on the detail level: **at most 250 MB a pack**. From today's packs (Hemsedal, about 490 km²:
@@ -130,12 +138,8 @@ app's README, a release note from step 5 on, this status.
 2. **basemap.at for offline**: are its terms fine with tiles kept on a device? If not, Austria's pack map is BEV only
    (our tile set, to zoom 15).
 3. **The size limit's number** (decision I): 250 MB to start; tune it from real packs' sizes and phones' space.
-4. **Border boxes, the weather** (decision H in `PLAN-footprints.md`; the map is settled, decision B): by the same
-   rule as the map, the weather the map would show in the box: online, Auto picks one model by the map's centre, so a
-   box across ICON-CH's or MET Nordic's edge would hold each model Auto picks somewhere in it. Or one model for the
-   whole box (decision E as drafted)?
-5. **Weather that the box's centre doesn't pick**: offer the global model too, as a fallback past the finer model's
-   edge (about 0.4 MB)?
+4. ~~Border boxes~~: settled (decisions B and E): the bounding box's tiles, blank where a map or the model has none.
+5. ~~A global model as a fallback~~: settled (decision E): one model, no fallback.
 
 ## Later
 
