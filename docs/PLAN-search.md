@@ -135,8 +135,6 @@ Also in core:
 - **`match(query, name)`**: which spelling matched and where, for the bold letters and the score: the whole name, its
   start, the start of a later word, an alternative name, or none of these (the upstream's fuzzy match).
 - **`rank`, `merge`** (below), **`parseCoordinate`** (below).
-- **Transverse Mercator** (`tm.ts`): to and from UTM, for the coordinate parser (and SWEREF 99 TM, the same
-  projection, when Sweden comes).
 - **The source registry** gets the port `places`, the two sources in `SOURCES` (licence, credit, access), and
   `prefer.places` for Norway and Switzerland. Sweden, Austria and the world have none. The list's credits
   come from there.
@@ -255,11 +253,8 @@ one nearer the view comes first. Each is a hit at the top of the list with the c
   on either side.
 - **Degrees and minutes** (`61°38.18'N 8°18.75'E`) and **degrees, minutes and seconds** (`61°38'11"N 8°18'45"E`). `'`,
   `′`, `"`, `″` and spaces are all accepted.
-- **UTM:** `32V 467830 6832870` or `32 467830 6832870` (zone needed). Norway's maps and rescue services use UTM 32 and 33.
-  About 60 lines of formulas, no dependency.
-- **MGRS:** `32VMP 67830 32870`, through the `mgrs` package (MIT, small, from proj4js). Cheap: decision 9.
-- **Swiss LV95** (`2'617'000 1'096'000`) and **LV03** (`617000 096000`): swisstopo's published approximate formulas
-  (about a metre), recognized only by their ranges.
+
+Only these, the most common, for now (decision 9). UTM, MGRS and the Swiss grid can come later.
 
 A coordinate outside the world, or one that matches none of these, gives no coordinate hit. The places search still
 runs on the text.
@@ -339,7 +334,8 @@ All confirmed 2026-12-20:
    whole top row (phone). `/` and Ctrl/⌘ K.
 8. **Sweden is left out for now:** its API needs a Geotorget account and a key. Later, with the key in the Worker's
    secrets, once its licence (CC0 or CC BY 4.0) is read.
-9. **Coordinates:** decimal, degrees-minutes(-seconds), UTM, MGRS (`mgrs`, MIT) and Swiss LV95/LV03.
+9. **Coordinates: only the common formats:** decimal degrees, and degrees with minutes (and seconds). No UTM, MGRS or
+   Swiss grid for now.
 10. **Kind weights in ranking:** one set for all sports (no per-view weights for now).
 11. **Logs:** search requests are logged like any other request, the typed text included. No special handling.
 
@@ -351,7 +347,7 @@ All confirmed 2026-12-20:
 Each one shippable and checked in the browser (dev server, the built-in browser, `window.whitelarkMap`), with its
 release note.
 
-1. **Core:** `places.ts` (types, port, `normalize`, `match`, `rank`, `merge`), `tm.ts`, `coords.ts`
+1. **Core:** `places.ts` (types, port, `normalize`, `match`, `rank`, `merge`), `coords.ts`
    (`parseCoordinate`), the `places` port in the registry. Tests: normalizing (ø, ß, Sami letters), matching (word
    starts, alternative names), ranking (a nearby farm against a far peak), merging (the same id twice, a border peak from two sources),
    and every coordinate format, with known points (Galdhøpiggen, the Matterhorn) checked against Kartverket's and
@@ -374,17 +370,19 @@ release note.
 ## Later
 
 - Sweden, from Lantmäteriet's Ortnamn Direkt with a key in the Worker's secrets: `sweden/lantmateriet.ts`, SWEREF 99
-  TM with `tm.ts`, and merging at the Norwegian border (decision 8).
+  TM to WGS84, and merging at the Norwegian border (decision 8).
 - Austria, from BEV's open names (CC BY 4.0, a download only), and names in packs: both need an index built from
   downloads.
 - Saved points (a pin with a name), which search would then find.
 - OpenStreetMap's huts and trailheads (ODbL: a derived database must stay open; fine for us, but its own decision).
 - Search by what, not only by name: "huts near here", "peaks over 2000 m in view".
+- More coordinate formats: UTM (Norway's maps and rescue services use zones 32 and 33), MGRS, Swiss LV95/LV03.
 - The app's own things in search: stations, forecast regions, routes, views (already in memory, no index needed).
 - Per-view kind weights (paddling: lakes and rivers first).
 
 ## Status
 
+- 2026-12-20: decision 9 narrowed: only decimal degrees and degrees-minutes(-seconds) for now.
 - 2026-12-20: decision 12 confirmed: no app's own things, only place names through the Worker, and coordinates.
   All decisions confirmed.
 - 2026-12-20: decisions 6–10 confirmed: no names offline, the magnifier on the right rail, Sweden left out for now,
