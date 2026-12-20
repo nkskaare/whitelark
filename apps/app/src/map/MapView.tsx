@@ -12,10 +12,12 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
-  boxAgainstShape,
-  boxInShape,
-  shape,
+  isArchive,
   isTileset,
+  mercatorBox,
+  stackLayers,
+  tilePlace,
+  type StackLayer,
   TERRAIN_TILES,
   type TileSource,
   sampleFieldCubic,
@@ -35,7 +37,7 @@ import {
 } from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { fetchTile } from './tileFetch';
-import { clipTile, tileArea, type TileArea } from './tileMask';
+import { clipTile } from './tileMask';
 import {
   dangerContext,
   fieldContext,
@@ -1146,53 +1148,10 @@ function steadyCentre(m: MlMap) {
 /**
  * A map underneath only shows where the maps above it are empty, so its tiles that a map above fills wholly are
  * skipped: `whitelark-tile://<layer>/{z}/{x}/{y}` answers those with an empty tile at once, without a download, and
- * fetches the rest. "Fills": Kartverket's maps Norway's land (its outline, with a margin for the outline's
- * coarseness), swisstopo's Switzerland's. On a first load in Norway this halves the base map's downloads.
+ * fetches the rest. On a first load in Norway this halves the base map's downloads. Which layer draws which tile is
+ * core's (mapStack.ts), the same rule offline packs keep to.
  */
-const rasters = new Map<string, { tiles: TileSource; filled?: (b: BBox, z: number) => boolean; area?: TileArea }>();
-const FILL_MARGIN_KM = 3;
-function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) => boolean) | undefined {
-  // A map above fills only from its minzoom. Our prebuilt tile sets never count: where their host can't be reached,
-  // the map under them must show.
-  const tests = above
-    .filter((p) => p.tiles && !isTileset(p.tiles))
-    .flatMap((p): ((b: BBox, z: number) => boolean)[] => {
-      const minzoom = p.tiles!.minzoom ?? 0;
-      const fills = p.fills ? shape(p.fills) : undefined;
-      if (fills) return [(b, z) => z >= minzoom && boxInShape(fills, b, FILL_MARGIN_KM)];
-      // A map kept to its footprint (all maps above are in a stack) fills nothing outside it.
-      const o = p.bounds,
-        area = tileArea(p);
-      return o
-        ? [
-            (b, z) =>
-              z >= minzoom &&
-              b.west >= o.west &&
-              b.east <= o.east &&
-              b.south >= o.south &&
-              b.north <= o.north &&
-              (!area || boxInShape(area.shape, b, FILL_MARGIN_KM)),
-          ]
-        : [];
-    });
-  return tests.length ? (b, z) => tests.some((t) => t(b, z)) : undefined;
-}
-/** The box around a map's coverage; none when it reaches round the world. */
-function coverageBox(c: BBox[]): BBox | undefined {
-  const b = {
-    south: Math.min(...c.map((x) => x.south)),
-    north: Math.max(...c.map((x) => x.north)),
-    west: Math.min(...c.map((x) => x.west)),
-    east: Math.max(...c.map((x) => x.east)),
-  };
-  return b.east - b.west >= 359 ? undefined : b;
-}
-/** A web map tile's box in degrees. */
-function mercatorBox(z: number, x: number, y: number): BBox {
-  const n = 2 ** z,
-    lat = (t: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * t) / n))) * 180) / Math.PI;
-  return { west: (x / n) * 360 - 180, east: ((x + 1) / n) * 360 - 180, north: lat(y), south: lat(y + 1) };
-}
+const rasters = new Map<string, StackLayer>();
 /**
  * How many tiles load at once (MapLibre's default is 16, its queue for every raster source together). A first view
  * asks for some 500 tiles (base map, terrain, hillshade, the analysis layers) that each come quickly; at 16 they
@@ -1215,12 +1174,11 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
   const [id, z, x, y] = params.url.slice('whitelark-tile://'.length).split('/');
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
-  const box = mercatorBox(+z, +x, +y);
-  const place = r.area ? boxAgainstShape(r.area.shape, box, r.area.growKm) : 'inside';
-  if (place === 'outside' || r.filled?.(box, +z)) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
+  const place = tilePlace(r, +z, +x, +y, false);
+  if (place === 'skip') return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
   const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
-  return { data: place === 'edge' ? await clipTile(data, r.area!, box) : data };
+  return { data: place === 'clip' ? await clipTile(data, r.area!, mercatorBox(+z, +x, +y)) : data };
 });
 
 /** The base map's layers: the maps underneath (`under`, bottom first), then the provider's own. */
@@ -1251,39 +1209,27 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   rasters.clear();
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
-  // `stacked`: one of a stack's maps underneath (Auto), drawn only in its area.
-  const add = (
-    id: string,
-    p: ReturnType<typeof basemap>,
-    above: ReturnType<typeof basemap>[] = [],
-    stacked = false,
-  ) => {
-    if (!p.tiles) return;
-    // Tiles only where the map has data: its bounds, else the box around its coverage (Kartverket: Norway and Svalbard,
-    // not asked for over Switzerland). A map for the whole world has none.
-    const { tileSize, minzoom, maxzoom } = p.tiles,
-      b = p.bounds ?? coverageBox(p.coverage);
-    const filled = fillTest(above),
-      area = stacked ? tileArea(p) : undefined;
+  for (const l of stackLayers(provider)) {
+    const id =
+      l.role === 'own' ? 'base' : 'under' in l.role ? `base-under-${l.role.under}` : `base-over-${l.role.over}`;
+    // Tiles only where the map has data (Kartverket: Norway and Svalbard, not asked for over Switzerland).
+    const { tileSize, minzoom, maxzoom } = l.tiles,
+      b = l.bounds;
     // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
-    const url = isTileset(p.tiles) ? undefined : p.tiles.url,
-      own = !url || !!filled || !!area;
-    if (own) rasters.set(id, { tiles: p.tiles, filled, area });
+    const url = isTileset(l.tiles) || isArchive(l.tiles) ? undefined : l.tiles.url,
+      own = !url || !!l.filled || !!l.area;
+    if (own) rasters.set(id, l);
     m.addSource(id, {
       type: 'raster',
       tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!],
       tileSize: tileSize / detail,
       minzoom,
       maxzoom,
-      attribution: p.attribution,
+      attribution: l.map.attribution,
       ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
     });
     m.addLayer({ id, type: 'raster', source: id }, before);
-  };
-  const under = provider.under?.map((u) => basemap(u.id)) ?? [];
-  under.forEach((p, i) => add(`base-under-${i}`, p, [...under.slice(i + 1), provider], true));
-  add('base', provider);
-  provider.over?.forEach((o, i) => add(`base-over-${i}`, { ...provider, tiles: o.tiles }));
+  }
 }
 
 /**
