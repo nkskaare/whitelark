@@ -16,6 +16,8 @@ no longer a concept of their own, only shapes that some footprints are made of.
 
 - 2026-12-20: drafted, from a read of how regions drive the builder and the app. Decisions proposed, **not
   confirmed**. France and Italy wait for this.
+- 2026-12-20: maps and search sources get footprints too; words settled (footprint, build area, mask, shape).
+  Decisions A–I **confirmed**. Next: step 1.
 
 ## What regions do today (read from the code, 2026-12-20)
 
@@ -107,7 +109,7 @@ plan waits for it.
   footprint and a build area already cover them: Bavaria and Slovenia would get ICON-CH and their forecasts by adding
   two EAWS ids and growing `alps` a little (`docs/RESEARCH-germany-slovenia.md`).
 
-## Decisions (proposed, to confirm)
+## Decisions (confirmed 2026-12-20)
 
 - A. **Footprints for every source, maps and place names included, and build areas**, all from one shape library
   in `packages/core` (countries and provinces are shapes in it), one set of tests. `Region` and its `prefer` lists
