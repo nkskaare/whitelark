@@ -38,7 +38,8 @@ no longer a concept of their own, only shapes that some footprints are made of.
   countries' files from before. `manifest.core` is Varsom's. The app loads the parts within 300 km of the map
   (`coresNear`); open question 2 (keep parts seen for offline) stays open. Checked with live data through a proxy:
   Jotunheimen loads Varsom and Regobs (225 observations), Innsbruck and Davos the Alpine parts within 300 km, Neusiedl
-  the eastern ones; moving back and forth swaps them without a gap. Next: step 4 (packs), a plan of its own.
+  the eastern ones; moving back and forth swaps them without a gap. Next: step 4 (packs), planned in
+  `docs/PLAN-packs.md`.
 
 ## What regions do today (read from the code, 2026-12-20)
 

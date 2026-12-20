@@ -1,0 +1,119 @@
+# Plan: offline packs from a box (map, terrain, weather and avalanche data together)
+
+From the user (2026-12-20, `docs/PLAN-footprints.md`, decision H): an offline pack is a box the user draws on the map
+and a time horizon for the weather. Only the tiles inside the box are downloaded. From the box we work out which map,
+which terrain and which weather model to bundle, by their footprints. Boxes across a border are noted for later
+rework.
+
+This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build areas, core files in parts) are its ground.
+
+## Status
+
+- 2026-12-20: drafted, from a read of today's packs, the conditions bundle and the tile sets, and from measurements
+  (below). Decisions proposed, **not confirmed**. Decision D departs from the user's horizon idea on the numbers:
+  to be talked through.
+
+## What exists
+
+| What                  | Where                                                                 | How it works                                                                                                                                                                                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Map and terrain packs | `pipeline/packs/build_pack.py`, `apps/app/public/packs/`              | Built ahead by the maintainer, per named area (Hemsedal, Davos), with `--country no` or `ch`: Kartverket's tiles and DTM 10 m, or swisstopo's map (range reads from its 78 GB PMTiles file) and swissALTI3D. Two PMTiles files (topo, dem) and a manifest; detail levels are prefixes of the files (`zoomBytes`). |
+| Installing a pack     | `apps/app/src/data/packStore.ts` (`opfsPackStore`), `ui/OfflinePanel` | The app downloads a prefix of each file by range request into OPFS. Pack mode: the map and terrain come from OPFS, nothing goes to the network.                                                                                                                                                                   |
+| Weather offline       | `services/ingest`, `data/bundleStore.ts` (`cacheApiBundleStore`)      | One fixed area's bundle (Jotunheimen – Hemsedal: points, daily grids, the core file), in the Cache API, in parts the user can leave out. It answers offline **and in pack mode, wherever the pack is**: a Davos pack shows Norway's weather.                                                                      |
+| Weather online        | `data/conditions.ts`                                                  | Tiles from the Worker, one file per model run, layer group (temperature, wind, …) and tile, all of the run's hours in it. `cachedFetch` keeps them in the Cache API, but nothing says which tiles a trip needs.                                                                                                   |
+| Avalanche data        | `docs/PLAN-footprints.md`, step 3                                     | Core files per part with a box: a pack can take the parts that meet its box.                                                                                                                                                                                                                                      |
+| Map footprints        | `packages/core/src/basemaps.ts`, `shapes.ts`                          | Auto stacks: each national map inside its footprint, OpenTopoMap under them. `packable` says whether a map may go in a pack.                                                                                                                                                                                      |
+
+## Measured (2026-12-20)
+
+- **Weather is small.** One tile file of one layer group, as sent (gzip): about 25 KB for MET Nordic at level 0
+  (1 km cells, 16 × 16), with all 104 times of a run (hourly for 3 days, then 3-hourly to 7 days). A box like
+  Hemsedal's (25 × 20 km) is 6 tiles at level 0: all five groups at the finest level about 1.2 MB, plus one tile per
+  coarser level (the map zoomed out) about 0.2 MB each. ICON-CH over a Davos box: about 1 MB. ECMWF (level 3 only):
+  about 0.4 MB. **The map is 13–22 MB for the same box** (`pipeline/packs/README.md`). So the weather's length
+  changes a pack's size by a few hundred KB at most.
+- **Every source we'd cut from answers a browser** (`Access-Control-Allow-Origin: *`): Kartverket's tiles (cache
+  4 days), AWS's terrain tiles, and swisstopo's PMTiles file **with range requests** (206, `Range` allowed). So a
+  device can read swisstopo's map the way swisstopo's terms ask for offline use (the download service, not the WMTS),
+  without a server of ours in between.
+- Core already writes PMTiles (`packages/core/src/pmtiles.ts`, `encodeArchiveHead`; the builder's archives), so a
+  device can write a pack in the format packs use today.
+
+## Decisions (proposed)
+
+- A. **The device builds the pack.** The app reads the box's tiles from each source and writes the pack's PMTiles in
+  OPFS; no pack is built or stored on our servers. It costs our servers nothing (self-hosters too), any box works, and
+  the sources' own terms decide what can go in. The maintainer's prebuilt packs (Hemsedal, Davos) stay until box
+  packs do as well (decision F), then go.
+- B. **The map: what Auto would draw there, from the maps that may be packed.** The maps whose footprints meet the box,
+  each clipped to its footprint as online (the same mask, `map/tileMask.ts`), written into one map file so pack mode
+  draws one layer. How each is read, a new field per map in `basemaps.ts`, `offline`:
+  - `tiles`: tile by tile from the provider (Kartverket; basemap.at if its terms allow, question 2);
+  - `pmtiles: <url>`: by range from the provider's own archive (swisstopo, as its terms ask);
+  - `tileset`: from our own tile sets (BEV, `/api/tilesets/bev-oek`);
+  - none: not in packs (OpenTopoMap: its terms forbid bulk downloads; Esri's imagery).
+    **Where no packable map covers part of the box, that part is blank**, as pack mode is past a pack's edge today;
+    the box picker says so before download ("no offline map for France: blank there").
+- C. **The terrain: the finest open terrain whose footprint covers the box; for now the global one** (AWS Terrarium,
+  about 30 m, the same as online). Kartverket's 10 m and swissALTI3D come in when they are tile sets of ours
+  (`docs/ROADMAP.md`, "Our own terrain tiles"): cut on a device, both need a server (a WCS, GeoTIFFs). Until then a box
+  pack's slopes are as online, coarser than the prebuilt packs'.
+- D. **The weather: the whole run, not a chosen horizon.** Measured above, the horizon would save a few hundred KB of
+  a 15–25 MB pack, and a pack holds the run as the builder made it (the tiles measured hold 7 days). So no
+  horizon picker: the pack panel says how far its weather reaches ("weather to Fri 26") and offers **Update weather**
+  when online (the weather alone, about 1–2 MB, a new run). _This departs from the user's idea: confirm, or keep a
+  picker (2, 5 or 7 days) that only trims the hours kept._
+- E. **Which weather: the model Auto picks at the box's centre** (`pick('weather', centre)`), every layer group at its
+  finest level over the box and one tile per coarser level; the same for the aloft model (wind aloft), and the daily
+  products whose footprints meet the box (seNorge, SNOWGRID, the day's UV). A box whose centre has MET Nordic but whose
+  edge doesn't: MET Nordic's tiles are empty there (sea, abroad), as online. Border boxes are later (question 4).
+- F. **Avalanche and stations, by box.** The core parts whose box meets the pack's box (`coresNear` with no margin),
+  and the stations inside it with their last days of values. Updated with the weather.
+- G. **Pack mode reads everything from the pack.** Weather tiles, daily tiles, core parts and stations come from the
+  pack's files in OPFS, behind the same hooks (`useWeatherInView`, `useCore`, …): a source per hook, online or pack.
+  The fixed area's bundle (`services/ingest`, `cacheApiBundleStore`) is no longer what answers in pack mode; it stays
+  as the offline fallback outside packs until a later plan drops it.
+- H. **Drawing the box.** "New offline area" in the offline panel: the map's view is the box to start with, with
+  handles to change it; the panel shows the maps, terrain and model the box gets, its size at each detail level (from
+  the tile counts, before download), and the countries without an offline map. Detail levels as today (Overview,
+  Standard, Detailed). A box is limited in size (a few hundred km², question 3).
+
+## What a pack holds
+
+One folder in OPFS per pack: `map.pmtiles` (the clipped maps, WebP), `dem.pmtiles` (terrain), `weather.pmtiles` (the
+model's tiles, as the bucket's archives: `LatticeArchive`), `daily.pmtiles`, `core.json.gz` (the parts merged),
+`stations.json.gz`, and `pack.json`: the box, detail level, sources and credits per file, the model and its run, when
+the weather was fetched.
+
+## Steps
+
+1. **The registry**: `offline` per map; which maps, terrain and model a box gets, and its size per detail level (pure,
+   in core, tested over boxes in Norway, Switzerland, Austria and across their borders).
+2. **Building on the device**: read the box's tiles (tiles, PMTiles by range, our tile sets), clip at footprints,
+   write `map.pmtiles` and `dem.pmtiles`; resumable, with progress. Checked against a prebuilt pack of the same box
+   (Hemsedal: the same map tiles).
+3. **Weather in the pack**: the model's tiles, daily tiles, core parts and stations into the pack; Update weather.
+4. **Pack mode reads the pack** (decision G), the area's bundle no longer answering there.
+5. **The box picker** in the offline panel (decision H). Then the prebuilt packs go (decision A).
+
+Each step: tests, the browser (a box at Hemsedal, Davos, Innsbruck, and one across the Swiss–Austrian border), the
+app's README, a release note from step 5 on, this status.
+
+## Open questions
+
+1. **Kartverket's terms for offline use by many devices.** Its tiles are CC BY 4.0 and cacheable, but each pack is now
+   downloaded by each device rather than built once. Is a fair-use limit or a note to them needed?
+2. **basemap.at for offline**: are its terms fine with tiles kept on a device? If not, Austria's pack map is BEV only
+   (our tile set, to zoom 15).
+3. **The largest box**: tiles grow 4× per zoom; at Detailed a 25 × 20 km box is about 22 MB. Proposed: Detailed up
+   to 1 000 km², Overview up to 10 000 km².
+4. **Border boxes** (decision H in `PLAN-footprints.md`): one model for the whole box, or each side its own; the
+   maps already split at their footprints.
+5. **Weather that the box's centre doesn't pick**: offer the global model too, as a fallback past the finer model's
+   edge (about 0.4 MB)?
+
+## Later
+
+- Our own terrain tile sets (Kartverket 10 m, swissALTI3D, BEV's 10 m), so packs get fine terrain again.
+- Satellite in packs (`basemap-ortho`, swisstopo's imagery) as a second map file.
+- A pack that updates its weather by itself when the phone is online (background fetch on iOS).
