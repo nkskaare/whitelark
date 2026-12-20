@@ -20,6 +20,7 @@ export * from './compression';
 export * from './phase';
 export * from './stations';
 export * from './sources';
+export * from './shapes';
 export * from './atmosphere';
 export * from './weatherSymbol';
 export * from './bucket';

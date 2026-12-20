@@ -7,7 +7,7 @@ field names. Tests in `test/` (`pnpm --filter @whitelark/core test`).
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain.ts`, `ports.ts`                            | The domain types, and the **ports** the adapters fill (`AvalancheForecastSource`, `ObservationSource`, `WeatherModelSource`, `DailyConditionsSource`, …) |
 | `areas.ts`, `conditions.ts`, `daily.ts`            | Areas; the one time model (which data answers for an instant); daily values                                                                              |
-| `sources.ts`, `outlines.ts`                        | The source registry: each source, and each region's preferred sources in order; which region a place is in                                               |
+| `sources.ts`, `shapes.ts`, `outlines.ts`           | The source registry: each source and its footprint, one order per port, build areas; the shapes (country outlines) footprints are made of                |
 | `basemaps.ts`, `tileSources.ts`                    | Base maps and terrain tiles, with coverage, credit and cache name                                                                                        |
 | `scales.ts`                                        | The absolute colour scales: a colour always means the same amount                                                                                        |
 | `tiles.ts`, `pmtiles.ts`, `grid.ts`                | The weather tile lattice, levels and format; sampling a grid                                                                                             |

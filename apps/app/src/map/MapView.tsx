@@ -12,9 +12,9 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import type { OpenPack } from '../data/packStore';
 import {
   basemap,
-  boxAgainstRegion,
-  boxInRegion,
-  REGIONS,
+  boxAgainstShape,
+  boxInShape,
+  shape,
   isTileset,
   TERRAIN_TILES,
   type TileSource,
@@ -1156,9 +1156,9 @@ function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) =>
     .filter((p) => p.tiles && !isTileset(p.tiles))
     .flatMap((p): ((b: BBox, z: number) => boolean)[] => {
       const minzoom = p.tiles!.minzoom ?? 0;
-      const region = p.fills ? REGIONS.find((r) => r.id === p.fills) : undefined;
-      if (region) return [(b, z) => z >= minzoom && boxInRegion(region, b, FILL_MARGIN_KM)];
-      // A map kept to its country (`area`, all maps above are in a stack) fills nothing outside it.
+      const fills = p.fills ? shape(p.fills) : undefined;
+      if (fills) return [(b, z) => z >= minzoom && boxInShape(fills, b, FILL_MARGIN_KM)];
+      // A map kept to its footprint (all maps above are in a stack) fills nothing outside it.
       const o = p.bounds,
         area = tileArea(p);
       return o
@@ -1169,7 +1169,7 @@ function fillTest(above: ReturnType<typeof basemap>[]): ((b: BBox, z: number) =>
               b.east <= o.east &&
               b.south >= o.south &&
               b.north <= o.north &&
-              (!area || boxInRegion(area.region, b, FILL_MARGIN_KM)),
+              (!area || boxInShape(area.shape, b, FILL_MARGIN_KM)),
           ]
         : [];
     });
@@ -1214,7 +1214,7 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
   const box = mercatorBox(+z, +x, +y);
-  const place = r.area ? boxAgainstRegion(r.area.region, box, r.area.growKm) : 'inside';
+  const place = r.area ? boxAgainstShape(r.area.shape, box, r.area.growKm) : 'inside';
   if (place === 'outside' || r.filled?.(box, +z)) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
   const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);

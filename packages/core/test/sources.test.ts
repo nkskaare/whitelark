@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { boxInShape, shape } from '../src/shapes';
 import {
+  BUILD_AREAS,
+  ORDER,
   REGIONS,
-  boxInRegion,
   SOURCES,
   WORLD_REGION,
   pick,
@@ -32,6 +34,14 @@ test('every id in a profile is in the catalog, with that port', () => {
       }
     }
   }
+  for (const a of BUILD_AREAS)
+    for (const [port, ids] of Object.entries(a.prefer ?? {}))
+      for (const id of ids ?? [])
+        assert.ok(sourceInfo(id)?.ports.includes(port as never), `${a.id}: ${id} for ${port}`);
+  for (const [port, ids] of Object.entries(ORDER))
+    for (const id of ids) assert.ok(sourceInfo(id)?.ports.includes(port as never), `order: ${id} for ${port}`);
+  for (const s of SOURCES)
+    for (const port of s.ports) assert.ok(ORDER[port].includes(s.id), `${s.id} is in the global order for ${port}`);
   assert.equal(new Set(SOURCES.map((s) => s.id)).size, SOURCES.length, 'ids are unique');
 });
 
@@ -143,21 +153,21 @@ test('sourcesFor lists what the services build', () => {
   );
 });
 
-test('boxInRegion: a box wholly inside Norway, and not across the border, in Sweden or at sea', () => {
-  const no = REGIONS.find((r) => r.id === 'no')!;
+test('boxInShape: a box wholly inside Norway, and not across the border, in Sweden or at sea', () => {
+  const no = shape('no');
   const box = (lat: number, lon: number, d = 0.05) => ({
     south: lat - d,
     north: lat + d,
     west: lon - d,
     east: lon + d,
   });
-  assert.equal(boxInRegion(no, box(61.6, 8.4), 2), true); // Jotunheimen
-  assert.equal(boxInRegion(no, box(61.6, 8.4, 0.5), 2), true); // a z8-sized box around it
-  assert.equal(boxInRegion(no, box(61.6, 8.4, 1), 2), false); // larger: it reaches the Sognefjord
-  assert.equal(boxInRegion(no, box(61.05, 12.71), 2), false); // on the Swedish border (12.71° E here)
-  assert.equal(boxInRegion(no, box(61.5, 14.0), 2), false); // Sweden
-  assert.equal(boxInRegion(no, box(60.0, 3.0), 2), false); // the North Sea
+  assert.equal(boxInShape(no, box(61.6, 8.4), 2), true); // Jotunheimen
+  assert.equal(boxInShape(no, box(61.6, 8.4, 0.5), 2), true); // a z8-sized box around it
+  assert.equal(boxInShape(no, box(61.6, 8.4, 1), 2), false); // larger: it reaches the Sognefjord
+  assert.equal(boxInShape(no, box(61.05, 12.71), 2), false); // on the Swedish border (12.71° E here)
+  assert.equal(boxInShape(no, box(61.5, 14.0), 2), false); // Sweden
+  assert.equal(boxInShape(no, box(60.0, 3.0), 2), false); // the North Sea
   // Inside, but the margin reaches the border: still fetched.
-  assert.equal(boxInRegion(no, box(61.05, 12.4, 0.01), 0.1), true);
-  assert.equal(boxInRegion(no, box(61.05, 12.4, 0.01), 20), false);
+  assert.equal(boxInShape(no, box(61.05, 12.4, 0.01), 0.1), true);
+  assert.equal(boxInShape(no, box(61.05, 12.4, 0.01), 20), false);
 });

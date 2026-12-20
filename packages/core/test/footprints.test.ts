@@ -1,0 +1,145 @@
+// Footprints pick what the country profiles picked (docs/PLAN-footprints.md, decision G): a frozen copy of the
+// registry as it was before footprints (each country's lists, the world's, the sources' boxes), and the old way of
+// choosing, compared with `ranked` over a grid of places across Norway, Sweden, Switzerland, Austria and around them.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { BBox, LatLon } from '../src/domain';
+import { countryAt } from '../src/shapes';
+import { ORDER, ranked, type Port } from '../src/sources';
+
+const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
+const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
+const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
+const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
+const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
+const TIROL: BBox = { south: 46.6, west: 10.0, north: 47.8, east: 13.0 };
+const EUREGIO_SOUTH: BBox = { south: 45.6, west: 10.3, north: 47.1, east: 12.5 };
+const ALPS: BBox = { south: 43.2, west: 1.5, north: 49.5, east: 16.3 };
+const NORDIC: BBox = { south: 54.5, west: 1.0, north: 71.5, east: 32.0 };
+
+/** The old catalog's coverage, by source. */
+const OLD_COVERAGE: Record<string, 'world' | BBox[]> = {
+  'met-nordic': [NORDIC],
+  'icon-ch': [ALPS],
+  ecmwf: 'world',
+  icon: 'world',
+  gfs: 'world',
+  'met-nordic-daily': [NORDIC],
+  senorge: [NORWAY],
+  'uv-daily': 'world',
+  snowgrid: [AUSTRIA],
+  varsom: [NORWAY, SVALBARD],
+  regobs: [NORWAY, SVALBARD, SWEDEN],
+  slf: [SWITZERLAND],
+  'eaws-at': [AUSTRIA, EUREGIO_SOUTH],
+  frost: [NORWAY, SVALBARD],
+  nve: [NORWAY],
+  vegvesen: [NORWAY],
+  smhi: [SWEDEN],
+  meteoswiss: [SWITZERLAND],
+  imis: [SWITZERLAND],
+  tawes: [AUSTRIA],
+  'lwd-tirol': [TIROL],
+  rainviewer: 'world',
+};
+
+type Prefer = Partial<Record<Port, string[]>>;
+const OLD_WORLD: Prefer = {
+  weather: ['met-nordic', 'icon-ch', 'ecmwf', 'icon', 'gfs'],
+  aloft: ['ecmwf', 'icon', 'gfs'],
+  uv: ['uv-daily'],
+  radar: ['rainviewer'],
+};
+const OLD_REGIONS: Record<string, Prefer> = {
+  no: {
+    weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
+    aloft: ['ecmwf', 'icon', 'gfs'],
+    dailyWeather: ['met-nordic-daily'],
+    snowpack: ['senorge'],
+    avalanche: ['varsom'],
+    observations: ['regobs'],
+    stations: ['frost', 'nve', 'vegvesen'],
+    uv: ['uv-daily'],
+    radar: ['rainviewer'],
+  },
+  se: {
+    weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
+    aloft: ['ecmwf', 'icon', 'gfs'],
+    dailyWeather: ['met-nordic-daily'],
+    observations: ['regobs'],
+    stations: ['smhi'],
+    uv: ['uv-daily'],
+    radar: ['rainviewer'],
+  },
+  ch: {
+    weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
+    aloft: ['icon', 'ecmwf', 'gfs'],
+    avalanche: ['slf'],
+    stations: ['meteoswiss', 'imis'],
+    uv: ['uv-daily'],
+    radar: ['rainviewer'],
+  },
+  at: {
+    weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
+    aloft: ['icon', 'ecmwf', 'gfs'],
+    avalanche: ['eaws-at'],
+    snowpack: ['snowgrid'],
+    stations: ['tawes', 'lwd-tirol'],
+    uv: ['uv-daily'],
+    radar: ['rainviewer'],
+  },
+};
+/** The ports each source filled. */
+const PORTS: Record<string, Port[]> = {};
+for (const [port, ids] of Object.entries(ORDER) as [Port, string[]][])
+  for (const id of ids) (PORTS[id] ??= []).push(port);
+
+const inBox = (p: LatLon, b: BBox) => p.lat >= b.south && p.lat <= b.north && p.lon >= b.west && p.lon <= b.east;
+
+/** The old `ranked`: the place's country's list, then the world's, those that cover it and are available. */
+function oldRanked(port: Port, p: LatLon, country: string | undefined, available: (id: string) => boolean): string[] {
+  const region = OLD_REGIONS[country ?? ''] ?? OLD_WORLD;
+  const ids = [...(region[port] ?? []), ...(OLD_WORLD[port] ?? [])];
+  return [...new Set(ids)].filter((id) => {
+    const c = OLD_COVERAGE[id];
+    return PORTS[id]?.includes(port) && (c === 'world' || c.some((b) => inBox(p, b))) && available(id);
+  });
+}
+
+/** A coarse grid over northern Europe and the Alps, finer along the borders that matter. */
+function* places(): Generator<LatLon> {
+  for (let lat = 36; lat <= 81; lat += 0.5) for (let lon = -10; lon <= 35; lon += 0.5) yield { lat, lon };
+  // Norway–Sweden, the Swedish mountains, Svalbard's coast.
+  for (let lat = 59; lat <= 70; lat += 0.2) for (let lon = 10.5; lon <= 21; lon += 0.2) yield { lat, lon };
+  // Switzerland, Austria and their neighbours (France, Italy, Germany, Liechtenstein, Slovenia).
+  for (let lat = 45.5; lat <= 49.3; lat += 0.08) for (let lon = 5.5; lon <= 17.3; lon += 0.08) yield { lat, lon };
+}
+
+const PORT_LIST = Object.keys(ORDER) as Port[];
+const AVAILABILITY: [string, (id: string) => boolean][] = [
+  ['everything', () => true],
+  ['no ICON-CH', (id) => id !== 'icon-ch'],
+  ['no MET Nordic', (id) => id !== 'met-nordic'],
+  ['no ECMWF', (id) => id !== 'ecmwf'],
+];
+
+test('footprints pick what the country profiles picked, everywhere on the grid', () => {
+  let n = 0;
+  for (const p of places()) {
+    n++;
+    const country = countryAt(p);
+    for (const port of PORT_LIST)
+      for (const [what, available] of port === 'weather' || port === 'aloft'
+        ? AVAILABILITY
+        : AVAILABILITY.slice(0, 1)) {
+        const now = ranked(port, p, available)
+            .map((s) => s.id)
+            .join(),
+          before = oldRanked(port, p, country, available).join();
+        // The message only on a difference: building it for every check took most of the test's time.
+        if (now !== before)
+          assert.fail(`${port} at ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)} (${what}): ${now}, was ${before}`);
+      }
+  }
+  assert.ok(n > 15_000, `${n} places`);
+});

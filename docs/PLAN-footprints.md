@@ -18,6 +18,11 @@ no longer a concept of their own, only shapes that some footprints are made of.
   confirmed**. France and Italy wait for this.
 - 2026-12-20: maps and search sources get footprints too; words settled (footprint, build area, mask, shape).
   Decisions A–I **confirmed**. Next: step 1.
+- 2026-12-20: step 1 done: `shapes.ts` (the country outlines as shapes; `inShape`, `boxAgainstShape`,
+  `countryAt`), footprints on the catalog, `ORDER` per port and `BUILD_AREAS` with their overrides, `ranked`/`pick`
+  from them; maps' `area` is now `footprint` on a shape. `footprints.test.ts` compares the picks with a frozen copy
+  of the old country lists over some 18 000 places: the same everywhere. `REGIONS` and `prefer` stay for the builder
+  until step 2. Next: step 2.
 
 ## What regions do today (read from the code, 2026-12-20)
 

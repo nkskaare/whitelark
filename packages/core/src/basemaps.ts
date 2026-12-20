@@ -38,16 +38,16 @@ export type BasemapProvider = {
    * drawn) calms a map's colours to match the ones above.
    */
   under?: { id: string; saturation?: number }[];
-  /** The region (sources.ts) whose whole land the map fills: a map underneath it is skipped there (no download). */
+  /** The shape (shapes.ts) whose whole land the map fills: a map underneath it is skipped there (no download). */
   fills?: string;
   /**
-   * Where the map is drawn in a stack of national maps (Auto, as one of its `under`): inside this region's outline,
-   * grown by `growKm` (shrunk, when negative). Picked by name, a map is drawn wherever it has tiles. Where two
+   * The map's footprint in a stack of national maps (Auto, as one of its `under`; docs/PLAN-footprints.md): it is
+   * drawn inside this shape (a country, shapes.ts), grown by `growKm` (shrunk, when negative). Picked by name, a map is drawn wherever it has tiles. Where two
    * countries meet, the favoured map lies above and is grown past its border, the other below it, so no place between
    * them is left to neither (a test in basemaps.test.ts walks the border). A map whose tiles are blank past its border
    * is shrunk. Shrink less than MapView's FILL_MARGIN_KM (3 km), or a map underneath is skipped where this one isn't.
    */
-  area?: { region: string; growKm: number };
+  footprint?: { shape: string; growKm: number };
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
   over?: { name: string; tiles: TileSource }[];
   note?: string;
@@ -61,7 +61,7 @@ const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
 /**
  * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
  * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck. In Auto, only Switzerland and
- * Liechtenstein, and a few km past their border (SWISS_AREA).
+ * Liechtenstein, and a few km past their border (SWISS_FOOTPRINT).
  */
 const SWISSTOPO_TILES = SWITZERLAND;
 /**
@@ -70,13 +70,13 @@ const SWISSTOPO_TILES = SWITZERLAND;
  * it takes the first 5 km of Austria. That also covers the slivers between the two outlines and Natural Earth's
  * errors there (its Liechtenstein lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline).
  */
-const SWISS_AREA = { region: 'ch', growKm: 5 };
+const SWISS_FOOTPRINT = { shape: 'ch', growKm: 5 };
 /**
  * BEV's map and basemap.at's in Auto: Austria's outline, shrunk by 1.5 km. Past the border, BEV's sheets are empty and
  * basemap.at's white, and Natural Earth's border is off by a kilometre or more in places: the map under them shows
  * the last stretch instead (OpenTopoMap along Germany, Italy and the east; along Switzerland, swisstopo is on top).
  */
-const AUSTRIAN_AREA = { region: 'at', growKm: -1.5 };
+const AUSTRIAN_FOOTPRINT = { shape: 'at', growKm: -1.5 };
 
 const swisstopo = (layer: string, ext = 'jpeg') =>
   `https://wmts.geo.admin.ch/1.0.0/ch.${layer.includes('karto') ? '' : 'swisstopo.'}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
@@ -216,7 +216,7 @@ export const BASEMAPS: BasemapProvider[] = [
     bounds: SWISSTOPO_TILES,
     tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },
     fills: 'ch',
-    area: SWISS_AREA,
+    footprint: SWISS_FOOTPRINT,
     attribution: '© swisstopo',
     hillshade: false,
     packable: true,
@@ -231,7 +231,7 @@ export const BASEMAPS: BasemapProvider[] = [
     bounds: SWISSTOPO_TILES,
     tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18 },
     fills: 'ch',
-    area: SWISS_AREA,
+    footprint: SWISS_FOOTPRINT,
     attribution: '© swisstopo',
     hillshade: false,
     packable: true,
@@ -273,7 +273,7 @@ export const BASEMAPS: BasemapProvider[] = [
     coverage: [AUSTRIA],
     bounds: AUSTRIA,
     tiles: { tileset: 'bev-oek', tileSize: 256, minzoom: 8, maxzoom: 15 },
-    area: AUSTRIAN_AREA,
+    footprint: AUSTRIAN_FOOTPRINT,
     attribution: '© BEV (CC BY 4.0)',
     hillshade: false,
     packable: false,
@@ -295,7 +295,7 @@ export const BASEMAPS: BasemapProvider[] = [
   {
     // Austria's open web map (CC BY 4.0, credit basemap.at), under BEV: it has every zoom, BEV only 8 to 15, and only
     // where our tile set can be reached. No contour lines; streets, paths,
-    // names, rock and glacier. The sharp version (512 px tiles drawn at 256). White outside Austria: kept to it (`area`).
+    // names, rock and glacier. The sharp version (512 px tiles drawn at 256). White outside Austria: kept to it (`footprint`).
     id: 'basemap-at',
     name: 'basemap.at',
     label: 'basemap.at',
@@ -307,7 +307,7 @@ export const BASEMAPS: BasemapProvider[] = [
       tileSize: 256,
       maxzoom: 19,
     },
-    area: AUSTRIAN_AREA,
+    footprint: AUSTRIAN_FOOTPRINT,
     fills: 'at',
     attribution: 'Map: basemap.at (CC BY 4.0)',
     hillshade: true,
@@ -327,7 +327,7 @@ export const BASEMAPS: BasemapProvider[] = [
       tileSize: 256,
       maxzoom: 19,
     },
-    area: AUSTRIAN_AREA,
+    footprint: AUSTRIAN_FOOTPRINT,
     fills: 'at',
     attribution: 'Map: basemap.at (CC BY 4.0)',
     hillshade: true,
