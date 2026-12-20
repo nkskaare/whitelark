@@ -1,1 +1,0 @@
-- The 1 km weather forecast (ICON-CH) now covers the whole Alps: the French, Italian, German and Slovenian Alps too, not only Switzerland and Austria.

@@ -1,1 +1,0 @@
-- The iPhone app can read its area data from whitelark.app.

@@ -1,1 +1,0 @@
-- France has its own topo map: IGN's Plan IGN with its contour lines, and IGN's aerial photos in Satellite.
