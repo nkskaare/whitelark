@@ -4,10 +4,6 @@ Preliminary research only, no plan and no steps: what each country publishes, as
 `docs/PLAN-france.md` and `docs/PLAN-italy.md` when its turn comes. Checked live on 2026-12-20, where it says so;
 the rest is from the providers' pages, or marked as not found.
 
-**Assumption:** the request (a voice transcript) said "Slovakia". The goal is the Alps, so this note takes it as
-**Slovenia** (the Julian Alps and the Kamnik–Savinja Alps). Slovakia (the Tatras) is not in the Alps; for the record,
-its avalanche service is on EAWS too (`…-SK.json` in the same folder as below), so it would fit later the same way.
-
 Both countries' avalanche forecasts are already in the folder the app reads Austria's from
 (`static.avalanche.report/eaws_bulletins/<day>/<day>-<id>.json`, CAAML v6, CORS `*`), and ICON-CH covers both. So the
 two ports that matter most need no new kind of adapter.
