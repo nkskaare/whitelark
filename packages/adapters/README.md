@@ -17,17 +17,20 @@ removed).
 ## Adding a data source
 
 The **source registry** (`packages/core/src/sources.ts`, `docs/PLAN-regions.md`) says what each source is (which port
-it fills, where it has data, its detail, licence, and whether it needs a key) and which sources each region prefers,
-per port, in order. `pick(port, place)` gives the best source at a place. Which region a place is in comes from
-country outlines (`packages/core/src/outlines.ts`, Natural Earth), with 10 km around them.
+it fills, its **footprint** (where it has data: boxes, countries, or the world), its detail, licence, and whether it
+needs a key), and one order per port for everywhere (`ORDER`), finest first; a build area (`nordic`, `alps`) may put
+a port in its own order. `pick(port, place)` gives the first source in that order whose footprint covers the place
+(`docs/PLAN-footprints.md`). Countries in a footprint come from their outlines (`packages/core/src/shapes.ts`, Natural
+Earth), with 10 km around them.
 
 1. Implement the port in `src/<country>/<name>.ts` (`global/` for sources that cover the world), returning core types.
-2. Add it to the catalog and to the profiles of the regions that should use it (`sources.ts`).
+2. Add it to the catalog with its footprint, and to `ORDER` for its port (`sources.ts`). Until the builder builds over
+   build areas (`docs/PLAN-footprints.md`, step 2), also to the `prefer` lists of the regions it builds for.
 3. Add one line to `src/registry.ts` that makes the adapter (with its key from the server's environment, if it needs
    one). The conditions service and the ingest create their sources from there.
 
 The app needs no change: a new weather model shows up in the model picker. Base maps keep their own list with coverage
-(`packages/core/src/basemaps.ts`). Check the licence first (open, with a clear credit), and keep keyed sources on our
+and, in the Auto stacks, a footprint (`packages/core/src/basemaps.ts`). Check the licence first (open, with a clear credit), and keep keyed sources on our
 servers only.
 
 When decoding real-world data, run the adapter over a batch of real records (a scratch script) and read the output;

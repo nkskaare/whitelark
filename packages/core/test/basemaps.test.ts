@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BASEMAPS, basemap } from '../src/basemaps';
-import { REGIONS, inRegionGrown, boxAgainstRegion } from '../src/sources';
+import { shape, inShapeGrown, boxAgainstShape } from '../src/shapes';
 import type { LatLon } from '../src/domain';
 
-const region = (id: string) => REGIONS.find((r) => r.id === id)!;
-const auto = BASEMAPS.filter((p) => p.label === 'Auto' && p.under?.some((u) => basemap(u.id).area));
+const region = shape;
+const auto = BASEMAPS.filter((p) => p.label === 'Auto' && p.under?.some((u) => basemap(u.id).footprint));
 
 /** The masked maps of a stack, top first: which of them draws at a place. */
 const topAt = (stack: (typeof BASEMAPS)[number], p: LatLon) =>
   [...(stack.under ?? [])]
     .reverse()
     .map((u) => basemap(u.id))
-    .find((m) => m.area && inRegionGrown(region(m.area.region), p, m.area.growKm))?.id;
+    .find((m) => m.footprint && inShapeGrown(region(m.footprint.shape), p, m.footprint.growKm))?.id;
 
 /** Every 300 m over the Swiss and Liechtenstein border with Austria, from Lake Constance to the Italian border. */
 function* border() {
@@ -27,7 +27,7 @@ test('Auto: along the Swiss–Austrian border, every place gets swisstopo or an 
     for (const p of border()) {
       // Along the shared border: within 3 km of both outlines, inside either or in a sliver between them. (Along
       // Austria's other borders the Austrian maps stop short too, by design, and OpenTopoMap shows there.)
-      if (!inRegionGrown(ch, p, 3) || !inRegionGrown(at, p, 3)) continue;
+      if (!inShapeGrown(ch, p, 3) || !inShapeGrown(at, p, 3)) continue;
       checked++;
       assert.ok(topAt(stack, p), `${stack.id}: nothing at ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`);
     }
@@ -38,8 +38,8 @@ test('Auto: along the Swiss–Austrian border, every place gets swisstopo or an 
 test('Auto: each country gets its own map, and swisstopo the first 5 km of Austria', () => {
   for (const stack of auto) {
     const maps = stack.under!.map((u) => basemap(u.id));
-    const swiss = maps.find((m) => m.area?.region === 'ch')!;
-    const austrian = [...maps].reverse().find((m) => m.area?.region === 'at')!; // the top one: BEV
+    const swiss = maps.find((m) => m.footprint?.shape === 'ch')!;
+    const austrian = [...maps].reverse().find((m) => m.footprint?.shape === 'at')!; // the top one: BEV
     assert.ok(maps.indexOf(swiss) > maps.indexOf(austrian), `${stack.id}: swisstopo above the Austrian maps`);
     for (const [name, p] of [
       ['Davos', { lat: 46.8, lon: 9.84 }],
@@ -71,26 +71,22 @@ test("every map a stack names exists, and fits the stack's layers", () => {
   );
 });
 
-test('boxAgainstRegion: inside, outside, or across the outline', () => {
+test('boxAgainstShape: inside, outside, or across the outline', () => {
   const at = region('at');
+  assert.equal(boxAgainstShape(at, { south: 47.2, north: 47.3, west: 11.3, east: 11.45 }, -1.5), 'inside', 'Innsbruck');
+  assert.equal(boxAgainstShape(at, { south: 46.75, north: 46.85, west: 9.8, east: 9.9 }, 0), 'outside', 'Davos');
   assert.equal(
-    boxAgainstRegion(at, { south: 47.2, north: 47.3, west: 11.3, east: 11.45 }, -1.5),
-    'inside',
-    'Innsbruck',
-  );
-  assert.equal(boxAgainstRegion(at, { south: 46.75, north: 46.85, west: 9.8, east: 9.9 }, 0), 'outside', 'Davos');
-  assert.equal(
-    boxAgainstRegion(at, { south: 47.0, north: 47.3, west: 9.4, east: 9.8 }, 0),
+    boxAgainstShape(at, { south: 47.0, north: 47.3, west: 9.4, east: 9.8 }, 0),
     'edge',
     'over the Rhine and Liechtenstein',
   );
   assert.equal(
-    boxAgainstRegion(region('ch'), { south: 47.28, north: 47.3, west: 9.58, east: 9.62 }, 4),
+    boxAgainstShape(region('ch'), { south: 47.28, north: 47.3, west: 9.58, east: 9.62 }, 4),
     'edge',
     'Austria, within 4 km of Switzerland',
   );
   assert.equal(
-    boxAgainstRegion(region('ch'), { south: 47.2, north: 47.3, west: 11.3, east: 11.45 }, 4),
+    boxAgainstShape(region('ch'), { south: 47.2, north: 47.3, west: 11.3, east: 11.45 }, 4),
     'outside',
     'Innsbruck, for swisstopo',
   );

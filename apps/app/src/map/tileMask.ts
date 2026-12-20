@@ -1,13 +1,13 @@
-// A national map drawn only inside its country (basemaps.ts `area`, in Auto): a tile across the border is clipped to
-// the country's outline grown by the area's margin; a tile wholly outside is not fetched (MapView's whitelark-tile).
-import { REGIONS, type BBox, type BasemapProvider, type Region } from '@whitelark/core';
+// A national map drawn only inside its footprint (basemaps.ts `footprint`, in Auto): the map's mask. A tile across the
+// border is clipped to the shape grown by the footprint's margin; a tile wholly outside is not fetched (MapView's
+// whitelark-tile).
+import { shape, type BBox, type BasemapProvider, type Shape } from '@whitelark/core';
 
-export type TileArea = { region: Region; growKm: number };
+export type TileArea = { shape: Shape; growKm: number };
 
-/** A map's area as the tile handler uses it; none for a map drawn wherever it has tiles. */
+/** A map's footprint as the tile handler uses it; none for a map drawn wherever it has tiles. */
 export function tileArea(p: BasemapProvider): TileArea | undefined {
-  const region = p.area && REGIONS.find((r) => r.id === p.area!.region);
-  return region?.outline ? { region, growKm: p.area!.growKm } : undefined;
+  return p.footprint && { shape: shape(p.footprint.shape), growKm: p.footprint.growKm };
 }
 
 const ringBoxes = new WeakMap<[number, number][], BBox>();
@@ -47,7 +47,7 @@ export async function clipTile(data: ArrayBuffer, a: TileArea, b: BBox): Promise
   const near = Math.abs(a.growKm),
     dLon = near / kx,
     dLat = near / 110.57;
-  const rings = (a.region.outline ?? []).filter((ring) => {
+  const rings = a.shape.rings.filter((ring) => {
     const r = ringBox(ring);
     return !(r.north < b.south - dLat || r.south > b.north + dLat || r.east < b.west - dLon || r.west > b.east + dLon);
   });

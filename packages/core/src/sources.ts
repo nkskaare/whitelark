@@ -4,8 +4,7 @@
 //
 // Base maps keep their own list with coverage (basemaps.ts); this registry is for the data on top of them.
 import type { BBox, LatLon } from './domain';
-import { pointInRing } from './grid';
-import { OUTLINES } from './outlines';
+import { countryAt } from './shapes';
 
 /** What a source fills: one of the ports (ports.ts), split where one port has several roles. */
 export type Port =
@@ -20,8 +19,11 @@ export type Port =
   | 'radar' //         precipitation radar (RadarSource)
   | 'places'; //       place-name search (PlaceSearch, places.ts), live, through the Worker
 
-/** Where a source has data: everywhere, or inside these boxes (outlines can come later). */
-export type Coverage = 'world' | BBox[];
+/**
+ * Where a source has data (docs/PLAN-footprints.md): everywhere, or inside any of `boxes` and in one of `countries`
+ * (each place belongs to one country: `countryAt` in shapes.ts), both where both are given.
+ */
+export type Footprint = 'world' | { boxes?: BBox[]; countries?: string[] };
 
 /** How to get access: open (no key, no sign-up), a key (free, from an account), or by joining a list. */
 export type Access = 'open' | 'key' | 'signup';
@@ -32,7 +34,7 @@ export type SourceInfo = {
   name: string;
   provider: string;
   ports: Port[];
-  coverage: Coverage;
+  footprint: Footprint;
   /** Grid spacing in km, for gridded sources: says how fine its weather tiles may go. */
   resolutionKm?: number;
   /** Forecast length in hours, where it has one. */
@@ -43,17 +45,16 @@ export type SourceInfo = {
   note?: string;
 };
 
+/**
+ * A country as the builder still sees it, until it builds over build areas (docs/PLAN-footprints.md, step 2): its box
+ * and the sources it builds. Which source a place gets no longer reads these lists: see `ranked`.
+ */
 export type Region = {
   id: string;
   name: string;
   /** The box the services build ahead (for Norway the mainland). */
   bbox: BBox;
-  /**
-   * The country's outline (Natural Earth, outlines.ts): the one border for everything. It decides which region a place
-   * is in (with NEAR_KM around it) and where the conditions service fetches weather.
-   */
-  outline?: [number, number][][];
-  /** Per port, the sources in order of preference: the first one that covers the place and is available wins. */
+  /** Per port, the sources the builder builds and fetches for it. */
   prefer: Partial<Record<Port, string[]>>;
 };
 
@@ -106,7 +107,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'MET Nordic (MEPS)',
     provider: 'MET Norway via Open-Meteo',
     ports: ['weather'],
-    coverage: [NORDIC],
+    footprint: { boxes: [NORDIC] },
     resolutionKm: 1,
     horizonH: 66,
     access: 'open',
@@ -119,7 +120,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'ICON-CH (MeteoSwiss)',
     provider: 'MeteoSwiss via Open-Meteo',
     ports: ['weather'],
-    coverage: [ALPS],
+    footprint: { boxes: [ALPS] },
     resolutionKm: 1,
     horizonH: 120,
     access: 'open',
@@ -132,7 +133,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'ECMWF IFS',
     provider: 'ECMWF via Open-Meteo',
     ports: ['weather', 'aloft'],
-    coverage: 'world',
+    footprint: 'world',
     resolutionKm: 25,
     horizonH: 240,
     access: 'open',
@@ -144,7 +145,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'DWD ICON',
     provider: 'DWD via Open-Meteo',
     ports: ['weather', 'aloft'],
-    coverage: 'world',
+    footprint: 'world',
     resolutionKm: 7,
     horizonH: 180,
     access: 'open',
@@ -156,7 +157,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'NOAA GFS',
     provider: 'NOAA via Open-Meteo',
     ports: ['weather', 'aloft'],
-    coverage: 'world',
+    footprint: 'world',
     resolutionKm: 25,
     horizonH: 384,
     access: 'open',
@@ -169,7 +170,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'MET Nordic, daily',
     provider: 'MET Norway via Open-Meteo',
     ports: ['dailyWeather'],
-    coverage: [NORDIC],
+    footprint: { boxes: [NORDIC], countries: ['no', 'se'] },
     resolutionKm: 1,
     access: 'open',
     licence: 'CC BY 4.0',
@@ -180,7 +181,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'seNorge snow model',
     provider: 'NVE / MET Norway',
     ports: ['snowpack'],
-    coverage: [NORWAY],
+    footprint: { boxes: [NORWAY], countries: ['no'] },
     resolutionKm: 1,
     access: 'open',
     licence: 'NLOD',
@@ -191,7 +192,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'UV index, daily highest',
     provider: 'NOAA GFS via Open-Meteo',
     ports: ['uv'],
-    coverage: 'world',
+    footprint: 'world',
     resolutionKm: 25,
     access: 'open',
     licence: 'public domain',
@@ -202,7 +203,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'SNOWGRID',
     provider: 'GeoSphere Austria',
     ports: ['snowpack'],
-    coverage: [AUSTRIA],
+    footprint: { boxes: [AUSTRIA], countries: ['at'] },
     resolutionKm: 1,
     access: 'open',
     licence: 'CC BY 4.0',
@@ -215,7 +216,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'Varsom',
     provider: 'NVE',
     ports: ['avalanche'],
-    coverage: [NORWAY, SVALBARD],
+    footprint: { boxes: [NORWAY, SVALBARD], countries: ['no'] },
     access: 'open',
     licence: 'NLOD',
     attribution: 'NVE / Varsom',
@@ -225,7 +226,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'Regobs',
     provider: 'NVE',
     ports: ['observations'],
-    coverage: [NORWAY, SVALBARD, SWEDEN],
+    footprint: { boxes: [NORWAY, SVALBARD, SWEDEN], countries: ['no', 'se'] },
     access: 'open',
     licence: 'NLOD',
     attribution: 'Regobs / NVE',
@@ -235,7 +236,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'SLF avalanche bulletin',
     provider: 'WSL Institute for Snow and Avalanche Research SLF',
     ports: ['avalanche'],
-    coverage: [SWITZERLAND],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
     access: 'open',
     licence: 'free, with attribution',
     attribution: 'SLF',
@@ -246,7 +247,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'Austrian avalanche bulletins',
     provider: 'The avalanche warning services of the Austrian states and the Euregio, via avalanche.report',
     ports: ['avalanche'],
-    coverage: [AUSTRIA, EUREGIO_SOUTH],
+    footprint: { boxes: [AUSTRIA, EUREGIO_SOUTH], countries: ['at'] },
     access: 'open',
     licence: 'free, with attribution',
     attribution:
@@ -259,7 +260,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'Frost',
     provider: 'MET Norway',
     ports: ['stations'],
-    coverage: [NORWAY, SVALBARD],
+    footprint: { boxes: [NORWAY, SVALBARD], countries: ['no'] },
     access: 'key',
     licence: 'CC BY 4.0',
     attribution: 'MET Norway',
@@ -270,7 +271,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'NVE HydAPI',
     provider: 'NVE',
     ports: ['stations'],
-    coverage: [NORWAY],
+    footprint: { boxes: [NORWAY], countries: ['no'] },
     access: 'key',
     licence: 'NLOD',
     attribution: 'NVE',
@@ -281,7 +282,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'Road weather (DATEX)',
     provider: 'Statens vegvesen',
     ports: ['stations'],
-    coverage: [NORWAY],
+    footprint: { boxes: [NORWAY], countries: ['no'] },
     access: 'signup',
     licence: 'NLOD',
     attribution: 'Statens vegvesen',
@@ -292,7 +293,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'SMHI',
     provider: 'SMHI',
     ports: ['stations'],
-    coverage: [SWEDEN],
+    footprint: { boxes: [SWEDEN], countries: ['se'] },
     access: 'open',
     licence: 'CC BY 4.0',
     attribution: 'SMHI',
@@ -303,7 +304,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'SwissMetNet',
     provider: 'MeteoSwiss',
     ports: ['stations'],
-    coverage: [SWITZERLAND],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
     access: 'open',
     licence: 'CC BY 4.0',
     attribution: 'MeteoSwiss',
@@ -314,7 +315,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'IMIS',
     provider: 'SLF',
     ports: ['stations'],
-    coverage: [SWITZERLAND],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
     access: 'open',
     licence: 'CC BY 4.0',
     attribution: 'SLF',
@@ -325,7 +326,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'TAWES',
     provider: 'GeoSphere Austria',
     ports: ['stations'],
-    coverage: [AUSTRIA],
+    footprint: { boxes: [AUSTRIA], countries: ['at'] },
     access: 'open',
     licence: 'CC BY 4.0',
     attribution: 'GeoSphere Austria',
@@ -336,7 +337,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'LWD Tirol stations',
     provider: 'Land Tirol (avalanche warning service, hydrology office)',
     ports: ['stations'],
-    coverage: [TIROL],
+    footprint: { boxes: [TIROL], countries: ['at'] },
     access: 'open',
     licence: 'CC BY 4.0',
     attribution: 'Land Tirol',
@@ -348,7 +349,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'RainViewer',
     provider: 'RainViewer',
     ports: ['radar'],
-    coverage: 'world',
+    footprint: 'world',
     access: 'open',
     licence: 'free, with attribution',
     attribution: 'RainViewer',
@@ -376,7 +377,6 @@ export const REGIONS: Region[] = [
     id: 'no',
     name: 'Norway',
     bbox: NORWAY,
-    outline: OUTLINES.no,
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
       aloft: ['ecmwf', 'icon', 'gfs'],
@@ -395,7 +395,6 @@ export const REGIONS: Region[] = [
     id: 'se',
     name: 'Sweden',
     bbox: SWEDEN,
-    outline: OUTLINES.se,
     prefer: {
       weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'],
       aloft: ['ecmwf', 'icon', 'gfs'],
@@ -411,7 +410,6 @@ export const REGIONS: Region[] = [
     id: 'ch',
     name: 'Switzerland',
     bbox: SWITZERLAND,
-    outline: OUTLINES.ch,
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
@@ -427,7 +425,6 @@ export const REGIONS: Region[] = [
     id: 'at',
     name: 'Austria',
     bbox: AUSTRIA,
-    outline: OUTLINES.at,
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
@@ -445,165 +442,76 @@ export const sourceInfo = (id: string): SourceInfo | undefined => BY_ID.get(id);
 
 const inBox = (p: LatLon, b: BBox) => p.lat >= b.south && p.lat <= b.north && p.lon >= b.west && p.lon <= b.east;
 
-/** Does the source have data at this place? */
-export const covers = (s: SourceInfo, p: LatLon) => s.coverage === 'world' || s.coverage.some((b) => inBox(p, b));
-
-/** Each ring with its box, so most rings are passed over without the full test. */
-const ringsOf = new Map<Region, { box: BBox; ring: [number, number][] }[]>();
-const ringBox = (ring: [number, number][]): BBox => ({
-  south: Math.min(...ring.map((q) => q[1])),
-  north: Math.max(...ring.map((q) => q[1])),
-  west: Math.min(...ring.map((q) => q[0])),
-  east: Math.max(...ring.map((q) => q[0])),
-});
-/** Is the place in the region: inside its outline, or its box where it has none. */
-export function inRegion(r: Region, p: LatLon): boolean {
-  if (!r.outline) return inBox(p, r.bbox);
-  let rings = ringsOf.get(r);
-  if (!rings) ringsOf.set(r, (rings = r.outline.map((ring) => ({ box: ringBox(ring), ring }))));
-  return rings.some(({ box, ring }) => inBox(p, box) && pointInRing(p.lon, p.lat, ring));
+/** Does the source have data at this place (its footprint)? `country`: the place's, when already known. */
+export function covers(s: SourceInfo, p: LatLon, country: string | undefined = countryAt(p)): boolean {
+  const f = s.footprint;
+  if (f === 'world') return true;
+  if (f.boxes && !f.boxes.some((b) => inBox(p, b))) return false;
+  return !f.countries || (!!country && f.countries.includes(country));
 }
 
 /**
- * Is the box, grown by `marginKm` on every side, wholly inside the region's outline (its box where it has none)? Its
- * centre is inside and no edge of the outline touches the grown box. For skipping map tiles another map fills: the
- * margin covers the outline's coarseness (about 1.5 km).
+ * Each port's sources in one order, for everywhere (docs/PLAN-footprints.md): a place takes the first whose footprint
+ * covers it and that is available. Finest weather first; footprints that don't overlap (avalanche services, station
+ * networks, snow models) in any order. Stations are all used together, not only the first.
  */
-export function boxInRegion(r: Region, b: BBox, marginKm: number): boolean {
-  const mid = (b.south + b.north) / 2;
-  const dLat = marginKm / 110.57,
-    dLon = marginKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
-  const g: BBox = { south: b.south - dLat, north: b.north + dLat, west: b.west - dLon, east: b.east + dLon };
-  if (!r.outline)
-    return g.south >= r.bbox.south && g.north <= r.bbox.north && g.west >= r.bbox.west && g.east <= r.bbox.east;
-  if (!inRegion(r, { lat: mid, lon: (b.west + b.east) / 2 })) return false; // also builds the rings' boxes
-  for (const { box, ring } of ringsOf.get(r) ?? []) {
-    if (box.north < g.south || box.south > g.north || box.east < g.west || box.west > g.east) continue;
-    for (let i = 0; i + 1 < ring.length; i++) if (segmentMeetsBox(ring[i], ring[i + 1], g)) return false;
-  }
-  return true;
-}
+export const ORDER: Record<Port, string[]> = {
+  weather: ['met-nordic', 'icon-ch', 'ecmwf', 'icon', 'gfs'],
+  aloft: ['ecmwf', 'icon', 'gfs'],
+  dailyWeather: ['met-nordic-daily'],
+  snowpack: ['senorge', 'snowgrid'],
+  uv: ['uv-daily'],
+  avalanche: ['varsom', 'slf', 'eaws-at'],
+  observations: ['regobs'],
+  stations: ['frost', 'nve', 'vegvesen', 'smhi', 'meteoswiss', 'imis', 'tawes', 'lwd-tirol'],
+  radar: ['rainviewer'],
+};
 
 /**
- * Where a box (a map tile) lies against the region's outline grown by `growKm` (shrunk, when negative): wholly inside
- * the grown outline, wholly outside it, or across its edge. For drawing a national map only inside its country
- * (MapView's mask): inside, the tile is drawn as it is; outside, not fetched; across, clipped.
+ * Where the builder makes things ahead, because people go there (docs/PLAN-footprints.md). For now the countries it
+ * builds, in groups; drawn shapes come with the builder's step. An area may put a port in another order: the global
+ * models fit one part of the world better than another (ECMWF over the Nordic countries, ICON over the Alps).
  */
-export function boxAgainstRegion(r: Region, b: BBox, growKm: number): 'inside' | 'outside' | 'edge' {
-  if (!r.outline) return 'inside'; // no outline, no mask
-  if (boxInRegion(r, b, Math.max(0, -growKm))) return 'inside';
-  growKm = Math.max(0, growKm); // shrunk: outside the outline is outside
-  const mid = (b.south + b.north) / 2;
-  const dLat = growKm / 110.57,
-    dLon = growKm / Math.max(111.32 * Math.cos((mid * Math.PI) / 180), 1);
-  const g: BBox = { south: b.south - dLat, north: b.north + dLat, west: b.west - dLon, east: b.east + dLon };
-  for (const { box, ring } of ringsOf.get(r) ?? []) {
-    // built by boxInRegion
-    if (box.north < g.south || box.south > g.north || box.east < g.west || box.west > g.east) continue;
-    for (let i = 0; i + 1 < ring.length; i++) if (segmentMeetsBox(ring[i], ring[i + 1], g)) return 'edge';
-  }
-  // No edge near: the box is wholly inside or wholly outside, as its centre.
-  return inRegion(r, { lat: mid, lon: (b.west + b.east) / 2 }) ? 'inside' : 'outside';
-}
+export type BuildArea = {
+  id: string;
+  name: string;
+  countries: string[];
+  prefer?: Partial<Record<Port, string[]>>;
+};
 
-/** Does the segment a–b ([lon, lat]) touch the box? Liang–Barsky clipping. */
-function segmentMeetsBox(a: [number, number], b: [number, number], g: BBox): boolean {
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1];
-  let t0 = 0,
-    t1 = 1;
-  for (const [p, q] of [
-    [-dx, a[0] - g.west],
-    [dx, g.east - a[0]],
-    [-dy, a[1] - g.south],
-    [dy, g.north - a[1]],
-  ]) {
-    if (p === 0) {
-      if (q < 0) return false;
-      continue;
-    }
-    const t = q / p;
-    if (p < 0) {
-      if (t > t1) return false;
-      if (t > t0) t0 = t;
-    } else {
-      if (t < t0) return false;
-      if (t < t1) t1 = t;
-    }
-  }
-  return true;
-}
+export const BUILD_AREAS: BuildArea[] = [
+  {
+    id: 'nordic',
+    name: 'The Nordic mountains',
+    countries: ['no', 'se'],
+    prefer: { weather: ['met-nordic', 'ecmwf', 'icon', 'gfs'], aloft: ['ecmwf', 'icon', 'gfs'] },
+  },
+  {
+    id: 'alps',
+    name: 'The Alps',
+    countries: ['ch', 'at'],
+    prefer: { weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'], aloft: ['icon', 'ecmwf', 'gfs'] },
+  },
+];
 
-/** How far outside an outline a place still belongs to the region: the coast at 1:10 m misses towns and skerries. */
-export const NEAR_KM = 10;
-
-/** Distance in km from a place to a region's outline (an equirectangular approximation: fine at these distances). */
-function kmToOutline(r: Region, p: LatLon, within: number): number {
-  const kx = 111.32 * Math.cos((p.lat * Math.PI) / 180),
-    ky = 110.57;
-  const dLat = within / ky,
-    dLon = within / Math.max(kx, 1);
-  let best = Infinity;
-  inRegion(r, p); // builds the rings' boxes
-  for (const { box, ring } of ringsOf.get(r) ?? []) {
-    if (p.lat < box.south - dLat || p.lat > box.north + dLat || p.lon < box.west - dLon || p.lon > box.east + dLon)
-      continue;
-    for (let i = 0; i + 1 < ring.length; i++) {
-      const ax = (ring[i][0] - p.lon) * kx,
-        ay = (ring[i][1] - p.lat) * ky;
-      const bx = (ring[i + 1][0] - p.lon) * kx,
-        by = (ring[i + 1][1] - p.lat) * ky;
-      const dx = bx - ax,
-        dy = by - ay,
-        l2 = dx * dx + dy * dy;
-      const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
-      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
-    }
-  }
-  return best;
+/** The build area a place is in, if any. `country`: the place's, when already known. */
+export function buildAreaAt(p: LatLon, country: string | undefined = countryAt(p)): BuildArea | undefined {
+  return country ? BUILD_AREAS.find((a) => a.countries.includes(country)) : undefined;
 }
 
 /**
- * Is the place inside the region's outline, or within `growKm` of it? Negative: inside, and at least that far from
- * the outline. The test for a map's `area` (basemaps.ts).
- */
-export function inRegionGrown(r: Region, p: LatLon, growKm: number): boolean {
-  if (!r.outline || growKm === 0) return inRegion(r, p);
-  if (growKm < 0) return inRegion(r, p) && kmToOutline(r, p, -growKm) > -growKm;
-  return inRegion(r, p) || kmToOutline(r, p, growKm) <= growKm;
-}
-
-/**
- * The region a place is in: the one whose outline it is inside, else the one whose outline is nearest within NEAR_KM
- * (a coastal town, a skerry, the fjord); the world region outside all of them.
- */
-export function regionAt(p: LatLon): Region {
-  const inside = REGIONS.find((r) => inRegion(r, p));
-  if (inside) return inside;
-  let best: Region | undefined,
-    bestKm = NEAR_KM;
-  for (const r of REGIONS) {
-    if (!r.outline) continue;
-    const km = kmToOutline(r, p, NEAR_KM);
-    if (km <= bestKm) {
-      best = r;
-      bestKm = km;
-    }
-  }
-  return best ?? WORLD_REGION;
-}
-
-/**
- * The sources for a port at a place, best first: the region's list, then the world's, keeping those that cover the
- * place and are available (a key set, a model that is built). Without a place: the first region's order.
+ * A port's sources at a place, best first: its build area's order where it has one for the port, then the global
+ * order; those whose footprint covers the place and that are available (a key set, a model that is built). Without
+ * a place: the first build area's order, then the global one, none left out for where they are.
  */
 export function ranked(port: Port, at?: LatLon, available: (id: string) => boolean = () => true): SourceInfo[] {
-  const region = at ? regionAt(at) : REGIONS[0];
-  const ids = [...(region.prefer[port] ?? []), ...(WORLD_REGION.prefer[port] ?? [])];
+  const country = at && countryAt(at); // once: it is the slow part
+  const area = at ? buildAreaAt(at, country) : BUILD_AREAS[0];
+  const ids = [...(area?.prefer?.[port] ?? []), ...ORDER[port]];
   const out: SourceInfo[] = [];
   for (const id of new Set(ids)) {
     const s = BY_ID.get(id);
-    if (s && s.ports.includes(port) && (!at || covers(s, at)) && available(id)) out.push(s);
+    if (s && s.ports.includes(port) && (!at || covers(s, at, country)) && available(id)) out.push(s);
   }
   return out;
 }
@@ -612,10 +520,16 @@ export function ranked(port: Port, at?: LatLon, available: (id: string) => boole
 export const pick = (port: Port, at?: LatLon, available?: (id: string) => boolean): SourceInfo | undefined =>
   ranked(port, at, available)[0];
 
+/** The builder's country for a place (until step 2): the country it belongs to, or the world. */
+export const regionAt = (p: LatLon): Region => {
+  const c = countryAt(p);
+  return REGIONS.find((r) => r.id === c) ?? WORLD_REGION;
+};
+
 export const regionById = (id: string): Region | undefined => REGIONS.find((r) => r.id === id);
 
-/** Every source some region uses for a port, in order of preference: what the services fetch or build. */
+/** Every source some build area or the global order has for a port, build areas' first: what the services fetch or build. */
 export function sourcesFor(port: Port): SourceInfo[] {
-  const ids = [...REGIONS, WORLD_REGION].flatMap((r) => r.prefer[port] ?? []);
+  const ids = [...BUILD_AREAS.flatMap((a) => a.prefer?.[port] ?? []), ...ORDER[port]];
   return [...new Set(ids)].map((id) => BY_ID.get(id)).filter((s): s is SourceInfo => !!s && s.ports.includes(port));
 }
