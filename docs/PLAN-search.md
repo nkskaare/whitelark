@@ -1,6 +1,6 @@
 # Plan: search
 
-Status: decisions 1–10 confirmed 2026-12-20; 11 and 12 open.
+Status: decisions 1–10 and 12 confirmed 2026-12-20; 11 open.
 
 A search field: type a mountain, hut, lake or town, a weather station, one of your routes, or a coordinate, and the
 map goes there. The roadmap sketched it as "Place search (later, online only)", with one adapter per country. That is
@@ -193,9 +193,8 @@ What it costs, and how the plan meets it:
   passed on as "busy", with no retries in the Worker.
 - **Worker CPU** is small: one or two `fetch`es and mapping 50 records (a few milliseconds at most; waiting on
   the upstream is not CPU time). Measured in step 3.
-- **Logs:** the Worker has `observability` on, which logs the request's address, so the typed text would sit in
-  Cloudflare's logs. The search route sends its text in the path (`/api/search/no/<text>`) and the logs are told to
-  leave out the search paths, or the text is hashed (decision 12, checked in step 3).
+- **Logs:** the Worker has `observability` on, which logs the request's address, so the typed text sits in
+  Cloudflare's logs like any other request (decision 12). That also shows what people look for.
 
 ### The route
 
@@ -352,13 +351,12 @@ Confirmed 2026-12-20:
    secrets, once its licence (CC0 or CC BY 4.0) is read.
 9. **Coordinates:** decimal, degrees-minutes(-seconds), UTM, MGRS (`mgrs`, MIT) and Swiss LV95/LV03.
 10. **Kind weights in ranking:** one set for all sports (no per-view weights for now).
+11. **Logs:** search requests are logged like any other request, the typed text included. No special handling.
 
 Open:
 
 11. **The app's own things in search.** Proposed: stations, forecast regions (only with avalanche insight on), routes
     and views; not observations. Not accepted as it stands: which to add or drop?
-12. **The typed text in the Worker's logs.** Proposed: leave the search paths out of Cloudflare's logs (or hash the
-    text). Not accepted as it stands: keep the text in the logs, or something else?
 
 ## Steps
 
@@ -375,7 +373,7 @@ release note.
    finds coordinates, stations, regions, routes and views. Checked on desktop and at 375 px.
 3. **Norway:** `norway/kartverket.ts` with saved real answers in `test/fixtures/` (a prefix search, a fuzzy search, a
    name with a historical spelling, a Sami name, a municipality search), the Worker's `search.ts` with its tests (the
-   cache key, timeout, 429, unknown region), `SEARCH_CONTACT`, the logs, and the app's queries. Measure the Worker's
+   cache key, timeout, 429, unknown region), `SEARCH_CONTACT`, and the app's queries. Measure the Worker's
    CPU and the time to the first row. Checked: "galdh", "Glittertind", "galdhopiggen" (no ø), a common start ("st")
    near Lom.
 4. **Switzerland:** `switzerland/geoadmin.ts` with fixtures ("Matterhorn" with its gondolas, a hut, a name in
@@ -400,7 +398,8 @@ release note.
 ## Status
 
 - 2026-12-20: decisions 6–10 confirmed: no names offline, the magnifier on the right rail, Sweden left out for now,
-  the coordinate formats, one set of kind weights. 11 (the app's own things) and 12 (logs) not accepted as proposed.
+  the coordinate formats, one set of kind weights. 12: search logged like any request. 11 (the app's own things)
+  open: the proposed list was not accepted.
 - 2026-12-20: first draft proposed our own index built ahead; the user chose live APIs through the Worker, no names
   outside the three countries, Austria left out for now, picking opens the point card, and a device setting to turn it
   off. Plan rewritten to match.
