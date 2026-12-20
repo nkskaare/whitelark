@@ -12,6 +12,9 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - 2026-12-20: drafted, from a read of today's packs, the conditions bundle and the tile sets, and from measurements
   (below). Decisions proposed, **not confirmed**. Decision D departs from the user's horizon idea on the numbers:
   to be talked through.
+- 2026-12-20: the user asked for a limit on the box's size, something sensible to start with and generous rather
+  than tight, to be tuned later: decision I, **confirmed** with 250 MB a pack as the starting value. Open question 3
+  is now that decision.
 
 ## What exists
 
@@ -76,7 +79,23 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - H. **Drawing the box.** "New offline area" in the offline panel: the map's view is the box to start with, with
   handles to change it; the panel shows the maps, terrain and model the box gets, its size at each detail level (from
   the tile counts, before download), and the countries without an offline map. Detail levels as today (Overview,
-  Standard, Detailed). A box is limited in size (a few hundred km², question 3).
+  Standard, Detailed). A box is limited in size (decision I).
+
+- I. **A box has a limit, by the pack's size** (confirmed 2026-12-20; the number is a start, to tune). The limit is on the pack's estimated size, not the box's area, since
+  the size depends on the detail level: **at most 250 MB a pack**. From today's packs (Hemsedal, about 490 km²:
+  Overview 5 MB, Standard 13 MB, Detailed 22 MB), that is about:
+
+  | Detail   | MB per 100 km² | Largest box | For example                     |
+  | -------- | -------------- | ----------- | ------------------------------- |
+  | Overview | ~1             | ~20 000 km² | Jotunheimen to Hemsedal, whole  |
+  | Standard | ~2.7           | ~9 000 km²  | 95 × 95 km                      |
+  | Detailed | ~4.5           | ~5 000 km²  | 70 × 70 km: a long ski traverse |
+
+  While drawing, the panel shows the estimate (tiles counted at each zoom, times the bytes per tile measured for each
+  map: national maps differ) and stops the box growing past the limit at the chosen detail, offering a lower one.
+  Also checked against the device's free space (`navigator.storage.estimate`) before download. The limit is one
+  setting in core, so it can change once we know real packs' sizes; it also keeps each pack's load on the map
+  providers moderate (question 1).
 
 ## What a pack holds
 
@@ -105,8 +124,7 @@ app's README, a release note from step 5 on, this status.
    downloaded by each device rather than built once. Is a fair-use limit or a note to them needed?
 2. **basemap.at for offline**: are its terms fine with tiles kept on a device? If not, Austria's pack map is BEV only
    (our tile set, to zoom 15).
-3. **The largest box**: tiles grow 4× per zoom; at Detailed a 25 × 20 km box is about 22 MB. Proposed: Detailed up
-   to 1 000 km², Overview up to 10 000 km².
+3. **The size limit's number** (decision I): 250 MB to start; tune it from real packs' sizes and phones' space.
 4. **Border boxes** (decision H in `PLAN-footprints.md`): one model for the whole box, or each side its own; the
    maps already split at their footprints.
 5. **Weather that the box's centre doesn't pick**: offer the global model too, as a fallback past the finer model's
