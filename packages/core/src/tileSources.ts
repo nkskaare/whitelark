@@ -1,5 +1,6 @@
-// Map and terrain tiles, in two kinds (docs/PLAN-tilesets.md, docs/PLAN-local-stack.md). Provider tiles come from the
-// provider's server. A prebuilt tile set is cut ahead into one PMTiles file that we host (`tilesets/<name>.pmtiles` in
+// Map and terrain tiles, in four kinds (docs/PLAN-tilesets.md, docs/PLAN-local-stack.md). Provider tiles come from the
+// provider's server. Relayed tiles are a provider's too, passed on by our Worker (services/edge, `/api/relay`) where the
+// app can't read the provider itself (no CORS: IGMI's map of Italy), with Cloudflare's cache in front. A prebuilt tile set is cut ahead into one PMTiles file that we host (`tilesets/<name>.pmtiles` in
 // the bucket), read tile by tile by the Worker (services/edge). A provider's tile archive is one PMTiles file on its own
 // server, read by range (swisstopo's maps, for offline packs). Where each kind is fetched from is known by the code
 // that fetches it (apps/app/src/map/tileFetch.ts), not here.
@@ -32,13 +33,26 @@ export type ArchiveTiles = TileGrid & {
   pmtiles: string;
 };
 
-export type TileSource = ProviderTiles | TilesetTiles | ArchiveTiles;
+export type RelayTiles = TileGrid & {
+  /** The name our Worker passes it on under (`/api/relay/<name>/{z}/{x}/{y}`): lower-case letters, digits and dashes. */
+  relay: string;
+  /** The provider's tiles, as the Worker asks for them: {z}, {x}, {y} in its own order. */
+  upstream: string;
+};
+
+export type TileSource = ProviderTiles | TilesetTiles | ArchiveTiles | RelayTiles;
 
 /** One of our prebuilt tile sets. */
 export const isTileset = (t: TileSource): t is TilesetTiles => 'tileset' in t;
 
 /** A provider's tile archive (PMTiles). */
 export const isArchive = (t: TileSource): t is ArchiveTiles => 'pmtiles' in t;
+
+/** A provider's tiles, passed on by our Worker. */
+export const isRelay = (t: TileSource): t is RelayTiles => 'relay' in t;
+
+/** Tiles from our own API (/api): prebuilt sets and relayed providers. Where it can't be reached, they are missing. */
+export const fromOurApi = (t: TileSource) => isTileset(t) || isRelay(t);
 
 /** Where a tile set's file is in the bucket, and in a folder of them (`<name>.pmtiles`). */
 export const tilesetKey = (name: string) => `tilesets/${name}.pmtiles`;
@@ -70,6 +84,26 @@ export function tilesets(): Map<string, TilesetTiles> {
   return out;
 }
 
+/** The providers our Worker passes on, by name. */
+export function relays(): Map<string, RelayTiles> {
+  const out = new Map<string, RelayTiles>();
+  for (const p of BASEMAPS)
+    for (const t of [p.tiles, p.packTiles, ...(p.over ?? []).map((o) => o.tiles)]) {
+      if (!t || !isRelay(t)) continue;
+      if (!/^[a-z0-9-]+$/.test(t.relay)) throw new Error(`Bad relay name ${t.relay}`);
+      out.set(t.relay, t);
+    }
+  return out;
+}
+
+/** A relayed provider's tiles under a host's base (`…/api/relay`): `<base>/<name>/{z}/{x}/{y}`. */
+export const relayTileUrl = tilesetTileUrl;
+
+const fill = (url: string, z: number, x: number, y: number) =>
+  url.replace('{z}', `${z}`).replace('{x}', `${x}`).replace('{y}', `${y}`);
+
 /** A tile's address at the provider. */
-export const providerTileUrl = (t: ProviderTiles, z: number, x: number, y: number) =>
-  t.url.replace('{z}', `${z}`).replace('{x}', `${x}`).replace('{y}', `${y}`);
+export const providerTileUrl = (t: ProviderTiles, z: number, x: number, y: number) => fill(t.url, z, x, y);
+
+/** A relayed tile's address at the provider (the Worker's side). */
+export const upstreamTileUrl = (t: RelayTiles, z: number, x: number, y: number) => fill(t.upstream, z, x, y);

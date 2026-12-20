@@ -75,12 +75,13 @@ const FRANCE: BBox = { south: 41.3, west: -5.2, north: 51.1, east: 9.6 };
  */
 const SWISSTOPO_TILES = SWITZERLAND;
 /**
- * swisstopo's maps in Auto: Switzerland's outline (with Liechtenstein), grown by 5 km, and above the Austrian maps.
- * swisstopo draws its neighbours as fully as Switzerland, so where it and an Austrian map meet, swisstopo is favoured:
- * it takes the first 5 km of Austria. That also covers the slivers between the two outlines and Natural Earth's
- * errors there (its Liechtenstein lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline).
+ * swisstopo's maps in Auto: Switzerland's outline (with Liechtenstein), grown by 2 km, and above its neighbours' maps
+ * (BEV, IGN, IGMI). Each country gets its own map; along the borders swisstopo, which draws its neighbours as fully
+ * as Switzerland, is favoured: it takes the first 2 km past the border. That meets the Austrian maps (which stop
+ * 1.5 km short of Austria's border), and covers the slivers between two outlines and Natural Earth's errors there (its
+ * Liechtenstein lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline).
  */
-const SWISS_FOOTPRINT = { shape: 'ch', growKm: 5 };
+const SWISS_FOOTPRINT = { shape: 'ch', growKm: 2 };
 /**
  * BEV's map and basemap.at's in Auto: Austria's outline, shrunk by 1.5 km. Past the border, BEV's sheets are empty and
  * basemap.at's white, and Natural Earth's border is off by a kilometre or more in places: the map under them shows
@@ -88,10 +89,26 @@ const SWISS_FOOTPRINT = { shape: 'ch', growKm: 5 };
  */
 const AUSTRIAN_FOOTPRINT = { shape: 'at', growKm: -1.5 };
 /**
- * IGN's maps in Auto: France's outline (with Monaco), under swisstopo, which takes the first 5 km of France along the
- * Swiss border. Past the other borders Plan IGN draws its neighbours faintly: OpenTopoMap shows there instead.
+ * IGN's maps in Auto: France's outline (with Monaco), grown by 1 km, under swisstopo (which takes the first 2 km past
+ * the Swiss border) and above IGMI. Plan IGN draws its neighbours faintly, IGMI's tiles are white past Italy: so IGN
+ * takes the slivers between France's and Italy's outlines (each simplified on its own) and 1 km of Italy.
  */
-const FRENCH_FOOTPRINT = { shape: 'fr', growKm: 0 };
+const FRENCH_FOOTPRINT = { shape: 'fr', growKm: 1 };
+/** IGMI's map in Auto: Italy's outline (with San Marino and the Vatican); past it IGMI's tiles are white. */
+const ITALIAN_FOOTPRINT = { shape: 'it', growKm: 0 };
+/** Italy, with Sicily and Sardinia. */
+const ITALY: BBox = { south: 35.4, west: 6.6, north: 47.1, east: 18.6 };
+/**
+ * IGMI's map ("Bart on Let", from its national database DBSN; CC BY 4.0), through our Worker: IGMI sends no CORS
+ * header. `key=4243` is the layer's number in IGMI's public WMTS template, the same for everyone, not a secret.
+ */
+const IGMI_TILES = {
+  relay: 'igmi',
+  upstream: 'https://igmi.esercito.difesa.it/porta-magna/wmts/xyz/?iz={z}&ix={x}&iy={y}&key=4243',
+  tileSize: 256,
+  minzoom: 2,
+  maxzoom: 16,
+};
 /** A layer of IGN's open WMTS (the Géoplateforme): no key, CORS open, no rate limit (cartes.gouv.fr). */
 const ign = (layer: string, format = 'image/png') =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${format}`;
@@ -118,12 +135,13 @@ export const BASEMAPS: BasemapProvider[] = [
       { id: 'opentopomap', saturation: -0.5 },
       { id: 'basemap-at' },
       { id: 'bev' },
+      { id: 'igmi' },
       { id: 'ign' },
       { id: 'ign-contours' },
       { id: 'swisstopo' },
       { id: 'kartverket' },
     ],
-    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria (basemap.at where BEV has no tiles, as below zoom 8), IGN in France; OpenTopoMap elsewhere',
+    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria (basemap.at where BEV has no tiles, as below zoom 8), IGN in France, IGMI in Italy; OpenTopoMap elsewhere',
   },
   {
     id: 'grey',
@@ -138,6 +156,7 @@ export const BASEMAPS: BasemapProvider[] = [
       { id: 'opentopomap', saturation: -1 },
       { id: 'basemap-at-grey' },
       { id: 'bev', saturation: -1 },
+      { id: 'igmi', saturation: -1 },
       { id: 'ign', saturation: -1 },
       { id: 'ign-contours' },
       { id: 'swisstopo-grey' },
@@ -450,6 +469,40 @@ export const BASEMAPS: BasemapProvider[] = [
     packable: false,
     under: [{ id: 'esri-imagery' }],
     note: "France's aerial photos",
+  },
+  {
+    // Italy's topo map from IGMI, the national survey: contour lines, rock, spot heights, paths (docs/PLAN-italy.md, F).
+    // Through our Worker (no CORS), cached at the edge. A faint IGM logo is stamped on each tile. Packable: CC BY 4.0,
+    // commercial use allowed (IGMI's "Dati di elevato valore" page).
+    id: 'igmi',
+    name: 'IGMI',
+    label: 'IGMI',
+    kind: 'topo',
+    coverage: [ITALY],
+    bounds: ITALY,
+    tiles: IGMI_TILES,
+    footprint: ITALIAN_FOOTPRINT,
+    fills: 'it',
+    attribution: '© IGM (CC BY 4.0)',
+    hillshade: true,
+    packable: true,
+    under: [{ id: 'opentopomap', saturation: -0.5 }],
+    note: "Italy's map from IGMI, the national survey",
+  },
+  {
+    id: 'igmi-grey',
+    name: 'IGMI grey',
+    label: 'IGMI',
+    kind: 'grey',
+    coverage: [ITALY],
+    attribution: '© IGM (CC BY 4.0)',
+    hillshade: true,
+    packable: true,
+    under: [
+      { id: 'opentopomap', saturation: -1 },
+      { id: 'igmi', saturation: -1 },
+    ],
+    note: "Italy's map from IGMI, greyscale",
   },
 ];
 

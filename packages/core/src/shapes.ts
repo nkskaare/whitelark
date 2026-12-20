@@ -19,7 +19,13 @@ const ringBox = (ring: [number, number][]): BBox => ({
   east: Math.max(...ring.map((q) => q[0])),
 });
 
-const COUNTRY_NAMES: Record<string, string> = { no: 'Norway', se: 'Sweden', ch: 'Switzerland', at: 'Austria' };
+const COUNTRY_NAMES: Record<string, string> = {
+  no: 'Norway',
+  se: 'Sweden',
+  ch: 'Switzerland',
+  at: 'Austria',
+  fr: 'France',
+};
 
 /** The countries, by their ids (ISO 3166 alpha-2, lower case), in the order a place is looked for in them. */
 export const COUNTRIES: Shape[] = Object.entries(COUNTRY_NAMES).map(([id, name]) => ({
@@ -30,10 +36,9 @@ export const COUNTRIES: Shape[] = Object.entries(COUNTRY_NAMES).map(([id, name])
 
 /**
  * Outlines in the library that are not (yet) countries a place is put in (`countryAt`): map footprints may use them.
- * France's map (Plan IGN) is cut at France's outline, but France has no sources of its own yet; made a country, it
- * would take the French side of the Swiss border from Switzerland's builds (docs/PLAN-france.md, step 2).
+ * Italy's map (IGMI) is cut at Italy's outline; Italy has no build area yet (docs/PLAN-italy.md, step 2).
  */
-const OTHER_SHAPES: Shape[] = [{ id: 'fr', name: 'France', rings: OUTLINES.fr }];
+const OTHER_SHAPES: Shape[] = [{ id: 'it', name: 'Italy', rings: OUTLINES.it }];
 
 const BY_ID = new Map([...COUNTRIES, ...OTHER_SHAPES].map((s) => [s.id, s]));
 /** A shape by its id; throws for an unknown one (a typo in the catalog should fail loudly, in the tests). */

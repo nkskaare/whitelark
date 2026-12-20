@@ -6,7 +6,11 @@ A Cloudflare Worker for hosting Whitelark without a web server of your own. Clou
 the avalanche forecasts and observations, the point card's cells (cut from the tiles here) and the weather stations.
 It also answers `/api/tilesets/<name>/{z}/{x}/{y}` (`src/tilesets.ts`): our prebuilt map
 tile sets (Austria's BEV map, `docs/PLAN-tilesets.md`), read by byte range from `tilesets/<name>.pmtiles` in the same
-bucket, kept a week in Cloudflare's cache and the browser. `/api/wind` is passed on to the wind service when
+bucket, kept a week in Cloudflare's cache and the browser. `/api/relay/<name>/{z}/{x}/{y}` (`src/relay.ts`) passes on
+a provider's map tiles that the app can't read itself (IGMI's map of Italy sends no CORS header): only the providers
+the maps name (`relays()` in `@whitelark/core`), at the address the catalog gives, kept 30 days in Cloudflare's cache
+and the browser (maps rarely change), so each tile is asked of the provider about once a month per data centre; an error from the provider is a 502 that
+isn't kept. It needs no bucket. `/api/wind` is passed on to the wind service when
 `WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the
 wind model. `/api/search/<region>/<text>` (`src/search.ts`, `docs/PLAN-search.md`) asks that country's place-name
 API (Kartverket, geo.admin.ch; the adapters in `@whitelark/adapters`) and answers its places, kept a day in
@@ -16,7 +20,8 @@ month, 30M CPU-ms included, about 375 000 point cards). R2 is free up to 10 GB.
 
 The script is a [Hono](https://hono.dev) app (MIT, built for Workers), so the endpoints read as a route table:
 `src/worker.ts` puts the routes together and adds what they share (CORS, GET and HEAD only, the 404 and the 500, and
-Cloudflare's cache for `/api/conditions`, `/api/tilesets` and `/api/search`); `src/conditions.ts`, `src/tilesets.ts` and `src/search.ts` hold the
+Cloudflare's cache for `/api/conditions`, `/api/tilesets`, `/api/search` and `/api/relay`); `src/conditions.ts`,
+`src/tilesets.ts`, `src/search.ts` and `src/relay.ts` hold the
 routes and check their parameters; reading the bucket and the archives stays in `src/bucket.ts` and `@whitelark/core`.
 The cache keys by address and keeps an answer as long as its `Cache-Control` says (nothing marked `no-store`); packed
 answers are kept as plain bytes with `X-Whitelark-Packed` and `X-Whitelark-Type` and go out packed again. The tests

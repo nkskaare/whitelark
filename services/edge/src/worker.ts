@@ -2,12 +2,14 @@
 // `worker`). The web app's files never come here: Cloudflare serves them itself. This is the app's whole /api: the
 // conditions (conditions.ts) and our prebuilt map tiles (tilesets.ts) from the bucket (bucket.ts, over the S3 API),
 // with Cloudflare's cache in front; place search (search.ts), asking each country's place-name API, cached the same
-// way; and the wind model, passed on to its own service where one is set (WIND_ORIGIN).
+// way; providers' map tiles the app can't read itself (relay.ts), passed on and cached; and the wind model, passed on
+// to its own service where one is set (WIND_ORIGIN).
 import { Hono, type MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { S3Bucket, type Bucket } from './bucket';
 import { conditions } from './conditions';
 import { error, send, type App, type Env } from './http';
+import { relay, type Upstream } from './relay';
 import { search } from './search';
 import { tilesets } from './tilesets';
 
@@ -15,11 +17,19 @@ import { tilesets } from './tilesets';
 const PACKED = 'X-Whitelark-Packed',
   TYPE = 'X-Whitelark-Type';
 
+/** How the Worker asks a map provider for a relayed tile: a plain GET, named as an app (no user's details). */
+const askProvider: Upstream = (address) =>
+  fetch(address, { headers: { 'User-Agent': 'Whitelark map app (open source)' } });
+
 /**
  * The app, over a bucket and a cache: on Cloudflare the S3 bucket and `caches.default`; the tests pass their own.
  * Without a cache every request reads the bucket.
  */
-export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache | undefined = () => undefined) {
+export function makeApp(
+  bucketFor: (env: Env) => Bucket,
+  cacheFor: () => Cache | undefined = () => undefined,
+  upstream: Upstream = askProvider,
+) {
   /** Cloudflare's cache: the address is the key (our answers don't depend on the headers). */
   const cached: MiddlewareHandler<App> = async (c, next) => {
     const cache = cacheFor(),
@@ -56,7 +66,7 @@ export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache |
       );
   };
 
-  /** The bucket, for the routes that read it; made after a cache miss only. */
+  /** The bucket, for the routes that read it (not the relay: a Worker without a bucket still passes tiles on). */
   const withBucket: MiddlewareHandler<App> = async (c, next) => {
     c.set('bucket', bucketFor(c.env));
     await next();
@@ -69,9 +79,11 @@ export function makeApp(bucketFor: (env: Env) => Bucket, cacheFor: () => Cache |
     .use('/api/conditions/*', cached, withBucket)
     .use('/api/tilesets/*', cached, withBucket)
     .use('/api/search/*', cached)
+    .use('/api/relay/*', cached)
     .route('/api/conditions', conditions)
     .route('/api/tilesets', tilesets)
     .route('/api/search', search)
+    .route('/api/relay', relay(upstream))
     .notFound(() => error(404, 'not served here'))
     .onError((e, c) => {
       console.error(new URL(c.req.url).pathname, e);

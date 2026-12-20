@@ -18,10 +18,11 @@ const COUNTRIES: Record<string, string[]> = {
   ch: ['CHE', 'LIE'],
   at: ['AUT'],
   fr: ['FRA', 'MCO'],
+  it: ['ITA', 'SMR', 'VAT'],
 };
 const TOLERANCE = 0.015;
 /** Finer outlines where two national maps meet (basemaps.ts `area`): at 0.015°, Austria's cut 3 km off at Feldkirch. */
-const FINE: Record<string, number> = { ch: 0.005, at: 0.005, fr: 0.005 };
+const FINE: Record<string, number> = { ch: 0.005, at: 0.005, fr: 0.005, it: 0.005 };
 /** Only the rings inside this box [west, south, east, north]: France in Europe (with Corsica), not its overseas parts. */
 const KEEP: Record<string, [number, number, number, number]> = { fr: [-6, 41, 10, 52] };
 const inside = (ring: Pt[], b?: [number, number, number, number]) =>
