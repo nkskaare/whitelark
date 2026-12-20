@@ -58,6 +58,7 @@ import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from
 import {
   ALOFT_COARSEST,
   dailyProductsFor,
+  setPackConditions,
   startConditions,
   useAloftInView,
   useCells,
@@ -69,6 +70,7 @@ import {
 } from './data/conditions';
 import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
+import { packConditionsReader } from './data/packWeather';
 import { OfflinePanel } from './OfflinePanel';
 import { PointCard, useTerrain } from './PointCard';
 import { PointDrawer } from './PointDrawer';
@@ -374,8 +376,21 @@ export function App() {
   }, [skip]);
 
   // The conditions service: the manifest (latest model runs), the core files near the map and weather tiles in view.
-  // Nothing from the network in pack mode; refreshed while the app is in front.
-  const manifest = useManifest(!!pack);
+  // Nothing from the network in pack mode; refreshed while the app is in front. A pack built from a box has its own
+  // conditions (docs/PLAN-packs.md, step 4): every read answers from it. Set during render, before any query of this
+  // render runs (they start in effects).
+  const packWeather = pack?.manifest.weather;
+  const packConditions = packWeather ? pack!.manifest.id : undefined;
+  useMemo(
+    () =>
+      setPackConditions(
+        packConditions ? { id: packConditions, read: packConditionsReader(packConditions) } : undefined,
+      ),
+    [packConditions],
+  );
+  /** Conditions from the service, or from the pack open. */
+  const conditionsOn = !pack || !!packWeather;
+  const manifest = useManifest(!!pack, packConditions);
   const core = useCore(manifest, liveCamera?.bounds ?? START_BOX);
 
   // Avalanche regions, forecasts and observations of the parts near the map when the core files are in; else the
@@ -393,12 +408,13 @@ export function App() {
   const models = useMemo(() => {
     const out = new Map<string, { id: string; name: string; resolutionKm?: number }>();
     for (const id of Object.keys(manifest?.models ?? {})) {
+      if (packWeather && id !== packWeather.model) continue; // a pack holds one model (its aloft model's wind aloft only)
       const s = sourceInfo(id);
       if (s) out.set(id, { id, name: s.name, resolutionKm: s.resolutionKm });
     }
-    for (const g of bundle?.weather ?? []) if (!out.has(g.model.id)) out.set(g.model.id, g.model);
+    if (!packWeather) for (const g of bundle?.weather ?? []) if (!out.has(g.model.id)) out.set(g.model.id, g.model);
     return [...out.values()];
-  }, [manifest, bundle]);
+  }, [manifest, bundle, packWeather]);
   const autoModel = pickSource('weather', mapAt, (id) => models.some((m) => m.id === id))?.id;
   const modelId = look.modelId === AUTO_MODEL ? (autoModel ?? models[0]?.id ?? '') : look.modelId;
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
@@ -424,7 +440,7 @@ export function App() {
     ? tileModel
     : (pickSource('aloft', mapAt, (id) => !!manifest?.models[id])?.id ?? tileModel);
   // Drawn from what is in memory at once, then again once the missing tiles are in (data/conditions.ts).
-  const tiles = useWeatherInView(manifest, tileModel, view, tileGroups, !pack);
+  const tiles = useWeatherInView(manifest, tileModel, view, tileGroups, conditionsOn);
   const tileGrid = tiles && tiles.grid.model.id === tileModel ? tiles.grid : undefined;
 
   // Daily history and the snow model in view, for the layer shown (and the wind arrows in the past).
@@ -435,7 +451,7 @@ export function App() {
     if (layers.arrows) vars.push('windDirectionDominant');
     return dailyProductsFor(vars);
   }, [field, layers.arrows]);
-  const dailyTiles = useDailyInView(manifest, dailyProducts, view, !pack);
+  const dailyTiles = useDailyInView(manifest, dailyProducts, view, conditionsOn);
   /** What the map layers read: the area's bundle with the daily tiles in view in place of its own daily grids. */
   const mapBundle = useMemo(() => {
     if (!bundle || !dailyTiles) return bundle;
@@ -466,7 +482,9 @@ export function App() {
   );
 
   // Weather stations: on the map with the value the weather layer shows, at the slider's hour (or the latest).
-  const st = useStations(layers.stations || !!stationId || !!pick, !!pack, t);
+  // No stations in pack mode: what they measured would be stale (packs hold the forecasts).
+  const stOnline = useStations(!pack && (layers.stations || !!stationId || !!pick), !!pack, t);
+  const st = pack ? { list: undefined, latest: undefined, at: undefined, past: stOnline.past } : stOnline; // not the cached list
   const stationsMap = useStationLayer(
     layers.stations ? st.list : undefined,
     st.latest,
@@ -651,7 +669,12 @@ export function App() {
 
   // Wind aloft from the national tiles when zoomed in to a region or closer (level 0 or 1: coarser cells say little
   // about a mountain); else the area's bundle, inside the area.
-  const { view: aloftView, loading: aloftLoading } = useAloftInView(manifest, aloftModel, view, !pack && aloftOn);
+  const { view: aloftView, loading: aloftLoading } = useAloftInView(
+    manifest,
+    aloftModel,
+    view,
+    conditionsOn && aloftOn,
+  );
   const aloftTiles = useMemo(() => {
     const g = aloftView?.grid,
       a = g && aloftFromValues(g);
@@ -678,8 +701,8 @@ export function App() {
       lons = ps.map((p) => p.lon);
     return { south: Math.min(...lats), west: Math.min(...lons), north: Math.max(...lats), east: Math.max(...lons) };
   }, [route?.points]);
-  const pickRead = useCells(pickBox, manifest, !pack),
-    routeRead = useCells(routeBox, manifest, !pack);
+  const pickRead = useCells(pickBox, manifest, conditionsOn),
+    routeRead = useCells(routeBox, manifest, conditionsOn);
   const pickCells = useMemo(() => withCells(bundle, grid, pickRead, modelId), [bundle, grid, pickRead, modelId]);
   const routeCells = useMemo(() => withCells(bundle, grid, routeRead, modelId), [bundle, grid, routeRead, modelId]);
   const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');

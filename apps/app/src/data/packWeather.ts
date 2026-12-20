@@ -125,3 +125,17 @@ export async function updatePackWeather(
   await w.close();
   return next;
 }
+
+/** Reads a pack's conditions files by their path under the conditions API: packed bytes, undefined where none. */
+export function packConditionsReader(id: string): (path: string) => Promise<Uint8Array | undefined> {
+  let dir: Promise<FileSystemDirectoryHandle> | undefined;
+  return async (path) => {
+    dir ??= packsDir().then((d) => d.getDirectoryHandle(conditionsDirName(id)));
+    try {
+      const f = await (await (await dir).getFileHandle(conditionsFileName(path))).getFile();
+      return new Uint8Array(await f.arrayBuffer());
+    } catch {
+      return undefined; // not in the pack: blank
+    }
+  };
+}
