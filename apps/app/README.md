@@ -179,7 +179,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 ## Maps, views and settings
 
 - **Base maps** (`packages/core/src/basemaps.ts`): **Topo** and **Topo grey** stack each country's own map
-  (Kartverket, BEV in Austria, swisstopo, over OpenTopoMap), so there is no choice to make. BEV's map is a tile set we
+  (Kartverket, BEV in Austria, swisstopo, Plan IGN in France, over OpenTopoMap), so there is no choice to make. BEV's map is a tile set we
   cut ourselves (`pipeline/packs/build_bev_map.py`) and host (`tileset` in `tileSources.ts`, `docs/PLAN-tilesets.md`):
   `map/tileFetch.ts` asks the app's own `/api/tilesets`, from zoom 8; under it lies basemap.at's web map (no contour
   lines), for the coarser zooms and wherever BEV has no tile or the API can't be reached. In the stack, each national map is drawn only in its own country (`area`;
@@ -187,8 +187,12 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   Liechtenstein and 5 km past their border, BEV and basemap.at in Austria up to 1.5 km short of its border (past it
   their tiles are blank or white). swisstopo, which draws its neighbours as fully as Switzerland, lies above the
   Austrian maps, so it is favoured where they meet and no place is left to neither (a test walks the border); along
-  Austria's other borders, OpenTopoMap shows the last stretch. Tiles a
-  map above fills are never downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria over Esri). swisstopo's
+  Austria's other borders, OpenTopoMap shows the last stretch. Plan IGN (IGN's open WMTS, no key) is drawn in France
+  (with Monaco), under swisstopo; it has faint contour lines of its own, so IGN's contour layer (`ign-contours`,
+  `layerOnly`: an overlay, never offered on its own and never counted as filling a tile) lies over it from zoom 13.
+  France is an outline (`shapes.ts`), not yet a country places are put in (`countryAt`). Not in offline packs yet:
+  France is blank there until IGN's terms for tiles kept on a device are read (`docs/PLAN-france.md`). Tiles a
+  map above fills are never downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria, IGN's in France, over Esri). swisstopo's
   winter map with ski routes can be picked too.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are

@@ -5,14 +5,17 @@ import { shape, inShapeGrown, boxAgainstShape } from '../src/shapes';
 import type { LatLon } from '../src/domain';
 
 const region = shape;
-const auto = BASEMAPS.filter((p) => p.label === 'Auto' && p.under?.some((u) => basemap(u.id).footprint));
+/** The Auto stacks with swisstopo and the Austrian maps (Topo, Grey). */
+const auto = BASEMAPS.filter(
+  (p) => p.label === 'Auto' && ['ch', 'at'].every((c) => p.under?.some((u) => basemap(u.id).footprint?.shape === c)),
+);
 
-/** The masked maps of a stack, top first: which of them draws at a place. */
+/** The masked maps of a stack, top first: which of them draws at a place (overlays such as contour lines left out). */
 const topAt = (stack: (typeof BASEMAPS)[number], p: LatLon) =>
   [...(stack.under ?? [])]
     .reverse()
     .map((u) => basemap(u.id))
-    .find((m) => m.footprint && inShapeGrown(region(m.footprint.shape), p, m.footprint.growKm))?.id;
+    .find((m) => !m.layerOnly && m.footprint && inShapeGrown(region(m.footprint.shape), p, m.footprint.growKm))?.id;
 
 /** Every 300 m over the Swiss and Liechtenstein border with Austria, from Lake Constance to the Italian border. */
 function* border() {
@@ -63,11 +66,36 @@ test('Auto: each country gets its own map, and swisstopo the first 5 km of Austr
   }
 });
 
+test('Auto: along the Swiss–French border, swisstopo or IGN everywhere; IGN in France past swisstopo’s 5 km', () => {
+  const ch = region('ch'),
+    fr = region('fr');
+  for (const stack of auto.filter((s) => s.under?.some((u) => u.id === 'ign'))) {
+    let checked = 0;
+    // Every 300 m from Geneva to the Italian border.
+    for (let lon = 5.95; lon <= 7.1; lon += 0.004)
+      for (let lat = 45.85; lat <= 46.45; lat += 0.0027) {
+        const p = { lat, lon };
+        if (!inShapeGrown(ch, p, 3) || !inShapeGrown(fr, p, 3)) continue;
+        checked++;
+        assert.ok(topAt(stack, p), `${stack.id}: nothing at ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`);
+      }
+    assert.ok(checked > 500, `${stack.id}: ${checked} places`);
+    for (const [name, p, want] of [
+      ['Chamonix', { lat: 45.92, lon: 6.87 }, 'ign'],
+      ['Annecy', { lat: 45.9, lon: 6.13 }, 'ign'],
+      ['Geneva', { lat: 46.2, lon: 6.15 }, 'swisstopo'],
+      ['Verbier', { lat: 46.1, lon: 7.23 }, 'swisstopo'],
+      ['Le Tour, France, 2 km from Switzerland', { lat: 45.99, lon: 6.95 }, 'swisstopo'],
+    ] as const)
+      assert.equal(topAt(stack, p)?.replace('-grey', ''), want, `${stack.id}: ${name}`);
+  }
+});
+
 test("every map a stack names exists, and fits the stack's layers", () => {
   for (const p of BASEMAPS) for (const u of p.under ?? []) assert.equal(basemap(u.id).id, u.id, `${p.id}: ${u.id}`);
   assert.ok(
-    Math.max(...BASEMAPS.map((p) => p.under?.length ?? 0)) <= 5,
-    'MapView has five layers underneath (BASE_LAYERS)',
+    Math.max(...BASEMAPS.map((p) => p.under?.length ?? 0)) <= 8,
+    'MapView has eight layers underneath (BASE_LAYERS)',
   );
 });
 

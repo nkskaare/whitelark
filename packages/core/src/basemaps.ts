@@ -54,6 +54,8 @@ export type BasemapProvider = {
    * is shrunk. Shrink less than MapView's FILL_MARGIN_KM (3 km), or a map underneath is skipped where this one isn't.
    */
   footprint?: { shape: string; growKm: number };
+  /** Only a layer of other maps (IGN's contour lines over Plan IGN): not offered on its own in the picker. */
+  layerOnly?: boolean;
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
   over?: { name: string; tiles: TileSource }[];
   note?: string;
@@ -64,6 +66,8 @@ const NORWAY: BBox = { south: 57.9, west: 4.0, north: 71.3, east: 31.2 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
+/** Mainland France and Corsica. */
+const FRANCE: BBox = { south: 41.3, west: -5.2, north: 51.1, east: 9.6 };
 /**
  * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
  * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck. In Auto, only Switzerland and
@@ -83,6 +87,14 @@ const SWISS_FOOTPRINT = { shape: 'ch', growKm: 5 };
  * the last stretch instead (OpenTopoMap along Germany, Italy and the east; along Switzerland, swisstopo is on top).
  */
 const AUSTRIAN_FOOTPRINT = { shape: 'at', growKm: -1.5 };
+/**
+ * IGN's maps in Auto: France's outline (with Monaco), under swisstopo, which takes the first 5 km of France along the
+ * Swiss border. Past the other borders Plan IGN draws its neighbours faintly: OpenTopoMap shows there instead.
+ */
+const FRENCH_FOOTPRINT = { shape: 'fr', growKm: 0 };
+/** A layer of IGN's open WMTS (the Géoplateforme): no key, CORS open, no rate limit (cartes.gouv.fr). */
+const ign = (layer: string, format = 'image/png') =>
+  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${format}`;
 
 const swisstopo = (layer: string, ext = 'jpeg') =>
   `https://wmts.geo.admin.ch/1.0.0/ch.${layer.includes('karto') ? '' : 'swisstopo.'}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
@@ -106,10 +118,12 @@ export const BASEMAPS: BasemapProvider[] = [
       { id: 'opentopomap', saturation: -0.5 },
       { id: 'basemap-at' },
       { id: 'bev' },
+      { id: 'ign' },
+      { id: 'ign-contours' },
       { id: 'swisstopo' },
       { id: 'kartverket' },
     ],
-    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria (basemap.at where BEV has no tiles, as below zoom 8); OpenTopoMap elsewhere',
+    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria (basemap.at where BEV has no tiles, as below zoom 8), IGN in France; OpenTopoMap elsewhere',
   },
   {
     id: 'grey',
@@ -124,6 +138,8 @@ export const BASEMAPS: BasemapProvider[] = [
       { id: 'opentopomap', saturation: -1 },
       { id: 'basemap-at-grey' },
       { id: 'bev', saturation: -1 },
+      { id: 'ign', saturation: -1 },
+      { id: 'ign-contours' },
       { id: 'swisstopo-grey' },
       { id: 'kartverket-greyscale' },
     ],
@@ -180,7 +196,7 @@ export const BASEMAPS: BasemapProvider[] = [
     attribution: "Each country's own imagery, Esri elsewhere",
     hillshade: false,
     packable: true,
-    under: [{ id: 'esri-imagery' }, { id: 'basemap-ortho' }],
+    under: [{ id: 'esri-imagery' }, { id: 'basemap-ortho' }, { id: 'ign-ortho' }],
     note: 'The national imagery where there is one: basemap.at in Austria; Esri elsewhere',
   },
   {
@@ -367,6 +383,74 @@ export const BASEMAPS: BasemapProvider[] = [
     under: [{ id: 'esri-imagery' }],
     note: "Austria's aerial photos, 30 cm",
   },
+  {
+    // France's general map from IGN (Plan IGN v2, Etalab 2.0 by the Géoplateforme's terms), straight from IGN. Not the
+    // 1:25 000 hiking map (SCAN 25 needs a key: docs/PLAN-france.md, question 1). No relief of its own; faint contours,
+    // so IGN's contour layer is drawn over it (`ign-contours`). Not in packs until IGN's terms for tiles kept on a
+    // device are read (decision I).
+    id: 'ign',
+    name: 'IGN',
+    label: 'IGN',
+    kind: 'topo',
+    coverage: [FRANCE],
+    bounds: FRANCE,
+    tiles: { url: ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), tileSize: 256, maxzoom: 19 },
+    footprint: FRENCH_FOOTPRINT,
+    fills: 'fr',
+    attribution: '© IGN, Plan IGN (Etalab 2.0)',
+    hillshade: true,
+    packable: false,
+    under: [{ id: 'opentopomap', saturation: -0.5 }],
+    over: [
+      { name: 'Contour lines', tiles: { url: ign('ELEVATION.CONTOUR.LINE'), tileSize: 256, minzoom: 13, maxzoom: 18 } },
+    ],
+    note: "France's general map from IGN, with its contour lines",
+  },
+  {
+    // IGN's contour lines with heights, transparent: over Plan IGN in Auto (picked by name, Plan IGN draws them itself).
+    id: 'ign-contours',
+    name: 'IGN contour lines',
+    label: 'IGN',
+    kind: 'topo',
+    coverage: [FRANCE],
+    bounds: FRANCE,
+    tiles: { url: ign('ELEVATION.CONTOUR.LINE'), tileSize: 256, minzoom: 13, maxzoom: 18 },
+    footprint: FRENCH_FOOTPRINT,
+    attribution: '© IGN (Etalab 2.0)',
+    hillshade: false,
+    packable: false,
+    layerOnly: true,
+  },
+  {
+    id: 'ign-grey',
+    name: 'IGN grey',
+    label: 'IGN',
+    kind: 'grey',
+    coverage: [FRANCE],
+    attribution: '© IGN, Plan IGN (Etalab 2.0)',
+    hillshade: true,
+    packable: false,
+    under: [{ id: 'opentopomap', saturation: -1 }, { id: 'ign', saturation: -1 }, { id: 'ign-contours' }],
+    note: "France's general map from IGN, greyscale",
+  },
+  {
+    // IGN's aerial photos (BD ORTHO, Etalab 2.0), over Esri's imagery in Auto.
+    id: 'ign-ortho',
+    name: 'IGN orthophoto',
+    label: 'IGN',
+    kind: 'satellite',
+    coverage: [FRANCE],
+    bounds: FRANCE,
+    tiles: { url: ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), tileSize: 256, maxzoom: 19 },
+    // Past France, IGN serves coarser satellite images: kept to France, over Esri's.
+    footprint: FRENCH_FOOTPRINT,
+    fills: 'fr',
+    attribution: 'Imagery: © IGN, BD ORTHO (Etalab 2.0)',
+    hillshade: false,
+    packable: false,
+    under: [{ id: 'esri-imagery' }],
+    note: "France's aerial photos",
+  },
 ];
 
 export const DEFAULT_BASEMAP = 'topo';
@@ -377,7 +461,8 @@ export const RENAMED_BASEMAPS: Record<string, string> = { 'kartverket-topo': 'to
 const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
 
 /** Providers usable for an area: covering it, and not waiting for a key. */
-export const basemapsFor = (area: BBox) => BASEMAPS.filter((p) => p.coverage.some((c) => meets(c, area)));
+export const basemapsFor = (area: BBox) =>
+  BASEMAPS.filter((p) => !p.layerOnly && p.coverage.some((c) => meets(c, area)));
 
 export const basemap = (id: string) =>
   BASEMAPS.find((p) => p.id === id) ?? BASEMAPS.find((p) => p.id === DEFAULT_BASEMAP)!;

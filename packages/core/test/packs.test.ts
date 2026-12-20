@@ -37,11 +37,22 @@ test('mercatorRange finds the tiles mercatorBox draws', () => {
 
 test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles skip OpenTopoMap's inside Norway", () => {
   const ids = stackLayers(basemap('topo')).map((l) => l.map.id);
-  assert.deepEqual(ids, ['opentopomap', 'basemap-at', 'bev', 'swisstopo', 'kartverket']);
+  assert.deepEqual(ids, ['opentopomap', 'basemap-at', 'bev', 'ign', 'ign-contours', 'swisstopo', 'kartverket']);
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(8.5, 60.9, 8.51, 60.91), 14)];
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
     [['kartverket', 'whole']],
+  );
+});
+
+test("in France: OpenTopoMap skipped under IGN, and IGN's contour lines drawn over it, never filling it", () => {
+  const [z, { x0: x, y0: y }] = [14, mercatorRange(box(6.84, 45.92, 6.85, 45.93), 14)]; // Chamonix
+  assert.deepEqual(
+    tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
+    [
+      ['ign', 'whole'],
+      ['ign-contours', 'whole'],
+    ],
   );
 });
 

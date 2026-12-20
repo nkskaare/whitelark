@@ -73,11 +73,12 @@ export function tileArea(p: BasemapProvider): TileArea | undefined {
 /**
  * Is a tile wholly covered by these maps (the ones above a layer)? Kartverket's map fills Norway's land (its outline,
  * with a margin), swisstopo's Switzerland's; a map kept to its footprint fills nothing outside it. A map fills only from
- * its minzoom. Our prebuilt tile sets never count: where their host can't be reached, the map under them must show.
+ * its minzoom. Our prebuilt tile sets never count: where their host can't be reached, the map under them must show. Nor do
+ * transparent overlays (`layerOnly`: IGN's contour lines).
  */
 function fillTest(above: BasemapProvider[]): ((b: BBox, z: number) => boolean) | undefined {
   const tests = above
-    .filter((p) => p.tiles && !isTileset(p.tiles))
+    .filter((p) => p.tiles && !isTileset(p.tiles) && !p.layerOnly)
     .flatMap((p): ((b: BBox, z: number) => boolean)[] => {
       const minzoom = p.tiles!.minzoom ?? 0;
       const fills = p.fills ? shape(p.fills) : undefined;
