@@ -1,18 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boxInShape, shape } from '../src/shapes';
-import {
-  BUILD_AREAS,
-  ORDER,
-  REGIONS,
-  SOURCES,
-  WORLD_REGION,
-  pick,
-  ranked,
-  regionAt,
-  sourceInfo,
-  sourcesFor,
-} from '../src/sources';
+import { boxInShape, countryAt, shape } from '../src/shapes';
+import { BUILD_AREAS, ORDER, SOURCES, pick, ranked, sourceInfo, sourcesFor } from '../src/sources';
 
 const jotunheimen = { lat: 61.6, lon: 8.3 };
 /** Grindelwald, Bernese Oberland. */
@@ -24,16 +13,7 @@ const innsbruck = { lat: 47.27, lon: 11.39 };
 /** Southern Spain: no region, outside every regional model. */
 const sierraNevada = { lat: 37.1, lon: -3.4 };
 
-test('every id in a profile is in the catalog, with that port', () => {
-  for (const r of [...REGIONS, WORLD_REGION]) {
-    for (const [port, ids] of Object.entries(r.prefer)) {
-      for (const id of ids ?? []) {
-        const s = sourceInfo(id);
-        assert.ok(s, `${r.id}: ${id} is not in the catalog`);
-        assert.ok(s.ports.includes(port as never), `${r.id}: ${id} does not fill ${port}`);
-      }
-    }
-  }
+test('every id in an order is in the catalog, with that port', () => {
   for (const a of BUILD_AREAS)
     for (const [port, ids] of Object.entries(a.prefer ?? {}))
       for (const id of ids ?? [])
@@ -45,9 +25,9 @@ test('every id in a profile is in the catalog, with that port', () => {
   assert.equal(new Set(SOURCES.map((s) => s.id)).size, SOURCES.length, 'ids are unique');
 });
 
-test('regionAt finds Norway by its outline, and the world elsewhere', () => {
-  assert.equal(regionAt(jotunheimen).id, 'no');
-  assert.equal(regionAt({ lat: 78.2, lon: 15.6 }).id, 'no', 'Longyearbyen, Svalbard');
+test('countryAt finds Norway by its outline, and no country elsewhere', () => {
+  assert.equal(countryAt(jotunheimen), 'no');
+  assert.equal(countryAt({ lat: 78.2, lon: 15.6 }), 'no', 'Longyearbyen, Svalbard');
   for (const [name, lat, lon] of [
     ['Tromsø', 69.65, 18.96],
     ['Ålesund', 62.47, 6.15],
@@ -55,26 +35,26 @@ test('regionAt finds Norway by its outline, and the world elsewhere', () => {
     ['Lofoten', 68.23, 14.57],
     ['Hammerfest', 70.66, 23.68],
   ] as const) {
-    assert.equal(regionAt({ lat, lon }).id, 'no', name);
+    assert.equal(countryAt({ lat, lon }), 'no', name);
   }
-  assert.equal(regionAt({ lat: 65, lon: 2 }).id, 'world', 'the Norwegian Sea, far from the coast');
-  assert.equal(regionAt({ lat: 67.9, lon: 18.5 }).id, 'se', 'Kebnekaise');
-  assert.equal(regionAt({ lat: 61.16, lon: 13.27 }).id, 'se', 'Sälen');
+  assert.equal(countryAt({ lat: 65, lon: 2 }), undefined, 'the Norwegian Sea, far from the coast');
+  assert.equal(countryAt({ lat: 67.9, lon: 18.5 }), 'se', 'Kebnekaise');
+  assert.equal(countryAt({ lat: 61.16, lon: 13.27 }), 'se', 'Sälen');
   // Near the border, being inside an outline wins over being near another.
-  assert.equal(regionAt({ lat: 61.0, lon: 12.45 }).id, 'se', 'Sweden, a few km from the border');
-  assert.equal(regionAt({ lat: 63.4, lon: 12.0 }).id, 'no', 'Norway, a few km from the border (Meråker)');
-  assert.equal(regionAt(alps).id, 'ch');
-  assert.equal(regionAt({ lat: 46.8, lon: 9.84 }).id, 'ch', 'Davos');
-  assert.equal(regionAt({ lat: 46.02, lon: 7.75 }).id, 'ch', 'Zermatt');
-  assert.equal(regionAt(chamonix).id, 'world');
-  assert.equal(regionAt(innsbruck).id, 'at');
-  assert.equal(regionAt({ lat: 47.07, lon: 12.69 }).id, 'at', 'Großglockner');
-  assert.equal(regionAt({ lat: 47.15, lon: 9.82 }).id, 'at', 'Arlberg');
-  assert.equal(regionAt({ lat: 48.21, lon: 16.37 }).id, 'at', 'Vienna');
-  assert.equal(regionAt({ lat: 46.85, lon: 10.1 }).id, 'ch', 'Switzerland, a few km from the Austrian border');
-  assert.equal(regionAt({ lat: 46.5, lon: 11.35 }).id, 'world', 'Bolzano, South Tyrol (Italy)');
-  assert.equal(regionAt({ lat: 47.14, lon: 9.52 }).id, 'ch', 'Vaduz, Liechtenstein: with Switzerland');
-  assert.equal(regionAt({ lat: 47.115, lon: 9.57 }).id, 'ch', 'Steg, Liechtenstein');
+  assert.equal(countryAt({ lat: 61.0, lon: 12.45 }), 'se', 'Sweden, a few km from the border');
+  assert.equal(countryAt({ lat: 63.4, lon: 12.0 }), 'no', 'Norway, a few km from the border (Meråker)');
+  assert.equal(countryAt(alps), 'ch');
+  assert.equal(countryAt({ lat: 46.8, lon: 9.84 }), 'ch', 'Davos');
+  assert.equal(countryAt({ lat: 46.02, lon: 7.75 }), 'ch', 'Zermatt');
+  assert.equal(countryAt(chamonix), undefined);
+  assert.equal(countryAt(innsbruck), 'at');
+  assert.equal(countryAt({ lat: 47.07, lon: 12.69 }), 'at', 'Großglockner');
+  assert.equal(countryAt({ lat: 47.15, lon: 9.82 }), 'at', 'Arlberg');
+  assert.equal(countryAt({ lat: 48.21, lon: 16.37 }), 'at', 'Vienna');
+  assert.equal(countryAt({ lat: 46.85, lon: 10.1 }), 'ch', 'Switzerland, a few km from the Austrian border');
+  assert.equal(countryAt({ lat: 46.5, lon: 11.35 }), undefined, 'Bolzano, South Tyrol (Italy)');
+  assert.equal(countryAt({ lat: 47.14, lon: 9.52 }), 'ch', 'Vaduz, Liechtenstein: with Switzerland');
+  assert.equal(countryAt({ lat: 47.115, lon: 9.57 }), 'ch', 'Steg, Liechtenstein');
 });
 
 test('the outlines are there for the countries to come', async () => {

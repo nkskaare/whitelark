@@ -74,7 +74,7 @@ const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & Tileable
 
 /**
  * The sources for a port, made, in order of preference; those without their key left out. Default: every source the
- * regions use (sourcesFor); or the ids given, such as one region's list.
+ * build areas use (sourcesFor); or the ids given, such as one country's.
  */
 function make<T>(
   port: Port,

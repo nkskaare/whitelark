@@ -115,10 +115,11 @@ The call ledger for Open-Meteo's public API is per process; against our own Open
 ## Settings
 
 The builder reads everything from the environment (`services/conditions/src/shared/config.ts`): `OPEN_METEO_URL`, `STORE` (`s3`, `disk`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
-`S3_SECRET_ACCESS_KEY`, `TILE_STORAGE` (`pmtiles`, the default: one archive per run and group; `files`: one object per tile), `BUILD_REGIONS` (the regions
-built ahead, default all in the source registry `packages/core/src/sources.ts`: today `no`), `BUILD_MODELS` (limits
-the regions' models), `BUILD_BBOX` (replaces the regions' boxes, to try one place),
-`BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY` (tiles at once, 16), `SOURCE_REQUESTS` (requests to Open-Meteo at once, all models together, 32), `SOURCE_WORKERS` (threads reading Open-Meteo's answers, 4), `FIT_WORKERS` (threads fitting coarser tiles, 4), `TILE_MEMORY_MB` (tile files kept in memory for the fitting, 1024), `BUILD_DAILY` (the daily products; default every one some region uses: met-nordic-daily, senorge, snowgrid, uv-daily), `DAILY_PAST_DAYS`, `DAILY_FORECAST_DAYS`, `KEEP_DAYS`.
+`S3_SECRET_ACCESS_KEY`, `TILE_STORAGE` (`pmtiles`, the default: one archive per run and group; `files`: one object per tile), `BUILD_AREAS` (the build areas
+built ahead, default all in the source registry `packages/core/src/sources.ts`: `nordic,alps`; `BUILD_REGIONS`, its
+name before, is still read, and a country there, `no`, `se`, `ch` or `at`, stands for its area), `BUILD_MODELS` (limits
+the areas' models), `BUILD_BBOX` (replaces the countries' boxes, to try one place),
+`BUILD_EVERY_MIN`, `BUILD_LAG_MIN`, `KEEP_RUNS`, `BUILD_CONCURRENCY` (tiles at once, 16), `SOURCE_REQUESTS` (requests to Open-Meteo at once, all models together, 32), `SOURCE_WORKERS` (threads reading Open-Meteo's answers, 4), `FIT_WORKERS` (threads fitting coarser tiles, 4), `TILE_MEMORY_MB` (tile files kept in memory for the fitting, 1024), `BUILD_DAILY` (the daily products; default every one some build area uses: met-nordic-daily, senorge, snowgrid, uv-daily), `DAILY_PAST_DAYS`, `DAILY_FORECAST_DAYS`, `KEEP_DAYS`.
 
 Weather stations, each network on when its key is set:
 

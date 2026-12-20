@@ -23,6 +23,15 @@ no longer a concept of their own, only shapes that some footprints are made of.
   from them; maps' `area` is now `footprint` on a shape. `footprints.test.ts` compares the picks with a frozen copy
   of the old country lists over some 18 000 places: the same everywhere. `REGIONS` and `prefer` stay for the builder
   until step 2. Next: step 2.
+- 2026-12-20: step 2 done: the builder builds over `BUILD_AREAS` (`nordic`: Norway and Sweden; `alps`: Switzerland
+  and Austria, each with its countries' boxes), not countries. Models per area (`areaModels`), daily products and
+  station networks over the built countries their footprints take in (`countriesFor`), the land mask from the built
+  countries (`countryAt`), core files still per country (step 3 changes that) from the first sources whose footprints
+  take it in. `REGIONS`, `WORLD_REGION`, `regionAt` and `prefer` per country are gone. `BUILD_AREAS` replaces
+  `BUILD_REGIONS`, which is still read (a country stands for its area). A test checks the plan against the old
+  lists, and a scratch count of the 9 km cells each model, daily product and station network fetches is the same as
+  on `main`. The `alps` polygon of decision E waits for France and Italy: today the area is Switzerland and Austria.
+  Next: step 3.
 
 ## What regions do today (read from the code, 2026-12-20)
 

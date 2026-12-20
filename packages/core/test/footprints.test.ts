@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BBox, LatLon } from '../src/domain';
 import { countryAt } from '../src/shapes';
-import { ORDER, ranked, type Port } from '../src/sources';
+import { BUILD_AREAS, ORDER, areaModels, countriesFor, ranked, sourceInfo, sourcesIn, type Port } from '../src/sources';
 
 const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
@@ -142,4 +142,31 @@ test('footprints pick what the country profiles picked, everywhere on the grid',
       }
   }
   assert.ok(n > 15_000, `${n} places`);
+});
+
+test('the builder builds what it built for each country (step 2)', () => {
+  const built = BUILD_AREAS.flatMap((a) => a.countries);
+  assert.deepEqual(
+    built.map((c) => c.id),
+    Object.keys(OLD_REGIONS),
+    'the same countries, in the same order',
+  );
+  // Weather models: each country's build area's, as its own list was.
+  for (const a of BUILD_AREAS)
+    for (const c of a.countries) assert.deepEqual(areaModels(a), OLD_REGIONS[c.id].weather, `weather in ${c.id}`);
+  // Daily products, snow models, station networks, avalanche services and observations: where the countries' lists
+  // named them, now from their footprints.
+  for (const port of ['dailyWeather', 'snowpack', 'uv', 'stations', 'avalanche', 'observations'] as Port[])
+    for (const id of ORDER[port]) {
+      const before = built.filter((c) => OLD_REGIONS[c.id][port]?.includes(id)).map((c) => c.id);
+      assert.deepEqual(
+        countriesFor(sourceInfo(id)!, built).map((c) => c.id),
+        before,
+        `${port} ${id}`,
+      );
+    }
+  // A country's core file: its first avalanche service and observation source, as its lists' first.
+  for (const c of built)
+    for (const port of ['avalanche', 'observations'] as Port[])
+      assert.equal(sourcesIn(port, c)[0]?.id, OLD_REGIONS[c.id][port]?.[0], `core ${c.id} ${port}`);
 });
