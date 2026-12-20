@@ -49,6 +49,7 @@ import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControls } from './map/MapView';
 import { MapButtons } from './map/MapButtons';
+import { startCamera } from './map/startCamera';
 import { LayerPanel } from './ui/LayerPanel';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
@@ -127,9 +128,11 @@ const HOUR = 3600e3;
 /** The sun animates in steps of this (when it can draw fast enough). */
 const SUN_STEP = 10 * 60e3;
 /** The totals strip: these windows on each side of the slider's time. */
-// The avalanche forecasts and observations from the conditions service, asked for now rather than after the map is
-// made (the app starts with no offline pack open, so this is never in pack mode).
-startConditions();
+// The avalanche forecasts and observations from the conditions service, near where the map opens, asked for now
+// rather than after the map is made (the app starts with no offline pack open, so this is never in pack mode).
+const START = startCamera().camera.center;
+const START_BOX = { south: START[1], north: START[1], west: START[0], east: START[0] };
+startConditions(START_BOX);
 
 const STRIP_HOURS = [24, 72, 168];
 const STRIP_LABEL: Record<number, string> = { 24: '24 h', 72: '3 d', 168: '7 d' };
@@ -370,12 +373,13 @@ export function App() {
     cacheApiBundleStore.load('jotunheimen-hemsedal', skip).then(setLoaded, (e) => setError(String(e)));
   }, [skip]);
 
-  // The conditions service: the manifest (latest model runs), the national core file and weather tiles in view.
+  // The conditions service: the manifest (latest model runs), the core files near the map and weather tiles in view.
   // Nothing from the network in pack mode; refreshed while the app is in front.
   const manifest = useManifest(!!pack);
-  const core = useCore(manifest);
+  const core = useCore(manifest, liveCamera?.bounds ?? START_BOX);
 
-  // Avalanche regions, forecasts and observations of every region when the core files are in; else the area's.
+  // Avalanche regions, forecasts and observations of the parts near the map when the core files are in; else the
+  // area's.
   const bundle = useMemo(
     () =>
       loaded && core

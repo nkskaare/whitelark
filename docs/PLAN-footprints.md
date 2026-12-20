@@ -32,6 +32,13 @@ no longer a concept of their own, only shapes that some footprints are made of.
   lists, and a scratch count of the 9 km cells each model, daily product and station network fetches is the same as
   on `main`. The `alps` polygon of decision E waits for France and Italy: today the area is Switzerland and Austria.
   Next: step 3.
+- 2026-12-20: step 3 done: one EAWS adapter (`adapters/src/europe/eaws.ts`, still the catalog's `eaws-at`), each
+  member a part (`parts`, `partOf` on the avalanche port); the builder writes a core file per part (`varsom`, `slf`,
+  `AT-02` … `AT-08`, `IT-32-BZ`, `IT-32-TN`, `regobs`) with its box and source in the manifest, and drops the
+  countries' files from before. `manifest.core` is Varsom's. The app loads the parts within 300 km of the map
+  (`coresNear`); open question 2 (keep parts seen for offline) stays open. Checked with live data through a proxy:
+  Jotunheimen loads Varsom and Regobs (225 observations), Innsbruck and Davos the Alpine parts within 300 km, Neusiedl
+  the eastern ones; moving back and forth swaps them without a gap. Next: step 4 (packs), a plan of its own.
 
 ## What regions do today (read from the code, 2026-12-20)
 

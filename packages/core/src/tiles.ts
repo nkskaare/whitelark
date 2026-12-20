@@ -17,6 +17,7 @@ import {
   type WeatherModel,
   type WeatherVariable,
 } from './domain';
+import { growBox } from './shapes';
 
 /** Anything a tile holds: hourly weather, wind aloft, or daily values (history and the snow model). */
 export type TileVariable = WeatherVariable | DailyVariable | AloftVariable;
@@ -641,13 +642,39 @@ export type ManifestModel = {
   format?: string;
 };
 
+export type CoreEntry = { path: string; generatedAt: string; box?: BBox; source?: string };
+
+/**
+ * How far around the map the core files' parts are loaded (docs/PLAN-footprints.md, decision B): the forecasts of the
+ * next valleys and the next country, for a trip planned from home.
+ */
+export const CORE_NEAR_KM = 300;
+
+/**
+ * The core files to load near a box (the map, or the place it opens at): each part whose box meets it grown by
+ * CORE_NEAR_KM, and every part without a box (older builders: one file per country). Without a box: all of them.
+ */
+export function coresNear(m: ConditionsManifest, near?: BBox): (CoreEntry & { part: string })[] {
+  const files: Record<string, CoreEntry> = m.cores ?? (m.core ? { no: m.core } : {});
+  const all = Object.entries(files).map(([part, c]) => ({ ...c, part }));
+  if (!near) return all;
+  const g = growBox(near, CORE_NEAR_KM);
+  return all.filter(
+    (c) => !c.box || (c.box.south <= g.north && c.box.north >= g.south && c.box.west <= g.east && c.box.east >= g.west),
+  );
+}
+
 export type ConditionsManifest = {
   generatedAt: string;
   models: Record<string, ManifestModel>;
-  /** The core file (avalanche regions, forecasts, observations) of the first region: older apps read only this. */
+  /** Norway's avalanche part (Varsom's core file): the oldest apps read only this. */
   core?: { path: string; generatedAt: string };
-  /** Every region's core file, by region id (packages/core/src/sources.ts). */
-  cores?: Record<string, { path: string; generatedAt: string }>;
+  /**
+   * Every part's core file, by part (docs/PLAN-footprints.md, decision B): an avalanche service's (`varsom`, `slf`), an
+   * EAWS member's (`AT-07`, `IT-32-BZ`), an observation source's (`regobs`). Its box, so the app loads only the parts
+   * near the map, and the source it came from. Older builders: one per country (`no`, `se`, `ch`, `at`), no box.
+   */
+  cores?: Record<string, CoreEntry>;
   /** Daily history and the snow model, by product (met-nordic-daily, senorge). */
   daily?: Record<string, ManifestDaily>;
   /** The release the builder that last wrote this runs (WHITELARK_VERSION), absent outside a released image. */

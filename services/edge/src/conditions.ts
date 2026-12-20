@@ -6,7 +6,7 @@
 //   GET /api/conditions/tiles/<model>/<run>/<group>/<level>/<x>/<y>.json  one weather tile (gzip; core/tiles.ts)
 //   GET /api/conditions/tile/<model>/<group>/<level>/<x>/<y>             the same, latest run
 //   GET /api/conditions/daily/<product>/<day>/<level>/<x>/<y>.json       daily history / snow model tile
-//   GET /api/conditions/core/<region>/<time>/core.json.gz                a region's avalanche data (gzip)
+//   GET /api/conditions/core/<part>/<time>/core.json.gz                  a part's avalanche data (gzip; varsom, AT-07)
 //   GET /api/conditions/cells?bbox=s,w,n,e                               every model and daily product around a box
 //   GET /api/conditions/stations                                         the weather stations
 //   GET /api/conditions/stations/latest                                  each station's latest values (at most 6 h old)
@@ -179,9 +179,9 @@ const CORE = '{[\\w-]+(?:\\.json\\.gz)?}' as const;
 
 /** The routes under /api/conditions (worker.ts mounts them); a path not here, or not in the bucket, is a 404. */
 export const conditions = new Hono<C>()
-  .get(`/core/:region${CORE}/:time${CORE}/:file${CORE}`, async (c) => {
-    const { region, time, file } = c.req.param();
-    const body = await (await c.var.bucket.get(`core/${region}/${time}/${file}`))?.arrayBuffer?.();
+  .get(`/core/:part${CORE}/:time${CORE}/:file${CORE}`, async (c) => {
+    const { part, time, file } = c.req.param();
+    const body = await (await c.var.bucket.get(`core/${part}/${time}/${file}`))?.arrayBuffer?.();
     return reply(c, body && { body, gzip: packed(body), cache: IMMUTABLE });
   })
   .get('/manifest.json', withManifest, (c) =>

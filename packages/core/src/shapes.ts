@@ -51,6 +51,7 @@ export const inShape = (s: Shape, p: LatLon): boolean =>
   ringsOf(s).some(({ box, ring }) => inBox(p, box) && pointInRing(p.lon, p.lat, ring));
 
 /** A box grown by `km` on every side. */
+export const growBox = (b: BBox, km: number): BBox => grown(b, km);
 function grown(b: BBox, km: number): BBox {
   const mid = (b.south + b.north) / 2;
   const dLat = km / 110.57,

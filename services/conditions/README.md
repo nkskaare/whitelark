@@ -1,6 +1,6 @@
 # Conditions builder (`services/conditions`)
 
-Weather tiles, daily products, weather stations and each country's core file (avalanche forecasts and observations),
+Weather tiles, daily products, weather stations and a core file per part (avalanche forecasts or observations),
 made ahead once for every device and written to a bucket. It answers nothing: the Worker
 ([services/edge](../edge/README.md)) serves the bucket at `/api/conditions` (its routes are listed at the top of
 `services/edge/src/conditions.ts`). Run the whole stack with Docker ([infra/README.md](../../infra/README.md)), or the
@@ -17,8 +17,12 @@ The service builds ahead over **build areas**, from the source registry (`packag
 Each area's models are built over its countries' boxes (there is no weather outside them), and weather is fetched only
 over their land (the country's outline and 10 km around it, `countryAt`: the land mask). A daily product or a station
 network is built over the built countries its footprint takes in (seNorge in Norway, Tirol's stations in Austria).
-Each country has its own core file, from the first avalanche service and observation source whose footprint takes it
-in. The app reads the manifest on start and every 5 minutes, and loads every country's core file.
+The **core files** come one per part (decision B there): an avalanche service (`varsom`, `slf`), each EAWS member
+(`AT-07`, `IT-32-BZ`: the adapter's `partOf`) and each observation source (`regobs`), from the first source of each
+port whose footprint takes a built country in. The manifest gives each part its path, its box and its source; the app
+reads the manifest on start and every 5 minutes, and loads only the parts whose box is within 300 km of the map
+(`coresNear` in `packages/core/src/tiles.ts`). The countries' files from before parts are dropped from the manifest
+and the bucket on the first build.
 
 ## Weather tiles
 

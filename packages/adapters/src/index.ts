@@ -9,7 +9,7 @@ export { HydApiAdapter } from './norway/hydapi';
 export { VegvesenAdapter } from './norway/vegvesen';
 export { SmhiAdapter } from './sweden/smhi';
 export { SlfAdapter } from './switzerland/slf';
-export { EawsAdapter } from './austria/eaws';
+export { EawsAdapter } from './europe/eaws';
 export { TawesAdapter } from './austria/tawes';
 export { LwdTirolAdapter } from './austria/lwdtirol';
 export { SnowgridAdapter } from './austria/snowgrid';

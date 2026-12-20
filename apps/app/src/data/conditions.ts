@@ -11,6 +11,7 @@ import {
   TILE_CELLS,
   cellSize,
   dailyFromTiles,
+  coresNear,
   dailyPath,
   levelFor,
   mergeGrids,
@@ -24,6 +25,7 @@ import {
   tilesFor,
   type BBox,
   type ConditionsManifest,
+  type CoreEntry,
   type CorePart,
   type DailyGrid,
   type DailyVariable,
@@ -34,8 +36,8 @@ import {
   type TileVariable,
   type WeatherGrid,
 } from '@whitelark/core';
-import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
-import { useCallback, useRef } from 'react';
+import { queryOptions, skipToken, useQueries, useQuery } from '@tanstack/react-query';
+import { useCallback, useMemo, useRef } from 'react';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
 import { queryClient } from './query';
@@ -107,63 +109,56 @@ async function readJson<T>(res: Response): Promise<T> {
   return JSON.parse(new TextDecoder().decode(await unpack(compression, new Uint8Array(await res.arrayBuffer()))));
 }
 
-/** The core files' paths, one per region (older services: the one national file). */
-export const corePaths = (m: ConditionsManifest) => Object.values(m.cores ?? (m.core ? { no: m.core } : {}));
+type LoadedPart = CorePart & { generatedAt: string };
 
-/**
- * Every region's core file, merged into one: all of them are small (Norway's about 150 KB), so all are loaded. When
- * there are many regions, load only those in view. Core files never change at their address: kept for good.
- */
-const coreQuery = (m: ConditionsManifest | undefined) =>
+/** One part's core file. Core files never change at their address: kept for good. */
+const partQuery = (c: CoreEntry) =>
   queryOptions({
-    queryKey: [
-      'core',
-      m
-        ? corePaths(m)
-            .map((c) => c.path)
-            .join(',')
-        : '',
-    ],
-    queryFn: m
-      ? async () => {
-          const c = await loadCore(m);
-          if (!c) throw new Error('no core file could be read');
-          return c;
-        }
-      : skipToken,
+    queryKey: ['core', c.path],
+    queryFn: async (): Promise<LoadedPart> => {
+      const res = await cachedFetch(`${CONDITIONS_API}/${c.path}`, true);
+      if (!res) throw new Error(`no core file at ${c.path}`);
+      return { ...(await readJson<CorePart>(res)), generatedAt: c.generatedAt };
+    },
     staleTime: Infinity,
   });
 
-/** The core files the manifest names; while new ones load, the last ones stay. */
-export const useCore = (m: ConditionsManifest | undefined) =>
-  useQuery({ ...coreQuery(m), placeholderData: keepPreviousData }).data;
+/**
+ * The core files near the map, merged into one. While a part's newer file loads, its last one stays; a part that
+ * can't be read is left out. Nothing until one part is in.
+ */
+export function useCore(m: ConditionsManifest | undefined, near: BBox | undefined) {
+  const parts = m ? coresNear(m, near) : [];
+  const results = useQueries({ queries: parts.map(partQuery) });
+  const last = useRef(new Map<string, LoadedPart>());
+  const shown = parts.flatMap((p, i) => {
+    const d = results[i]?.data ?? last.current.get(p.part);
+    if (results[i]?.data) last.current.set(p.part, results[i].data!);
+    return d ? [d] : [];
+  });
+  const key = shown.map((d) => d.generatedAt + d.regions.length + d.observations.length).join();
+  // `key` stands for the parts shown: a new array each render, the same files
+  return useMemo(() => mergeParts(shown), [key]);
+}
 
 /**
- * Start fetching the manifest and the core files at once, as the app's code loads: the app's own hooks run only
- * after the map is made (about half a second), and the forecasts and observations would wait for that. The hooks
- * then find them in the query client.
+ * Start fetching the manifest and the core files near where the map opens at once, as the app's code loads: the app's
+ * own hooks run only after the map is made (about half a second), and the forecasts and observations would wait for
+ * that. The hooks then find them in the query client.
  */
-export function startConditions() {
+export function startConditions(near?: BBox) {
   void queryClient
     .fetchQuery(manifestQuery)
-    .then((m) => queryClient.prefetchQuery(coreQuery(m)))
+    .then((m) => Promise.all(coresNear(m, near).map((c) => queryClient.prefetchQuery(partQuery(c)))))
     .catch(() => undefined);
 }
 
-async function loadCore(m: ConditionsManifest): Promise<(CorePart & { generatedAt: string }) | undefined> {
-  const parts = (
-    await Promise.all(
-      corePaths(m).map(async (c) => {
-        const res = await cachedFetch(`${CONDITIONS_API}/${c.path}`, true).catch(() => undefined);
-        return res ? { ...(await readJson<CorePart>(res)), generatedAt: c.generatedAt } : undefined;
-      }),
-    )
-  ).filter((c): c is CorePart & { generatedAt: string } => !!c);
+function mergeParts(parts: LoadedPart[]): LoadedPart | undefined {
   if (!parts.length) return undefined;
   return {
     regions: parts.flatMap((c) => c.regions),
     forecasts: parts.flatMap((c) => c.forecasts),
-    // The same observation can be in two regions' files (near a border, or in no region): once.
+    // The same observation can be in two files (near a border, or from older builders' country files): once.
     observations: [...new Map(parts.flatMap((c) => c.observations).map((o) => [o.id, o])).values()].sort((a, b) =>
       b.time.localeCompare(a.time),
     ),

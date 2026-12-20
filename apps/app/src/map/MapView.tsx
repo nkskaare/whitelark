@@ -949,7 +949,9 @@ function sync(m: MlMap, p: Props, first: boolean) {
     });
   }
 
-  if (changed('obs', String(p.bundle.generatedAt)) || first)
+  // By the observations themselves: the core files near the map come and go as it moves (a new part, the same bundle).
+  const obsKey = `${p.bundle.generatedAt}/${p.bundle.observations.length}/${p.bundle.observations[0]?.id ?? ''}`;
+  if (changed('obs', obsKey) || first)
     (m.getSource('obs') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: p.bundle.observations.map((o) => ({

@@ -24,7 +24,7 @@ import {
 import { around, boxesForModel, buildPlan, builtCountries, config, countriesUsing } from './shared/config';
 import { finestOf } from './shared/context';
 import { BudgetExceeded } from './shared/budget';
-import { buildCore, pruneCore } from './products/core';
+import { buildCores, coreJobs, coresFresh, pruneCores } from './products/core';
 import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './products/daily';
 import type { Context } from './shared/context';
 import { stationsRound } from './products/stations';
@@ -163,17 +163,19 @@ export async function buildOnce(ctx: Context) {
       models: {},
     };
 
-    // A core file per built country (its avalanche forecasts and observations), every hour.
-    for (const region of builtCountries) {
-      const old = manifest.cores?.[region.id];
-      if (old && Date.now() - Date.parse(old.generatedAt) <= 55 * 60e3) continue;
-      const core = await buildCore(ctx.store, region).catch((e) => console.warn(`  ✗ core ${region.id}: ${e.message}`));
-      if (!core) continue;
+    // A core file per part (an avalanche service, an EAWS member, an observation source), every hour.
+    for (const job of coreJobs(builtCountries)) {
+      if (coresFresh(manifest.cores, job.source)) continue;
+      const built = await buildCores(ctx.store, job).catch((e) => console.warn(`  ✗ core ${job.source}: ${e.message}`));
+      if (!built) continue;
       await updateManifest(ctx, (m) => {
-        m.cores = { ...m.cores, [region.id]: { path: core.path, generatedAt: core.generatedAt } };
-        if (region.id === builtCountries[0].id) m.core = m.cores[region.id];
+        // The countries' files from before parts (no source) go: the app would show their forecasts twice.
+        const kept = Object.entries(m.cores ?? {}).filter(([, c]) => c.source && c.source !== job.source);
+        m.cores = { ...Object.fromEntries(kept), ...built };
+        // The oldest apps read only `core`: Norway's avalanche forecasts.
+        if (m.cores.varsom) m.core = { path: m.cores.varsom.path, generatedAt: m.cores.varsom.generatedAt };
       });
-      await pruneCore(ctx.store, region.id);
+      await pruneCores(ctx.store, new Set(Object.keys((await ctx.manifest())?.cores ?? {})));
     }
 
     const models = [...new Set(buildPlan.flatMap((p) => p.models))];

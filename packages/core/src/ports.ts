@@ -17,6 +17,13 @@ import type { Station, StationHours } from './stations';
 
 export interface AvalancheForecastSource {
   readonly id: string;
+  /**
+   * The parts its regions fall into, each with a core file of its own (docs/PLAN-footprints.md, decision B): an EAWS
+   * source's members (AT-07, IT-32-BZ). None: the source is one part, by its id.
+   */
+  readonly parts?: readonly string[];
+  /** The part a region is in. */
+  partOf?(regionId: string): string;
   /** Forecast regions that intersect the bbox. */
   regions(bbox: BBox): Promise<ForecastRegion[]>;
   forecasts(regionIds: string[], from: Date, to: Date): Promise<AvalancheForecast[]>;
