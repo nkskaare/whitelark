@@ -29,8 +29,12 @@ whitelark.app: the conditions, our map tile sets, and the wind model, which the 
   folder `<id>.conditions`; "Update weather" fetches the latest run. In pack mode every read of the conditions API answers
   from that folder (`setPackConditions` in `data/conditions.ts`): the map's weather and daily tiles, wind aloft, the
   avalanche parts, and the point card's cells, cut out of the pack's tiles as the service cuts them (core's
-  `cellsFor`). The model picker offers the pack's model only, and no stations show. No
-  button for any of it yet (docs/PLAN-packs.md, step 5).
+  `cellsFor`). The model picker offers the pack's model only, and no stations show.
+  The offline panel (`OfflinePanel.tsx`) makes one: "New offline area" draws a box over the map in sight
+  (`map/packBox.ts`: corner handles to change it, the middle one to move it; on a phone the panel folds away), and
+  shows the size at each detail level against the limit (core's `planPack`), the forecast model, the maps' credits,
+  and what part of the box will be blank. A stopped download is listed to continue. The maintainer's prebuilt packs
+  are no longer offered; one already installed still opens.
 
 ## How it loads data
 

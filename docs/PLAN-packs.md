@@ -94,6 +94,30 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
     the pack has nothing); dropping it is for later, as decision G says. Prebuilt packs (no `weather`) behave as
     before.
   - Next: step 5, the box picker.
+- 2026-12-20: **step 5 done** (`apps/app/src/OfflinePanel.tsx`, `map/packBox.ts`).
+  - "New offline area" in the offline panel draws a box over the part of the map in sight (beside the side panel,
+    above the time slider), with a handle at each corner and one in the middle to move it; the world outside is
+    dimmed. On a phone the panel folds away while the box is drawn; reopen it to download.
+  - The panel shows, before anything is downloaded: the size at each detail level (planPack, counting stopped past
+    the limit) with "too big" past 250 MB, the forecast model (Auto, or one built), the maps' and terrain's credits,
+    and the share of the box with no offline map or no forecast. Sizes in MiB, as the limit.
+  - Download builds the pack with a progress bar and Stop; a stopped build is listed with Continue. Installed packs
+    show the forecast's model and reach, with Update weather.
+  - Decision A: the prebuilt packs are no longer offered (`available` and `install` are gone from `packStore.ts`); a
+    pack already installed still opens and can be deleted. `pipeline/packs/build_pack.py` and the hosted
+    `data/packs/` are left for a cleanup of their own (the pipeline also cuts BEV's tile set).
+  - Checked in the browser:
+    - **Hemsedal:** the sizes follow a dragged corner (Standard 19 → 9.9 MB).
+    - **A box over the Bernina** (swisstopo, BEV, basemap.at; 17 % blank, in Italy) built in 11 s, 5.3 MB against an
+      estimate of 5.8, with ICON-CH's forecast. Opened offline: the map, the Bernina avalanche forecast and the
+      weather from the pack, no network request.
+    - **Stop at 108 of 941 map tiles, then Continue:** picked up where it ended, done in 21 s.
+    - **A box too big:** every level "too big", no download.
+    - **Phone:** the panel folds, the box is drawn in sight with its layers on top. A box made while the map was still
+      loading crashed the app; fixed (the layers wait for the style).
+  - Not checked: a phone build (iOS); Kartverket's tiles reach into Sweden, so a box there is not counted blank (the
+    pack keeps what the map shows, decision B).
+  - Status: steps 1–5 done.
 
 ## What exists
 

@@ -304,6 +304,9 @@ export function App() {
   const [marked, setMarked] = useState<'obs' | 'station'>();
   const [photos, setPhotos] = useState<{ photos: Photos; i: number }>();
   const [pack, setPack] = useState<OpenPack>();
+  /** A new offline pack's box, drawn on the map while the offline panel makes one. */
+  const [packBox, setPackBox] = useState<BBox>();
+  const packBoxOnMap = useMemo(() => packBox && { box: packBox, onChange: setPackBox }, [packBox]);
   const [stationId, setStationId] = useState<string>();
 
   useEffect(() => {
@@ -1307,7 +1310,19 @@ export function App() {
         </Section>
       )}
 
-      <OfflinePanel active={pack} onUse={setPack} />
+      <OfflinePanel
+        active={pack}
+        onUse={setPack}
+        view={liveCamera?.bounds}
+        basemap={look.basemap}
+        models={Object.keys(manifest?.models ?? {})}
+        box={packBox}
+        onBox={(b) => {
+          // On a phone the panel covers the map: fold it away so the box can be drawn; reopen it to download.
+          if (b && !packBox && narrow) setSideOpen(false);
+          setPackBox(b);
+        }}
+      />
       <DataPanel index={loaded!.index} skip={skip} kept={loaded!.kept} onChange={setSkip} />
     </>
   );
@@ -1574,6 +1589,7 @@ export function App() {
         camera={camera}
         cameraRef={cameraRef}
         pack={pack}
+        packBox={packBoxOnMap}
         windStyle={look.windStyle}
         onToggle3d={() => set({ layers: { ...look.layers, terrain3d: !layers.terrain3d } })}
         scaleSlot={scaleSlot}
