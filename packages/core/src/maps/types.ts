@@ -101,4 +101,4 @@ export interface MapSource {
 }
 
 /** A map file's export: made with the server's keys (the app passes none). */
-export type MapSourceClass = new (keys: MapKeys) => MapSource;
+export type MapClass = new (keys: MapKeys) => MapSource;

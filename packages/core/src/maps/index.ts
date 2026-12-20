@@ -9,9 +9,9 @@ import { Sentinel2 } from './global/sentinel2';
 import { Igmi } from './italy/igmi';
 import { Kartverket } from './norway/kartverket';
 import { Swisstopo } from './switzerland/swisstopo';
-import type { MapSourceClass, MapSource, MapKeys } from './types';
+import type { MapClass, MapSource, MapKeys } from './types';
 
-export const MAP_SOURCE_CLASSES: MapSourceClass[] = [
+export const MAP_CLASSES: MapClass[] = [
   Kartverket,
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   Ign, // above IGMI: takes the slivers between France's and Italy's outlines
@@ -24,10 +24,10 @@ export const MAP_SOURCE_CLASSES: MapSourceClass[] = [
 ];
 
 /** The maps, made with the server's keys (the Worker); the app makes them with none. */
-export const createMapSources = (keys: MapKeys = {}): MapSource[] => MAP_SOURCE_CLASSES.map((C) => new C(keys));
+export const createMaps = (keys: MapKeys = {}): MapSource[] => MAP_CLASSES.map((C) => new C(keys));
 
 /** The maps as the app has them: no keys. */
-export const MAP_SOURCES = createMapSources();
+export const MAPS = createMaps();
 
 export type * from './types';
 export type { Outline } from './outline';

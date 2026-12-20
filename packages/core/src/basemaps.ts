@@ -4,7 +4,7 @@
 // view; the map engine reads `tiles`; a single map can still be picked by name.
 import type { BBox } from './domain';
 import { deriveBasemaps } from './maps/derive';
-import { MAP_SOURCES } from './maps/index';
+import { MAPS } from './maps/index';
 import type { MapSource } from './maps/types';
 import type { TileSource } from './tileSources';
 
@@ -69,7 +69,7 @@ export type BasemapProvider = {
 };
 
 /** The picker's entries, made from the maps (maps/index.ts): one file per map, nothing here per map. */
-export const BASEMAPS: BasemapProvider[] = deriveBasemaps(MAP_SOURCES);
+export const BASEMAPS: BasemapProvider[] = deriveBasemaps(MAPS);
 
 export const DEFAULT_BASEMAP = 'topo';
 

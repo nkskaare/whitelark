@@ -3,13 +3,7 @@
 // @whitelark/core), each at the address its map gives, the maps made with the Worker's `MAP_KEY_<NAME>` secrets
 // (`mapKeys`); Cloudflare's cache in front (worker.ts), keyed by our own address, so a key never shows in it. Maps rarely change, so a tile is kept 30 days: each is asked
 // of the provider about once a month per data centre, which keeps our load on them small.
-import {
-  createMapSources,
-  relays as namedRelays,
-  upstreamTileUrl,
-  type MapKeys,
-  type RelayTiles,
-} from '@whitelark/core';
+import { createMaps, relays as namedRelays, upstreamTileUrl, type MapKeys, type RelayTiles } from '@whitelark/core';
 import { Hono } from 'hono';
 import { error, send, type App, type Env } from './http';
 
@@ -28,7 +22,7 @@ const known = new WeakMap<object, Map<string, RelayTiles>>();
 function relaysFor(env: Env | undefined): Map<string, RelayTiles> {
   const key = env ?? known;
   let r = known.get(key);
-  if (!r) known.set(key, (r = namedRelays(createMapSources(env ? mapKeys(env) : {}))));
+  if (!r) known.set(key, (r = namedRelays(createMaps(env ? mapKeys(env) : {}))));
   return r;
 }
 

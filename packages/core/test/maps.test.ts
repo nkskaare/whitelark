@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import {
   BASEMAPS,
   basemap,
-  createMapSources,
+  createMaps,
   growBox,
   inShape,
   inShapeGrown,
-  MAP_SOURCES,
+  MAPS,
   MAX_UNDER,
   shape,
   shapeBox,
@@ -34,8 +34,8 @@ function checkTiles(where: string, t: TileSource) {
 }
 
 test('every map says who makes it, its licence, its credit and where its terms were read', () => {
-  assert.equal(new Set(MAP_SOURCES.map((m) => m.id)).size, MAP_SOURCES.length, 'map ids are unique');
-  for (const m of MAP_SOURCES) {
+  assert.equal(new Set(MAPS.map((m) => m.id)).size, MAPS.length, 'map ids are unique');
+  for (const m of MAPS) {
     assert.match(m.id, NAME, m.id);
     assert.ok(m.name && m.note && m.attribution, `${m.id}: name, note, attribution`);
     assert.ok(m.provider.name && /^https:\/\//.test(m.provider.url), `${m.id}: provider`);
@@ -45,7 +45,7 @@ test('every map says who makes it, its licence, its credit and where its terms w
 });
 
 test("every map's editions have tiles that can be asked for", () => {
-  for (const m of MAP_SOURCES) {
+  for (const m of MAPS) {
     const editions = Object.entries(m.variants);
     assert.ok(editions.length, `${m.id}: an edition`);
     for (const [kind, v] of editions) {
@@ -66,7 +66,7 @@ test("every map's editions have tiles that can be asked for", () => {
 });
 
 test("every national map's country has an outline, and its boxes come from it", () => {
-  for (const m of MAP_SOURCES) {
+  for (const m of MAPS) {
     if (!m.outline) {
       assert.ok(m.baseFor || !m.growKm, `${m.id}: a world map has no footprint`);
       continue;
@@ -91,8 +91,8 @@ test('the entries: unique ids, every map a stack names exists, and the stacks fi
 });
 
 test("keys change nothing but a keyed map's addresses", () => {
-  const plain = createMapSources(),
-    keyed = createMapSources({ any: 'secret' });
+  const plain = createMaps(),
+    keyed = createMaps({ any: 'secret' });
   assert.deepEqual(
     keyed.map((m) => m.id),
     plain.map((m) => m.id),
