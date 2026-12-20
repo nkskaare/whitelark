@@ -5,8 +5,7 @@
 /version.json
   Cache-Control: no-cache
 # Read across origins by the phone app (its pages come from capacitor://localhost, its data from VITE_DATA_BASE): the
-# area bundle and the map packs. Not the HTML pages. /api/* has its own CORS headers, from the Worker.
+# area bundle. Not the HTML pages. /api/* has its own CORS headers, from the Worker. (Offline packs are built on the
+# device; nothing serves them.)
 /data/*
-  Access-Control-Allow-Origin: *
-/packs/*
   Access-Control-Allow-Origin: *

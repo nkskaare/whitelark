@@ -119,13 +119,9 @@ see [apps/app/README.md](apps/app/README.md#ios-capacitor).
 
 ### Offline packs
 
-```bash
-cd pipeline/packs
-uv run build_pack.py hemsedal "Hemsedal" 8.30 60.80 8.75 60.98   # ≈ 3 min first time, 22 MB
-```
-
-This writes the area's map and terrain to `apps/app/public/packs/`. In the app, open **Offline areas**, pick a detail
-level, then **Download → Use offline map**. More, and Switzerland: [pipeline/packs/README.md](pipeline/packs/README.md).
+In the app, open **Offline areas**, tap **New offline area**, drag the box on the map, and download it: the device
+builds the pack (map, terrain, forecast and avalanche data for the box). See
+[apps/app/README.md](apps/app/README.md) and [docs/PLAN-packs.md](docs/PLAN-packs.md).
 
 ## Where things are
 
@@ -140,7 +136,7 @@ level, then **Download → Use offline map**. More, and Switzerland: [pipeline/p
 | `services/wind`       | HTTP service that runs the wind model for a box                                                                      | [README](packages/windmodel/README.md#the-service) |
 | `services/edge`       | The Worker: the hosted app, and the whole `/api`, from the bucket (also run locally)                                 | [README](services/edge/README.md)                  |
 | `infra`               | Docker Compose for the whole conditions stack                                                                        | [README](infra/README.md)                          |
-| `pipeline/packs`      | Python (uv): builds offline area packs                                                                               | [README](pipeline/packs/README.md)                 |
+| `pipeline/packs`      | Python (uv): builds the map tile sets we host (BEV)                                                                  | [README](pipeline/packs/README.md)                 |
 
 Docs: [architecture](docs/ARCHITECTURE.md) · [roadmap and UI principles](docs/ROADMAP.md) ·
 [notes for coding agents](AGENTS.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md).

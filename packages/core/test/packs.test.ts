@@ -50,7 +50,7 @@ test('a pack of Hemsedal: Kartverket only, nothing blank, the same tiles as the 
   assert.deepEqual(p.map.maps, ['kartverket']);
   assert.equal(p.map.blank, 0);
   assert.deepEqual(p.map.credits, ['© Kartverket']);
-  // The prebuilt Hemsedal pack (build_pack.py) has 1470 tiles at z15, the same box.
+  // The prebuilt Hemsedal pack (the removed build_pack.py) had 1470 tiles at z15, the same box.
   let z15 = 0;
   for (const t of packTiles(HEMSEDAL, 15)) if (t.z === 15) z15++;
   assert.equal(z15, 1470);

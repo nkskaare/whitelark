@@ -66,7 +66,7 @@ const commit = () => {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), siteTags(), versionFile()],
   define: { __COMMIT__: JSON.stringify(commit()) },
-  // cors: the native app (origin capacitor://localhost) downloads data and packs from this dev server.
+  // cors: the native app (origin capacitor://localhost) downloads data from this dev server.
   server: {
     port: 5199,
     host: true,
@@ -81,7 +81,7 @@ export default defineConfig(({ mode }) => ({
     // The browsers we build for: Vite's default ("baseline widely available") but with iOS 16.0, the iOS app's own
     // minimum, in place of 16.4. CSS nesting is turned into plain rules for these (docs/PLAN-css-split.md).
     target: ['chrome111', 'edge111', 'firefox114', 'safari16', 'ios16'],
-    // public/ holds data, packs and _headers (Cloudflare). The native app downloads data and packs instead of shipping them.
+    // public/ holds data and _headers (Cloudflare). The native app downloads data instead of shipping it.
     copyPublicDir: mode !== 'native',
   },
 }));

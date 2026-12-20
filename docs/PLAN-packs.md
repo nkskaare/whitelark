@@ -104,8 +104,8 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   - Download builds the pack with a progress bar and Stop; a stopped build is listed with Continue. Installed packs
     show the forecast's model and reach, with Update weather.
   - Decision A: the prebuilt packs are no longer offered (`available` and `install` are gone from `packStore.ts`); a
-    pack already installed still opens and can be deleted. `pipeline/packs/build_pack.py` and the hosted
-    `data/packs/` are left for a cleanup of their own (the pipeline also cuts BEV's tile set).
+    pack already installed still opens and can be deleted. `pipeline/packs/build_pack.py` went in a cleanup
+    of its own (the folder also cuts BEV's tile set); any hosted `data/packs/` copy can be deleted.
   - Checked in the browser:
     - **Hemsedal:** the sizes follow a dragged corner (Standard 19 → 9.9 MB).
     - **A box over the Bernina** (swisstopo, BEV, basemap.at; 17 % blank, in Italy) built in 11 s, 5.3 MB against an
@@ -118,6 +118,8 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   - Not checked: a phone build (iOS); Kartverket's tiles reach into Sweden, so a box there is not counted blank (the
     pack keeps what the map shows, decision B).
   - Status: steps 1–5 done.
+- 2026-12-20: **the prebuilt packs' builder is gone** (the user): `pipeline/packs/build_pack.py` removed. The folder
+  keeps `build_bev_map.py` (the `bev-oek` tile set) and its name for now. Packs installed from it still open.
 
 ## What exists
 
