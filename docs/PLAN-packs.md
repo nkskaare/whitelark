@@ -79,6 +79,21 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - 2026-12-20: the user: **no stations in packs.** They tell what is measured now, and a pack's data is stale when it
   is used: a pack holds the map and the forecasts. Taken out of step 3 (it had fetched the stations in the box with
   their last 72 hours); decision F updated. Step 4: pack mode shows no stations.
+- 2026-12-20: **step 4 done** (`setPackConditions` in `apps/app/src/data/conditions.ts`, `packConditionsReader` in
+  `data/packWeather.ts`).
+  - With a pack open that has conditions, every read of the conditions API answers from the pack's files, at the
+    same paths: the manifest, weather and daily tiles, wind aloft and the core parts. The hooks are unchanged; their
+    switches are on in pack mode when the pack has weather.
+  - The point card's cells are cut out of the pack's tiles on the device, by core's `cellsFor` (what the Worker runs
+    for `/cells`).
+  - The model picker offers only the pack's model. Stations are hidden.
+  - Checked in the browser (Hemsedal box at Standard, built again with weather, 17 s): in pack mode the temperature
+    layer and wind arrows draw from the pack, a tapped point's card has the pack's weather, and no request goes to
+    `/api`.
+  - The area's bundle still loads in pack mode underneath (the time range and avalanche text fall back to it where
+    the pack has nothing); dropping it is for later, as decision G says. Prebuilt packs (no `weather`) behave as
+    before.
+  - Next: step 5, the box picker.
 
 ## What exists
 

@@ -10,7 +10,9 @@ import {
   NORWAY,
   TILE_CELLS,
   cellSize,
+  cellsFor,
   dailyFromTiles,
+  decodeTile,
   coresNear,
   dailyPath,
   levelFor,
@@ -64,7 +66,21 @@ const MEMORY_TILES = 100; // a screen of 36 tiles with its ring: about 64
 const needed = new Map<string, Set<string>>();
 const isNeeded = (url: string) => [...needed.values()].some((s) => s.has(url));
 
+type PackRead = (path: string) => Promise<Uint8Array | undefined>;
+/**
+ * An open pack's conditions (docs/PLAN-packs.md, step 4): while set, every read of the conditions API answers from the
+ * pack's files (data/packWeather.ts), at the same paths, and none goes to the network.
+ */
+let packRead: { id: string; read: PackRead } | undefined;
+export function setPackConditions(p: { id: string; read: PackRead } | undefined) {
+  packRead = p;
+}
+
 async function cachedFetch(url: string, immutable: boolean): Promise<Response | undefined> {
+  if (packRead && url.startsWith(`${CONDITIONS_API}/`)) {
+    const b = await packRead.read(url.slice(CONDITIONS_API.length + 1));
+    return b ? new Response(new Uint8Array(b)) : undefined;
+  }
   const cache = await caches.open(CACHE);
   if (immutable) {
     const hit = await cache.match(url);
@@ -88,9 +104,8 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
 export const manifestQuery = queryOptions({
   queryKey: ['manifest'],
   queryFn: async () => {
-    const m = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false).then(
-      (r) => r?.json() as Promise<ConditionsManifest> | undefined,
-    );
+    const r = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false);
+    const m = r && (await readJson<ConditionsManifest>(r));
     if (!m) throw new Error('no manifest');
     return m;
   },
@@ -101,8 +116,21 @@ export const manifestQuery = queryOptions({
     (old as ConditionsManifest | undefined)?.generatedAt === (next as ConditionsManifest).generatedAt ? old : next,
 });
 
-/** The manifest; nothing from the network in pack mode (the last one held stays). */
-export const useManifest = (pack: boolean) => useQuery({ ...manifestQuery, enabled: !pack }).data;
+/**
+ * The manifest; nothing from the network in pack mode. A pack with its own conditions (`packConditions`: its id, once
+ * setPackConditions is set) gives its manifest; another pack keeps the last one held.
+ */
+export const useManifest = (pack: boolean, packConditions?: string) =>
+  useQuery(
+    packConditions
+      ? {
+          ...manifestQuery,
+          queryKey: ['manifest', 'pack', packConditions],
+          refetchInterval: false,
+          staleTime: Infinity,
+        }
+      : { ...manifestQuery, enabled: !pack },
+  ).data;
 
 /** A packed JSON file, whether or not the browser already unpacked it (Content-Encoding). */
 async function readJson<T>(res: Response): Promise<T> {
@@ -528,8 +556,19 @@ export const useAloftInView = (m: ConditionsManifest | undefined, model: string,
 
 export type Cells = { generatedAt: string; weather: WeatherGrid[]; daily: DailyGrid[] };
 
-/** All models and daily products at the finest cells around a box, from the service; the last copy when offline. */
-async function getCells(b: BBox): Promise<Cells | undefined> {
+/**
+ * All models and daily products at the finest cells around a box, from the service; the last copy when offline. From a
+ * pack: cut out of its tiles here, as the service cuts them (core's cellsFor).
+ */
+async function getCells(b: BBox, m: ConditionsManifest): Promise<Cells | undefined> {
+  const pack = packRead;
+  if (pack)
+    return cellsFor(m, b, async (set, id) => {
+      const path =
+        set.kind === 'tiles' ? tilePath(set.model, set.run, set.group, id) : dailyPath(set.product, set.day, id);
+      const bytes = await pack.read(path);
+      return bytes && decodeTile<TileGrid>(await unpack(compression, bytes)).grid;
+    }).catch(() => undefined);
   const r = (x: number) => x.toFixed(3);
   const res = await cachedFetch(
     `${CONDITIONS_API}/cells?bbox=${r(b.south)},${r(b.west)},${r(b.north)},${r(b.east)}`,
@@ -547,8 +586,8 @@ async function getCells(b: BBox): Promise<Cells | undefined> {
 export function useCells(b: BBox | undefined, m: ConditionsManifest | undefined, on: boolean): Cells | undefined {
   const box = b && [b.south, b.west, b.north, b.east].map((x) => x.toFixed(3)).join(',');
   const q = useQuery({
-    queryKey: ['cells', box, m?.generatedAt],
-    queryFn: on && b && m ? async () => (await getCells(b)) ?? null : skipToken,
+    queryKey: ['cells', box, m?.generatedAt, packRead?.id],
+    queryFn: on && b && m ? async () => (await getCells(b, m)) ?? null : skipToken,
     placeholderData: (last, lastQuery) => (lastQuery?.queryKey[1] === box ? last : undefined),
     gcTime: 5 * 60e3,
   });
