@@ -4,7 +4,7 @@
 // lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline). Relief drawn in. Its tiles reach
 // further (5.1–11.5° E, 45.4–48.2° N, into Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through
 // Innsbruck, so it is kept to Switzerland's box by name too.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 import { SWITZERLAND } from './outline';
 
 const wmts = (layer: string, ext = 'jpeg') =>
@@ -13,7 +13,7 @@ const wmts = (layer: string, ext = 'jpeg') =>
 const archive = (layer: string) =>
   `https://data.geo.admin.ch/ch.swisstopo.${layer}/${layer}/ch.swisstopo.${layer}_3857_0.5.pmtiles`;
 
-export class Swisstopo implements MapDef {
+export class Swisstopo implements MapSource {
   readonly id = 'swisstopo';
   readonly name = 'swisstopo';
   readonly provider = { name: 'swisstopo (Federal Office of Topography)', url: 'https://www.swisstopo.admin.ch' };
@@ -27,7 +27,7 @@ export class Swisstopo implements MapDef {
   readonly outline = SWITZERLAND;
   readonly growKm = 2;
   readonly hillshade = false;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     topo: {
       tiles: { url: wmts('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },
       packTiles: { pmtiles: archive('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },

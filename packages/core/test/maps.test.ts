@@ -5,17 +5,17 @@ import assert from 'node:assert/strict';
 import {
   BASEMAPS,
   basemap,
-  createMaps,
+  createMapSources,
   growBox,
   inShape,
   inShapeGrown,
-  MAPS,
+  MAP_SOURCES,
   MAX_UNDER,
   shape,
   shapeBox,
   type BasemapProvider,
   type LatLon,
-  type MapDef,
+  type MapSource,
   type TileSource,
 } from '../src/index';
 
@@ -34,8 +34,8 @@ function checkTiles(where: string, t: TileSource) {
 }
 
 test('every map says who makes it, its licence, its credit and where its terms were read', () => {
-  assert.equal(new Set(MAPS.map((m) => m.id)).size, MAPS.length, 'map ids are unique');
-  for (const m of MAPS) {
+  assert.equal(new Set(MAP_SOURCES.map((m) => m.id)).size, MAP_SOURCES.length, 'map ids are unique');
+  for (const m of MAP_SOURCES) {
     assert.match(m.id, NAME, m.id);
     assert.ok(m.name && m.note && m.attribution, `${m.id}: name, note, attribution`);
     assert.ok(m.provider.name && /^https:\/\//.test(m.provider.url), `${m.id}: provider`);
@@ -45,7 +45,7 @@ test('every map says who makes it, its licence, its credit and where its terms w
 });
 
 test("every map's editions have tiles that can be asked for", () => {
-  for (const m of MAPS) {
+  for (const m of MAP_SOURCES) {
     const editions = Object.entries(m.variants);
     assert.ok(editions.length, `${m.id}: an edition`);
     for (const [kind, v] of editions) {
@@ -66,7 +66,7 @@ test("every map's editions have tiles that can be asked for", () => {
 });
 
 test("every national map's country has an outline, and its boxes come from it", () => {
-  for (const m of MAPS) {
+  for (const m of MAP_SOURCES) {
     if (!m.outline) {
       assert.ok(m.baseFor || !m.growKm, `${m.id}: a world map has no footprint`);
       continue;
@@ -91,8 +91,8 @@ test('the entries: unique ids, every map a stack names exists, and the stacks fi
 });
 
 test("keys change nothing but a keyed map's addresses", () => {
-  const plain = createMaps(),
-    keyed = createMaps({ any: 'secret' });
+  const plain = createMapSources(),
+    keyed = createMapSources({ any: 'secret' });
   assert.deepEqual(
     keyed.map((m) => m.id),
     plain.map((m) => m.id),
@@ -107,7 +107,7 @@ const topAt = (stack: BasemapProvider, p: LatLon) =>
     .find((m) => !m.layerOnly && m.footprint && inShapeGrown(shape(m.footprint.shape), p, m.footprint.growKm))?.id;
 
 /** Places along the border of two outlines: around each of a's points within 3 km of b, a grid 400 m apart. */
-function* along(a: MapDef, b: MapDef) {
+function* along(a: MapSource, b: MapSource) {
   const sa = a.outline!,
     sb = b.outline!,
     near = growBox(shapeBox(sb), 3);
@@ -124,7 +124,7 @@ function* along(a: MapDef, b: MapDef) {
 test('Auto: where two national maps meet, every place gets one of them', () => {
   const autos = BASEMAPS.filter((p) => p.label === 'Auto');
   const national = (stack: BasemapProvider) =>
-    [...new Set((stack.under ?? []).map((u) => basemap(u.id).map).filter((m): m is MapDef => !!m?.outline))].filter(
+    [...new Set((stack.under ?? []).map((u) => basemap(u.id).map).filter((m): m is MapSource => !!m?.outline))].filter(
       (m) => m.growKm !== undefined,
     );
   let pairs = 0;

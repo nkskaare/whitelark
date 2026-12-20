@@ -1,7 +1,7 @@
 # Base maps: one file per map
 
 Each base map is one class in a folder per country (`norway/kartverket.ts`, `italy/igmi.ts`, `global/opentopomap.ts`),
-implementing `MapDef` (`types.ts`). `index.ts` lists them **in the order they lie in Auto, top first**. Everything
+implementing `MapSource` (`types.ts`). `index.ts` lists them **in the order they lie in Auto, top first**. Everything
 else is made from that list (`derive.ts`): each map's entries in the picker (one per edition: `igmi`, `igmi-grey`), the
 Auto stacks (`topo`, `grey`, `satellite`), the grey of a map without one, the overlays drawn in Auto, coverage and
 bounds from the country's outline, the relays and tile sets the Worker serves, pack sizes, and how many layers the
@@ -37,8 +37,8 @@ A map class takes the server's keys in its constructor (`MapKeys`). The Worker m
 be a `relay`, and only the Worker's copy of its `upstream` carries the key:
 
 ```ts
-export class IgnScan25 implements MapDef {
-  readonly variants: MapDef['variants'];
+export class IgnScan25 implements MapSource {
+  readonly variants: MapSource['variants'];
   // Set in the constructor: field initializers run before the constructor's arguments are kept.
   constructor(keys: MapKeys = {}) {
     this.variants = {

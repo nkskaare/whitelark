@@ -5,7 +5,7 @@ import type { BasemapKind, BasemapProvider } from '../basemaps';
 import type { BBox } from '../domain';
 import { growBox, shapeBox } from '../shapes';
 import { fromOurApi } from '../tileSources';
-import type { Desaturated, MapDef, Overlay, Variant } from './types';
+import type { Desaturated, MapSource, Overlay, Variant } from './types';
 
 const WORLD: BBox = { south: -85, west: -180, north: 85, east: 180 };
 const KINDS: BasemapKind[] = ['topo', 'grey', 'satellite', 'winter'];
@@ -18,35 +18,35 @@ type Under = NonNullable<BasemapProvider['under']>[number];
 
 const isDesaturated = (v: Variant | Desaturated | undefined): v is Desaturated => !!v && 'desaturate' in v;
 /** A map's edition of a kind with tiles of its own. */
-const variant = (m: MapDef, k: BasemapKind): Variant | undefined => {
+const variant = (m: MapSource, k: BasemapKind): Variant | undefined => {
   const v = m.variants[k];
   return isDesaturated(v) ? undefined : v;
 };
 /** Its grey drawn from its topo: said so, or a national map with a topo and no grey. */
-const desaturates = (m: MapDef): Desaturated | undefined =>
+const desaturates = (m: MapSource): Desaturated | undefined =>
   isDesaturated(m.variants.grey)
     ? m.variants.grey
     : !m.variants.grey && m.variants.topo && m.outline
       ? { desaturate: true }
       : undefined;
 /** The edition that carries the map's own id: its topo, else the first it has. */
-const mainKind = (m: MapDef) => (['topo', 'satellite', 'grey', 'winter'] as const).find((k) => m.variants[k])!;
+const mainKind = (m: MapSource) => (['topo', 'satellite', 'grey', 'winter'] as const).find((k) => m.variants[k])!;
 
-export const variantId = (m: MapDef, k: BasemapKind) => (k === mainKind(m) ? m.id : `${m.id}${SUFFIX[k]}`);
-const overlayId = (m: MapDef, o: Overlay) => `${m.id}-${o.id}`;
+export const variantId = (m: MapSource, k: BasemapKind) => (k === mainKind(m) ? m.id : `${m.id}${SUFFIX[k]}`);
+const overlayId = (m: MapSource, o: Overlay) => `${m.id}-${o.id}`;
 
 /** Where the map has data, and where its tiles are asked for: its outline's box (grown with the map). */
-function boxes(m: MapDef): { coverage: BBox[]; bounds?: BBox } {
+function boxes(m: MapSource): { coverage: BBox[]; bounds?: BBox } {
   if (!m.outline) return { coverage: [WORLD] };
   const box = growBox(shapeBox(m.outline), Math.max(0, m.growKm ?? 0));
   return { coverage: [box], bounds: box };
 }
 
 /** The overlays a map draws over its part of an Auto stack. */
-const autoOverlays = (m: MapDef): Overlay[] => (variant(m, 'topo')?.over ?? []).filter((o) => o.inAuto);
+const autoOverlays = (m: MapSource): Overlay[] => (variant(m, 'topo')?.over ?? []).filter((o) => o.inAuto);
 
 /** A map as one layer of a stack of kind `k`: its own edition, or its topo greyed. */
-function layerOf(m: MapDef, k: BasemapKind): Under[] {
+function layerOf(m: MapSource, k: BasemapKind): Under[] {
   const own = variant(m, k),
     base = m.baseFor?.includes(k);
   if (own) return [{ id: variantId(m, k), ...(base && BASE_SATURATION[k] && { saturation: BASE_SATURATION[k] }) }];
@@ -57,18 +57,18 @@ function layerOf(m: MapDef, k: BasemapKind): Under[] {
 }
 
 /** A map's layers in an Auto stack of kind `k`: itself, then its overlays over it. */
-function stackPart(m: MapDef, k: BasemapKind): Under[] {
+function stackPart(m: MapSource, k: BasemapKind): Under[] {
   const own = layerOf(m, k);
   if (!own.length) return [];
   const over = k === 'topo' || k === 'grey' ? autoOverlays(m) : (variant(m, k)?.over ?? []).filter((o) => o.inAuto);
   return [...own, ...over.map((o) => ({ id: overlayId(m, o) }))];
 }
 
-export function deriveBasemaps(maps: MapDef[]): BasemapProvider[] {
+export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
   const byId = new Map(maps.map((m) => [m.id, m]));
   const baseOf = (k: BasemapKind) => maps.find((m) => m.baseFor?.includes(k));
   /** Under a map picked by name: its kind's world map, then the maps of its country it names. */
-  const underByName = (m: MapDef, k: BasemapKind): Under[] | undefined => {
+  const underByName = (m: MapSource, k: BasemapKind): Under[] | undefined => {
     if (m.baseFor) return undefined;
     const base = baseOf(k);
     const local = (m.under ?? []).flatMap((id) => {
@@ -79,7 +79,7 @@ export function deriveBasemaps(maps: MapDef[]): BasemapProvider[] {
     const out = [...(base ? layerOf(base, k) : []), ...local];
     return out.length ? out : undefined;
   };
-  const footprint = (m: MapDef, v?: Variant) =>
+  const footprint = (m: MapSource, v?: Variant) =>
     m.outline && m.growKm !== undefined && v?.cut !== false ? { shape: m.outline.id, growKm: m.growKm } : undefined;
 
   const singles: BasemapProvider[] = [];

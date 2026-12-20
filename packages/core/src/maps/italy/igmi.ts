@@ -2,10 +2,10 @@
 // rock, spot heights, paths (docs/PLAN-italy.md, F). A faint IGM logo is stamped on each tile. IGMI sends no CORS
 // header, so its tiles come through our Worker, cached at the edge. `key=4243` is the layer's number in IGMI's public
 // WMTS template, the same for everyone, not a secret. Past Italy its tiles are white: kept to Italy's outline.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 import { ITALY } from './outline';
 
-export class Igmi implements MapDef {
+export class Igmi implements MapSource {
   readonly id = 'igmi';
   readonly name = 'IGMI';
   readonly provider = { name: 'IGMI (Istituto Geografico Militare)', url: 'https://www.igmi.org' };
@@ -19,7 +19,7 @@ export class Igmi implements MapDef {
   readonly outline = ITALY;
   readonly growKm = 0;
   readonly hillshade = true;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     topo: {
       tiles: {
         relay: 'igmi',

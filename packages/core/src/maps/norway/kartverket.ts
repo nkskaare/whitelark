@@ -1,12 +1,12 @@
 // Norway's topo map from Kartverket, colour and grey, straight from Kartverket's tile cache. Its tiles are empty past
 // Norway, so it is not cut at the border: drawn wherever it has tiles, on top in Auto.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 import { NORWAY } from './outline';
 
 const cache = (layer: string) =>
   `https://cache.kartverket.no/v1/wmts/1.0.0/${layer}/default/webmercator/{z}/{y}/{x}.png`;
 
-export class Kartverket implements MapDef {
+export class Kartverket implements MapSource {
   readonly id = 'kartverket';
   readonly name = 'Kartverket';
   readonly provider = { name: 'Kartverket', url: 'https://www.kartverket.no' };
@@ -18,7 +18,7 @@ export class Kartverket implements MapDef {
   };
   readonly outline = NORWAY;
   readonly hillshade = true;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     topo: { tiles: { url: cache('topo'), tileSize: 256, maxzoom: 18 }, packKb: [16, 17, 16, 8] },
     grey: {
       tiles: { url: cache('topograatone'), tileSize: 256, maxzoom: 18 },

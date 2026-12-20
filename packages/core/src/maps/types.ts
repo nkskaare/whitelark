@@ -67,7 +67,7 @@ export type Variant = {
 /** A grey edition without tiles of its own: the topo map drawn at saturation −1 (BEV, IGN, IGMI). */
 export type Desaturated = { desaturate: true; note?: string };
 
-export interface MapDef {
+export interface MapSource {
   /** Its topo edition's id (or its only edition's); the others get `-grey`, `-ortho`, `-winter`. Saved in views. */
   readonly id: string;
   /** In the picker, under each kind: the source's name. */
@@ -101,4 +101,4 @@ export interface MapDef {
 }
 
 /** A map file's export: made with the server's keys (the app passes none). */
-export type MapClass = new (keys: MapKeys) => MapDef;
+export type MapSourceClass = new (keys: MapKeys) => MapSource;

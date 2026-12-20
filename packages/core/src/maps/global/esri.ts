@@ -1,8 +1,8 @@
 // Esri's World Imagery: high resolution everywhere, under the national imagery in Auto. Free for development only, so
 // not packed.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 
-export class EsriImagery implements MapDef {
+export class EsriImagery implements MapSource {
   readonly id = 'esri-imagery';
   readonly name = 'Esri';
   readonly provider = { name: 'Esri', url: 'https://www.esri.com' };
@@ -13,9 +13,9 @@ export class EsriImagery implements MapDef {
     packable: false,
     note: 'Free for development only',
   };
-  readonly baseFor: MapDef['baseFor'] = ['satellite'];
+  readonly baseFor: MapSource['baseFor'] = ['satellite'];
   readonly hillshade = false;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     satellite: {
       name: 'Esri imagery',
       tiles: {

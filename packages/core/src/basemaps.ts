@@ -4,8 +4,8 @@
 // view; the map engine reads `tiles`; a single map can still be picked by name.
 import type { BBox } from './domain';
 import { deriveBasemaps } from './maps/derive';
-import { MAPS } from './maps/index';
-import type { MapDef } from './maps/types';
+import { MAP_SOURCES } from './maps/index';
+import type { MapSource } from './maps/types';
 import type { TileSource } from './tileSources';
 
 export type BasemapKind = 'topo' | 'grey' | 'winter' | 'satellite';
@@ -65,11 +65,11 @@ export type BasemapProvider = {
   /** Pack bytes per tile, KB at zoom 12 and coarser, 13, 14, 15 and finer (packs.ts). */
   packKb?: [number, number, number, number];
   /** The map this is an edition of; none for an Auto stack. */
-  map?: MapDef;
+  map?: MapSource;
 };
 
 /** The picker's entries, made from the maps (maps/index.ts): one file per map, nothing here per map. */
-export const BASEMAPS: BasemapProvider[] = deriveBasemaps(MAPS);
+export const BASEMAPS: BasemapProvider[] = deriveBasemaps(MAP_SOURCES);
 
 export const DEFAULT_BASEMAP = 'topo';
 

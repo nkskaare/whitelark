@@ -3,14 +3,14 @@
 // 1). No relief of its own and faint contours, so IGN's contour lines are drawn over it, in Auto too. Plan IGN draws
 // its neighbours faintly and IGMI's tiles are white past Italy: IGN grows 1 km past France and lies above IGMI, taking
 // the slivers between the two outlines. Not in packs until IGN's terms for tiles kept on a device are read (decision I).
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 import { FRANCE } from './outline';
 
 /** A layer of IGN's open WMTS. */
 const wmts = (layer: string, format = 'image/png') =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${format}`;
 
-export class Ign implements MapDef {
+export class Ign implements MapSource {
   readonly id = 'ign';
   readonly name = 'IGN';
   readonly provider = { name: "IGN (Institut national de l'information géographique)", url: 'https://www.ign.fr' };
@@ -24,7 +24,7 @@ export class Ign implements MapDef {
   readonly outline = FRANCE;
   readonly growKm = 1;
   readonly hillshade = true;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     topo: {
       tiles: { url: wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), tileSize: 256, maxzoom: 19 },
       over: [

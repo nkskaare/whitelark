@@ -4,8 +4,8 @@
 // the bucket), read tile by tile by the Worker (services/edge). A provider's tile archive is one PMTiles file on its own
 // server, read by range (swisstopo's maps, for offline packs). Where each kind is fetched from is known by the code
 // that fetches it (apps/app/src/map/tileFetch.ts), not here.
-import { MAPS } from './maps/index';
-import type { MapDef } from './maps/types';
+import { MAP_SOURCES } from './maps/index';
+import type { MapSource } from './maps/types';
 
 type TileGrid = {
   tileSize: number;
@@ -74,7 +74,7 @@ export const TERRAIN_TILES: ProviderTiles & { attribution: string } = {
 };
 
 /** Every tile source of the maps: each edition's tiles, its pack tiles and its overlays. */
-function* sourcesOf(maps: MapDef[]): Generator<TileSource> {
+function* sourcesOf(maps: MapSource[]): Generator<TileSource> {
   for (const m of maps)
     for (const v of Object.values(m.variants)) {
       if (!v || 'desaturate' in v) continue;
@@ -85,7 +85,7 @@ function* sourcesOf(maps: MapDef[]): Generator<TileSource> {
 }
 
 /** The prebuilt tile sets the maps use, by name. */
-export function tilesets(maps: MapDef[] = MAPS): Map<string, TilesetTiles> {
+export function tilesets(maps: MapSource[] = MAP_SOURCES): Map<string, TilesetTiles> {
   const out = new Map<string, TilesetTiles>();
   for (const t of sourcesOf(maps)) {
     if (!isTileset(t)) continue;
@@ -96,10 +96,10 @@ export function tilesets(maps: MapDef[] = MAPS): Map<string, TilesetTiles> {
 }
 
 /**
- * The providers our Worker passes on, by name. The Worker makes the maps with its keys (`createMaps`), so a keyed
+ * The providers our Worker passes on, by name. The Worker makes the maps with its keys (`createMapSources`), so a keyed
  * map's upstream address carries its key there, and only there.
  */
-export function relays(maps: MapDef[] = MAPS): Map<string, RelayTiles> {
+export function relays(maps: MapSource[] = MAP_SOURCES): Map<string, RelayTiles> {
   const out = new Map<string, RelayTiles>();
   for (const t of sourcesOf(maps)) {
     if (!isRelay(t)) continue;

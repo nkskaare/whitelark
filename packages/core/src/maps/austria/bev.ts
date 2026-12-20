@@ -3,10 +3,10 @@
 // (docs/PLAN-tilesets.md). Relief drawn in. basemap.at under it, where BEV has no tiles (below zoom 8, or where our
 // tile set can't be reached). Past the border BEV's sheets are empty, and Natural Earth's border is off by a kilometre
 // or more in places: kept 1.5 km inside Austria, where the map under it shows.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 import { AUSTRIA } from './outline';
 
-export class Bev implements MapDef {
+export class Bev implements MapSource {
   readonly id = 'bev';
   readonly name = 'BEV';
   readonly provider = { name: 'BEV (Bundesamt für Eich- und Vermessungswesen)', url: 'https://www.bev.gv.at' };
@@ -19,7 +19,7 @@ export class Bev implements MapDef {
   readonly outline = AUSTRIA;
   readonly growKm = -1.5;
   readonly hillshade = false;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     topo: {
       tiles: { tileset: 'bev-oek', tileSize: 256, minzoom: 8, maxzoom: 15 },
       packKb: [28, 31, 31, 29],

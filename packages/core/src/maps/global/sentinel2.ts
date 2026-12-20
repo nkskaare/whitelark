@@ -1,7 +1,7 @@
 // EOX's Sentinel-2 cloudless mosaic of 2024: 10 m, a summer picture of the whole world, from Copernicus data.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 
-export class Sentinel2 implements MapDef {
+export class Sentinel2 implements MapSource {
   readonly id = 's2-cloudless';
   readonly name = 'Sentinel-2';
   readonly provider = { name: 'EOX', url: 'https://s2maps.eu' };
@@ -13,7 +13,7 @@ export class Sentinel2 implements MapDef {
     note: "To check: EOX gives the 2016 mosaic under CC BY 4.0 and the later ones under CC BY-NC-SA 4.0 (noncommercial). Whitelark is free, but a noncommercial licence may not fit AGENTS.md's 'free data' rule",
   };
   readonly hillshade = false;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     satellite: {
       tiles: {
         url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',

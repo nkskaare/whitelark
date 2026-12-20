@@ -112,9 +112,9 @@ hold fetch code and need their own package; map files hold none. (Decision A.)
 ```
 packages/core/src/maps/
   README.md            "Adding a map": the one page a contributor reads
-  types.ts             MapDef, Variant, Overlay, Footprint, Terms
-  index.ts             the registry: MAPS, in Auto's order, top first
-  derive.ts            MAPS → BasemapProvider[] (the Auto stacks, grey, overlays, boxes, ids)
+  types.ts             MapSource, Variant, Overlay, Footprint, Terms
+  index.ts             the registry: MAP_SOURCES, in Auto's order, top first
+  derive.ts            MAP_SOURCES → BasemapProvider[] (the Auto stacks, grey, overlays, boxes, ids)
   countries.ts         the outlines maps may name: Natural Earth codes, extras, the box to keep
   global/opentopomap.ts  global/esri.ts  global/sentinel2.ts
   norway/kartverket.ts
@@ -183,7 +183,7 @@ export type Variant = {
   note?: string;
 };
 
-export type MapDef = {
+export type MapSource = {
   /** The map's id: its topo variant's id; the others get `-grey`, `-ortho`, `-winter` (decision G). */
   id: string;
   /** In the picker under each kind: the source's name ("IGMI"). */
@@ -211,7 +211,7 @@ export type MapDef = {
 ```ts
 // packages/core/src/maps/index.ts
 /** Every map, in the order they lie in Auto: the first is on top where two meet (docs/PLAN-maps.md). */
-export const MAPS: MapDef[] = [
+export const MAP_SOURCES: MapSource[] = [
   kartverket,
   swisstopo, // above its neighbours: it draws them as fully as Switzerland
   ign, // above IGMI: takes the slivers between France's and Italy's outlines
@@ -249,9 +249,9 @@ here that are not countries, so a new map's country is a shape without touching 
 // rock, spot heights, paths (docs/PLAN-italy.md, F). A faint IGM logo is stamped on each tile. IGMI sends no CORS
 // header, so its tiles come through our Worker, cached at the edge. `key=4243` is the layer's number in IGMI's public
 // WMTS template, the same for everyone, not a secret. Past Italy its tiles are white: kept to Italy's outline.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 
-export const igmi: MapDef = {
+export const igmi: MapSource = {
   id: 'igmi',
   name: 'IGMI',
   attribution: '© IGM (CC BY 4.0)',
@@ -290,7 +290,7 @@ two lines in the Auto stacks, `TILE_KB.igmi`, and the `OTHER_SHAPES` line.
 // (its Liechtenstein lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline). Relief drawn in.
 // Its tiles reach further (5.1–11.5° E, 45.4–48.2° N); drawn that far, its edge with OpenTopoMap ran through
 // Innsbruck, so it is kept to Switzerland's box by name too.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 
 const wmts = (layer: string, ext = 'jpeg') =>
   `https://wmts.geo.admin.ch/1.0.0/ch.${layer.includes('karto') ? '' : 'swisstopo.'}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
@@ -299,7 +299,7 @@ const archive = (layer: string) =>
   `https://data.geo.admin.ch/ch.swisstopo.${layer}/${layer}/ch.swisstopo.${layer}_3857_0.5.pmtiles`;
 const grid = { tileSize: 256, maxzoom: 18 };
 
-export const swisstopo: MapDef = {
+export const swisstopo: MapSource = {
   id: 'swisstopo',
   name: 'swisstopo',
   attribution: '© swisstopo',
@@ -348,20 +348,20 @@ kept to IGN's footprint, and they never fill (the rule `layerOnly` carries today
 
 ## How the rest is derived
 
-| Today, by hand                                                       | Derived from                                                                                                                                      |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `topo`, `grey`, `satellite` stacks' `under` lists                    | `MAPS` in order, reversed (bottom first): the kind's world map at `saturation` −0.5 (topo) or −1 (grey), then each national map with that variant |
-| `bev-grey`, `ign-grey`, `igmi-grey`                                  | `grey: 'desaturate'` (the default): an entry with no tiles, its topo at −1 under its overlays, over the world map at −1                           |
-| `ign-contours` (`layerOnly`)                                         | `Overlay.inAuto`; the derived stack layer carries a flag that `fillTest` and the picker read                                                      |
-| `coverage`, `bounds` (hand boxes)                                    | The footprint's outline: coverage the boxes of its rings, grown by `growKm`; bounds the box of those boxes (decision E)                           |
-| `fills: 'no'` …                                                      | The footprint's country, for a `direct` or `archive` map; none from our own API (as `fromOurApi` today) or for an overlay                         |
-| Each single map's `under: [{ id: 'opentopomap', saturation: -0.5 }]` | The kind's world map, then the map's own `under` (BEV: basemap.at)                                                                                |
-| `scripts/outlines.ts` `COUNTRIES`, `FINE`, `KEEP`                    | `countries.ts`; the fine tolerance for every country a map's footprint names (they all meet a neighbour's map in Auto)                            |
-| `shapes.ts` `OTHER_SHAPES`                                           | `countries.ts` minus `COUNTRY_NAMES`                                                                                                              |
-| `packs.ts` `TILE_KB`                                                 | `Variant.packKb` (`terrain` stays in `packs.ts`)                                                                                                  |
-| `MapView.tsx` `BASE_LAYERS` (8 slots)                                | The longest derived stack (`maxStackLength()` from core)                                                                                          |
-| `MapView.tsx` `isTileset \|\| isArchive \|\| isRelay`                | `directUrl(tiles)` in `tileSources.ts`: the address MapLibre may fetch itself, or none                                                            |
-| The stacks' notes ("Kartverket in Norway, …")                        | Joined from the maps' names and countries                                                                                                         |
+| Today, by hand                                                       | Derived from                                                                                                                                             |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `topo`, `grey`, `satellite` stacks' `under` lists                    | `MAP_SOURCES` in order, reversed (bottom first): the kind's world map at `saturation` −0.5 (topo) or −1 (grey), then each national map with that variant |
+| `bev-grey`, `ign-grey`, `igmi-grey`                                  | `grey: 'desaturate'` (the default): an entry with no tiles, its topo at −1 under its overlays, over the world map at −1                                  |
+| `ign-contours` (`layerOnly`)                                         | `Overlay.inAuto`; the derived stack layer carries a flag that `fillTest` and the picker read                                                             |
+| `coverage`, `bounds` (hand boxes)                                    | The footprint's outline: coverage the boxes of its rings, grown by `growKm`; bounds the box of those boxes (decision E)                                  |
+| `fills: 'no'` …                                                      | The footprint's country, for a `direct` or `archive` map; none from our own API (as `fromOurApi` today) or for an overlay                                |
+| Each single map's `under: [{ id: 'opentopomap', saturation: -0.5 }]` | The kind's world map, then the map's own `under` (BEV: basemap.at)                                                                                       |
+| `scripts/outlines.ts` `COUNTRIES`, `FINE`, `KEEP`                    | `countries.ts`; the fine tolerance for every country a map's footprint names (they all meet a neighbour's map in Auto)                                   |
+| `shapes.ts` `OTHER_SHAPES`                                           | `countries.ts` minus `COUNTRY_NAMES`                                                                                                                     |
+| `packs.ts` `TILE_KB`                                                 | `Variant.packKb` (`terrain` stays in `packs.ts`)                                                                                                         |
+| `MapView.tsx` `BASE_LAYERS` (8 slots)                                | The longest derived stack (`maxStackLength()` from core)                                                                                                 |
+| `MapView.tsx` `isTileset \|\| isArchive \|\| isRelay`                | `directUrl(tiles)` in `tileSources.ts`: the address MapLibre may fetch itself, or none                                                                   |
+| The stacks' notes ("Kartverket in Norway, …")                        | Joined from the maps' names and countries                                                                                                                |
 
 Winter: only swisstopo has a winter map today, and there is no winter Auto. Derivation makes an Auto per kind only
 where two or more maps have that variant, so nothing changes until a second winter map comes (decision F).
@@ -375,7 +375,7 @@ where two or more maps have that variant, so nothing changes until a second wint
 | that needs a new access kind (as relay was)                                       | the above, plus `tileSources.ts` (the type, `directUrl`), `tileFetch.ts`, and the Worker's route and test, once           |
 | that moves a neighbour's border                                                   | the neighbour's file too (its `growKm`), as Italy changed swisstopo's and IGN's                                           |
 
-No test file and no MapView change: the contract test (decision H) runs over every map in `MAPS`, and a failure says
+No test file and no MapView change: the contract test (decision H) runs over every map in `MAP_SOURCES`, and a failure says
 which map and place. The app's README describes how Auto is put together and points at `maps/`, instead of listing
 the maps in prose (`apps/app/README.md` lines 180–200 today), so it doesn't change per map either (decision I).
 
@@ -388,7 +388,7 @@ key (AGENTS.md: keyed sources only through our servers):
 
 ```ts
 // in maps/france/ign.ts, a second map of France (or a variant, decision J)
-export const ignScan25: MapDef = {
+export const ignScan25: MapSource = {
   id: 'ign-scan25',
   name: 'IGN SCAN 25',
   attribution: '© IGN, SCAN 25',
@@ -431,7 +431,7 @@ export const ignScan25: MapDef = {
 What was built differs from the proposal where the user decided otherwise; `packages/core/src/maps/types.ts` and its
 README are the reference, the sketches above are kept as written.
 
-- **Maps are classes, made with the server's keys.** `MapClass = new (keys: MapKeys) => MapDef`; `createMaps(keys)`
+- **Maps are classes, made with the server's keys.** `MapSourceClass = new (keys: MapKeys) => MapSource`; `createMapSources(keys)`
   makes them all. The Worker passes its `MAP_KEY_<NAME>` secrets as `{ <name>: value }` (`mapKeys` in
   `services/edge/src/relay.ts`), so a keyed map puts its key in its own `upstream` and only the Worker's copy has it.
   This replaces K's `RelayTiles.key` and `RELAY_` names. (Lantmäteriet for Sweden would come the same way.)
@@ -446,6 +446,10 @@ README are the reference, the sketches above are kept as written.
 - **H, the rule refined**: a pair is skipped only where neither map grows past its border and one stops short of it
   (Austria and Italy); two maps that stop at their borders must still cover the slivers. Checked by setting IGN's
   `growKm` to 0 and swisstopo's to −1: the test fails at the border where it should.
+- **Named `MapSource`**, not `MapDef`: one map from one provider, with its editions (one provider may have several,
+  as IGN would with SCAN 25), in the source registry's words. `MAP_SOURCES` are the made maps,
+  `createMapSources(keys)` makes them, `MAP_SOURCE_CLASSES` lists the classes. `BasemapProvider` (the picker's
+  entries made from them) keeps its name.
 - **A confirmed**, in core. A self-registering pattern (maps registering themselves, so core needn't list them) is
   left for later.
 
@@ -473,7 +477,7 @@ README are the reference, the sketches above are kept as written.
   keep `topo`, `grey`, `satellite`. Two ids change: `kartverket-greyscale` → `kartverket-grey`, `basemap-ortho` →
   `basemap-at-ortho`, both added to `RENAMED_BASEMAPS` so saved views and pack requests still load.
 - **H. One contract test over every map** (`maps.test.ts`), with no map's name in it:
-  - each map's file is in `MAPS`, ids are unique, every variant has tiles with `{z}`, `{x}`, `{y}` (or a relay or
+  - each map's file is in `MAP_SOURCES`, ids are unique, every variant has tiles with `{z}`, `{x}`, `{y}` (or a relay or
     tile set name that passes the name check), `terms.licence` and `terms.source` set, `packKb` set when packable (Sentinel-2 is packable and has the default today: to measure);
   - every footprint's country has an outline (else: "run `npx tsx scripts/outlines.ts <file> <id>`");
   - for every pair of national maps in a stack whose outlines come within 3 km of each other, a walk every 300 m

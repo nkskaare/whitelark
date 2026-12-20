@@ -1,9 +1,9 @@
 // OpenTopoMap: an open topo map of the whole world, from OpenStreetMap and SRTM. Under every national map in Auto (and
 // under each picked by name), and a map of its own. Its tile policy asks for light use and no bulk downloads, so it is
 // not packed.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 
-export class OpenTopoMap implements MapDef {
+export class OpenTopoMap implements MapSource {
   readonly id = 'opentopomap';
   readonly name = 'OpenTopoMap';
   readonly provider = { name: 'OpenTopoMap', url: 'https://opentopomap.org' };
@@ -14,9 +14,9 @@ export class OpenTopoMap implements MapDef {
     packable: false,
     note: 'Tile policy: light use, no bulk downloads',
   };
-  readonly baseFor: MapDef['baseFor'] = ['topo', 'grey', 'winter'];
+  readonly baseFor: MapSource['baseFor'] = ['topo', 'grey', 'winter'];
   readonly hillshade = false;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     topo: { tiles: { url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 17 } },
   };
   readonly note = 'Open topo map for everywhere; the national maps are finer';

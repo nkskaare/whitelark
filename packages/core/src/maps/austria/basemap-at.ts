@@ -1,13 +1,13 @@
 // Austria's open web map: streets, paths, names, rock and glacier, no contour lines; under BEV, which has only zooms 8
 // to 15. The sharp version (512 px tiles drawn at 256). White past Austria: kept 1.5 km inside it, as BEV. Its
 // orthophoto (30 cm) is 404 past Austria, so it is drawn wherever it has tiles.
-import type { MapDef } from '../types';
+import type { MapSource } from '../types';
 import { AUSTRIA } from './outline';
 
 const wmts = (layer: string, ext: string) =>
   `https://mapsneu.wien.gv.at/basemap/${layer}/normal/google3857/{z}/{y}/{x}.${ext}`;
 
-export class BasemapAt implements MapDef {
+export class BasemapAt implements MapSource {
   readonly id = 'basemap-at';
   readonly name = 'basemap.at';
   readonly provider = { name: 'basemap.at (the Austrian states and cities)', url: 'https://basemap.at' };
@@ -20,7 +20,7 @@ export class BasemapAt implements MapDef {
   readonly outline = AUSTRIA;
   readonly growKm = -1.5;
   readonly hillshade = true;
-  readonly variants: MapDef['variants'] = {
+  readonly variants: MapSource['variants'] = {
     topo: {
       tiles: { url: wmts('bmaphidpi', 'jpeg'), tileSize: 256, maxzoom: 19 },
       packKb: [51, 46, 36, 34],

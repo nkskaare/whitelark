@@ -22,7 +22,7 @@ import {
   TbRestore,
   TbX,
 } from 'react-icons/tb';
-import { MAPS, SOURCES, type Scale, type ScaleId } from '@whitelark/core';
+import { MAP_SOURCES, SOURCES, type Scale, type ScaleId } from '@whitelark/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
@@ -553,7 +553,7 @@ function Sources() {
       <section>
         <h4>Maps and terrain</h4>
         <ul>
-          {MAPS.map((m) => (
+          {MAP_SOURCES.map((m) => (
             <li key={m.id}>
               <b>{m.name}</b> ({m.provider.name}). {m.terms.licence.name}, credit: {m.attribution}.
             </li>
