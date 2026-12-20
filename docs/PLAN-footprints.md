@@ -37,6 +37,17 @@ mask, which core file a forecast goes in, and which box a station network is fet
 
 ## The idea: footprints and build areas, from one shape library
 
+**Words**, one meaning each, in the code and the docs:
+
+- **footprint**: the shape that says where a source has data (a model's domain, a map's country, a service's
+  micro-regions). What a source _is_.
+- **build area**: where our builder makes things ahead.
+- **mask**: a footprint _applied_: the builder's land mask (`LandMask`, the cells to fetch), a map cut at its border
+  pixel by pixel (`map/tileMask.ts`). The masks keep their names; what they are made from becomes footprints and
+  build areas.
+- **shape**: any named polygon in the library (a country, a province, a domain, a build area), what footprints and
+  build areas are made of.
+
 The shapes are named polygons in `packages/core` (`outlines.ts` grows into a small shape library): countries and
 provinces from Natural Earth (as today), models' domains, the build areas below. They are tested the same way
 (`inShape`, `kmToShape`, `boxAgainstShape`, as `inRegion` and its siblings today), and a footprint may grow or shrink a
