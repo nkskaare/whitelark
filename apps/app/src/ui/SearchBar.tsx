@@ -8,7 +8,7 @@
 import { useQueries } from '@tanstack/react-query';
 import {
   PLACE_KIND_NAMES,
-  REGIONS,
+  COUNTRIES as COUNTRY_SHAPES,
   formatLatLon,
   parseCoordinate,
   rankPlaces,
@@ -96,7 +96,7 @@ const DEBOUNCE_MS = 250;
 const MIN_LETTERS = 2;
 const SHOWN = 30;
 
-const REGION_NAME = Object.fromEntries(REGIONS.map((r) => [r.id, r.name]));
+const REGION_NAME = Object.fromEntries(COUNTRY_SHAPES.map((c) => [c.id, c.name]));
 const placeCountries = searchRegions().map((id) => REGION_NAME[id]);
 const COUNTRIES =
   placeCountries.length > 1

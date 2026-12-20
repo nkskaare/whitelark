@@ -41,6 +41,8 @@ const OLD_COVERAGE: Record<string, 'world' | BBox[]> = {
   tawes: [AUSTRIA],
   'lwd-tirol': [TIROL],
   rainviewer: 'world',
+  'kartverket-names': [NORWAY, SVALBARD],
+  'geoadmin-names': [SWITZERLAND],
 };
 
 type Prefer = Partial<Record<Port, string[]>>;
@@ -59,6 +61,7 @@ const OLD_REGIONS: Record<string, Prefer> = {
     avalanche: ['varsom'],
     observations: ['regobs'],
     stations: ['frost', 'nve', 'vegvesen'],
+    places: ['kartverket-names'],
     uv: ['uv-daily'],
     radar: ['rainviewer'],
   },
@@ -76,6 +79,7 @@ const OLD_REGIONS: Record<string, Prefer> = {
     aloft: ['icon', 'ecmwf', 'gfs'],
     avalanche: ['slf'],
     stations: ['meteoswiss', 'imis'],
+    places: ['geoadmin-names'],
     uv: ['uv-daily'],
     radar: ['rainviewer'],
   },
