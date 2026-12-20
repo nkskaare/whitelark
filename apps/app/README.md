@@ -18,7 +18,8 @@ whitelark.app: the conditions, our map tile sets, and the wind model, which the 
   `/api/conditions/cells` for every model at the finest cells around them.
 - **The area's bundle** from `pnpm ingest` ([services/ingest](../../services/ingest/README.md)): kept in the Cache API,
   it answers offline and in pack mode.
-- **Map and terrain tiles** straight from each provider (`map/tileFetch.ts`); our prebuilt tile sets from our own
+- **Map and terrain tiles** straight from each provider (`map/tileFetch.ts`), or from a provider's PMTiles archive by
+  range (swisstopo's, for packs); our prebuilt tile sets from our own
   `/api/tilesets/<name>/{z}/{x}/{y}` (the Worker).
 - **Offline packs** in OPFS (`data/packStore.ts`). In pack mode nothing goes to the network.
 

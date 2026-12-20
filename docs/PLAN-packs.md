@@ -23,6 +23,24 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - 2026-12-20: decision D **confirmed** by the user: packs keep the whole weather run, no horizon picker.
 - 2026-12-20: decisions A, C, F, G and H **confirmed** as drafted: all decisions confirmed. Next: step 1 (the
   registry). Open: Kartverket's and basemap.at's terms for offline use (questions 1 and 2).
+- 2026-12-20: **step 1 done.** The user asked for it to be agnostic of the map provider, reusing the interfaces we
+  have. So:
+  - Which layers draw a map tile, whole or clipped, moved from MapView into core (`mapStack.ts`). The map online and
+    packs now ask the same rule.
+  - A provider's PMTiles archive is a third kind of `TileSource` (`pmtiles`), read by range in `tileFetch.ts`.
+  - A map may name where packs read it (`packTiles`: swisstopo's archives, colour and grey). `packable` now follows
+    the terms: BEV yes; OpenTopoMap and Esri no.
+  - `packs.ts`: `planPack(box, {basemap, detail, model})` gives the maps (with credits), the blank share and where,
+    the terrain, the one weather model (Auto at the centre) and its blank share, and the bytes against the limit.
+    `fittingDetail` gives the finest detail that fits.
+  - Tested over Hemsedal, Davos, Innsbruck, the Rätikon (Swiss–Austrian border: no gap) and the Ötztal (Italy blank).
+    In the browser, the online map draws as before at the Rätikon, and a swisstopo tile comes out of its archive.
+  - **Found:** tiles as the servers send them are 2–5× bigger than today's prebuilt WebP packs (Kartverket's PNG about
+    60 KB at z14, AWS's terrain about 100 KB). A Hemsedal pack is about 83 MB at Detailed, against 22 MB prebuilt. So
+    the terrain stops at z12 (its data is about 30 m; finer zooms only blow it up), and step 2 should re-encode map
+    tiles on the device. Until then the limit allows smaller boxes than decision I's table: see the table there.
+  - Along Austria's borders, the last 1.5 km of Austria is blank in a pack: online, OpenTopoMap shows there.
+  - Next: step 2, building on the device.
 
 ## What exists
 
@@ -105,6 +123,11 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   | Overview | ~1             | ~20 000 km² | Jotunheimen to Hemsedal, whole  |
   | Standard | ~2.7           | ~9 000 km²  | 95 × 95 km                      |
   | Detailed | ~4.5           | ~5 000 km²  | 70 × 70 km: a long ski traverse |
+
+  Measured in step 1, with tiles as the servers send them (`planPack`, not yet re-encoded), the limit allows less. At
+  61° N (Kartverket's PNG): Overview ~5 MB per 100 km² (~5 000 km², 70 × 70 km), Standard ~10 (~2 500 km², 50 × 50
+  km), Detailed ~17 (~1 500 km², 38 × 38 km). In the Alps (47° N: swisstopo, BEV; a tile covers more ground): ~2, ~3
+  and ~8 MB per 100 km². Re-encoding on the device (step 2) should bring these near the table's.
 
   While drawing, the panel shows the estimate (tiles counted at each zoom, times the bytes per tile measured for each
   map: national maps differ) and stops the box growing past the limit at the chosen detail, offering a lower one.

@@ -30,8 +30,14 @@ export type BasemapProvider = {
   attribution: string;
   /** Draw our hillshade on top (topo maps without their own relief). Off for imagery. */
   hillshade: boolean;
-  /** Possible to put in an offline pack (technically; licences aside in the POC). */
+  /**
+   * May go in an offline pack: its terms allow tiles kept on a device, and we may fetch a box of them
+   * (docs/PLAN-packs.md, decision B). OpenTopoMap's terms forbid bulk downloads; Esri's imagery is for development
+   * only. A stack (Auto) is packable when some of its maps are; a pack keeps only those.
+   */
   packable: boolean;
+  /** Where a pack reads the map's tiles, when not from `tiles`: swisstopo's own archive, as its terms ask. */
+  packTiles?: TileSource;
   /**
    * Maps drawn underneath, bottom first, showing where the ones above are empty: Kartverket's tiles are empty outside
    * Norway, swisstopo's outside a box around Switzerland, so an open map fills the rest. `saturation` (−1 grey … 0 as
@@ -80,6 +86,9 @@ const AUSTRIAN_FOOTPRINT = { shape: 'at', growKm: -1.5 };
 
 const swisstopo = (layer: string, ext = 'jpeg') =>
   `https://wmts.geo.admin.ch/1.0.0/ch.${layer.includes('karto') ? '' : 'swisstopo.'}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
+/** swisstopo's maps as one PMTiles file each, from its download service (data.geo.admin.ch): for offline use. */
+const swisstopoArchive = (layer: string) =>
+  `https://data.geo.admin.ch/ch.swisstopo.${layer}/${layer}/ch.swisstopo.${layer}_3857_0.5.pmtiles`;
 const kartverket = (layer: string) =>
   `https://cache.kartverket.no/v1/wmts/1.0.0/${layer}/default/webmercator/{z}/{y}/{x}.png`;
 
@@ -92,7 +101,7 @@ export const BASEMAPS: BasemapProvider[] = [
     coverage: [WORLD],
     attribution: "Each country's own map, OpenTopoMap elsewhere",
     hillshade: true,
-    packable: false,
+    packable: true,
     under: [
       { id: 'opentopomap', saturation: -0.5 },
       { id: 'basemap-at' },
@@ -110,7 +119,7 @@ export const BASEMAPS: BasemapProvider[] = [
     coverage: [WORLD],
     attribution: "Each country's own map, OpenTopoMap elsewhere",
     hillshade: true,
-    packable: false,
+    packable: true,
     under: [
       { id: 'opentopomap', saturation: -1 },
       { id: 'basemap-at-grey' },
@@ -170,7 +179,7 @@ export const BASEMAPS: BasemapProvider[] = [
     coverage: [WORLD],
     attribution: "Each country's own imagery, Esri elsewhere",
     hillshade: false,
-    packable: false,
+    packable: true,
     under: [{ id: 'esri-imagery' }, { id: 'basemap-ortho' }],
     note: 'The national imagery where there is one: basemap.at in Austria; Esri elsewhere',
   },
@@ -187,7 +196,7 @@ export const BASEMAPS: BasemapProvider[] = [
     },
     attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
     hillshade: false,
-    packable: true,
+    packable: false,
     note: 'High resolution; free for development only',
   },
   {
@@ -215,6 +224,7 @@ export const BASEMAPS: BasemapProvider[] = [
     coverage: [SWITZERLAND],
     bounds: SWISSTOPO_TILES,
     tiles: { url: swisstopo('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },
+    packTiles: { pmtiles: swisstopoArchive('pixelkarte-farbe'), tileSize: 256, maxzoom: 18 },
     fills: 'ch',
     footprint: SWISS_FOOTPRINT,
     attribution: '© swisstopo',
@@ -230,6 +240,7 @@ export const BASEMAPS: BasemapProvider[] = [
     coverage: [SWITZERLAND],
     bounds: SWISSTOPO_TILES,
     tiles: { url: swisstopo('pixelkarte-grau'), tileSize: 256, maxzoom: 18 },
+    packTiles: { pmtiles: swisstopoArchive('pixelkarte-grau'), tileSize: 256, maxzoom: 18 },
     fills: 'ch',
     footprint: SWISS_FOOTPRINT,
     attribution: '© swisstopo',
@@ -276,7 +287,7 @@ export const BASEMAPS: BasemapProvider[] = [
     footprint: AUSTRIAN_FOOTPRINT,
     attribution: '© BEV (CC BY 4.0)',
     hillshade: false,
-    packable: false,
+    packable: true,
     under: [{ id: 'opentopomap', saturation: -0.5 }, { id: 'basemap-at' }],
     note: "Austria's national map: 1:250 000, and 1:50 000 from zoom 13; basemap.at where BEV has no tiles",
   },
@@ -288,7 +299,7 @@ export const BASEMAPS: BasemapProvider[] = [
     coverage: [AUSTRIA],
     attribution: '© BEV (CC BY 4.0)',
     hillshade: false,
-    packable: false,
+    packable: true,
     under: [{ id: 'opentopomap', saturation: -1 }, { id: 'basemap-at-grey' }, { id: 'bev', saturation: -1 }],
     note: "Austria's national map, greyscale",
   },

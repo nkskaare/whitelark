@@ -1,14 +1,7 @@
 // A national map drawn only inside its footprint (basemaps.ts `footprint`, in Auto): the map's mask. A tile across the
 // border is clipped to the shape grown by the footprint's margin; a tile wholly outside is not fetched (MapView's
 // whitelark-tile).
-import { shape, type BBox, type BasemapProvider, type Shape } from '@whitelark/core';
-
-export type TileArea = { shape: Shape; growKm: number };
-
-/** A map's footprint as the tile handler uses it; none for a map drawn wherever it has tiles. */
-export function tileArea(p: BasemapProvider): TileArea | undefined {
-  return p.footprint && { shape: shape(p.footprint.shape), growKm: p.footprint.growKm };
-}
+import type { BBox, TileArea } from '@whitelark/core';
 
 const ringBoxes = new WeakMap<[number, number][], BBox>();
 function ringBox(ring: [number, number][]): BBox {

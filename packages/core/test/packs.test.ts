@@ -1,0 +1,111 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { basemap } from '../src/basemaps';
+import type { BBox } from '../src/domain';
+import { mercatorBox, mercatorRange, stackLayers, tileLayers } from '../src/mapStack';
+import {
+  fittingDetail,
+  packSource,
+  packTileLayers,
+  packTiles,
+  packWeather,
+  planPack,
+  PACK_MAX_BYTES,
+} from '../src/packs';
+import { isArchive } from '../src/tileSources';
+
+const box = (west: number, south: number, east: number, north: number): BBox => ({ west, south, east, north });
+const HEMSEDAL = box(8.3, 60.8, 8.75, 60.98);
+const DAVOS = box(9.7, 46.7, 9.95, 46.88);
+const INNSBRUCK = box(11.2, 47.15, 11.55, 47.32);
+/** Across the Swiss–Austrian border: the Rätikon, Prättigau to Montafon. */
+const RATIKON = box(9.75, 46.95, 10.0, 47.1);
+/** Across Austria's border with Italy: the Ötztal Alps, Obergurgl to Val Senales. */
+const OTZTAL = box(10.85, 46.7, 11.1, 46.88);
+
+test('mercatorRange finds the tiles mercatorBox draws', () => {
+  for (const z of [8, 12, 15]) {
+    const r = mercatorRange(DAVOS, z);
+    const nw = mercatorBox(z, r.x0, r.y0),
+      se = mercatorBox(z, r.x1, r.y1);
+    assert.ok(nw.west <= DAVOS.west && nw.north >= DAVOS.north, `z${z} north-west`);
+    assert.ok(se.east >= DAVOS.east && se.south <= DAVOS.south, `z${z} south-east`);
+  }
+});
+
+test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles skip OpenTopoMap's inside Norway", () => {
+  const ids = stackLayers(basemap('topo')).map((l) => l.map.id);
+  assert.deepEqual(ids, ['opentopomap', 'basemap-at', 'bev', 'swisstopo', 'kartverket']);
+  const [z, { x0: x, y0: y }] = [14, mercatorRange(box(8.5, 60.9, 8.51, 60.91), 14)];
+  assert.deepEqual(
+    tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
+    [['kartverket', 'whole']],
+  );
+});
+
+test('a pack of Hemsedal: Kartverket only, nothing blank, the same tiles as the prebuilt pack', () => {
+  const p = planPack(HEMSEDAL, { basemap: 'topo', detail: 'detailed' });
+  assert.deepEqual(p.map.maps, ['kartverket']);
+  assert.equal(p.map.blank, 0);
+  assert.deepEqual(p.map.credits, ['© Kartverket']);
+  // The prebuilt Hemsedal pack (build_pack.py) has 1470 tiles at z15, the same box.
+  let z15 = 0;
+  for (const t of packTiles(HEMSEDAL, 15)) if (t.z === 15) z15++;
+  assert.equal(z15, 1470);
+  assert.equal(p.weather.model, 'met-nordic');
+  assert.equal(p.weather.blank, 0);
+  assert.ok(p.fits);
+});
+
+test('a pack of Davos reads swisstopo from its archive, and Innsbruck gets BEV over basemap.at', () => {
+  const d = planPack(DAVOS, { basemap: 'topo', detail: 'standard' });
+  // Zoomed out, the box's tiles reach Austria (a z8 tile is 1.4° wide): its maps draw there, as online.
+  assert.ok(d.map.maps.includes('swisstopo'));
+  assert.equal(d.map.blank, 0);
+  assert.equal(d.weather.model, 'icon-ch');
+  const swiss = stackLayers(basemap('topo')).find((l) => l.map.id === 'swisstopo')!;
+  assert.ok(isArchive(packSource(swiss)));
+  const i = planPack(INNSBRUCK, { basemap: 'topo', detail: 'standard' });
+  assert.ok(i.map.maps.includes('bev') && i.map.maps.includes('basemap-at'), i.map.maps.join());
+  assert.equal(i.map.blank, 0);
+});
+
+test('across the Swiss–Austrian border, every tile is drawn: swisstopo and the Austrian maps meet, no gap', () => {
+  const p = planPack(RATIKON, { basemap: 'topo', detail: 'standard' });
+  assert.ok(p.map.maps.includes('swisstopo') && p.map.maps.includes('bev'), p.map.maps.join());
+  assert.equal(p.map.blank, 0);
+});
+
+test('across the Italian border, the Italian side is blank: OpenTopoMap may not be packed', () => {
+  const p = planPack(OTZTAL, { basemap: 'topo', detail: 'standard' });
+  assert.ok(p.map.blank > 0.2 && p.map.blank < 0.8, `${p.map.blank}`);
+  // Italy has no outline yet: "elsewhere". Austria's maps stop 1.5 km short of its border (OpenTopoMap shows there
+  // online), so the last stretch of Austria is blank too.
+  assert.deepEqual(p.map.blankIn.sort(), ['', 'at']);
+  assert.ok(!p.map.maps.includes('opentopomap'));
+  for (const { z, x, y } of packTiles(OTZTAL, 12))
+    for (const t of packTileLayers(basemap('topo'), z, x, y)) assert.notEqual(t.layer.map.id, 'opentopomap');
+});
+
+test('one weather model: Auto picks at the centre, a picked one is kept, and past its edge is blank', () => {
+  // A box over MET Nordic's south edge (54.5° N), in Denmark and the Baltic: half without MET Nordic.
+  const edge = box(9.0, 53.5, 10.0, 55.5);
+  const w = packWeather(edge, 'met-nordic');
+  assert.equal(w.model, 'met-nordic');
+  assert.ok(w.blank > 0.3 && w.blank < 0.7, `${w.blank}`);
+  assert.equal(packWeather(HEMSEDAL, 'ecmwf').model, 'ecmwf');
+  assert.ok(packWeather(HEMSEDAL, 'ecmwf').files < packWeather(HEMSEDAL).files, 'a 9 km model has fewer tiles');
+});
+
+test('the size limit: a big box fits only at a lower detail, a huge one not at all', () => {
+  const small = fittingDetail(HEMSEDAL, { basemap: 'topo' });
+  assert.equal(small, 'detailed');
+  // Hemsedal and the mountains around, about 55 × 55 km.
+  const big = box(7.9, 60.7, 8.9, 61.2);
+  const b = planPack(big, { basemap: 'topo', detail: 'detailed' });
+  assert.ok(!b.fits && b.bytes > PACK_MAX_BYTES);
+  const d = fittingDetail(big, { basemap: 'topo' });
+  assert.ok(d && d !== 'detailed', d);
+  // Jotunheimen to Hemsedal, about 110 × 110 km: too big even as an overview.
+  assert.equal(fittingDetail(box(7.6, 60.6, 9.6, 61.6), { basemap: 'topo' }), undefined);
+});

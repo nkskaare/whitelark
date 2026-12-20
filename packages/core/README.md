@@ -8,7 +8,9 @@ field names. Tests in `test/` (`pnpm --filter @whitelark/core test`).
 | `domain.ts`, `ports.ts`                            | The domain types, and the **ports** the adapters fill (`AvalancheForecastSource`, `ObservationSource`, `WeatherModelSource`, `DailyConditionsSource`, …) |
 | `areas.ts`, `conditions.ts`, `daily.ts`            | Areas; the one time model (which data answers for an instant); daily values                                                                              |
 | `sources.ts`, `shapes.ts`, `outlines.ts`           | The source registry: each source and its footprint, one order per port, build areas; the shapes (country outlines) footprints are made of                |
-| `basemaps.ts`, `tileSources.ts`                    | Base maps and terrain tiles, with coverage, credit and cache name                                                                                        |
+| `basemaps.ts`, `tileSources.ts`                    | Base maps and terrain tiles, with coverage, credit and cache name; tiles come from a provider, one of our tile sets, or a provider's PMTiles archive     |
+| `mapStack.ts`                                      | A base map as layers, and which of them draw a map tile (whole or clipped): one rule for the map online and for offline packs                            |
+| `packs.ts`                                         | What an offline pack of a box holds (map tiles as the map shows them, terrain, one weather model) and its size before download (docs/PLAN-packs.md)      |
 | `scales.ts`                                        | The absolute colour scales: a colour always means the same amount                                                                                        |
 | `tiles.ts`, `pmtiles.ts`, `grid.ts`                | The weather tile lattice, levels and format; sampling a grid                                                                                             |
 | `atmosphere.ts`, `aloft.ts`                        | Freezing level and cloud base and top from a pressure-level column; wind aloft                                                                           |
