@@ -104,8 +104,8 @@ country. That is the only per-place preference left, and the plan expects few.
   the four and checks that the model, aloft source, avalanche service, stations and daily products picked are the
   same before and after.
 - H. **Offline packs are a box the user draws, plus a forecast length.** The user picks a box on the map and how far
-  ahead the weather should reach (say 2 or 5 days). Only the tiles inside the box are downloaded, as packs do today (Davos's); a country decides
-  which map, never how much of it. From the box we work out the rest, by shape:
+  ahead the weather should reach (say 2 or 5 days). Only the tiles inside the box are downloaded, as packs do today
+  (Davos's): a country decides which map, never how much of it. From the box we work out the rest, by shape:
   - **the map**: the national maps whose country shapes meet the box, stacked as online (Auto), with the open map
     under them; the pack builder's `--country` goes;
   - **the terrain**: the finest open terrain model whose shape covers the box, else the global one;
