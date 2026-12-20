@@ -37,11 +37,22 @@ test('mercatorRange finds the tiles mercatorBox draws', () => {
 
 test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles skip OpenTopoMap's inside Norway", () => {
   const ids = stackLayers(basemap('topo')).map((l) => l.map.id);
-  assert.deepEqual(ids, ['opentopomap', 'basemap-at', 'bev', 'swisstopo', 'kartverket']);
+  assert.deepEqual(ids, ['opentopomap', 'basemap-at', 'bev', 'igmi', 'ign', 'ign-contours', 'swisstopo', 'kartverket']);
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(8.5, 60.9, 8.51, 60.91), 14)];
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
     [['kartverket', 'whole']],
+  );
+});
+
+test("in France: OpenTopoMap skipped under IGN, and IGN's contour lines drawn over it, never filling it", () => {
+  const [z, { x0: x, y0: y }] = [14, mercatorRange(box(6.84, 45.92, 6.85, 45.93), 14)]; // Chamonix
+  assert.deepEqual(
+    tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
+    [
+      ['ign', 'whole'],
+      ['ign-contours', 'whole'],
+    ],
   );
 });
 
@@ -78,12 +89,10 @@ test('across the Swiss–Austrian border, every tile is drawn: swisstopo and the
   assert.equal(p.map.blank, 0);
 });
 
-test('across the Italian border, the Italian side is blank: OpenTopoMap may not be packed', () => {
+test('across the Italian border, IGMI fills the Italian side: no tile left blank', () => {
   const p = planPack(OTZTAL, { basemap: 'topo', detail: 'standard' });
-  assert.ok(p.map.blank > 0.2 && p.map.blank < 0.8, `${p.map.blank}`);
-  // Italy has no outline yet: "elsewhere". Austria's maps stop 1.5 km short of its border (OpenTopoMap shows there
-  // online), so the last stretch of Austria is blank too.
-  assert.deepEqual(p.map.blankIn.sort(), ['', 'at']);
+  assert.ok(p.map.maps.includes('igmi') && p.map.maps.includes('bev'), p.map.maps.join());
+  assert.equal(p.map.blank, 0);
   assert.ok(!p.map.maps.includes('opentopomap'));
   for (const { z, x, y } of packTiles(OTZTAL, 12))
     for (const t of packTileLayers(basemap('topo'), z, x, y)) assert.notEqual(t.layer.map.id, 'opentopomap');

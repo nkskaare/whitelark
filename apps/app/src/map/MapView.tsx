@@ -14,6 +14,7 @@ import type { OpenPack } from '../data/packStore';
 import {
   basemap,
   isArchive,
+  isRelay,
   isTileset,
   mercatorBox,
   stackLayers,
@@ -1203,6 +1204,9 @@ const BASE_LAYERS = [
   'base-under-2',
   'base-under-3',
   'base-under-4',
+  'base-under-5',
+  'base-under-6',
+  'base-under-7',
   'base',
   'base-over-0',
   'base-over-1',
@@ -1231,7 +1235,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
     const { tileSize, minzoom, maxzoom } = l.tiles,
       b = l.bounds;
     // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
-    const url = isTileset(l.tiles) || isArchive(l.tiles) ? undefined : l.tiles.url,
+    const url = isTileset(l.tiles) || isArchive(l.tiles) || isRelay(l.tiles) ? undefined : l.tiles.url,
       own = !url || !!l.filled || !!l.area;
     if (own) rasters.set(id, l);
     m.addSource(id, {

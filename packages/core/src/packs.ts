@@ -54,6 +54,7 @@ const TILE_KB: Record<string, [number, number, number, number]> = {
   'basemap-at': [51, 46, 36, 34],
   'basemap-at-grey': [23, 21, 16, 17],
   bev: [28, 31, 31, 29],
+  igmi: [105, 110, 100, 75],
   terrain: [115, 108, 97, 77],
 };
 const DEFAULT_TILE_KB = 30;

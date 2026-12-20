@@ -54,6 +54,8 @@ export type BasemapProvider = {
    * is shrunk. Shrink less than MapView's FILL_MARGIN_KM (3 km), or a map underneath is skipped where this one isn't.
    */
   footprint?: { shape: string; growKm: number };
+  /** Only a layer of other maps (IGN's contour lines over Plan IGN): not offered on its own in the picker. */
+  layerOnly?: boolean;
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
   over?: { name: string; tiles: TileSource }[];
   note?: string;
@@ -64,6 +66,8 @@ const NORWAY: BBox = { south: 57.9, west: 4.0, north: 71.3, east: 31.2 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
 const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
+/** Mainland France and Corsica. */
+const FRANCE: BBox = { south: 41.3, west: -5.2, north: 51.1, east: 9.6 };
 /**
  * Where swisstopo's maps are drawn: Switzerland's box. Its tiles reach further (5.1–11.5° E, 45.4–48.2° N, into
  * Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through Innsbruck. In Auto, only Switzerland and
@@ -71,18 +75,43 @@ const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
  */
 const SWISSTOPO_TILES = SWITZERLAND;
 /**
- * swisstopo's maps in Auto: Switzerland's outline (with Liechtenstein), grown by 5 km, and above the Austrian maps.
- * swisstopo draws its neighbours as fully as Switzerland, so where it and an Austrian map meet, swisstopo is favoured:
- * it takes the first 5 km of Austria. That also covers the slivers between the two outlines and Natural Earth's
- * errors there (its Liechtenstein lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline).
+ * swisstopo's maps in Auto: Switzerland's outline (with Liechtenstein), grown by 2 km, and above its neighbours' maps
+ * (BEV, IGN, IGMI). Each country gets its own map; along the borders swisstopo, which draws its neighbours as fully
+ * as Switzerland, is favoured: it takes the first 2 km past the border. That meets the Austrian maps (which stop
+ * 1.5 km short of Austria's border), and covers the slivers between two outlines and Natural Earth's errors there (its
+ * Liechtenstein lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline).
  */
-const SWISS_FOOTPRINT = { shape: 'ch', growKm: 5 };
+const SWISS_FOOTPRINT = { shape: 'ch', growKm: 2 };
 /**
  * BEV's map and basemap.at's in Auto: Austria's outline, shrunk by 1.5 km. Past the border, BEV's sheets are empty and
  * basemap.at's white, and Natural Earth's border is off by a kilometre or more in places: the map under them shows
  * the last stretch instead (OpenTopoMap along Germany, Italy and the east; along Switzerland, swisstopo is on top).
  */
 const AUSTRIAN_FOOTPRINT = { shape: 'at', growKm: -1.5 };
+/**
+ * IGN's maps in Auto: France's outline (with Monaco), grown by 1 km, under swisstopo (which takes the first 2 km past
+ * the Swiss border) and above IGMI. Plan IGN draws its neighbours faintly, IGMI's tiles are white past Italy: so IGN
+ * takes the slivers between France's and Italy's outlines (each simplified on its own) and 1 km of Italy.
+ */
+const FRENCH_FOOTPRINT = { shape: 'fr', growKm: 1 };
+/** IGMI's map in Auto: Italy's outline (with San Marino and the Vatican); past it IGMI's tiles are white. */
+const ITALIAN_FOOTPRINT = { shape: 'it', growKm: 0 };
+/** Italy, with Sicily and Sardinia. */
+const ITALY: BBox = { south: 35.4, west: 6.6, north: 47.1, east: 18.6 };
+/**
+ * IGMI's map ("Bart on Let", from its national database DBSN; CC BY 4.0), through our Worker: IGMI sends no CORS
+ * header. `key=4243` is the layer's number in IGMI's public WMTS template, the same for everyone, not a secret.
+ */
+const IGMI_TILES = {
+  relay: 'igmi',
+  upstream: 'https://igmi.esercito.difesa.it/porta-magna/wmts/xyz/?iz={z}&ix={x}&iy={y}&key=4243',
+  tileSize: 256,
+  minzoom: 2,
+  maxzoom: 16,
+};
+/** A layer of IGN's open WMTS (the Géoplateforme): no key, CORS open, no rate limit (cartes.gouv.fr). */
+const ign = (layer: string, format = 'image/png') =>
+  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${format}`;
 
 const swisstopo = (layer: string, ext = 'jpeg') =>
   `https://wmts.geo.admin.ch/1.0.0/ch.${layer.includes('karto') ? '' : 'swisstopo.'}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
@@ -106,10 +135,13 @@ export const BASEMAPS: BasemapProvider[] = [
       { id: 'opentopomap', saturation: -0.5 },
       { id: 'basemap-at' },
       { id: 'bev' },
+      { id: 'igmi' },
+      { id: 'ign' },
+      { id: 'ign-contours' },
       { id: 'swisstopo' },
       { id: 'kartverket' },
     ],
-    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria (basemap.at where BEV has no tiles, as below zoom 8); OpenTopoMap elsewhere',
+    note: 'The national map where there is one: Kartverket in Norway, swisstopo in Switzerland, BEV in Austria (basemap.at where BEV has no tiles, as below zoom 8), IGN in France, IGMI in Italy; OpenTopoMap elsewhere',
   },
   {
     id: 'grey',
@@ -124,6 +156,9 @@ export const BASEMAPS: BasemapProvider[] = [
       { id: 'opentopomap', saturation: -1 },
       { id: 'basemap-at-grey' },
       { id: 'bev', saturation: -1 },
+      { id: 'igmi', saturation: -1 },
+      { id: 'ign', saturation: -1 },
+      { id: 'ign-contours' },
       { id: 'swisstopo-grey' },
       { id: 'kartverket-greyscale' },
     ],
@@ -180,7 +215,7 @@ export const BASEMAPS: BasemapProvider[] = [
     attribution: "Each country's own imagery, Esri elsewhere",
     hillshade: false,
     packable: true,
-    under: [{ id: 'esri-imagery' }, { id: 'basemap-ortho' }],
+    under: [{ id: 'esri-imagery' }, { id: 'basemap-ortho' }, { id: 'ign-ortho' }],
     note: 'The national imagery where there is one: basemap.at in Austria; Esri elsewhere',
   },
   {
@@ -367,6 +402,108 @@ export const BASEMAPS: BasemapProvider[] = [
     under: [{ id: 'esri-imagery' }],
     note: "Austria's aerial photos, 30 cm",
   },
+  {
+    // France's general map from IGN (Plan IGN v2, Etalab 2.0 by the Géoplateforme's terms), straight from IGN. Not the
+    // 1:25 000 hiking map (SCAN 25 needs a key: docs/PLAN-france.md, question 1). No relief of its own; faint contours,
+    // so IGN's contour layer is drawn over it (`ign-contours`). Not in packs until IGN's terms for tiles kept on a
+    // device are read (decision I).
+    id: 'ign',
+    name: 'IGN',
+    label: 'IGN',
+    kind: 'topo',
+    coverage: [FRANCE],
+    bounds: FRANCE,
+    tiles: { url: ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), tileSize: 256, maxzoom: 19 },
+    footprint: FRENCH_FOOTPRINT,
+    fills: 'fr',
+    attribution: '© IGN, Plan IGN (Etalab 2.0)',
+    hillshade: true,
+    packable: false,
+    under: [{ id: 'opentopomap', saturation: -0.5 }],
+    over: [
+      { name: 'Contour lines', tiles: { url: ign('ELEVATION.CONTOUR.LINE'), tileSize: 256, minzoom: 13, maxzoom: 18 } },
+    ],
+    note: "France's general map from IGN, with its contour lines",
+  },
+  {
+    // IGN's contour lines with heights, transparent: over Plan IGN in Auto (picked by name, Plan IGN draws them itself).
+    id: 'ign-contours',
+    name: 'IGN contour lines',
+    label: 'IGN',
+    kind: 'topo',
+    coverage: [FRANCE],
+    bounds: FRANCE,
+    tiles: { url: ign('ELEVATION.CONTOUR.LINE'), tileSize: 256, minzoom: 13, maxzoom: 18 },
+    footprint: FRENCH_FOOTPRINT,
+    attribution: '© IGN (Etalab 2.0)',
+    hillshade: false,
+    packable: false,
+    layerOnly: true,
+  },
+  {
+    id: 'ign-grey',
+    name: 'IGN grey',
+    label: 'IGN',
+    kind: 'grey',
+    coverage: [FRANCE],
+    attribution: '© IGN, Plan IGN (Etalab 2.0)',
+    hillshade: true,
+    packable: false,
+    under: [{ id: 'opentopomap', saturation: -1 }, { id: 'ign', saturation: -1 }, { id: 'ign-contours' }],
+    note: "France's general map from IGN, greyscale",
+  },
+  {
+    // IGN's aerial photos (BD ORTHO, Etalab 2.0), over Esri's imagery in Auto.
+    id: 'ign-ortho',
+    name: 'IGN orthophoto',
+    label: 'IGN',
+    kind: 'satellite',
+    coverage: [FRANCE],
+    bounds: FRANCE,
+    tiles: { url: ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), tileSize: 256, maxzoom: 19 },
+    // Past France, IGN serves coarser satellite images: kept to France, over Esri's.
+    footprint: FRENCH_FOOTPRINT,
+    fills: 'fr',
+    attribution: 'Imagery: © IGN, BD ORTHO (Etalab 2.0)',
+    hillshade: false,
+    packable: false,
+    under: [{ id: 'esri-imagery' }],
+    note: "France's aerial photos",
+  },
+  {
+    // Italy's topo map from IGMI, the national survey: contour lines, rock, spot heights, paths (docs/PLAN-italy.md, F).
+    // Through our Worker (no CORS), cached at the edge. A faint IGM logo is stamped on each tile. Packable: CC BY 4.0,
+    // commercial use allowed (IGMI's "Dati di elevato valore" page).
+    id: 'igmi',
+    name: 'IGMI',
+    label: 'IGMI',
+    kind: 'topo',
+    coverage: [ITALY],
+    bounds: ITALY,
+    tiles: IGMI_TILES,
+    footprint: ITALIAN_FOOTPRINT,
+    fills: 'it',
+    attribution: '© IGM (CC BY 4.0)',
+    hillshade: true,
+    packable: true,
+    under: [{ id: 'opentopomap', saturation: -0.5 }],
+    note: "Italy's map from IGMI, the national survey",
+  },
+  {
+    id: 'igmi-grey',
+    name: 'IGMI grey',
+    label: 'IGMI',
+    kind: 'grey',
+    coverage: [ITALY],
+    attribution: '© IGM (CC BY 4.0)',
+    hillshade: true,
+    packable: true,
+    under: [
+      { id: 'opentopomap', saturation: -1 },
+      { id: 'igmi', saturation: -1 },
+    ],
+    note: "Italy's map from IGMI, greyscale",
+  },
 ];
 
 export const DEFAULT_BASEMAP = 'topo';
@@ -377,7 +514,8 @@ export const RENAMED_BASEMAPS: Record<string, string> = { 'kartverket-topo': 'to
 const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
 
 /** Providers usable for an area: covering it, and not waiting for a key. */
-export const basemapsFor = (area: BBox) => BASEMAPS.filter((p) => p.coverage.some((c) => meets(c, area)));
+export const basemapsFor = (area: BBox) =>
+  BASEMAPS.filter((p) => !p.layerOnly && p.coverage.some((c) => meets(c, area)));
 
 export const basemap = (id: string) =>
   BASEMAPS.find((p) => p.id === id) ?? BASEMAPS.find((p) => p.id === DEFAULT_BASEMAP)!;

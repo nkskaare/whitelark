@@ -25,7 +25,7 @@ test('every id in an order is in the catalog, with that port', () => {
   assert.equal(new Set(SOURCES.map((s) => s.id)).size, SOURCES.length, 'ids are unique');
 });
 
-test('countryAt finds Norway by its outline, and no country elsewhere', () => {
+test('countryAt finds Norway by its outline, France and the others, and no country elsewhere', () => {
   assert.equal(countryAt(jotunheimen), 'no');
   assert.equal(countryAt({ lat: 78.2, lon: 15.6 }), 'no', 'Longyearbyen, Svalbard');
   for (const [name, lat, lon] of [
@@ -46,7 +46,8 @@ test('countryAt finds Norway by its outline, and no country elsewhere', () => {
   assert.equal(countryAt(alps), 'ch');
   assert.equal(countryAt({ lat: 46.8, lon: 9.84 }), 'ch', 'Davos');
   assert.equal(countryAt({ lat: 46.02, lon: 7.75 }), 'ch', 'Zermatt');
-  assert.equal(countryAt(chamonix), undefined);
+  assert.equal(countryAt(chamonix), 'fr');
+  assert.equal(countryAt({ lat: 45.74, lon: 7.32 }), undefined, 'Aosta, Italy (not a country yet)');
   assert.equal(countryAt(innsbruck), 'at');
   assert.equal(countryAt({ lat: 47.07, lon: 12.69 }), 'at', 'Großglockner');
   assert.equal(countryAt({ lat: 47.15, lon: 9.82 }), 'at', 'Arlberg');
@@ -59,7 +60,7 @@ test('countryAt finds Norway by its outline, and no country elsewhere', () => {
 
 test('the outlines are there for the countries to come', async () => {
   const { OUTLINES } = await import('../src/outlines');
-  for (const id of ['no', 'se', 'ch', 'at']) assert.ok(OUTLINES[id]?.length, id);
+  for (const id of ['no', 'se', 'ch', 'at', 'fr']) assert.ok(OUTLINES[id]?.length, id);
 });
 
 test('Norway prefers MET Nordic, Switzerland ICON-CH; elsewhere the finest that covers, then the global models', () => {

@@ -8,14 +8,25 @@
 //
 // With ids (`at`), only those countries are rewritten and the others kept as they are: Norway's and Sweden's came from
 // an older Natural Earth download, and today's differs by a point here and there (Switzerland's is the same).
-// To add a country: its region id and Natural Earth's ADM0_A3 codes below. Liechtenstein goes with Switzerland: its
+// To add a country: its region id and Natural Earth's ADM0_A3 codes below (Monaco goes with France: Plan IGN draws it). Liechtenstein goes with Switzerland: its
 // sources (SLF, MeteoSwiss, swisstopo) cover it, and the Swiss map must reach Austria's border there.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const COUNTRIES: Record<string, string[]> = { no: ['NOR'], se: ['SWE'], ch: ['CHE', 'LIE'], at: ['AUT'] };
+const COUNTRIES: Record<string, string[]> = {
+  no: ['NOR'],
+  se: ['SWE'],
+  ch: ['CHE', 'LIE'],
+  at: ['AUT'],
+  fr: ['FRA', 'MCO'],
+  it: ['ITA', 'SMR', 'VAT'],
+};
 const TOLERANCE = 0.015;
 /** Finer outlines where two national maps meet (basemaps.ts `area`): at 0.015°, Austria's cut 3 km off at Feldkirch. */
-const FINE: Record<string, number> = { ch: 0.005, at: 0.005 };
+const FINE: Record<string, number> = { ch: 0.005, at: 0.005, fr: 0.005, it: 0.005 };
+/** Only the rings inside this box [west, south, east, north]: France in Europe (with Corsica), not its overseas parts. */
+const KEEP: Record<string, [number, number, number, number]> = { fr: [-6, 41, 10, 52] };
+const inside = (ring: Pt[], b?: [number, number, number, number]) =>
+  !b || ring.every(([x, y]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
 
 type Pt = [number, number];
 
@@ -62,6 +73,7 @@ for (const [id, a3] of Object.entries(COUNTRIES)) {
     const polys = (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]) as Pt[][][];
     return polys
       .flat()
+      .filter((ring) => inside(ring, KEEP[id]))
       .map((ring) => simplify(ring, FINE[id] ?? TOLERANCE).map(round))
       .filter((ring) => ring.length >= 4);
   });

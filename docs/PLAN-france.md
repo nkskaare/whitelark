@@ -16,6 +16,14 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
   wherever it covers, AROME second and built only over France's part), and its avalanche adapter as EAWS ids
   (`FR`) added to the one EAWS adapter. The country (`fr`) keeps only the map, place names and credits. The
   sources, the costs and the open questions below stay as they are.
+- 2026-12-20: the user: **the Alps first, ICON-CH only for weather for now** (more models later, with the Pyrenees and
+  Corsica); **the topo maps first**, then the other layers (stations, then whatever is missing, such as the avalanche
+  regions). Decision B changed and confirmed; AROME moved to "Later"; the steps put in that order. Decision I
+  rewritten for packs of a box (`docs/PLAN-packs.md`, now built). The footprints plan is in, so France's map is cut
+  at France's outline. The other decisions stay proposed.
+- 2026-12-20: **step 1 (the maps) built**: Plan IGN in Topo and Topo grey, with IGN's contour lines over it from
+  zoom 13, and IGN's orthophoto in Satellite, each kept to France's outline (Natural Earth, with Monaco; `fr` in
+  `shapes.ts`, a shape but not yet a country) and under swisstopo. Not in packs yet (decision I, question 1).
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 
@@ -52,11 +60,11 @@ for data, without naming them); the same question is open for Austria (`docs/PLA
   Alpes-de-Haute-Provence, Alpes-Maritimes, the Drôme's and Vaucluse's mountains). Outside the box France gets the
   world's models on request, as any place outside a region does today. The Pyrenees, Corsica and the Jura come later
   as more boxes (the `Region` type has one box: a list of boxes is a small change, to make then).
-- B. **Weather: ICON-CH first, as in Switzerland and Austria**: `icon-ch, arome, icon, ecmwf, gfs`. ICON-CH is 1 km,
-  already synced over the French Alps, and keeps one model across the Alps (regions decision 5: no blending at
-  borders, so one model on both sides of Mont Blanc is worth more than a slightly better one on one side). **AROME
-  (2.5 km) as a new catalog model**, second in France's list: pickable by hand, and the base for a Pyrenees box
-  later (ICON-CH stops short of them). AROME HD (1.3 km) is not used: no snowfall, no cloud, no levels.
+- B. **Weather: ICON-CH only, as in Switzerland and Austria** (confirmed 2026-12-20). ICON-CH is 1 km, already synced
+  over the French Alps, and keeps one model across the Alps (regions decision 5: no blending at borders, so one model
+  on both sides of Mont Blanc is worth more than a slightly better one on one side). Nothing new in the catalog or the
+  syncs: the `alps` build area grows over France's Alps. AROME (2.5 km) comes later, with the Pyrenees and Corsica
+  where ICON-CH doesn't reach ("Later"). AROME HD (1.3 km) is not used: no snowfall, no cloud, no levels.
 - C. **Wind aloft from ICON, then ECMWF**, as in Switzerland and Austria.
 - D. **Avalanche forecasts from EAWS's `FR` file**, through `common/caaml.ts`, as Austria's: a new `france/bra.ts`
   that only knows where to fetch and which shapes. All 35 massifs are read (it is one file), and those outside the
@@ -81,8 +89,10 @@ for data, without naming them); the same question is open for Austria (`docs/PLA
 - G. **Place names from the Géoplateforme's geocoding**, as a French adapter behind the search plan's interface,
   after that plan is merged (PR #19). Its decision 5 left Austria out for having no API; France has one, open.
 - H. **Observations: none for now.** Ask data-avalanche.org whether they offer a feed (roadmap).
-- I. **No offline pack for France yet** (as Austria, decision G there). Plan IGN's terms for offline storage are to
-  read first.
+- I. **Offline packs: Plan IGN goes in a pack once its terms allow it** (`packable` in `basemaps.ts` follows the
+  terms, `docs/PLAN-packs.md`). Packs are built on the device from any box; until then a box in France keeps its
+  terrain and forecast, and its map is blank offline. The terms for tiles kept on a device are to read first (open
+  question 1).
 
 ## What the box pays (France and Italy together)
 
@@ -90,40 +100,40 @@ The box: Oracle's free ARM machine, 2 cores, 12 GB, 200 GB disk (17 GB used), bu
 took 46 min of the hour. R2: 6.9 GB of the free 10 GB. Estimates from Open-Meteo's own bucket (chunk sizes) and the
 build times in `infra/README.md` and the hosting repo's `docs/PLAN-box.md`; **to measure** on the box.
 
-| What                                                          | Disk (Open-Meteo)                                                                                            | Build time on the box                                                                                                                                                                          | R2                                   |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| ICON-CH over the French Alps box (about 55 000 km² of France) | **none**: its sync box already holds them                                                                    | ICON-CH builds Switzerland and Austria today (about 125 000 km², 2–4 min a run, every 3 h). France adds about 45 %. Italy's Alps (`PLAN-italy.md`) about 100 % more.                           | +5–15 MB a run, three runs kept      |
-| AROME 2.5 km, a sync over the French Alps box, ~60 variables  | about 0.1–0.3 GB (its temperature chunk is ~36 MB for all of its 18° × 28° grid; the box is under 2 % of it) | Built at its finest level: level 2 (4.5 km cells; `finestLevel` takes 2.5 km to level 2) over 55 000 km², about a sixteenth of ICON-CH's cells there, but every 3 h: well under a minute a run | +2–5 MB a run                        |
-| Stations (hourly files, nivo file), once a day                | —                                                                                                            | Seconds (about 10 files of 0.3–6 MB)                                                                                                                                                           | a few hundred KB                     |
-| Avalanche file, shapes                                        | —                                                                                                            | Seconds                                                                                                                                                                                        | France's core file: about 100–200 KB |
-| Maps                                                          | —                                                                                                            | —                                                                                                                                                                                              | none: straight from IGN              |
+| What                                                          | Disk (Open-Meteo)                         | Build time on the box                                                                                                                                                | R2                                   |
+| ------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| ICON-CH over the French Alps box (about 55 000 km² of France) | **none**: its sync box already holds them | ICON-CH builds Switzerland and Austria today (about 125 000 km², 2–4 min a run, every 3 h). France adds about 45 %. Italy's Alps (`PLAN-italy.md`) about 100 % more. | +5–15 MB a run, three runs kept      |
+| Stations (hourly files, nivo file), once a day                | —                                         | Seconds (about 10 files of 0.3–6 MB)                                                                                                                                 | a few hundred KB                     |
+| Avalanche file, shapes                                        | —                                         | Seconds                                                                                                                                                              | France's core file: about 100–200 KB |
+| Maps                                                          | —                                         | —                                                                                                                                                                    | none: straight from IGN              |
 
 So: **disk is not the limit, CPU is.** ICON-CH's runs (every 3 h) grow from about 3 min to about 7–9 min with both
 countries; they share the hour with MET Nordic's run. If the box falls behind, the knobs are the boxes (build the
-mountains, not the Rhône valley or the Po plain: a mountain mask is a later idea), building AROME only when picked,
-or the box itself (the hosting plan's fallbacks).
+mountains, not the Rhône valley or the Po plain: a mountain mask is a later idea), or the box itself (the hosting plan's fallbacks).
 
 ## Steps
 
-1. **Region, outline, box, weather (A, B, C).** Region `fr` in `sources.ts`, France's outline from Natural Earth
-   (with the outline script), AROME in the catalog and in the Open-Meteo adapter (`meteofrance_arome_france0025`),
-   ICON-CH's builds over the new box. Check in the browser: Auto gives ICON-CH at Chamonix and in the Queyras,
-   AROME when picked; ICON at Lyon (outside the box, on request).
-2. **Avalanche forecasts (D).** `france/bra.ts` over `common/caaml.ts`; run over the live file (35 massifs, a level
-   for each, two height bands where given); check a bulletin without problems on the point card.
+In the user's order (2026-12-20): the maps first, then the other layers.
+
+1. **Maps (F).** France's outline from Natural Earth (the outline script), Plan IGN with its contours in Topo and Topo
+   grey, cut at the outline; orthophotos in Satellite. The borders with Switzerland (swisstopo above) and Italy
+   (`PLAN-italy.md` decides that side). Check in the browser at Chamonix, the Mont Blanc border and the Queyras.
+2. **The Alps' build area and the weather (A, B, C).** The `alps` build area grown over France's Alps; ICON-CH's
+   builds over it. Check: Auto gives ICON-CH at Chamonix and in the Queyras; ICON at Lyon (outside, on request).
+   Measure ICON-CH's build time on the box.
 3. **Stations (E).** `france/meteofrance.ts`, tested on saved files, run over the live ones (units: Kelvin in the
    nivo file, snow depth in metres there; to check in the hourly files' documentation).
-4. **Maps (F).** Plan IGN with its contours in Topo and Topo grey, orthophotos in Satellite; the border with
-   Switzerland (swisstopo above) and with Italy (`PLAN-italy.md` decides that side).
-5. **Open-Meteo sync** for AROME over the French Alps (a fifth data set group, or with ICON-CH's container), and the
-   infra note for self-hosters.
-6. **Search (G)**, once PR #19 is in.
+4. **Avalanche forecasts (D), and what else is missing.** The `FR` ids in the EAWS adapter over `common/caaml.ts`;
+   run over the live file (35 massifs, a level for each, two height bands where given); check a bulletin without
+   problems on the point card.
+5. **Search (G)**, once PR #19 is in.
 
 Each step: tests, the browser at a place in France, `apps/app/README.md`, a release note, this status.
 
 ## Open questions
 
-1. **SCAN 25.** Is a free Géoplateforme key allowed for a free public app, and may tiles be cached for offline packs?
+1. **Plan IGN offline, and SCAN 25.** May Plan IGN's tiles be kept on a device in a pack (decision I)? Is a free
+   Géoplateforme key allowed for a free public app, and may SCAN 25's tiles be kept offline?
    It is the map French ski tourers know. If yes, it goes through our Worker with the key (keyed sources only
    through our servers).
 2. **Live stations.** Is "yesterday" good enough for France to start, or should the keyed observation API come
@@ -140,5 +150,6 @@ Each step: tests, the browser at a place in France, `apps/app/README.md`, a rele
 - Météo-France's snow model by massif on the point card (snowpack port, per height band).
 - The live observation API with a key, through the builder.
 - data-avalanche.org observations, if they offer a feed.
-- An offline pack (Plan IGN or SCAN 25 if allowed, RGE ALTI 5 m for terrain).
+- AROME (2.5 km) as a catalog model, with a sync over France: the Pyrenees and Corsica as more boxes.
+- SCAN 25 or RGE ALTI 5 m in packs, if their terms allow.
 - The Pyrenees with Spain's and Andorra's services (both on EAWS: `ES-CT`, `ES-AR`, `AD`).
