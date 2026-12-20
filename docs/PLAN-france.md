@@ -11,6 +11,11 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
 ## Status
 
 - 2026-12-20: sources checked live (table below), plan drafted. Decisions A–I proposed, **not confirmed**.
+- 2026-12-20: **waits for `docs/PLAN-footprints.md`** (footprints, not countries). Once that is in, read this plan's
+  "region box" as the `alps` build area grown over France's Alps, its weather list as the global one (ICON-CH first
+  wherever it covers, AROME second and built only over France's part), and its avalanche adapter as EAWS ids
+  (`FR`) added to the one EAWS adapter. The country (`fr`) keeps only the map, place names and credits. The
+  sources, the costs and the open questions below stay as they are.
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 

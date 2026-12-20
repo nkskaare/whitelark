@@ -15,6 +15,11 @@ Friuli Venezia Giulia. This plan takes the ones that are open and checked, and l
 ## Status
 
 - 2026-12-20: sources checked live (table below), plan drafted. Decisions A–I proposed, **not confirmed**.
+- 2026-12-20: **waits for `docs/PLAN-footprints.md`** (footprints, not countries). Once that is in, read this plan's
+  "region box" as the `alps` build area grown over Italy's Alps, its weather list as the global one (ICON-CH first
+  wherever it covers, ICON-2I second and built only over Italy's part), and its avalanche adapter as EAWS ids
+  (`IT-21`, `IT-23`, `IT-25`, `IT-25-SO-LI`, `IT-34`, `IT-36`; `IT-32-BZ` and `IT-32-TN` in their own parts) added to the one EAWS adapter. The country (`it`) keeps only the map, place names and credits. The
+  sources, the costs and the open questions below stay as they are.
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 
