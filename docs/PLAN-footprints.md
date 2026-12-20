@@ -40,6 +40,15 @@ no longer a concept of their own, only shapes that some footprints are made of.
   Jotunheimen loads Varsom and Regobs (225 observations), Innsbruck and Davos the Alpine parts within 300 km, Neusiedl
   the eastern ones; moving back and forth swaps them without a gap. Next: step 4 (packs), planned in
   `docs/PLAN-packs.md`.
+- 2026-12-20: **decision E built**. The `alps` build area is Switzerland and Austria whole plus a shape we drew
+  (`packages/core/src/drawn.ts`, 44 points, rounded to 0.05°): along the foot of the mountains from the Ligurian coast
+  (Nice to Savona) to Ljubljana and the Pohorje, and back by the Bavarian Alps; the Po plain, the Rhône valley and
+  Munich's plain left out. `BuildArea.shape`, `inBuildArea`, `buildBoxes`; `buildAreaAt` takes the shape (so the Alps'
+  order, ICON first for aloft, holds in France's, Italy's, Germany's and Slovenia's Alps too, the one change the
+  before-and-after test now allows); the land mask is "in a build area", not a set of countries; UV (world-wide) is
+  built over the whole area, seNorge, SNOWGRID and the station networks still over their countries. Cost, measured
+  with a real ICON-CH run on our own Open-Meteo: 53 s + 15 s, 3 640 tiles, 67 MB before; 94 s + 22 s, 5 920 tiles,
+  111 MB after (about 1.6× the cells: 95 461 → 152 126 at 1 km). Norway and Sweden unchanged.
 
 ## What regions do today (read from the code, 2026-12-20)
 
@@ -190,8 +199,7 @@ status.
 
 ## Open questions
 
-1. **The `alps` shape**: our own polygon (proposed), or an existing perimeter such as the Alpine Convention's (to
-   check its licence)? Ours can include the plains we want (Swiss Plateau) and leave out the ones we don't.
+1. ~~**The `alps` shape**~~: our own polygon (built 2026-12-20, `drawn.ts`), with Switzerland and Austria whole.
 2. **Core parts in view**: is "parts whose box meets the view plus a margin" enough, or should the app keep every
    part it has seen for offline use (a trip planned at home, opened in the valley)?
 3. **ICON-CH over the whole `alps` area**: it covers it all, and it is the one model, so the build cost is the

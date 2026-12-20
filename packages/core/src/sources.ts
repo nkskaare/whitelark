@@ -4,7 +4,7 @@
 //
 // Base maps keep their own list with coverage (basemaps.ts); this registry is for the data on top of them.
 import type { BBox, LatLon } from './domain';
-import { countryAt } from './shapes';
+import { countryAt, inShape, shape, shapeBox } from './shapes';
 
 /** What a source fills: one of the ports (ports.ts), split where one port has several roles. */
 export type Port =
@@ -380,15 +380,19 @@ export const ORDER: Record<Port, string[]> = {
 };
 
 /**
- * Where the builder makes things ahead, because people go there (docs/PLAN-footprints.md). For now the countries it
- * builds, in groups; drawn shapes come with the builder's step. An area may put a port in another order: the global
- * models fit one part of the world better than another (ECMWF over the Nordic countries, ICON over the Alps).
+ * Where the builder makes things ahead, because people go there (docs/PLAN-footprints.md): its countries, whole, and
+ * a shape of its own (the Alps we drew, over several countries). Weather is built over all of it, each model within
+ * its footprint; daily products, station networks and avalanche services over the countries their footprints take
+ * in. An area may put a port in another order: the global models fit one part of the world better than another
+ * (ECMWF over the Nordic countries, ICON over the Alps).
  */
 export type BuildArea = {
   id: string;
   name: string;
-  /** Its countries (shapes.ts), each with the box the builder builds in (Norway's: the mainland). */
+  /** Its countries (shapes.ts), whole, each with the box the builder builds in (Norway's: the mainland). */
   countries: BuiltCountry[];
+  /** A shape of its own (shapes.ts), over the countries' borders: the Alps. */
+  shape?: string;
   prefer?: Partial<Record<Port, string[]>>;
 };
 
@@ -412,6 +416,9 @@ export const BUILD_AREAS: BuildArea[] = [
       { id: 'ch', bbox: SWITZERLAND },
       { id: 'at', bbox: AUSTRIA },
     ],
+    // From the Ligurian coast to Ljubljana and the Bavarian Alps (drawn.ts): France's, Italy's, Germany's and
+    // Slovenia's Alps.
+    shape: 'alps',
     prefer: {
       weather: ['icon-ch', 'icon', 'ecmwf', 'gfs'],
       aloft: ['icon', 'ecmwf', 'gfs'],
@@ -419,10 +426,20 @@ export const BUILD_AREAS: BuildArea[] = [
   },
 ];
 
+/** Is a place in a build area: in one of its countries, or in its shape? `country`: the place's, when known. */
+export const inBuildArea = (a: BuildArea, p: LatLon, country: string | undefined = countryAt(p)): boolean =>
+  (!!country && a.countries.some((c) => c.id === country)) || (!!a.shape && inShape(shape(a.shape), p));
+
 /** The build area a place is in, if any. `country`: the place's, when already known. */
 export function buildAreaAt(p: LatLon, country: string | undefined = countryAt(p)): BuildArea | undefined {
-  return country ? BUILD_AREAS.find((a) => a.countries.some((c) => c.id === country)) : undefined;
+  return BUILD_AREAS.find((a) => inBuildArea(a, p, country));
 }
+
+/** The boxes the builder fetches an area's weather over: its countries' and its shape's. */
+export const buildBoxes = (a: BuildArea): BBox[] => [
+  ...a.countries.map((c) => c.bbox),
+  ...(a.shape ? [shapeBox(shape(a.shape))] : []),
+];
 
 /** The build areas, by id. Builder settings from before build areas name countries: each stands for its area. */
 export function buildAreas(ids: string[]): BuildArea[] {

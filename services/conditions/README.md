@@ -13,9 +13,13 @@ need to know (the bucket's keys, reading tiles and station files, cutting cells)
 ## Build areas
 
 The service builds ahead over **build areas**, from the source registry (`packages/core/src/sources.ts`,
-`BUILD_AREAS`; `docs/PLAN-footprints.md`): `nordic` (Norway and Sweden) and `alps` (Switzerland and Austria) today.
-Each area's models are built over its countries' boxes (there is no weather outside them), and weather is fetched only
-over their land (the country's outline and 10 km around it, `countryAt`: the land mask). A daily product or a station
+`BUILD_AREAS`; `docs/PLAN-footprints.md`): `nordic` (Norway and Sweden) and `alps` (Switzerland and Austria whole, and
+the Alps we drew past them, `packages/core/src/drawn.ts`: France's, Italy's, Germany's and Slovenia's, from the
+Ligurian coast to Ljubljana). Each area's models are built over its boxes (its countries' and its shape's; there is no
+weather outside them), and weather is fetched only where the area is (the land mask): its countries' land (the
+outline and 10 km around it, `countryAt`) and its shape. ICON-CH over `alps` (2026-12-20, a MacBook, our own
+Open-Meteo): 94 s fetching and 22 s fitting a run, 5 920 tiles, 111 MB; with Switzerland and Austria only it was 53 s,
+15 s, 3 640 tiles and 67 MB. A daily product or a station
 network is built over the built countries its footprint takes in (seNorge in Norway, Tirol's stations in Austria).
 The **core files** come one per part (decision B there): an avalanche service (`varsom`, `slf`), each EAWS member
 (`AT-07`, `IT-32-BZ`: the adapter's `partOf`) and each observation source (`regobs`), from the first source of each

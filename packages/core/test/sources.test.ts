@@ -1,7 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boxInShape, countryAt, shape } from '../src/shapes';
-import { BUILD_AREAS, ORDER, SOURCES, pick, ranked, sourceInfo, sourcesFor } from '../src/sources';
+import {
+  BUILD_AREAS,
+  ORDER,
+  SOURCES,
+  buildAreaAt,
+  buildBoxes,
+  pick,
+  ranked,
+  sourceInfo,
+  sourcesFor,
+} from '../src/sources';
 
 const jotunheimen = { lat: 61.6, lon: 8.3 };
 /** Grindelwald, Bernese Oberland. */
@@ -151,4 +161,41 @@ test('boxInShape: a box wholly inside Norway, and not across the border, in Swed
   // Inside, but the margin reaches the border: still fetched.
   assert.equal(boxInShape(no, box(61.05, 12.4, 0.01), 0.1), true);
   assert.equal(boxInShape(no, box(61.05, 12.4, 0.01), 20), false);
+});
+
+test('the alps build area: Switzerland and Austria whole, and the drawn Alps past them; not the plains at their foot', () => {
+  for (const [name, lat, lon] of [
+    ['Chamonix', 45.92, 6.87],
+    ['Annecy', 45.9, 6.13],
+    ['Grenoble', 45.19, 5.72],
+    ['Briançon', 44.9, 6.64],
+    ['Nice', 43.7, 7.27],
+    ['Cuneo', 44.39, 7.55],
+    ['Aosta', 45.74, 7.32],
+    ['Bormio', 46.47, 10.37],
+    ['Bolzano', 46.5, 11.35],
+    ['Cortina', 46.54, 12.14],
+    ['Ljubljana', 46.05, 14.5],
+    ['Garmisch', 47.49, 11.1],
+    ['Berchtesgaden', 47.63, 13.0],
+    ['Basel (Switzerland)', 47.56, 7.59],
+    ['Vienna (Austria)', 48.21, 16.37],
+  ] as const)
+    assert.equal(buildAreaAt({ lat, lon })?.id, 'alps', name);
+  for (const [name, lat, lon] of [
+    ['Lyon', 45.76, 4.84],
+    ['Marseille', 43.3, 5.37],
+    ['Turin', 45.07, 7.69],
+    ['Genoa', 44.41, 8.93],
+    ['Milan', 45.46, 9.19],
+    ['Venice', 45.44, 12.33],
+    ['Munich', 48.14, 11.58],
+    ['Zagreb', 45.81, 15.98],
+  ] as const)
+    assert.equal(buildAreaAt({ lat, lon }), undefined, name);
+  // Weather is fetched over the countries' boxes and the shape's.
+  const alps = BUILD_AREAS.find((a) => a.id === 'alps')!;
+  assert.equal(buildBoxes(alps).length, 3);
+  assert.equal(pick('weather', { lat: 46.5, lon: 11.35 })?.id, 'icon-ch', 'Bolzano');
+  assert.equal(ranked('aloft', { lat: 45.92, lon: 6.87 })[0]?.id, 'icon', "Chamonix: the Alps' order");
 });

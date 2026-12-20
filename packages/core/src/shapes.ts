@@ -3,6 +3,7 @@
 // geometry on rings of [lon, lat]: is a place inside, how far from the edge, where a box (a map tile) lies against it.
 import type { BBox, LatLon } from './domain';
 import { pointInRing } from './grid';
+import { ALPS_RING } from './drawn';
 import { OUTLINES } from './outlines';
 
 export type Shape = {
@@ -35,10 +36,24 @@ export const COUNTRIES: Shape[] = Object.entries(COUNTRY_NAMES).map(([id, name])
 }));
 
 /**
- * Outlines in the library that are not (yet) countries a place is put in (`countryAt`): map footprints may use them.
- * Italy's map (IGMI) is cut at Italy's outline; Italy has no build area yet (docs/PLAN-italy.md, step 2).
+ * Shapes in the library that are not (yet) countries a place is put in (`countryAt`): footprints and build areas may
+ * use them. Italy's outline (IGMI's map is cut at it), and the Alps we drew (drawn.ts) for the `alps` build area.
  */
-const OTHER_SHAPES: Shape[] = [{ id: 'it', name: 'Italy', rings: OUTLINES.it }];
+const OTHER_SHAPES: Shape[] = [
+  { id: 'it', name: 'Italy', rings: OUTLINES.it },
+  { id: 'alps', name: 'The Alps', rings: [ALPS_RING] },
+];
+
+/** A shape's box: what the builder fetches a model over, for a build area drawn as a shape. */
+export function shapeBox(s: Shape): BBox {
+  const boxes = s.rings.map(ringBox);
+  return {
+    south: Math.min(...boxes.map((b) => b.south)),
+    west: Math.min(...boxes.map((b) => b.west)),
+    north: Math.max(...boxes.map((b) => b.north)),
+    east: Math.max(...boxes.map((b) => b.east)),
+  };
+}
 
 const BY_ID = new Map([...COUNTRIES, ...OTHER_SHAPES].map((s) => [s.id, s]));
 /** A shape by its id; throws for an unknown one (a typo in the catalog should fail loudly, in the tests). */

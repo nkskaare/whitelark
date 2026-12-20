@@ -21,7 +21,15 @@ import {
   type ConditionsManifest,
   type TileId,
 } from '@whitelark/core';
-import { around, boxesForModel, buildPlan, builtCountries, config, countriesUsing } from './shared/config';
+import {
+  around,
+  boxesForDaily,
+  boxesForModel,
+  buildPlan,
+  builtCountries,
+  config,
+  countriesUsing,
+} from './shared/config';
 import { finestOf } from './shared/context';
 import { BudgetExceeded } from './shared/budget';
 import { buildCores, coreJobs, coresFresh, pruneCores } from './products/core';
@@ -190,11 +198,12 @@ export async function buildOnce(ctx: Context) {
       void buildModel(ctx, model, latest.run, latest, ahead); // on its own: not waited for
     }
 
-    // Daily history and the snow model: once a day each, over the built countries in its footprint.
+    // Daily history, the snow model and UV: once a day each, over the built countries in its footprint (the whole
+    // build areas for UV, which covers the world).
     for (const p of dailyProducts()) {
       const id = p.source.product.id,
         old = manifest.daily?.[id];
-      const ahead = countriesUsing(id).map((c) => c.bbox);
+      const ahead = boxesForDaily(id);
       if (!ahead.length || (!dailyDue(p, old) && old?.format === TILE_FORMAT)) continue;
       try {
         const built = await buildDaily(ctx, p, ahead);
@@ -215,7 +224,7 @@ export async function buildOnce(ctx: Context) {
 export function startBuilder(ctx: Context) {
   for (const p of buildPlan)
     console.log(
-      `Builder: ${p.area.name} (${p.countries.map((c) => c.id).join(', ')}): ${p.models.join(', ')} over ${JSON.stringify(p.countries.map((c) => c.bbox))}`,
+      `Builder: ${p.area.name} (${[...p.countries.map((c) => c.id), ...(p.area.shape ? [`shape ${p.area.shape}`] : [])].join(', ')}): ${p.models.join(', ')} over ${JSON.stringify(p.boxes)}`,
     );
   console.log(`  every ${config.build.everyMin} min, store ${ctx.store.kind}`);
   // Each station network over the built countries in its footprint (Frost over Norway, SMHI over Sweden, …).

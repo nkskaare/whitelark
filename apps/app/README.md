@@ -195,8 +195,8 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   there until IGN's terms for tiles kept on a device are read (`docs/PLAN-france.md`). IGMI's map (CC BY 4.0, a faint
   IGM logo on each tile) sends no CORS header, so it comes through our Worker (`relay` in `tileSources.ts`,
   `/api/relay/igmi`, cached at the edge) and is packable. France is a country (`countryAt`: its name, e.g. in the
-  offline panel); Italy is an outline only. Neither is built ahead yet: the builder still builds by country, which
-  `docs/PLAN-footprints.md` decision E replaces with an `alps` shape. Tiles a
+  offline panel); Italy is an outline only. Their Alps are in the `alps` build area (a shape of our own,
+  `packages/core/src/drawn.ts`), so ICON-CH is built ahead there, as in Switzerland and Austria. Tiles a
   map above fills are never downloaded. **Satellite** does the same with imagery (basemap.at's 30 cm orthophoto in Austria, IGN's in France, over Esri). swisstopo's
   winter map with ski routes can be picked too.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the

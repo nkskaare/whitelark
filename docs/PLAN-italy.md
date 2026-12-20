@@ -28,6 +28,12 @@ Friuli Venezia Giulia. This plan takes the ones that are open and checked, and l
   map to a border). The user found **IGMI's map**: an open (CC BY 4.0) topo map of all of Italy, the "IGN" Italy
   was missing. South Tyrol's licence read (CC0). How far swisstopo reaches into Italy measured. Decision F
   rewritten (proposed), questions 1 and 3 updated. France's map is built (`docs/PLAN-france.md`, PR #34).
+- 2026-12-20: **IGMI's map built** (PR #37): Topo and Topo grey, through our Worker (`/api/relay/igmi`, no CORS
+  upstream), kept to Italy's outline (an outline only, not a country), packable. swisstopo bounded to Switzerland
+  again (2 km), ranked over IGMI along the border.
+- 2026-12-20: **step 2 built** (weather): the `alps` build area's drawn shape (`packages/core/src/drawn.ts`) takes in
+  Italy's Alps along their foot, from the Ligurian coast to Friuli (Turin, Milan and Venice left out). ICON-CH is built
+  there, read back at Aosta and Cortina from a real build. Next: stations (step 3).
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 
