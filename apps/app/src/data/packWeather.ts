@@ -1,16 +1,9 @@
 // The conditions an offline pack holds (docs/PLAN-packs.md, step 3): the files the app reads online, at the same paths
-// under the conditions API, for the pack's box only (core's packConditions), and the stations in the box with their
-// last three days. Kept in OPFS next to the pack's map, one file per path, packed (gzip) as the service sends them.
+// under the conditions API, for the pack's box only (core's packConditions): the forecasts, not the stations (what
+// they measured is stale by the time a pack is used). Kept in OPFS next to the pack's map, one file per path, packed (gzip) as the service sends them.
 // "Update weather" fetches the latest run again: files already held are kept (a path never changes its content), the
 // manifest is written last, and files it no longer lists are removed after.
-import {
-  packConditions,
-  stationsInBox,
-  type BBox,
-  type ConditionsManifest,
-  type Station,
-  type StationList,
-} from '@whitelark/core';
+import { packConditions, type BBox, type ConditionsManifest } from '@whitelark/core';
 import { compression } from './compression';
 import { CONDITIONS_API } from './conditions';
 import type { PackManifest, Progress } from './packStore';
@@ -26,11 +19,8 @@ export type PackWeather = {
   fetchedAt: string;
   files: number;
   bytes: number;
-  stations: number;
 };
 
-/** Hours of each station's values a pack keeps. */
-const STATION_HOURS = 72;
 const PARALLEL = 6;
 /** The pack's manifest of the conditions, among its files. */
 export const PACK_CONDITIONS_MANIFEST = 'manifest.json';
@@ -63,7 +53,7 @@ async function get(path: string, signal: AbortSignal): Promise<Uint8Array | unde
 
 /**
  * Fetches a pack's conditions into its folder: the latest manifest's files for the box (one model, `choice` or Auto),
- * then the stations in the box. Files already held are not fetched again.
+ * Files already held are not fetched again.
  */
 export async function fetchPackConditions(
   id: string,
@@ -81,14 +71,7 @@ export async function fetchPackConditions(
   for await (const [name] of dir.entries()) held.add(name);
   const keep = new Set<string>([PACK_CONDITIONS_MANIFEST]);
 
-  // The stations in the box: the list, their latest values and each one's last days, at the paths the app asks.
-  const list: StationList | undefined = await fetch(`${CONDITIONS_API}/stations`, { signal })
-    .then((r) => (r.ok ? r.json() : undefined))
-    .catch(() => undefined);
-  const stations: Station[] = list ? stationsInBox(list.stations, box) : [];
-  const stationPaths = stations.map((s) => `stations/${s.id}?hours=${STATION_HOURS}`);
-
-  const todo = [...c.paths, ...stationPaths];
+  const todo = c.paths;
   let loaded = 0,
     bytes = 0,
     next = 0;
@@ -112,19 +95,6 @@ export async function fetchPackConditions(
       }
     }),
   );
-  if (list) {
-    const ids = new Set(stations.map((s) => s.id));
-    await write(dir, conditionsFileName('stations'), await json({ ...list, stations }));
-    keep.add(conditionsFileName('stations'));
-    const latest = await fetch(`${CONDITIONS_API}/stations/latest`, { signal, cache: 'no-cache' })
-      .then((r) => (r.ok ? r.json() : undefined))
-      .catch(() => undefined);
-    if (latest) {
-      const mine = Object.fromEntries(Object.entries(latest).filter(([sid]) => ids.has(sid)));
-      await write(dir, conditionsFileName('stations/latest'), await json(mine));
-      keep.add(conditionsFileName('stations/latest'));
-    }
-  }
   // The manifest last: until it is written, the pack's last one (and its files) stand.
   await write(dir, PACK_CONDITIONS_MANIFEST, await json(c.manifest));
   for (const name of held) if (!keep.has(name)) await dir.removeEntry(name);
@@ -139,7 +109,6 @@ export async function fetchPackConditions(
     fetchedAt: new Date().toISOString(),
     files: keep.size,
     bytes: total || bytes,
-    stations: stations.length,
   };
 }
 

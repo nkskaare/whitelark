@@ -304,10 +304,3 @@ export function packConditions(m: ConditionsManifest, box: BBox, modelId?: strin
     until: new Date(Date.parse(mm.run) + horizon * 3600e3).toISOString(),
   };
 }
-
-/** The stations a pack keeps: those in its box. */
-export const stationsInBox = <S extends { position: LatLon }>(list: S[], b: BBox) =>
-  list.filter(
-    (s) =>
-      s.position.lat >= b.south && s.position.lat <= b.north && s.position.lon >= b.west && s.position.lon <= b.east,
-  );
