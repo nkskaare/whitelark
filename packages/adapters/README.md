@@ -58,8 +58,8 @@ Frost comes first; a station of a later network within 300 m of one already list
 
 For search (`docs/PLAN-search.md`), run in the Worker (`services/edge/src/search.ts`), not in the ingest. Each one
 implements core's `PlaceSearch` and maps the source's kinds to `PlaceKind` with a table next to it, keeping the
-source's own word (`sourceKind`). `placeSearches` in the registry makes them; `prefer.places` in core's `REGIONS`
-says which one a country uses.
+source's own word (`sourceKind`). `placeSearches` in the registry makes them; the source's footprint in core's `SOURCES`
+(`placeSources`) says which country uses it.
 
 | Source                   | Adapter                   | Notes                                                                                                                                                                                |
 | ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -76,7 +76,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'Stedsnavn (SSR)',
     provider: 'Kartverket',
     ports: ['places'],
-    coverage: [NORWAY, SVALBARD],
+    footprint: { boxes: [NORWAY, SVALBARD], countries: ['no'] },
     access: 'open',
     licence: 'CC BY 4.0',
     attribution: '© Kartverket',
@@ -87,7 +87,7 @@ export const SOURCES: SourceInfo[] = [
     name: 'swissNAMES3D (geo.admin.ch search)',
     provider: 'swisstopo',
     ports: ['places'],
-    coverage: [SWITZERLAND],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
     access: 'open',
     licence: 'swisstopo OGD',
     attribution: '© swisstopo',
@@ -376,6 +376,7 @@ export const ORDER: Record<Port, string[]> = {
   observations: ['regobs'],
   stations: ['frost', 'nve', 'vegvesen', 'smhi', 'meteoswiss', 'imis', 'tawes', 'lwd-tirol'],
   radar: ['rainviewer'],
+  places: ['kartverket-names', 'geoadmin-names'],
 };
 
 /**
@@ -491,3 +492,23 @@ export function sourcesFor(port: Port): SourceInfo[] {
   const ids = [...BUILD_AREAS.flatMap((a) => a.prefer?.[port] ?? []), ...ORDER[port]];
   return [...new Set(ids)].map((id) => BY_ID.get(id)).filter((s): s is SourceInfo => !!s && s.ports.includes(port));
 }
+
+/**
+ * A country's place-name sources (docs/PLAN-search.md), in the global order: those whose footprint names the country.
+ * The Worker asks them for `/api/search/<country>/<text>`.
+ */
+export const placeSources = (country: string): string[] =>
+  ORDER.places.filter((id) => {
+    const f = BY_ID.get(id)?.footprint;
+    return !!f && f !== 'world' && !!f.countries?.includes(country);
+  });
+
+/** The countries with place names to search, in the order of their sources. */
+export const placeCountries = (): string[] => [
+  ...new Set(
+    ORDER.places.flatMap((id) => {
+      const f = BY_ID.get(id)?.footprint;
+      return f && f !== 'world' ? (f.countries ?? []) : [];
+    }),
+  ),
+];

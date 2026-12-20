@@ -3,7 +3,7 @@
 // (`rankPlaces`). Answers live only in the query's memory: search keeps nothing offline (decision 6).
 import { queryOptions } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
-import { REGIONS, regionAt, type LatLon, type Place, type PlaceKind } from '@whitelark/core';
+import { countryAt, placeCountries, type LatLon, type Place, type PlaceKind } from '@whitelark/core';
 import { DATA_BASE } from './base';
 
 export const SEARCH_API = `${DATA_BASE}/api/search`;
@@ -11,10 +11,10 @@ const DAY = 24 * 3600_000;
 /** The app gives up on a country after this; the Worker gives up on the upstream sooner (3 s). */
 const TIMEOUT_MS = 5000;
 
-/** The regions with a place-name source, the one at `near` first. */
+/** The countries with a place-name source, the one at `near` first. */
 export function searchRegions(near?: LatLon): string[] {
-  const ids = REGIONS.filter((r) => r.prefer.places?.length).map((r) => r.id);
-  const here = near && regionAt(near).id;
+  const ids = placeCountries();
+  const here = near && countryAt(near);
   return here && ids.includes(here) ? [here, ...ids.filter((id) => id !== here)] : ids;
 }
 
