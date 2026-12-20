@@ -1,9 +1,9 @@
 # Plan: search
 
-Status: decisions 1–11 confirmed 2026-12-20; 12 open.
+Status: all decisions confirmed 2026-12-20. Not started.
 
-A search field: type a mountain, hut, lake or town, a weather station, one of your routes, or a coordinate, and the
-map goes there. The roadmap sketched it as "Place search (later, online only)", with one adapter per country. That is
+A search field: type a mountain, hut, lake or town, or a coordinate, and the map goes there. Place-name resolution
+only, kept simple: no search over the app's own things for now. The roadmap sketched it as "Place search (later, online only)", with one adapter per country. That is
 the plan: one interface in core, one adapter per upstream search API, run in the Worker at `/api/search`, and the
 ranking in the app.
 
@@ -49,7 +49,7 @@ What this means:
 - **Norway and Switzerland have good open APIs.** These two come first.
 - **Sweden's needs a key** from a Geotorget account (decision 8: left out for now). When it comes, the key lives only
   in the Worker's secrets (AGENTS.md).
-- **Austria has no search API** (decision 5: left out for now). Coordinates, stations, routes and views still work
+- **Austria has no search API** (decision 5: left out for now). Coordinates still work
   there, and the list says that place names are missing. Its open download (BEV) is the way in later.
 - **The public OSM servers don't allow a search field** (Nominatim), or allow only very occasional use (Photon).
   Outside Norway and Switzerland there are no place names (decisions 3, 5 and 8).
@@ -114,9 +114,9 @@ export interface PlaceSearch {
   search(q: PlaceQuery): Promise<Place[]>;
 }
 
-/** One row of the app's list: a place, or one of the app's own things. */
+/** One row of the app's list: a place, or a typed coordinate. */
 export type Hit = {
-  what: 'place' | 'coordinate' | 'station' | 'region' | 'route' | 'view';
+  what: 'place' | 'coordinate';
   id: string;
   name: string;
   /** The spelling that matched and where, for bold letters. */
@@ -159,16 +159,10 @@ the source's own word.
 
 The registry (`registry.ts`) makes them, as it does the weather sources.
 
-### The app's own things (`apps/app/src/search/local.ts`, decision 12, open)
+### Not searched: the app's own things (decision 12)
 
-`Hit`s from what is already in memory, with no network:
-
-- **Weather stations**: the stations loaded for the view and the region (`useStations`).
-- **Forecast regions**: from the area's bundle and the core files. Only while avalanche insight is on
-  (`AVALANCHE_FEATURES`).
-- **Your routes** (`whitelark.routes`).
-- **Views**, built-in and your own. Picking one applies it, as in the views panel.
-- **Coordinates** (below).
+Stations, forecast regions, routes and views are not searched for now. The field resolves place names and coordinates,
+nothing else. They could come later without an index: they are already in memory.
 
 ## Where it runs: the Worker (decision 1)
 
@@ -208,7 +202,7 @@ What it costs, and how the plan meets it:
 
 ### Offline (decision 6)
 
-- **Only the app's own things, coordinates and recent picks.** Search answers are not kept on the device (TanStack
+- **Only coordinates and recent picks.** Search answers are not kept on the device (TanStack
   Query holds them in memory while the app runs, and that is all).
 - Offline or in pack mode search never asks the network, and the list says in one line "Place names need a
   connection."
@@ -221,7 +215,6 @@ What it costs, and how the plan meets it:
 - **The countries in and near the view** (`regionAt` of the centre, plus any region the view touches) are asked first.
   The others are asked too, so "Matterhorn" typed over Jotunheimen still finds it. That makes two requests per search,
   each cached.
-- **The app's own things** are always asked. They answer at once from memory.
 
 ### Score
 
@@ -233,7 +226,6 @@ One number per hit, from parts that are data in core (`RANK`), so they can be tu
   weigh more than small ones (farms, rivers, `other`). The same for every sport, with no ski-only weights (decision 10).
 - **Distance from the view's centre:** nothing inside the view, then falling off slowly with the logarithm of the
   distance, so a well-known far place with a better match still beats a poor match nearby.
-- **The app's own things** come first when they match as well as a place: you named that route.
 
 ### The same place twice
 
@@ -248,7 +240,7 @@ One number per hit, from parts that are data in core (`RANK`), so they can be tu
 - **One query per country:** `queryOptions` with `['search', region, normalized text, near]`, `staleTime` a day, the
   query's `signal` passed to `fetch`, and a 5 s timeout. TanStack Query cancels a query nobody waits for any more
   (typing on, closing the field), so a late answer never shows under newer text.
-- **Results show as they come:** the app's own things and coordinates at once, each country when it answers. A late
+- **Results show as they come:** a coordinate at once, each country when it answers. A late
   country adds its hits without moving the row under the pointer or the keyboard's selection (new hits go below until
   the next key).
 - **A country that failed** gets one line at the bottom ("Switzerland's names did not load", or "busy"), not an error over
@@ -289,7 +281,7 @@ runs on the text.
 
 ### Keyboard and touch
 
-- The app's own things and coordinates filter at once; place names follow (below, "Time"). ↑/↓ move the selection, Enter picks it (the first if none is selected), Esc clears the text,
+- A coordinate shows at once; place names follow (below, "Time"). ↑/↓ move the selection, Enter picks it (the first if none is selected), Esc clears the text,
   then closes. The list is an ARIA `listbox`, the field a `combobox`.
 - On a phone the keyboard's "Search" key picks the first row, and a tap picks a row. Scrolling the list doesn't pick.
 
@@ -300,7 +292,7 @@ runs on the text.
    Mountain (Fjell) · Lom, Innlandet · 34 km
 ```
 
-- **A symbol per kind** (peak, hut, town, lake, glacier, pass, station, region, route, view, coordinate), in the theme's
+- **A symbol per kind** (peak, hut, town, lake, glacier, pass, coordinate), in the theme's
   text colour (colour only where it carries data). Each symbol has its kind's word next to it on the second line, with
   the source's own word in parentheses, so no symbol stands without an explanation.
 - **The name, with the matched letters bold.** When an alternative spelling matched (a Sami or historical name), it shows
@@ -315,8 +307,6 @@ runs on the text.
 - **A place or a coordinate:** the map goes there (`flyTo`, a zoom from the kind: 13 for peaks and huts, 12 for towns,
   10 for areas; clear of the panels, as `goTo` does), and the point is picked: the point card opens with the weather,
   terrain and forecast for it. That is the same thing as tapping it on the map, so search adds no new kind of point.
-- **A station:** its card (`openStation`). **A region:** the map fits its outline. **A route:** it opens in the routes
-  panel. **A view:** it is applied.
 - The field closes, keeping the text, so `/` and ↑ get back to the list.
 
 ### Before typing, and nothing found
@@ -325,7 +315,7 @@ runs on the text.
   id) in `whitelark.search.recent`, on this device only. Text typed but not picked is not kept.
 - **Nothing found:** "No places named 'xyz' in Norway or Switzerland." Plus, if the text looks like a
   coordinate that didn't parse, an example of the formats behind an `InfoTip`.
-- **Under two letters:** only the app's own things and recent picks, no request.
+- **Under two letters:** only recent picks, no request.
 
 ### Turning it off
 
@@ -334,7 +324,7 @@ a device preference (`prefs.ts`, `search: boolean`, in Settings) rather than a v
 
 ## Decisions
 
-Confirmed 2026-12-20:
+All confirmed 2026-12-20:
 
 1. **Where it runs: through the Worker**, `/api/search/<region>/<text>` asking each country's live API, with
    Cloudflare's cache. Not an index of our own, and not straight from the browser.
@@ -342,8 +332,8 @@ Confirmed 2026-12-20:
    "search result" marker.
 3. **Outside the countries with a source: no place names.** No GeoNames, Photon or Nominatim.
 4. **Turning it off:** a device preference in Settings (on by default), not a view field.
-5. **Austria is left out for now:** it has no search API. Coordinates and the app's own things work there.
-6. **Offline:** only the app's own things, coordinates and recent picks. Search answers are not kept on the device,
+5. **Austria is left out for now:** it has no search API. Coordinates work there.
+6. **Offline:** only coordinates and recent picks. Search answers are not kept on the device,
    and packs have no names.
 7. **Where it sits:** a magnifier at the top of the right rail, opening a field along the top edge (desktop) or the
    whole top row (phone). `/` and Ctrl/⌘ K.
@@ -353,10 +343,8 @@ Confirmed 2026-12-20:
 10. **Kind weights in ranking:** one set for all sports (no per-view weights for now).
 11. **Logs:** search requests are logged like any other request, the typed text included. No special handling.
 
-Open:
-
-12. **The app's own things in search.** Proposed: stations, forecast regions (only with avalanche insight on), routes
-    and views; not observations. Not accepted as it stands: which to add or drop?
+12. **Only place names and coordinates:** the app's own things (stations, forecast regions, routes, views) are not
+    searched for now. Start simple.
 
 ## Steps
 
@@ -369,8 +357,7 @@ release note.
    and every coordinate format, with known points (Galdhøpiggen, the Matterhorn) checked against Kartverket's and
    swisstopo's own values.
 2. **The field, without place names:** `ui/SearchBar.tsx` with the rail button, hotkeys, keyboard and touch, recent
-   picks, empty and error states, and the app's own things plus coordinates (`search/local.ts`). Shippable alone: it
-   finds coordinates, stations, regions, routes and views. Checked on desktop and at 375 px.
+   picks, empty and error states, and coordinates. Shippable alone: it finds coordinates. Checked on desktop and at 375 px.
 3. **Norway:** `norway/kartverket.ts` with saved real answers in `test/fixtures/` (a prefix search, a fuzzy search, a
    name with a historical spelling, a Sami name, a municipality search), the Worker's `search.ts` with its tests (the
    cache key, timeout, 429, unknown region), `SEARCH_CONTACT`, and the app's queries. Measure the Worker's
@@ -393,10 +380,13 @@ release note.
 - Saved points (a pin with a name), which search would then find.
 - OpenStreetMap's huts and trailheads (ODbL: a derived database must stay open; fine for us, but its own decision).
 - Search by what, not only by name: "huts near here", "peaks over 2000 m in view".
+- The app's own things in search: stations, forecast regions, routes, views (already in memory, no index needed).
 - Per-view kind weights (paddling: lakes and rivers first).
 
 ## Status
 
+- 2026-12-20: decision 12 confirmed: no app's own things, only place names through the Worker, and coordinates.
+  All decisions confirmed.
 - 2026-12-20: decisions 6–10 confirmed: no names offline, the magnifier on the right rail, Sweden left out for now,
   the coordinate formats, one set of kind weights. 11: search logged like any request. 12 (the app's own things)
   open: the proposed list was not accepted.
