@@ -217,11 +217,11 @@ how long each blocked the app and how many frames it dropped, against a saved ba
 ## iOS (Capacitor)
 
 ```bash
-pnpm dev                                # keep running: the app downloads data and packs from it
+pnpm dev                                # keep running: the app downloads data from it
 pnpm --filter @whitelark/app ios        # build, sync to ios/, run in the simulator
 ```
 
-The app shell is bundled into the iOS app, so it starts without network. Data and packs come from `VITE_DATA_BASE`
+The app shell is bundled into the iOS app, so it starts without network. Data comes from `VITE_DATA_BASE`
 (`.env.native`, default `http://localhost:5199`). `pnpm --filter @whitelark/app exec cap open ios` opens Xcode.
 
 **On a real iPhone** (free Apple ID, the install lasts 7 days):
