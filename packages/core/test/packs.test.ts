@@ -46,6 +46,7 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'ign',
     'ign-contours',
     'swisstopo',
+    'lantmateriet-topo',
     'kartverket',
   ]);
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(8.5, 60.9, 8.51, 60.91), 14)];

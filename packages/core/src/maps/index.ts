@@ -9,11 +9,13 @@ import { Sentinel2 } from './global/sentinel2';
 import { IgmiData } from './italy/igmi-data';
 import { Igmi } from './italy/igmi';
 import { Kartverket } from './norway/kartverket';
+import { Lantmateriet } from './sweden/lantmateriet';
 import { Swisstopo } from './switzerland/swisstopo';
 import type { MapClass, MapSource, MapKeys } from './types';
 
 export const MAP_CLASSES: MapClass[] = [
   Kartverket,
+  Lantmateriet, // our own drawing of its data, under Kartverket, which is empty past Norway
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   Ign, // above IGMI: takes the slivers between France's and Italy's outlines
   IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows where ours can't be reached

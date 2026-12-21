@@ -244,7 +244,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     is finer. **Later, they need a key, an account or a mailing list:**
     - Lantmäteriet topowebb (Sweden's topo map): **closes 2026-12-31** (checked 2026-12-21). Instead: **Topografi 10
       Nedladdning, vektor** (CC BY 4.0, free, 1:10,000, GeoPackage per county or for the whole country), drawn by us as
-      vector tiles, as Italy's (`docs/PLAN-italy-map.md`). Checked in its documentation 2026-12-21: contour lines every
+      vector tiles, as Italy's: a trial at Kebnekaise is in the app (`docs/PLAN-sweden-map.md`). Checked in its documentation 2026-12-21: contour lines every
       5 m over the whole country, spot heights, glaciers, bogs, marked mountain trails, place names. It is ordered with
       a (free) Geotorget account. The same map as pictures, Karta 1:10 000 Nedladdning, raster, is on an open FTP server
       without an account: 21,896 squares at 1 m a pixel, 92.5 GB, too much for us to host at full detail.

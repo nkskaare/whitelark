@@ -1,4 +1,6 @@
-// Our drawing of Italy's topo map: the `igmi-topo` vector tiles (pipeline/packs/build_igmi_map.py), bottom layer first.
+// Our drawing of a country's topo map from its vector tiles, bottom layer first: Italy's (`igmi-topo`,
+// pipeline/packs/build_igmi_map.py) and Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py). The tiles name the
+// same things the same way; what a country's data doesn't have is simply not drawn.
 // Made for reading terrain: contour lines and rock first, a calm ground under them, colour only where it says something.
 // The app's hillshade goes on top. No `glyphs` in the app's style: MapLibre draws labels with the device's own fonts,
 // so nothing is fetched. Colours are `#rrggbb`, so the map's brightness and saturation can be worked in (look.ts).
@@ -12,7 +14,7 @@ const is = (...kinds: string[]) => ['in', ['get', 'kind'], ['literal', kinds]];
 const onIce = (ice: string, land: string) => ['case', ['has', 'ice'], ice, land];
 const halo = { 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 };
 
-export function igmiTopo(source: string): LayerSpecification[] {
+export function topo(source: string): LayerSpecification[] {
   const fill = (layer: string, paint: object, more: object = {}) => ({
     id: layer,
     type: 'fill',
@@ -42,11 +44,32 @@ export function igmiTopo(source: string): LayerSpecification[] {
   });
   return [
     fill('land', { 'fill-color': '#fbfaf6' }),
-    fill('wood', { 'fill-color': by(9, '#a9cf97', 14, '#cbe3be'), 'fill-opacity': 0.95 }),
+    fill('wood', {
+      'fill-color': by(
+        9,
+        kind('birch', '#c3ddb0', 'broadleaf', '#b7d8a2', '#a9cf97'),
+        14,
+        kind('birch', '#dcebd0', 'broadleaf', '#d3e8c5', '#cbe3be'),
+      ),
+      'fill-opacity': 0.95,
+    }),
     fill('ground', {
-      'fill-color': kind('rock', '#d9d6d1', 'scree', '#e6e3dd', 'moraine', '#ece9e2', '#ece9e2'),
+      'fill-color': kind(
+        'rock',
+        '#d9d6d1',
+        'scree',
+        '#e6e3dd',
+        'moraine',
+        '#ece9e2',
+        'farm',
+        '#f7efcf',
+        'built',
+        '#ebe0d6',
+        '#ece9e2',
+      ),
       'fill-opacity': 0.9,
     }),
+    fill('marsh', { 'fill-pattern': 'marsh' }, { minzoom: 11.5 }),
     fill('ice', { 'fill-color': kind('snow', '#eef7fc', '#ddeff9') }),
     // IGMI's own signs for its scree and moraine (dots) and its rock (ticks down the slope, on the contour lines: a
     // wide line in short dashes). Nothing is worked out here: they stand only where IGMI's data says so.
@@ -74,7 +97,18 @@ export function igmiTopo(source: string): LayerSpecification[] {
         'line-opacity': by(13, 0.55, 15, 0.8),
         'line-width': by(13, 0.5, 16, 1.1),
       },
-      { minzoom: 13, filter: ['!', ['has', 'index']] },
+      { minzoom: 13, filter: ['all', ['!', ['has', 'index']], ['!', ['has', 'fine']]] },
+    ),
+    // The 5 m lines where there is room for them.
+    line(
+      'contour-fine',
+      'contour',
+      {
+        'line-color': onIce('#5a9cc6', '#b07a46'),
+        'line-opacity': by(14.5, 0.25, 16, 0.6),
+        'line-width': by(14.5, 0.35, 17, 0.8),
+      },
+      { minzoom: 14.5, filter: ['has', 'fine'] },
     ),
     line(
       'contour-index',
@@ -123,9 +157,42 @@ export function igmiTopo(source: string): LayerSpecification[] {
       { 'line-color': '#3c3a38', 'line-width': by(12, 0.5, 16, 1.6), 'line-dasharray': [3, 2] },
       {
         minzoom: 12.5,
-        filter: ['!', is('track')],
+        filter: is('path', 'ferrata'),
       },
     ),
+    line(
+      'boat',
+      'path',
+      { 'line-color': '#2f76a6', 'line-width': by(12, 0.8, 16, 1.6), 'line-dasharray': [4, 3] },
+      { minzoom: 12, filter: is('boat') },
+    ),
+    // Marked trails stand out: red dashes in summer; in winter a line of crosses, as they are marked on the ground.
+    line(
+      'winter',
+      'path',
+      { 'line-color': '#8e3a8c', 'line-width': by(11, 0.6, 16, 1.4), 'line-dasharray': [1, 2.5] },
+      { minzoom: 11, filter: ['any', is('winter', 'ski'), ['has', 'both']] },
+    ),
+    line(
+      'trail',
+      'path',
+      { 'line-color': '#c0342b', 'line-width': by(11, 0.8, 16, 2.4), 'line-dasharray': [3, 1.5] },
+      { minzoom: 11, filter: is('trail') },
+    ),
+    label('winter-cross', 'path', '×', {
+      minzoom: 12.5,
+      filter: ['any', is('winter'), ['has', 'both']],
+      layout: {
+        'symbol-placement': 'line',
+        'symbol-spacing': 60,
+        'text-size': 15,
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+        'text-rotation-alignment': 'map',
+      },
+      paint: { 'text-color': '#8e3a8c', 'text-halo-width': 0.5 },
+    }),
+    line('power', 'power', { 'line-color': '#8a827a', 'line-width': by(12, 0.4, 16, 1) }, { minzoom: 12 }),
     line(
       'lift',
       'lift',
@@ -159,6 +226,56 @@ export function igmiTopo(source: string): LayerSpecification[] {
       layout: { 'text-size': 11, 'text-letter-spacing': 0.08 },
       paint: { 'text-color': '#7b7267' },
     }),
+    // Names their mapmaker placed: each has the size it has on the paper map, the corner it stands from and its turn.
+    ...(
+      [
+        ['note', 14.5, '#7b7267', 0],
+        ['marsh', 12, '#3f86b5', 0],
+        ['river', 10, '#2f76a6', 0],
+        ['lake', 9, '#2f76a6', 0],
+        ['ice', 11, '#2f76a6', 0],
+        ['terrain', 10, '#1f1d1b', 1],
+        ['facility', 12, '#8a2f28', 0],
+      ] as const
+    ).flatMap(([k, minzoom, color, more]) =>
+      // Turned names lie on the map, the others stand upright on the screen: MapLibre takes that per layer.
+      (['map', 'viewport'] as const).map((lies) =>
+        label(`name-${k}-${lies}`, 'place', ['get', 'name'], {
+          minzoom,
+          filter: ['all', is(k), lies === 'map' ? ['has', 'turn'] : ['!', ['has', 'turn']]],
+          layout: {
+            'text-size': by(10, ['interpolate', ['linear'], ['get', 'size'], 10, 9, 30, 13 + more], 15, [
+              'interpolate',
+              ['linear'],
+              ['get', 'size'],
+              10,
+              11,
+              30,
+              18 + more,
+            ]),
+            'text-anchor': ['coalesce', ['get', 'anchor'], 'center'],
+            'text-rotate': ['coalesce', ['get', 'turn'], 0],
+            'text-rotation-alignment': lies,
+            'text-padding': 5,
+            'symbol-sort-key': ['-', 0, ['get', 'size']],
+          },
+          paint: { 'text-color': color },
+        }),
+      ),
+    ),
+    // Huts, shelters, emergency phones, fords: a picture and, close in, the map's own word for it (`note`).
+    {
+      id: 'stop',
+      type: 'symbol',
+      source,
+      'source-layer': 'stop',
+      minzoom: 12,
+      layout: {
+        'icon-image': ['concat', 'stop-', ['get', 'kind']],
+        'icon-allow-overlap': true,
+        'icon-size': by(12, 0.7, 16, 1.1),
+      },
+    },
     label('hamlet', 'place', ['get', 'name'], {
       minzoom: 12.5,
       filter: is('hamlet'),
