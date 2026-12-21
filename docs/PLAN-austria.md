@@ -241,10 +241,23 @@ It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 
 
 **Where the data comes from.** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets, but two other open BEV
 sets cover all of Austria: the landscape model (DLM, near 1:10 000: roads, paths, water, glaciers, lifts, huts, names) and
-the contour lines of the 1:50 000 (every 20 m). Zooms 13 and 14 are made from those. The rock and the towns' ground are
-still the 1:250 000's, so their edges are coarse up close. The DLM has no forest, and the 1:250 000's was off by hundreds
-of metres around Innsbruck, so the forest is ESA WorldCover's (10 m, from satellites, CC BY 4.0). Buildings (2.6 GB of
-downloads) are left out.
+the contour lines of the 1:50 000 (every 20 m). Zooms 13 and 14 are made from those. The towns' ground is still
+the 1:250 000's, so its edges are coarse up close. The DLM has no forest, and the 1:250 000's was off by hundreds of
+metres around Innsbruck, so the forest is ESA WorldCover's (10 m, from satellites, CC BY 4.0). BEV has its 1:50 000 forest
+as vectors for the whole country too (`KM50-V_WALD`, 331 MB): better, and not used yet. Buildings (2.6 GB of downloads)
+are left out.
+
+**Compared with the paper map** (Kalkkögel, Nordkette, Stubai). The first try lost much that the DLM does have. Added from
+it: summit crosses, avalanche and rockfall barriers, springs, waterfalls, caves, inns, hunting huts, chapels, churches,
+wayside crosses, castles, ruins, towers, monuments, lift and railway stations, car parks, radio masts, goods cableways, and
+the huts' heights. Summits and passes have a dot with the name beside it, so more names find room. The signs are explained
+behind the "i" at the base map (`ui/MapSigns.tsx`).
+
+**What the paper map has and ours hasn't,** as no open vector data covers it for all of Austria: the rock drawing, scree
+dots, the green marking of hiking trails and their numbers, spot heights, and fences. The 1:250 000's rock areas are used
+to zoom 12 only: up close they lie visibly wrong. BEV publishes KM50-V sheet by sheet, with rock, scree and marked trails:
+10 of 63 sheets so far, a source for later. **Not done, on purpose:** reading rock off the pictures. It was tried against
+such a sheet: about half of what it found was right. The map shows only what the data says.
 
 **A new set name, `bev-topo-14`.** The first set, `bev-topo`, ends at zoom 12. Had the name stayed, an app meeting the old
 file would find a set that answers, skip the pictures and draw nothing new from zoom 13. Now it finds no set, and BEV's

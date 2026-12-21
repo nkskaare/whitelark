@@ -18,6 +18,13 @@ const is = (...kinds: string[]) => ['in', ['get', 'kind'], ['literal', kinds]];
 const onIce = (ice: string, land: string) => ['case', ['has', 'ice'], ice, land];
 /** The corner the mapmaker placed a name from, where the tiles say so. */
 const corner = ['coalesce', ['get', 'anchor'], 'center'];
+/** A name, with its height under it where the tiles say so. */
+const withHeight = [
+  'case',
+  ['all', ['has', 'name'], ['has', 'ele']],
+  ['concat', ['get', 'name'], '\n', ['get', 'ele']],
+  ['coalesce', ['get', 'name'], ''],
+];
 const halo = { 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 };
 
 export function topo(source: string, paper: Paper): LayerSpecification[] {
@@ -129,6 +136,14 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line('scarp', 'scarp', { 'line-color': '#6f6a64', 'line-width': by(14, 0.35, 17, 1.2) }, { minzoom: 14 }),
     fill('water', { 'fill-color': paper.water, 'fill-outline-color': paper.waterLine }),
     line('stream', 'stream', { 'line-color': paper.waterLine, 'line-width': by(9, 0.4, 14, 1, 17, 2.4) }),
+    // Rows of fences and nets against avalanches and falling rock; the single ones are so short that the round ends make
+    // them a dot.
+    line(
+      'barrier',
+      'barrier',
+      { 'line-color': '#4a2f27', 'line-width': by(13, 0.8, 16, 2) },
+      { minzoom: 13, layout: { 'line-cap': 'round' } },
+    ),
     fill('building', { 'fill-color': '#8a827a' }, { minzoom: 13.5 }),
     line('rail', 'rail', { 'line-color': '#55504b', 'line-width': by(7, 0.4, 9, 0.6, 15, 1.8) }),
     line(
@@ -208,8 +223,15 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       { 'line-color': '#2b2b2b', 'line-width': by(12, 0.8, 16, 1.6) },
       {
         minzoom: paper.from.lift,
-        filter: ['!', is('goods')],
+        filter: ['!', is('goods', 'cableway')],
       },
+    ),
+    // Cableways for goods and for blasting avalanches loose: thinner, as nobody rides them.
+    line(
+      'cableway',
+      'lift',
+      { 'line-color': '#2b2b2b', 'line-width': by(13, 0.5, 16, 1), 'line-dasharray': [8, 3] },
+      { minzoom: 13, filter: is('cableway') },
     ),
     label('contour-label', 'contour', ['to-string', ['get', 'ele']], {
       minzoom: 13.5,
@@ -274,7 +296,31 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         }),
       ),
     ),
-    // Huts, shelters, emergency phones, fords: a picture, with its name when the tiles have it there (Italy's; Sweden's
+    // Chapels, springs, inns, car parks and the like: a small picture where there is room, the most useful first.
+    {
+      id: 'sign',
+      type: 'symbol',
+      source,
+      'source-layer': 'stop',
+      minzoom: 14,
+      filter: ['has', 'minor'],
+      layout: {
+        'icon-image': ['concat', 'stop-', ['get', 'kind']],
+        'icon-size': by(14, 0.65, 16, 0.95),
+        'icon-padding': 1,
+        'symbol-sort-key': ['get', 'minor'],
+        'text-field': ['step', ['zoom'], '', 14.5, ['coalesce', ['get', 'name'], '']],
+        'text-font': FONT,
+        'text-size': by(14, 10, 16, 12),
+        'text-max-width': 9,
+        'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+        'text-radial-offset': 0.8,
+        'text-justify': 'auto',
+        'text-optional': true,
+      },
+      paint: { ...halo, 'text-color': ['match', ['get', 'kind'], ['spring', 'waterfall'], paper.waterName, '#5b4a3a'] },
+    },
+    // Huts, shelters, summit crosses, emergency phones, fords: a picture, with its name when the tiles have it there (Italy's; Sweden's
     // names are placed on their own) and there is room.
     {
       id: 'stop',
@@ -282,11 +328,12 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       source,
       'source-layer': 'stop',
       minzoom: paper.from.hut,
+      filter: ['!', ['has', 'minor']],
       layout: {
         'icon-image': ['concat', 'stop-', ['get', 'kind']],
         'icon-allow-overlap': true,
         'icon-size': by(12, 0.7, 16, 1.1),
-        'text-field': ['step', ['zoom'], '', paper.from.hut + 0.5, ['coalesce', ['get', 'name'], '']],
+        'text-field': ['step', ['zoom'], '', paper.from.hut + 0.5, withHeight],
         'text-font': FONT,
         'text-size': by(12, 10.5, 16, 13),
         'text-max-width': 9,
@@ -331,23 +378,37 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       },
       paint: { 'text-color': '#1f1d1b' },
     }),
-    // With its height under it, where the tiles say so.
-    label(
-      'peak',
-      'place',
-      ['case', ['has', 'ele'], ['concat', ['get', 'name'], '\n', ['get', 'ele']], ['get', 'name']],
-      {
-        minzoom: paper.from.peak,
-        filter: is('peak', 'pass'),
-        layout: {
-          'text-size': by(11, 11, 15, 15),
-          'text-font': BOLD,
-          'text-padding': 6,
-          'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'rank'], 0]], // the highest summit's name first
-        },
-        paint: { 'text-color': kind('pass', '#5b4a3a', '#1f1d1b') },
+    ...(paper.summitDot
+      ? [
+          {
+            id: 'peak-dot',
+            type: 'circle',
+            source,
+            'source-layer': 'place',
+            minzoom: 11,
+            filter: is('peak', 'pass'),
+            paint: { 'circle-radius': by(11, 1.2, 15, 2.2), 'circle-color': kind('pass', '#5b4a3a', '#1f1d1b') },
+          },
+        ]
+      : []),
+    label('peak', 'place', withHeight, {
+      minzoom: paper.from.peak,
+      filter: is('peak', 'pass'),
+      layout: {
+        'text-size': by(11, 11, 15, 15),
+        'text-font': BOLD,
+        ...(paper.summitDot
+          ? {
+              'text-padding': 2,
+              'text-variable-anchor': ['bottom', 'top', 'left', 'right'],
+              'text-radial-offset': 0.5,
+              'text-justify': 'auto',
+            }
+          : { 'text-padding': 6 }),
+        'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'rank'], 0]], // the highest summit's name first
       },
-    ),
+      paint: { 'text-color': kind('pass', '#5b4a3a', '#1f1d1b') },
+    }),
     // The tiles say from which zoom a town shows; where there is no room for all, the larger ones go first.
     label('town', 'place', ['get', 'name'], {
       minzoom: 4.5,

@@ -4,7 +4,7 @@ BEV (Bundesamt für Eich- und Vermessungswesen) publishes the data behind its ma
 (credit: BEV), as zips of shapefiles:
 
   KM500-V        the 1:500 000, 59 MB: zooms 4 to 8
-  KM250-V        the 1:250 000, 241 MB: zooms 9 to 12, and the rock and towns' ground of 13 and 14
+  KM250-V        the 1:250 000, 241 MB: zooms 9 to 12, and the towns' ground of 13 and 14
   DLM            the landscape model, near 1:10 000, 730 MB: roads, paths, water, glaciers, lifts, huts and names, 13 and 14
   KM50-V lines   the contour lines of the 1:50 000, every 20 m, 625 MB: 13 and 14
 
@@ -75,6 +75,7 @@ FOREST_PIXEL = 15  # Mercator metres (10 m on the ground): the grid the forest's
 SPECK = 50  # pixels (half a hectare): smaller woods and clearings are left out
 AUSTRIA = (9.5, 46.3, 17.2, 49.1)
 LAMBERT, GAUSS_KRUEGER, MERCATOR = 3416, 31255, 3857  # the landscape model is in Gauss-Krüger, the maps in Lambert
+UNKNOWN = 9999  # the model's height where it has none
 SAME_PLACE = 22_000  # Mercator metres (15 km): two areas of one name nearer than this are one thing
 TY = ["OBJEKTART"]
 # Austria's outline, in the 1:250 000: the ground under it all, and what everything is cut to.
@@ -97,6 +98,7 @@ ABOUT = About(
         "path",
         "lift",
         "power",
+        "barrier",
         "stop",
         "place",
     ],
@@ -213,7 +215,7 @@ def landform(ty: str, name: str, height: int):
     if not name:
         return None
     if ty in ("Berggipfel", "Übergang"):
-        known = {"ele": height, "rank": height} if 0 < height < 9999 else {}
+        known = {"ele": height, "rank": height} if 0 < height < UNKNOWN else {}
         return 13, {"kind": "peak" if ty == "Berggipfel" else "pass", "name": name} | known
     zoom, size = {"Gebirge": (13, 20), "Tal": (13, 12)}.get(ty, (14, 10))
     return zoom, {"kind": "terrain", "name": name, "size": size}
@@ -262,7 +264,52 @@ WAYS = {
     "Fußspur": (13, PATH),
 }
 NAMED = ["F_NAME", "NAME"]
-HUTS = {"Schutzhütte": "hut", "Biwakschachtel": "shelter"}
+CABLEWAY = {"kind": "cableway"}
+# Single things with a sign, by the model's F_NAME, or by its F_NAME and ART: the sign (the app's vector/signs.ts) and
+# who gives way where they crowd (0: nobody, always shown; else the lowest number stays).
+SIGNS = {
+    "Schutzhütte": ("hut", 0),
+    "Biwakschachtel": ("shelter", 0),
+    "Gipfelkreuz": ("cross", 0),
+    "Ausflugsgasthof": ("inn", 1),
+    ("Forsteinrichtung", "Jagdhütte"): ("hunting", 1),
+    "Wasserfall": ("waterfall", 2),
+    "Höhle": ("cave", 2),
+    "Quelle": ("spring", 3),
+    "Burg, Schloss": ("castle", 4),
+    "Ruine": ("ruin", 4),
+    "Turm, Warte": ("tower", 4),
+    ("Bahnhof Gebäude", "Hauptbahnhof"): ("station", 4),
+    ("Bahnhof Gebäude", "Bahnhof"): ("station", 4),
+    ("Bahnhof Gebäude", "Haltestelle"): ("station", 4),
+    "Talstation": ("liftstation", 4),
+    "Zwischenstation": ("liftstation", 4),
+    "Bergstation": ("liftstation", 4),
+    ("Versammlungsort rel. Gesellschaften", "Kapelle"): ("chapel", 5),
+    **{
+        ("Versammlungsort rel. Gesellschaften", f"{church} {towers}"): ("church", 5)
+        for church in ("Kirche", "Kirche, Kloster", "Kirche, Stift")
+        for towers in ("eintürmig", "mehrtürmig")
+    },
+    "Parkplatz": ("parking", 6),
+    "Sender": ("mast", 6),
+    ("Kultur-Touristisches Objekt", "Denkmal"): ("monument", 7),
+    ("Kultur-Touristisches Objekt", "Wegkreuz"): ("wayside", 8),
+    ("Kultur-Touristisches Objekt", "Bildstock"): ("wayside", 8),
+}
+
+
+def sign(ty: str, height: float, name: str | None = None, art: str | None = None):
+    """A single thing with its sign, name and height."""
+    kind, minor = SIGNS.get(ty) or SIGNS.get((ty, art)) or (None, 0)
+    if not kind:
+        return None
+    # The height is said under the name, of what one walks to.
+    said = 0 < height < UNKNOWN and kind in ("hut", "shelter", "inn", "hunting")
+    return (14 if minor else 13), {"kind": kind} | ({"minor": minor} if minor else {}) | (
+        {"name": name} if name else {}
+    ) | ({"ele": round(height)} if said else {})
+
 
 # Each data set: its zooms and its layers, with the zoom each thing starts at.
 SETS: dict[str, tuple[range, list[Layer]]] = {
@@ -428,9 +475,9 @@ SETS: dict[str, tuple[range, list[Layer]]] = {
 }
 
 FOREST = Layer("wood", "", [], lambda: None, min_area=20)
-# Zooms 13 and 14, over the forest: the landscape model, and the 1:250 000's rock and towns (the model has none).
+# Zooms 13 and 14, over the forest: the landscape model, and the 1:250 000's towns (the model has none). No rock: the
+# model has none either, and the 1:250 000's lies hundreds of metres off up close.
 DETAIL = [
-    Layer("ground", "KM250/BODENBEDECKUNG_F", TY, only({"Fels": (13, ROCK)}), min_area=12),
     Layer(
         "ground",
         "KM250/SIEDLUNG_F",
@@ -468,16 +515,28 @@ DETAIL = [
         only(
             {k: (13, PEOPLE) for k in ("Kabinenumlaufseilbahn", "Personenseilbahn", "Sessellift", "Schrägaufzug")}
             | {"Schlepplift": (13, PEOPLE)}
+            | {k: (13, CABLEWAY) for k in ("Materialseilbahn", "Lawinensprengseilbahn")}
         ),
     ),
     Layer("power", "DLM/BAU_2700_STROMLEITUNG_L", ["F_NAME"], lambda _: (13, {})),
+    # Rows of barriers, and single ones, which are lines of a metre or two.
     Layer(
-        "stop",
-        "DLM/BAU_2200_BETRIEB_P",
-        NAMED,
-        lambda ty, name: (13, {"kind": HUTS[ty]} | ({"name": name} if name else {})) if ty in HUTS else None,
+        "barrier",
+        "DLM/BAU_2500_SONSTIGE_L",
+        ["F_NAME", "ART"],
+        lambda ty, art: (14 if art == "Punkt" else 13, {}) if ty == "Lawinen-, Steinschlagschutzbau" else None,
     ),
-    Layer("place", "DLM/BAU_2200_BETRIEB_P", NAMED, named("facility", {"Ausflugsgasthof": (14, 10)})),
+    *(
+        Layer("stop", f"DLM/{table}", ["F_NAME", "HOEHE", *more], sign)
+        for table, *more in (
+            ("BAU_2100_KOMMUNAL_P", "NAME", "ART"),
+            ("BAU_2200_BETRIEB_P", "NAME"),
+            ("BAU_2300_KULTUR_P", "NAME", "ART"),
+            ("GEW_4300_BAUTEN_P", "NAME"),
+            ("VER_1200_BAUTEN_P", "NAME", "ART"),
+            ("VER_1500_LIFTSTATION_P",),
+        )
+    ),
     Layer("place", "DLM/NAM_7100_SIEDLUNG_P", ["F_NAME", "NAME", "EW_KLASSE"], home),
     Layer(
         "place",

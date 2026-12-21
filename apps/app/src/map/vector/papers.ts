@@ -16,6 +16,8 @@ export interface Paper {
   contourFrom: number;
   /** The zooms names and huts start at (the tiles say from which zoom each one is there). */
   from: { peak: number; village: number; river: number; hut: number; lift: number };
+  /** A dot on each summit and pass, with its name beside it: more names find room. Else the name stands on it. */
+  summitDot?: true;
   /** The picture bogs are filled with (patterns.ts). */
   marsh: string;
   road: { motorway: string; main: string; other: string; edge: string; mainEdge: string };
@@ -73,6 +75,7 @@ export const BEV: Paper = {
   contourIndex: '#a06c3c',
   contourFrom: 11,
   from: { peak: 9, village: 10, river: 10, hut: 11, lift: 11 },
+  summitDot: true,
   marsh: 'marsh',
   road: { motorway: '#d8432f', main: '#f0a04a', other: '#ffe27a', edge: '#8a7f70', mainEdge: '#8f3a22' },
   trail: '#c0342b',

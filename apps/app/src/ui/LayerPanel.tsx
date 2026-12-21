@@ -32,6 +32,7 @@ import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
 import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
+import { MapSigns } from './MapSigns';
 import './LayerPanel.css';
 
 const KIND_ICON: Record<BasemapKind, IconType> = {
@@ -113,7 +114,7 @@ export function LayerPanel({
   const Fold = adv ? TbChevronDown : TbChevronRight;
   return (
     <>
-      <h3 className="menu-h">Base map</h3>
+      <h3 className="menu-h">Base map {['topo', 'grey'].includes(basemap(state.basemap).kind) && <MapSigns />}</h3>
       {(() => {
         // The kind first (Topo, Grey, Winter, Satellite: those with a map here), then that kind's maps by source. The
         // map in use stays listed when the view moves off its country.

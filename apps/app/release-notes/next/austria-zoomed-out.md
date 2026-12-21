@@ -1,2 +1,4 @@
-- Austria has a new topo map, drawn by us from open data: sharp and readable at every zoom, with contour lines every 20 m, paths, lifts and huts. It also loads much less data than before. Offline areas still hold BEV's own map.
+- Austria has a new topo map, drawn by us from open data: sharp and readable at every zoom, with contour lines every 20 m, paths, lifts and huts, and signs for summit crosses, avalanche barriers, springs, waterfalls, inns and more. It also loads much less data than before. Offline areas still hold BEV's own map.
 - In Italy and Sweden, the topo map no longer loads other maps hidden under it.
+- The maps we draw ourselves have an explanation of their signs: the "i" at the base map in the map layers.
+- Austria's terrain (3D, slopes, hillshade) is finer and closer to the real heights.
