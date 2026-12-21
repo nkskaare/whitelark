@@ -16,13 +16,12 @@ drawn from. From it we can make our own vector tiles, with a style made for read
 - 2026-12-21: **OpenStreetMap's cliffs and rock tried and taken out** (the user): some lay round flat ground by lakes. The map
   holds only what IGMI has. Added from IGMI: springs and waterfalls. All of Italy is built again with them; the live
   `igmi-topo` is without until it is uploaded.
-- 2026-12-21, **to look into:** Aosta Valley's _scarpata_ table holds 807,000 lines, all of kind `93`, from the region's
-  1:10,000 map, half of them 4 m long or less: they look like the strokes of a drawing of rock, not edges of slopes
-  (Sondrio has 12,500, of kinds 01 and 02). The user found none on the map in Aosta Valley (2026-12-22), and IGMI's sheet there shows its rock drawn. They are in
-  our tiles (837 in one view at zoom 15.5, near La Thuile), but drawn as 0.35 px grey lines from zoom 14
-  (`scarp` in `topo.ts`), too faint to see, and short ones may be dropped when the tiles are cut. Compare them with IGMI's
-  "Serie 25 DBSN automatica" sheet of the same place, then draw them like it if that is what they are. Also find out
-  what kinds 01, 02 and 93 mean in IGMI's specification (its PDF refused our fetch).
+- 2026-12-22, **Aosta Valley's _scarpata_ looked into** (the user asked why none showed there): its table holds 807,000
+  lines, all of kind `93`, half of them 4 m long or less (Sondrio: 12,500, kinds 01 and 02). Drawn dark for a test,
+  they lie thickest on low farmed slopes: road banks, the edges of terraces and fields, gully banks. Monte Emilius, all
+  rock, has none. So they are slope edges like other provinces', mapped more finely from the region's 1:10,000 map,
+  **not a drawing of rock**. They stay thin and grey. Aosta Valley's rock is missing from IGMI's data, not hidden in it;
+  IGMI's sheet there draws its rock some other way, which we haven't found.
 
 ## The source
 
