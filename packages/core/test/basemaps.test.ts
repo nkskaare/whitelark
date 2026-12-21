@@ -15,7 +15,7 @@ const topAt = (stack: (typeof BASEMAPS)[number], p: LatLon) =>
   [...(stack.under ?? [])]
     .reverse()
     .map((u) => basemap(u.id))
-    .find((m) => !m.layerOnly && m.footprint && inShapeGrown(region(m.footprint.shape), p, m.footprint.growKm))?.id;
+    .find((m) => m.footprint && inShapeGrown(region(m.footprint.shape), p, m.footprint.growKm))?.id;
 
 test('Auto: each country gets its own map, and swisstopo the first 2 km of Austria', () => {
   for (const stack of auto) {
@@ -51,6 +51,8 @@ test('Auto: around Mont Blanc and along the Swiss–Italian border, each country
     for (const [name, p, want] of [
       ['Chamonix', { lat: 45.92, lon: 6.87 }, 'ign-topo'],
       ['Annecy', { lat: 45.9, lon: 6.13 }, 'ign-topo'],
+      ['Barre des Écrins', { lat: 44.92, lon: 6.36 }, 'ign-topo'],
+      ['Lyon, past our map', { lat: 45.76, lon: 4.84 }, undefined],
       ['Geneva', { lat: 46.2, lon: 6.15 }, 'swisstopo'],
       ['Verbier', { lat: 46.1, lon: 7.23 }, 'swisstopo'],
       ['Zermatt', { lat: 46.02, lon: 7.75 }, 'swisstopo'],

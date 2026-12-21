@@ -44,8 +44,6 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'bev-topo',
     'igmi',
     'igmi-topo',
-    'ign',
-    'ign-contours',
     'ign-topo',
     'swisstopo',
     'lantmateriet-topo',
@@ -79,14 +77,13 @@ test('under a map we draw ourselves, pictures wait until it does not answer; a p
   assert.ok(packTileLayers(basemap('topo'), 13, 4356, 2872).some((t) => t.layer.map.id === 'bev'));
 });
 
-test("in France: OpenTopoMap skipped under IGN, and IGN's contour lines drawn over it, never filling it", () => {
+test('in the French Alps: our drawing over OpenTopoMap, which a pack takes', () => {
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(6.84, 45.92, 6.85, 45.93), 14)]; // Chamonix
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
     [
-      ['ign', 'whole'],
-      ['ign-contours', 'whole'],
-      ['ign-topo', 'whole'], // our drawing on top; the two under it are only for where it doesn't answer
+      ['opentopomap', 'whole'], // only for where our drawing doesn't answer
+      ['ign-topo', 'whole'],
     ],
   );
   assert.deepEqual(

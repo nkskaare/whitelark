@@ -17,6 +17,8 @@ Each department becomes a file of tiles of its own (cache/ign-parts/<code>.pmtil
 Usage:
   uv run build_ign_map.py 074                  # Haute-Savoie
   uv run build_ign_map.py 074 073 --again      # their parts made anew, after a change here
+  uv run build_ign_map.py 004 005 006 026 038 073 074 --border cache/fr-alps.geojson
+                                               # and their outline, for packages/core/scripts/outlines.ts
 """
 
 from __future__ import annotations
@@ -39,12 +41,13 @@ import py7zr
 import pyogrio
 import requests
 import shapely
+from pmtiles.reader import MmapSource, all_tiles
 from pyproj import Transformer
 
 from osm import height, nature, summit_heights
 from overview import overview
 from regions import build_all, download, make_part, read
-from vector_tiles import About, Features, Layer, join
+from vector_tiles import EXTENT, About, Features, Layer, join
 
 RESOURCES = "https://data.geopf.fr/telechargement/resource/"
 TILES = "https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{}/{}/{}.pbf"
@@ -325,6 +328,7 @@ def page(url: str) -> str:
 
 def fetch(code: str) -> None:
     """A department's archives, the newest of each. Large ones come in pieces, which follow on from each other."""
+    nature(extract(code))  # here, one at a time: departments built side by side share it
     for resource, kind in ARCHIVES.items():
         if archive(code, resource):
             continue
@@ -503,6 +507,10 @@ EXTRACTS = {
 }
 
 
+def extract(code: str) -> str:
+    return EXTRACTS.get(code, "europe/france")
+
+
 def build(code: str) -> str:
     """One department's tiles, in a process of its own: what it read is gone when it ends."""
     with tempfile.TemporaryDirectory(dir=CACHE, prefix=f"{code}-") as temp:
@@ -528,10 +536,41 @@ def build(code: str) -> str:
     features.append(spot_heights(code, area))
     if ice := next((f for f in features if f.layer.name == "ice"), None):
         features.append(crevasses(code, ice))
-    features = mountains(nature(EXTRACTS.get(code, "europe/france")), area, [f for f in features if f])
+    features = mountains(nature(extract(code)), area, [f for f in features if f])
     PARTS.mkdir(parents=True, exist_ok=True)
     (PARTS / f"{code}.towns.json").write_text(json.dumps(towns))
     return make_part([land, *(f for f in features if f)], PARTS / f"{code}.pmtiles", ABOUT)
+
+
+def outline(files: list[Path], out: Path) -> None:
+    """The departments' border as GeoJSON, from the land in their zoom 10 tiles (to about 40 m), for
+    packages/core/scripts/outlines.ts: the map's own outline, as it holds only a part of the country."""
+    land = []
+    for file in files:
+        with file.open("rb") as fh:
+            for (z, x, y), data in all_tiles(MmapSource(fh)):
+                layer = mapbox_vector_tile.decode(gzip.decompress(data)).get("land") if z == 10 else None
+                if layer:
+                    b = mercantile.xy_bounds(x, y, z)
+                    unit = (b.right - b.left) / EXTENT
+                    shapes = [shapely.geometry.shape(f["geometry"]) for f in layer["features"]]
+                    shapes = shapely.transform(shapes, lambda c, b=b, u=unit: c * u + [b.left, b.bottom])
+                    land += list(shapely.make_valid(shapes))
+    # Grown and shrunk by 60 m: closes the slivers between departments. Specks and small holes are left out.
+    whole = shapely.union_all(shapely.buffer(land, 60)).buffer(-60)
+    pieces = [p for p in shapely.get_parts(whole) if p.area > 4e6]
+    holes = [shapely.Polygon(r) for p in pieces for r in p.interiors if shapely.Polygon(r).area > 4e6]
+    whole = shapely.union_all([shapely.Polygon(p.exterior) for p in pieces])
+    # The app's outlines have no holes (a country's are its lakes). A piece of another department inside (the Enclave des
+    # Papes, of 084 in 026) is opened to the outside by a cut 2 km wide where it is nearest.
+    for hole in holes:
+        cut = shapely.shortest_line(hole, whole.boundary)
+        whole = whole.difference(hole.union(cut.buffer(1000)))
+    whole = shapely.multipolygons([p for p in shapely.get_parts(whole) if p.area > 4e6])
+    to_degrees = Transformer.from_crs(3857, 4326, always_xy=True)
+    whole = shapely.transform(whole, lambda c: np.column_stack(to_degrees.transform(c[:, 0], c[:, 1])))
+    feature = {"type": "Feature", "properties": {"ADM0_A3": "FR-ALPS"}, "geometry": shapely.geometry.mapping(whole)}
+    out.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}))
 
 
 def main() -> None:
@@ -539,6 +578,7 @@ def main() -> None:
     ap.add_argument("departments", nargs="+", metavar="CODE", help="three signs, as IGN has them: 074, 02A")
     ap.add_argument("--again", action="store_true", help="make the departments' parts anew")
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--border", type=Path, metavar="GEOJSON", help="only the departments' outline, from their parts")
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
     build_all(
@@ -552,6 +592,8 @@ def main() -> None:
     towns: dict[str, int] = {}
     for c in args.departments:
         towns |= json.loads((PARTS / f"{c}.towns.json").read_text())
+    if args.border:
+        return outline(parts, args.border)
     join(parts, args.out, ABOUT, overview(parts, towns.get))
 
 

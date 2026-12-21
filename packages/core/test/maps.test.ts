@@ -55,7 +55,6 @@ test("every map's editions have tiles that can be asked for", () => {
       if (v.packTiles) checkTiles(`${m.id} ${kind} pack`, v.packTiles);
       for (const o of v.over ?? []) {
         checkTiles(`${m.id} ${kind} ${o.name}`, o.tiles);
-        if (o.inAuto) assert.match(o.id ?? '', NAME, `${m.id} ${o.name}: an id, to be drawn in Auto`);
       }
       if (v.packKb)
         assert.ok(
@@ -105,7 +104,7 @@ const topAt = (stack: BasemapProvider, p: LatLon) =>
   [...(stack.under ?? [])]
     .reverse()
     .map((u) => basemap(u.id))
-    .find((m) => !m.layerOnly && m.footprint && inShapeGrown(shape(m.footprint.shape), p, m.footprint.growKm))?.id;
+    .find((m) => m.footprint && inShapeGrown(shape(m.footprint.shape), p, m.footprint.growKm))?.id;
 
 /** Places along the border of two outlines: around each of a's points within 3 km of b, a grid 400 m apart. */
 function* along(a: MapSource, b: MapSource) {

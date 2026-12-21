@@ -34,7 +34,10 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
   €6 a user a year. Each self-hoster would need their own. Not used; Plan IGN stays for now.
   The user wants to ask IGN what a free, open-source project can get; a letter is drafted, not sent.
 - 2026-12-21: **our own drawing tried** from IGN's open databases ("Our own drawing of France" below): Haute-Savoie built and
-  drawn. All of France waits for the user's yes (decision K), and for its upload.
+  drawn.
+- 2026-12-21: **the French Alps built** (7 departments) with their own outline, and **Plan IGN removed** (the user): its map, its
+  contour lines and the code only they used. IGN's aerial photos stay in Satellite. The rest of France shows OpenTopoMap.
+  What this plan says of Plan IGN further down is how it was. Waits for the set's upload.
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 
@@ -168,8 +171,8 @@ Each step: tests, the browser at a place in France, `apps/app/README.md`, a rele
 ## Our own drawing of France (`ign-topo`)
 
 As for Italy and Sweden: vector tiles from open data, drawn by the app (`pipeline/packs/build_ign_map.py`,
-`packages/core/src/maps/france/ign-data.ts`). Asked for by the user 2026-12-21. **A trial of Haute-Savoie (074) is built
-and drawn; the rest of France is not.**
+`packages/core/src/maps/france/ign-data.ts`). Asked for by the user 2026-12-21. **The French Alps are built and
+drawn; the rest of France is not.**
 
 ### What it is made from
 
@@ -211,11 +214,6 @@ in the browser at the Aiguilles, the Swiss border, Pointe Percée and La Tournet
 **What SCAN 25 still has and ours hasn't:** the drawn ribs and gullies, and ski routes.
 Rock areas in OpenStreetMap are coarse in places (Pointe Percée: one large area, with straight edges).
 
-### Against Plan IGN (Chamonix, the Aiguilles, the valley)
-
-Ours has contour lines every 10 m (Plan IGN's are 40 m, faint), bare ground, the signed routes, sharper lines and names at
-every zoom. Plan IGN has a few more small names at the same zoom, where ours leaves out what doesn't fit.
-
 ### Why not straight from IGN's own vector tiles
 
 `PLAN.IGN` (`https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf`) could be drawn with nothing to build or host, and IGN's
@@ -223,14 +221,31 @@ every zoom. Plan IGN has a few more small names at the same zoom, where ours lea
 gives no request limit for it. But it has contour lines every 40 m and no bare ground, its layers follow IGN's own drawing and
 can change under us, and every map view would lean on IGN's servers.
 
-### All of France or nothing
+### The set and its outline go together
 
-The app shows Plan IGN under ours only where our set doesn't answer, and asks that once, by the set's coarsest tile. With
-only Haute-Savoie in the set, the rest of the French Alps is white (seen in the browser). So:
+The app shows another map under ours only outside our outline or where the set doesn't answer, and asks that once, by the
+set's coarsest tile. So the set must hold all of its outline (`FRENCH_ALPS`, `maps/france/outline.ts`), or the rest is white.
+The outline is cut from the tiles themselves:
 
-- the set goes to the remote bucket only when it holds all of France;
-- until then nothing changes for users: the set answers 404 and Plan IGN shows, as before;
-- if only the Alps are wanted, the map file needs the Alps' own outline.
+```bash
+uv run build_ign_map.py 004 005 006 026 038 073 074 --border cache/fr-alps.geojson
+npx tsx scripts/outlines.ts ../../pipeline/packs/cache/fr-alps.geojson fr-alps   # in packages/core
+```
+
+Vaucluse's piece inside the Drôme (around Valréas) is left out of it, by a cut to the department's edge: our outlines have no
+holes. For more of France: build the departments, make the outline again, and upload.
+
+### The rest of France
+
+OpenTopoMap, as in every country without a map of its own. Its server gives each user a limited number of tiles: after two
+or three new places in a minute, tiles come back empty and the map has holes until a pause (seen in the browser in the
+Pyrenees, 2026-12-21). Plan IGN had no such limit. More departments of our own are the way out.
+
+### How far the rock and cliffs can be trusted
+
+Measured over a random third of Haute-Savoie's sheets against IGN's 5 m terrain and ground cover: 95 % of the cliff lines have
+ground steeper than 35° within 15 m (81 % steeper than 45°), 2 % have nothing over 25°; 4 % have their ticks on the uphill
+side. 70 % of the rock lies on what IGN calls bare ground, 19 % on grass.
 
 ### What it takes
 
@@ -239,13 +254,15 @@ only Haute-Savoie in the set, the rest of the French Alps is white (seen in the 
 - **All of France:** about 56 GB to download (41 GB of BD TOPO and contour lines, from IGN's own lists; the ground's cover
   reckoned from 18 departments; OpenStreetMap's extract of France adds 5 GB), one file at a time as IGN's limit asks, and some hours of building. By Haute-Savoie's
   measure 5 to 7 GB of tiles; more than Austria's largest set.
-- **The French Alps only** (Haute-Savoie and 04, 05, 06, 26, 38, 73): 5.0 GB more to download, about half a GB of tiles.
+- **The French Alps** (Haute-Savoie and 04, 05, 06, 26, 38, 73; built): 6.3 GB downloaded, 0.62 GB of tiles, 21,121 of them. The
+  largest is 583 kB, at zoom 9, where the woods are many small pieces.
 - After the build: `pnpm tilesets:upload ign-topo` (local), `--remote` for everyone, run or approved by the maintainer. The
-  set is new, so the app works before and after it.
+  set is new, so the app works before and after it: before, the French Alps show OpenTopoMap.
 
 ### Decisions
 
 - J. **Draw France from IGN's databases** (the user, 2026-12-21: try it). The trial is done.
 - L. **Rock, scree, cliffs and summit heights from OpenStreetMap** (the user, 2026-12-21, asked for them; OpenStreetMap is the
   only open source found). It makes the set ODbL.
-- K. **How much to build:** all of France (proposed), or the French Alps first with their own outline. Not decided.
+- K. **How much to build:** the French Alps first, with their own outline (the user, 2026-12-21). All of France is not decided.
+- M. **Plan IGN goes** (the user, 2026-12-21). A saved view with it opens our drawing (`RENAMED_BASEMAPS`).

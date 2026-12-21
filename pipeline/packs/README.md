@@ -67,13 +67,14 @@ is ordered by hand with a free account (the script's header says how) and put in
 ## France's topo map (`ign-topo`)
 
 ```bash
-uv run build_ign_map.py 074      # Haute-Savoie: 1.2 GB downloaded once, 4 minutes
-uv run build_ign_map.py 074 073  # more departments
+uv run build_ign_map.py 074                              # a try: Haute-Savoie, 1.2 GB downloaded once, 4 minutes
+uv run build_ign_map.py 004 005 006 026 038 073 074      # the French Alps, what the app draws: 6.3 GB downloaded
+uv run build_ign_map.py 004 005 006 026 038 073 074 --border cache/fr-alps.geojson   # only their outline
 ```
 
 Vector tiles from IGN's open databases (BD TOPO, contour lines, OCS GE; Licence Ouverte 2.0), and OpenStreetMap's rock,
 scree, cliffs and summit heights (`osm.py`, from a Geofabrik extract, 0.5 GB for the northern Alps), so the set is under the
 ODbL. Zooms 8–14, and 4–7 made from those, in `cache/ign-topo.pmtiles`. Each department is built on its own (`cache/ign-parts/`) and then joined. The app
 draws it as Italy's; its map file is `packages/core/src/maps/france/ign-data.ts`, the plan `docs/PLAN-france.md`.
-**Upload it only with all of France in it:** the app shows no other map where the set's coarsest tiles are, so the
-departments left out would be white.
+**Upload it only with all of the French Alps in it:** the app shows no other map inside their outline (`FRENCH_ALPS`), so the
+departments left out would be white. More departments need a new outline (`packages/core/scripts/outlines.ts`).

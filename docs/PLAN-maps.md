@@ -19,6 +19,9 @@ about ten other files. The aim: **adding a map is one new file and a release not
   Kartverket's bounds (now Norway's outline: Jan Mayen to Svalbard), and OpenTopoMap now under swisstopo picked by
   name. Not yet looked at in the browser. SCAN 25 waits for IGN's terms.
 
+- 2026-12-21: Plan IGN is gone (`docs/PLAN-france.md`), and with it overlays drawn in Auto (`inAuto`, `layerOnly`), which only
+  its contour lines used. An overlay (swisstopo's ski routes) now shows only with its map picked by name.
+
 ## Why a map touches so many files (read from the code, 2026-12-20)
 
 Italy's map came in with `0b01c6d` (PR #40), 22 files. That squash holds three plan PRs as well (#31, #34, #35); the
