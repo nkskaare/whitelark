@@ -8,7 +8,8 @@ the whole of Sweden ("Sverige"), as GeoPackage. Put the zip in cache/lantmaterie
 
 Built in blocks, one per zoom 8 tile with all the tiles under it, each in a process of its own and kept in
 cache/lantmateriet/parts/ (--again makes them anew, after a change here), then joined into
-cache/lantmateriet-topo.pmtiles: zooms 8 to 14. Never in git.
+cache/lantmateriet-topo.pmtiles. Its zooms 11 to 14 are used; 4 to 10 come from Lantmäteriet's own coarser maps
+(lantmateriet_overview.py, which says what to order). Never in git.
 
 Usage:
   uv run build_lantmateriet_map.py                            # Sweden
@@ -32,6 +33,7 @@ import pyogrio
 import shapely
 from pyproj import Transformer
 
+from lantmateriet_overview import overview
 from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, Layer, cut, join, write
 
 HERE = Path(__file__).parent
@@ -297,7 +299,7 @@ def main() -> None:
             print(f"{n}/{len(todo)} {b.x}-{b.y}: {what}, {(time.time() - start) / 60:.0f} min in", flush=True)
     if failed:
         raise SystemExit(f"Not joined: {' '.join(failed)} failed. Run it again to go on with those.")
-    join([p for p in files.values() if p.stat().st_size], args.out, ABOUT)
+    join([p for p in files.values() if p.stat().st_size], args.out, ABOUT, overview(args.bbox))
 
 
 if __name__ == "__main__":

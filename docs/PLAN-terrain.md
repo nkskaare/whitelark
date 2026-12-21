@@ -9,6 +9,7 @@ lines didn't fit the 3D terrain, and slopes read gentler than they are.
 
 - 2026-12-21: **built**: a registry of terrain sources with areas, Mapterhorn in Italy, Switzerland and France, faded
   into the worldwide set along the other borders. Online and in packs made on the device.
+- 2026-12-21: **Sweden too**, with its own topo map (`docs/PLAN-sweden-map.md`).
 
 ## What was measured (2026-12-21)
 
@@ -28,6 +29,18 @@ Half of IGMI's contour points (25 m lines) lie within this many metres of each t
 Neither the contours nor any terrain is shifted sideways. In four z13 tiles (Civetta, Zermatt, Chamonix, Bernina) the
 ground steeper than 30° went from 30–55 % to 35–62 %.
 
+In Sweden, against Lantmäteriet's 5 m contour lines:
+
+| Area                                       | EU-DEM (AWS) | Mapterhorn |
+| ------------------------------------------ | ------------ | ---------- |
+| Kebnekaise                                 | 16.1         | 2.1        |
+| A false step in EU-DEM, east of Kebnekaise | 16.6         | 0.3        |
+| Tjäktja                                    | 8.9          | 0.2        |
+| Nallo                                      | 4.2          | 0.3        |
+| Abisko                                     | 1.6          | 0.2        |
+
+Along the Finnish border EU-DEM also stands some 20–27 m too high (Haparanda, Muonio).
+
 ## How it works
 
 - **One file per source** in `packages/core/src/terrains/` (as the base maps have): who makes it, its terms, its tiles,
@@ -41,13 +54,15 @@ ground steeper than 30° went from 30–55 % to 35–62 %.
 
 ## Decisions
 
-- A. Mapterhorn for **Italy, Switzerland and France** (the user, 2026-12-21). Norway, Sweden and Austria stay as they
-  are until compared.
+- A. Mapterhorn for **Italy, Switzerland, France** and **Sweden** (the user, 2026-12-21). Norway and
+  Austria stay as they are until compared.
 - B. **Mapterhorn's own server**, not a copy of ours: free, no key, no rate limit, offline use allowed (their FAQ). If
   that changes, their PMTiles files can be cut to our areas and hosted as a tile set.
 
 ## Not done
 
+- **Sweden's outline** is coarse (1.5 km, no small skerries): right at the border, and on islands far out, some of the
+  old terrain can be mixed in.
 - **Central and southern Italy** have only TINITALY's 10 m behind Mapterhorn: poor in the Apuan Alps and at Gran Sasso,
   where seams between its map sheets show as thin lines in the slope layer.
   At Corno Grande's rock walls neither side is right: at 63 surveyed heights where the terrain and IGMI's contours are

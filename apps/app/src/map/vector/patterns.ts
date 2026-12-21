@@ -51,6 +51,13 @@ const marsh = () =>
       ctx.fillRect(x, y, 8, 0.8);
   });
 
+/** A bog as Lantmäteriet draws it: close level lines in brown. */
+const marshBrown = () =>
+  picture(24, (ctx) => {
+    ctx.fillStyle = 'rgba(205,140,80,0.7)';
+    for (let y = 1; y < 24; y += 4) ctx.fillRect(0, y, 24, 0.8);
+  });
+
 /** A sign: its shape filled over a white edge, so it reads on any ground. */
 const sign = (color: string, path: string) => () =>
   picture(18, (ctx) => {
@@ -66,6 +73,7 @@ const sign = (color: string, path: string) => () =>
 const PICTURES: Record<string, () => ImageData> = {
   ...Object.fromEntries(Object.entries(DOTS).map(([id, d]) => [id, () => draw(d)])),
   marsh,
+  'marsh-brown': marshBrown,
   'stop-hut': sign('#1f1d1b', 'M9 2 L16 8 H14 V15 H4 V8 H2 Z'), // a house
   'stop-shelter': sign('#1f1d1b', 'M3 15 V8 L15 3 V15 H13 V8 L5 10 V15 Z'), // a roof on posts, open in front
   'stop-phone': sign('#c0342b', 'M3 3 H15 V15 H3 Z M8 5 V8 H5 V10 H8 V13 H10 V10 H13 V8 H10 V5 Z'), // a cross for help

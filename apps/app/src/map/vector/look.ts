@@ -1,12 +1,13 @@
 // Vector base maps (docs/PLAN-italy-map.md): our own drawing of a tile set, as MapLibre layers. The map's settings that
 // MapLibre has only for pictures (opacity, brightness, saturation) are worked into the colours here.
 import type { LayerSpecification } from 'maplibre-gl';
+import { IGMI, LANTMATERIET } from './papers';
 import { topo } from './topo';
 
 /** The drawing of each vector tile set, by its name. */
 const STYLES: Record<string, (source: string) => LayerSpecification[]> = {
-  'igmi-topo': topo,
-  'lantmateriet-topo': topo,
+  'igmi-topo': (source) => topo(source, IGMI),
+  'lantmateriet-topo': (source) => topo(source, LANTMATERIET),
 };
 
 /** As the raster paint properties: opacity 0–1, brightness 0–1, saturation −1 (grey) … 1. */

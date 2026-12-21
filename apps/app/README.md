@@ -245,8 +245,8 @@ plugin. `index.html` shows uncaught errors on screen, since a phone has no conso
 
 - The danger layer picks one forecast region per 8 × 8 pixel block, so slopes right at a region border can show the
   neighbour's forecast.
-- Online terrain comes from more than one source, by area (`docs/PLAN-terrain.md`): Mapterhorn in Italy, Switzerland and
-  France (national models, mostly 0.5–5 m; 10 m in much of central and southern Italy), Mapzen's Terrarium tiles elsewhere
+- Online terrain comes from more than one source, by area (`docs/PLAN-terrain.md`): Mapterhorn in Italy, Switzerland,
+  France and Sweden (national models, mostly 0.5–5 m; 10 m in much of central and southern Italy), Mapzen's Terrarium tiles elsewhere
   (10 m in Norway and Austria, else about 25–30 m). Offline areas made on the device keep the same terrain to zoom 12, so
   slopes are smoother there.
 - Changing a pack's detail level means delete and download again. Pack mode shows nothing outside the pack.

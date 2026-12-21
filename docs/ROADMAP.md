@@ -157,7 +157,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
   fills. A new instance starts cold: it reads the 90 m terrain model from AWS until its cache is warm, so it should
   pass a warm-up request before taking traffic.
 - **The builder** can then send more requests at once (`SOURCE_REQUESTS`), up to what the instances answer.
-- **Our own terrain tiles** (asked 2026-12-13; since 2026-12-21 Italy, Switzerland and France have Mapterhorn's, over
+- **Our own terrain tiles** (asked 2026-12-13; since 2026-12-21 Italy, Switzerland, France and Sweden have Mapterhorn's, over
   HTTP/2 from Cloudflare: `docs/PLAN-terrain.md`): the largest share of a cold start's downloads. Online, the elevation
   tiles come from AWS (`s3.amazonaws.com/elevation-tiles-prod`), which is HTTP/1.1 only (all four of S3's host names,
   tested 2026-12-13) and in Virginia: 0.5–1 s to the first byte from Norway, about 136 kB a tile, and a browser opens
@@ -244,7 +244,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     is finer. **Later, they need a key, an account or a mailing list:**
     - Lantmäteriet topowebb (Sweden's topo map): **closes 2026-12-31** (checked 2026-12-21). Instead: **Topografi 10
       Nedladdning, vektor** (CC BY 4.0, free, 1:10,000, GeoPackage per county or for the whole country), drawn by us as
-      vector tiles, as Italy's: a trial at Kebnekaise is in the app (`docs/PLAN-sweden-map.md`). Checked in its documentation 2026-12-21: contour lines every
+      vector tiles, as Italy's: done (`docs/PLAN-sweden-map.md`). Checked in its documentation 2026-12-21: contour lines every
       5 m over the whole country, spot heights, glaciers, bogs, marked mountain trails, place names. It is ordered with
       a (free) Geotorget account. The same map as pictures, Karta 1:10 000 Nedladdning, raster, is on an open FTP server
       without an account: 21,896 squares at 1 m a pixel, 92.5 GB, too much for us to host at full detail.
@@ -253,7 +253,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): **found 2026-12-21** in EAWS's daily files
       (`static.avalanche.report/eaws_bulletins/<day>/<day>-SE.json`), the source `docs/PLAN-france.md` plans for
       France. To check: the licence, as for the other countries there.
-    - **To do next for Sweden** (asked 2026-12-21), in this order: the topo map from Lantmäteriet's downloads (above),
+    - **To do next for Sweden** (asked 2026-12-21), in this order: the topo map from Lantmäteriet's downloads (above, done),
       the avalanche forecasts, then Trafikverket's stations.
 
 12. **Austria** (asked 2026-12-11; plan and live checks in `docs/PLAN-austria.md`), as a region like Switzerland: an

@@ -1,0 +1,58 @@
+// What differs between the countries' maps in our one drawing of them (topo.ts): the colours and the lettering of the
+// paper map people there know. Colours are `#rrggbb` (look.ts).
+
+export interface Paper {
+  land: string;
+  /** Forest (conifer, broadleaf, birch) when zoomed out and in. */
+  wood: { far: [string, string, string]; near: [string, string, string] };
+  water: string;
+  /** Shores, streams and rivers. */
+  waterLine: string;
+  /** Names of lakes, rivers and glaciers. */
+  waterName: string;
+  contour: string;
+  contourIndex: string;
+  /** The zoom the ordinary contour lines start at. */
+  contourFrom: number;
+  /** The picture bogs are filled with (patterns.ts). */
+  marsh: string;
+  road: { motorway: string; main: string; other: string; edge: string; mainEdge: string };
+  trail: string;
+  terrainName: string;
+  /** Terrain and water names in italics. */
+  italic: boolean;
+}
+
+/** Calm colours of our own, near IGMI's sheets: Italy. */
+export const IGMI: Paper = {
+  land: '#fbfaf6',
+  wood: { far: ['#a9cf97', '#b7d8a2', '#c3ddb0'], near: ['#cbe3be', '#d3e8c5', '#dcebd0'] },
+  water: '#a9d3ee',
+  waterLine: '#4a93c4',
+  waterName: '#2f76a6',
+  contour: '#b07a46',
+  contourIndex: '#94602f',
+  contourFrom: 13,
+  marsh: 'marsh',
+  road: { motorway: '#e2894a', main: '#f3bd6b', other: '#ffffff', edge: '#7b7267', mainEdge: '#7b7267' },
+  trail: '#c0342b',
+  terrainName: '#1f1d1b',
+  italic: false,
+};
+
+/** After Lantmäteriet's own map: cream ground, pale forest, clear blue water, brown bogs, red roads, italic names. */
+export const LANTMATERIET: Paper = {
+  land: '#fffff1',
+  wood: { far: ['#d6eecb', '#dcf1cf', '#e2f3d6'], near: ['#e0f4d8', '#e5f6dc', '#eaf7e0'] },
+  water: '#cbeaff',
+  waterLine: '#3aa4e4',
+  waterName: '#1b74bd',
+  contour: '#c08a5a',
+  contourIndex: '#a8703f',
+  contourFrom: 12,
+  marsh: 'marsh-brown',
+  road: { motorway: '#d9582f', main: '#c0532f', other: '#ffffff', edge: '#857d75', mainEdge: '#9c3f20' },
+  trail: '#b52f6b',
+  terrainName: '#4a4743',
+  italic: true,
+};

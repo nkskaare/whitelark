@@ -21,7 +21,7 @@ export class IgmiData implements MapSource {
   readonly growKm = 0;
   readonly hillshade = true;
   readonly variants: MapSource['variants'] = {
-    topo: { tiles: { tileset: 'igmi-topo', vector: true, tileSize: 512, minzoom: 8, maxzoom: 14 } },
+    topo: { tiles: { tileset: 'igmi-topo', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },
   };
   readonly under = ['igmi'];
   readonly note = "Italy's map, drawn by us from IGMI's data; IGMI's own map where ours can't be reached";

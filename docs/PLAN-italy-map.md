@@ -30,9 +30,9 @@ IGMI's DBSN (Database di Sintesi Nazionale):
 
 ## The map
 
-`pipeline/packs/build_igmi_map.py all` makes `igmi-topo.pmtiles` (zooms 8–14). `apps/app/src/map/vector/` draws it.
+`pipeline/packs/build_igmi_map.py all` makes `igmi-topo.pmtiles` (zooms 4–14). `apps/app/src/map/vector/` draws it.
 
-- The whole of Italy: 131,215 tiles, 2.67 GB, built in about 50 minutes with the download. Each province is built by
+- The whole of Italy: 131,250 tiles, 2.67 GB, built in about 50 minutes with the download. Each province is built by
   itself, then joined; the 17,953 tiles on province borders hold the features of all their provinces.
 - Weight: a zoom 8 tile is 71 kB at the median, the heaviest (Calabria) 631 kB, nearly all of it forest outlines. Leaving
   out the smallest woods saves only a fifth, so they stay. If phones struggle, coarser outlines at zooms 8–9 are next.
@@ -45,8 +45,15 @@ IGMI's DBSN (Database di Sintesi Nazionale):
   South Tyrol has it.
 - **Fonts:** none to host. Without `glyphs`, MapLibre draws labels with the device's own fonts, offline too. They look
   slightly different from device to device.
+- **Huts and bivouacs** have a sign and their name. IGMI codes 922 buildings as mountain huts (_rifugio montano_), 531 of
+  them with a name; hundreds more only say so in their name ("Rifugio Bezzi"), on a building or as a place. Both are
+  taken, one sign per hut. Names are only IGMI's own, so many huts in the Dolomites stand without one.
+- **Zoomed out**, zooms 4–7 are made from our own zoom 8 (`overview.py`): forest joined into larger areas, the largest
+  lakes and rivers, main roads, the capitals of the regions and then of the provinces. IGMI has no coarser data. Its own
+  tiles, with the logo, no longer show there.
 - **Summit names:** the highest first, by IGMI's highest contour line or spot height nearby.
-- Still missing: ridges and borders, pasture green, abbreviations written out ("Pil.ne").
+- Still missing, though in the data: springs, waterfalls, churches, power lines, campsites, dams, borders and nature
+  reserves, pasture and fields; names of ridges as such; abbreviations written out ("Pil.ne").
 
 ## Decisions
 

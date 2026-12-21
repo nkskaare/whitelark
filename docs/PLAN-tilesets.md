@@ -80,6 +80,7 @@ with basemap.at showing wherever BEV has no tile or the host can't be reached.
 
 7. **Storage cost:** 2.25 GB now + 4.65 GB = about 6.9 GB, under R2's free 10 GB. Above it, $0.015 per GB a month
    (every further 10 GB: 15 cents a month). Uploading is free.
+   Since 2026-12-21 Italy (2.67 GB) and Sweden (3.32 GB) are there too: about 13.2 GB, some 5 cents a month.
 
 8. **Licence:** BEV's KM250-R and KM50-R are CC BY 4.0: copying, cutting into tiles and serving them is allowed with
    the credit, which the map already shows (`© BEV (CC BY 4.0)`). The README's source list says where the tiles are

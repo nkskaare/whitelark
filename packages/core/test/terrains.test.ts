@@ -14,7 +14,7 @@ test('the last terrain source covers the whole world', () => {
   assert.equal(new Set(TERRAINS.map((t) => t.id)).size, TERRAINS.length);
 });
 
-test('Mapterhorn in Italy, Switzerland and France, across the borders between them too', () => {
+test('Mapterhorn in Italy, Switzerland, France and Sweden, across the borders between them too', () => {
   const places: [number, number][] = [
     [46.38, 12.05], // Civetta
     [42.47, 13.57], // Gran Sasso
@@ -22,6 +22,8 @@ test('Mapterhorn in Italy, Switzerland and France, across the borders between th
     [45.83, 6.865], // Mont Blanc, on the border of France and Italy
     [45.976, 7.658], // Matterhorn, on the border of Switzerland and Italy
     [42.2, 9.05], // Corsica
+    [67.9, 18.52], // Kebnekaise
+    [57.4, 18.6], // Gotland
   ];
   for (const [lat, lon] of places) assert.deepEqual(ids(lat, lon), ['mapterhorn'], `${lat}, ${lon}`);
 });
@@ -30,7 +32,7 @@ test("elsewhere the worldwide set: Norway's and Austria's 10 m data is in it", (
   for (const [lat, lon] of [
     [61.64, 8.31],
     [47.27, 11.39],
-    [67.9, 18.52],
+    [68.44, 17.43], // Narvik, 30 km from Sweden
     [-43.6, 170.14],
   ])
     assert.deepEqual(ids(lat, lon), ['aws']);

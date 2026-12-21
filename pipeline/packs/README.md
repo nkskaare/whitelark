@@ -29,7 +29,8 @@ uv run build_igmi_map.py all     # Italy: 107 provinces, about 17 GB downloaded 
 uv run build_igmi_map.py AO BZ   # or some of them
 ```
 
-Vector tiles from IGMI's national database (DBSN, ODbL 1.0), zooms 8–14, in `cache/igmi-topo.pmtiles`. Each
+Vector tiles from IGMI's national database (DBSN, ODbL 1.0), zooms 8–14, and 4–7 made from those (`overview.py`), in
+`cache/igmi-topo.pmtiles`. Each
 province is built on its own (`cache/igmi-parts/`) and then joined; a stopped run goes on where it was. The app draws
 them itself (`apps/app/src/map/vector/`); its map file is `packages/core/src/maps/italy/igmi-data.ts`, the plan
 `docs/PLAN-italy-map.md`. Upload it as any tile set.
@@ -41,7 +42,8 @@ uv run build_lantmateriet_map.py                            # Sweden: an hour or
 uv run build_lantmateriet_map.py --bbox 17.8 67.6 19.4 68.5 # Kebnekaise and Abisko: 2 minutes
 ```
 
-Vector tiles from Lantmäteriet's Topografi 10 (CC BY 4.0), zooms 8–14, in `cache/lantmateriet-topo.pmtiles`. The data
+Vector tiles from Lantmäteriet's Topografi 10 (CC BY 4.0), zooms 11–14, and its coarser Topografi 250 (8–10) and 1M
+(4–7), both CC0 (`lantmateriet_overview.py`), in `cache/lantmateriet-topo.pmtiles`. The data
 is ordered by hand with a free account (the script's header says how) and put in `cache/lantmateriet/`, which needs about
 45 GB. Built in blocks that are kept (`--again` makes them anew). The app draws it as Italy's; its map file is
 `packages/core/src/maps/sweden/lantmateriet.ts`, the plan `docs/PLAN-sweden-map.md`. What the two builders share is in

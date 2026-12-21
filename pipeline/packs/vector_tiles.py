@@ -115,7 +115,9 @@ def cut(features: list[Features], tiles: Iterable[mercantile.Tile]) -> list[tupl
     return out
 
 
-def write(out: Path, tiles: Iterable[tuple[int, bytes]], bounds: tuple[float, ...], about: About) -> None:
+def write(
+    out: Path, tiles: Iterable[tuple[int, bytes]], bounds: tuple[float, ...], about: About, low: int = MIN_ZOOM
+) -> None:
     """A PMTiles file, whole or not there: written beside its place first."""
     out.parent.mkdir(parents=True, exist_ok=True)
     part = out.with_suffix(".part")
@@ -128,7 +130,7 @@ def write(out: Path, tiles: Iterable[tuple[int, bytes]], bounds: tuple[float, ..
             {
                 "tile_type": TileType.MVT,
                 "tile_compression": Compression.GZIP,
-                "min_zoom": MIN_ZOOM,
+                "min_zoom": low,
                 "max_zoom": MAX_ZOOM,
                 "min_lon_e7": e7[0],
                 "min_lat_e7": e7[1],
@@ -178,8 +180,11 @@ def merge(tiles: list[bytes]) -> bytes:
     return gzip.compress(out.SerializeToString(), 9)
 
 
-def join(parts: list[Path], out: Path, about: About) -> None:
-    """The parts' files as one, read side by side in the order of the tiles."""
+def join(parts: list[Path], out: Path, about: About, overview: Iterable[tuple[int, bytes]] = ()) -> None:
+    """The parts' files as one, read side by side in the order of the tiles. `overview`: the tiles of the coarser zooms,
+    in order; the parts' own of those zooms are left out."""
+    coarse = list(overview)
+    low, own = (tileid_to_zxy(coarse[0][0])[0], tileid_to_zxy(coarse[-1][0])[0] + 1) if coarse else (MIN_ZOOM, 0)
     files = [p.open("rb") for p in parts]
     headers = [Reader(MmapSource(f)).header() for f in files]
     lows = [min(h[k] for h in headers) / 1e7 for k in ("min_lon_e7", "min_lat_e7")]
@@ -189,8 +194,15 @@ def join(parts: list[Path], out: Path, about: About) -> None:
 
     def tiles():
         nonlocal count, shared
+        for tid, data in coarse:
+            z = tileid_to_zxy(tid)[0]
+            biggest[z] = max(biggest[z], len(data))
+            count += 1
+            yield tid, data
         readers = [((zxy_to_tileid(*zxy), data) for zxy, data in all_tiles(MmapSource(f))) for f in files]
         for tid, group in groupby(heapq.merge(*readers, key=lambda t: t[0]), key=lambda t: t[0]):
+            if tileid_to_zxy(tid)[0] < own:
+                continue
             same = [data for _, data in group]
             data = merge(same) if len(same) > 1 else same[0]
             z = tileid_to_zxy(tid)[0]
@@ -198,7 +210,7 @@ def join(parts: list[Path], out: Path, about: About) -> None:
             count, shared = count + 1, shared + (len(same) > 1)
             yield tid, data
 
-    write(out, tiles(), (*lows, *highs), about)
+    write(out, tiles(), (*lows, *highs), about, low)
     for f in files:
         f.close()
     print(f"{out}: {count} tiles, {shared} of them shared by parts, {out.stat().st_size / 1e9:.2f} GB")

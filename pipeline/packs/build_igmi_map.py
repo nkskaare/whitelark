@@ -6,7 +6,7 @@ from it, so they are under the ODbL too. Its codes are explained in IGMI's speci
 https://igmi.esercito.difesa.it/wp-content/uploads/dbsn_specs.pdf
 
 The zips go to cache/dbsn/ (kept, so a second run downloads nothing), the tiles to cache/igmi-topo.pmtiles: zooms
-8 to 14, one layer per kind of thing (LAYERS below). MapLibre draws zoom 14 larger past that. Never in git.
+8 to 14, and 4 to 7 made from those (overview.py), one layer per kind of thing (LAYERS below). MapLibre draws zoom 14 larger past that. Never in git.
 
 Each province becomes a file of tiles of its own (cache/igmi-parts/<code>.pmtiles), and those are joined into one;
 where two provinces share a tile, their features are put together. A run that was stopped goes on where it was: a
@@ -28,6 +28,7 @@ import tempfile
 import time
 import zipfile
 from collections import Counter
+from collections.abc import Iterable
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 from functools import partial
 from pathlib import Path
@@ -39,6 +40,7 @@ import requests
 import shapely
 from pyproj import Transformer
 
+from overview import overview
 from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, Layer, cut, join, write
 
 SOURCE = "https://igmi.esercito.difesa.it/porta-magna/data/dbsn/{}_dbsn_{}.zip"
@@ -184,13 +186,17 @@ SMALL = {
 
 
 def tidy_name(raw: object) -> str | None:
-    name = str(raw).strip() if raw is not None else None
+    name = " ".join(str(raw).split()) if raw is not None else None
     if name in UNKNOWN:
         return None
     if name != name.upper():
         return name
-    words = re.split(r"([\s'’-]+)", name.lower())
-    return "".join(w if i and w in SMALL else w[:1].upper() + w[1:] for i, w in enumerate(words))
+    words = re.split(r"([\s'’\"(.-]+)", name.lower())
+    return "".join(
+        # What follows a dot is the end of a shortened word ("M.te") when it is short, else a word ("S.Giuseppe").
+        w if i and (len(w) in (2, 3) if words[i - 1] == "." else w in SMALL) else w[:1].upper() + w[1:]
+        for i, w in enumerate(words)
+    )
 
 
 ROADS = {"01": ("motorway", 8), "02": ("main", 8), "03": ("main", 9), "04": ("main", 10)}
@@ -205,9 +211,24 @@ SPOTS = {"06": 12, "05": 13, "04": 14}
 NOT_TOWNS = {"Monza e della Brianza", "Sud Sardegna", "Verbano-Cusio-Ossola"}
 
 
+# Huts and bivouacs. IGMI has a code for a mountain hut, but many stand only by their name, on a building or a place.
+HUT = re.compile(r"(rif\.|biv\.|(rifugio|refuge|schutzh[aü]us|bivacco|bivouac|biwak)\b)", re.IGNORECASE)
+NOT_HUTS = ("02", "03", "05", "06", "08")  # buildings of public service, worship, transport and trade
+
+
+def hut(raw: str, coded: bool):
+    name = tidy_name(raw)
+    if not coded and not (name and HUT.match(name)):
+        return None
+    kind = "shelter" if name and name.lower().startswith("biv") else "hut"
+    if name and name.lower() in ("rifugio", "bivacco"):  # the sign says as much
+        name = None
+    return 12, {"kind": kind} | ({"name": name} if name else {})
+
+
 def place(ty: str, raw: str):
     name = tidy_name(raw)
-    if not name or not ty or name in NOT_TOWNS:
+    if not name or not ty or name in NOT_TOWNS or HUT.match(name):
         return None
     if ty.startswith("0101"):
         return (8 if ty in ("010101", "010102", "010103") else 10), {"kind": "town", "name": name}
@@ -289,6 +310,15 @@ LAYERS = [
         lambda t, s: None if s in ("02", "03") else (12, {"kind": LIFTS.get(t, "goods")}),
     ),
     Layer("building", "edifc", ["edifc_uso"], lambda _: (14, {}), min_area=6),
+    Layer(
+        "stop",
+        "edifc",
+        ["edifc_nome", "edifc_uso"],
+        lambda n, u: None if (u or "").startswith(NOT_HUTS) else hut(n, u == "1204"),
+        point=True,
+    ),
+    Layer("stop", "edi_min", ["edi_min_nm"], lambda n: hut(n, False), point=True),
+    Layer("stop", "loc_sg", ["loc_sg_top"], lambda n: hut(n, False), point=True),
     Layer("spot", "pt_quo", ["pt_quo_sca", "pt_quo_q", "pt_quo_sed"], spot),
     Layer("place", "loc_sg", ["loc_sg_ty", "loc_sg_top"], place, point=True),
 ]
@@ -367,6 +397,21 @@ def mark(contours: Features, areas: np.ndarray, name: str) -> Features:
     return Features(contours.layer, np.array(geoms, dtype=object), props, np.array(zooms))
 
 
+def one_each(huts: list[Features]) -> Features:
+    """One sign for each hut: IGMI has a hut's houses one by one, and its name again among the places. Of those within
+    about 100 m the first with a name stays."""
+    geoms = np.concatenate([f.geoms for f in huts])
+    props = [p for f in huts for p in f.props]
+    zooms = np.concatenate([f.zooms for f in huts])
+    order = sorted(range(len(props)), key=lambda i: "name" not in props[i])
+    tree, gone, keep = shapely.STRtree(geoms), set(), []
+    for i in order:
+        if i not in gone:
+            keep.append(i)
+            gone.update(tree.query(geoms[i], predicate="dwithin", distance=140).tolist())  # 100 m at 45° N
+    return Features(huts[0].layer, geoms[keep], [props[i] for i in keep], zooms[keep])
+
+
 def rank_peaks(places: Features, heights: list[Features]) -> None:
     """Which summit's name goes first where there is no room for all: by the highest of IGMI's contour lines and spot
     heights within about 200 m (many summits have no spot height of their own)."""
@@ -389,6 +434,8 @@ def build(code: str) -> str:
         gdb = next(Path(folder).rglob("*.gdb"))
         there = {name for name, _ in pyogrio.list_layers(gdb)}
         ALL[:] = [f for layer in LAYERS if layer.table in there and (f := read(gdb, layer))]
+    if huts := [f for f in ALL if f.layer.name == "stop"]:
+        ALL[:] = [f for f in ALL if f.layer.name != "stop"] + [one_each(huts)]
     ice = [g for f in ALL if f.layer.name == "ice" for g in f.geoms]
     rock = [
         g for f in ALL if f.layer.name == "ground" for g, p in zip(f.geoms, f.props, strict=True) if p["kind"] == "rock"
@@ -413,10 +460,27 @@ def build(code: str) -> str:
     counts = Counter()
     for f in ALL:
         counts[f.layer.name] += len(f.geoms)
-    few = ", ".join(f"{n} {counts[n]}" for n in ("contour", "spot", "path", "place"))
+    few = ", ".join(f"{n} {counts[n]}" for n in ("contour", "spot", "path", "place", "stop"))
     return (
         f"{len(done)} tiles, {out.stat().st_size / 1e6:.0f} MB in {time.time() - start:.0f} s ({few}; rock {len(rock)})"
     )
+
+
+def capitals(codes: Iterable[str]) -> dict[str, int]:
+    """The zoom each capital's name starts at when zoomed out: Rome and the regions' from 5, the provinces' from 7."""
+    zooms = {"010101": 5, "010102": 5, "010103": 7}
+    out = {}
+    for code in codes:
+        archive = CACHE / f"{code}.zip"
+        with zipfile.ZipFile(archive) as z:
+            gdb = next(n[: n.index(".gdb") + 4] for n in z.namelist() if ".gdb/" in n)
+        columns = ["loc_sg_ty", "loc_sg_top"]
+        places = pyogrio.raw.read(f"/vsizip/{archive}/{gdb}", layer="loc_sg", columns=columns, read_geometry=False)[3]
+        for ty, raw in zip(*places, strict=True):
+            if ty in zooms and (made := place(ty, raw)):
+                out[made[1]["name"]] = zooms[ty]
+    out.pop("Città del Vaticano", None)  # it would push Rome's name away
+    return out
 
 
 def main() -> None:
@@ -456,7 +520,8 @@ def main() -> None:
         wait(builds)
     if failed:
         raise SystemExit(f"Not joined: {' '.join(failed)} failed. Run it again to go on with those.")
-    join([PARTS / f"{c}.pmtiles" for c in codes], args.out, ABOUT)
+    parts = [PARTS / f"{c}.pmtiles" for c in codes]
+    join(parts, args.out, ABOUT, overview(parts, capitals(codes).get))
 
 
 if __name__ == "__main__":
