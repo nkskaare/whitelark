@@ -1,5 +1,6 @@
 // The builder: one job that makes everything ahead, so serving is reading files (the Worker, services/edge).
-// Every few minutes it checks each model for a new run; for a new one it makes the model's finest tiles (1 km for MET
+// Every few minutes it checks each model for a new run; for a new one (or, with BUILD_MIN_HOURS, one far enough after
+// the last built: shared/spacing.ts) it makes the model's finest tiles (1 km for MET
 // Nordic and ICON-CH, 9 km for the others) over the regions that use it, fits the coarser levels
 // from them, makes wind aloft (models with pressure levels of their own: 9 km and 18 km, the next 48 hours), and then
 // points the manifest at the new run and deletes runs
@@ -36,6 +37,7 @@ import { buildCores, coreJobs, coresFresh, pruneCores } from './products/core';
 import { buildDaily, dailyDue, dailyProducts, pruneDaily } from './products/daily';
 import type { Context } from './shared/context';
 import { stationsRound } from './products/stations';
+import { runDue } from './shared/spacing';
 
 const GROUPS = PREBUILT_GROUPS;
 
@@ -189,12 +191,15 @@ export async function buildOnce(ctx: Context) {
     const models = [...new Set(buildPlan.flatMap((p) => p.models))];
     for (const model of models) {
       if (building.has(model)) continue;
-      const latest = await ctx.source.lastRun(model).catch((e) => console.warn(`  ✗ run of ${model}: ${e.message}`));
+      const latest = await ctx.source.lastRun(model).catch((e) => {
+        // "fetch failed" alone says nothing: the reason (a timeout, DNS, a dropped connection) is in its cause.
+        const why = e.cause ? ` (${e.cause.code ?? e.cause.message})` : '';
+        console.warn(`  ✗ run of ${model}: ${e.message}${why}; asked again next time`);
+      });
       if (!latest) continue;
-      const m = manifest.models[model];
-      if (m?.run === latest.run && m.format === TILE_FORMAT) continue; // built, in today's file format
-      if (Date.now() < Date.parse(latest.availableAt) + config.build.lagMin * 60e3) continue; // let our copy catch up
       const ahead = boxesForModel(model);
+      if (!runDue(manifest.models[model], latest.run, ahead, config.build.minHours[model])) continue;
+      if (Date.now() < Date.parse(latest.availableAt) + config.build.lagMin * 60e3) continue; // let our copy catch up
       void buildModel(ctx, model, latest.run, latest, ahead); // on its own: not waited for
     }
 
@@ -227,6 +232,8 @@ export function startBuilder(ctx: Context) {
       `Builder: ${p.area.name} (${[...p.countries.map((c) => c.id), ...(p.area.shape ? [`shape ${p.area.shape}`] : [])].join(', ')}): ${p.models.join(', ')} over ${JSON.stringify(p.boxes)}`,
     );
   console.log(`  every ${config.build.everyMin} min, store ${ctx.store.kind}`);
+  for (const [model, h] of Object.entries(config.build.minHours))
+    console.log(`  ${model}: a run at least ${h} h after the last one built (BUILD_MIN_HOURS)`);
   // Each station network over the built countries in its footprint (Frost over Norway, SMHI over Sweden, …).
   const stationBox = (id: string) => around(countriesUsing(id).map((c) => c.bbox));
   console.log(

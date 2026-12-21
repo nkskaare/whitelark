@@ -28,6 +28,19 @@ reads the manifest on start and every 5 minutes, and loads only the parts whose 
 (`coresNear` in `packages/core/src/tiles.ts`). The countries' files from before parts are dropped from the manifest
 and the bucket on the first build.
 
+## Which runs are built
+
+Every 5 minutes the builder asks for each model's latest run (`meta.json` in Open-Meteo's open data on AWS) and
+builds it if it is new (`runDue` in `shared/spacing.ts`). `BUILD_MIN_HOURS=met-nordic:3` builds a model less often than
+its runs come: the next one built is the first at least 3 hours after the last built, by the runs' own times (06, 09,
+12 …), so a slow build doesn't shift the ones after it. A model not listed has every new run built. Tiles in an older
+file format (`TILE_FORMAT`) are built again at once, spacing or not. Changed boxes are built with the model's next run,
+also inside the spacing, but not before there is one.
+
+With a spacing the kept runs (`KEEP_RUNS`, 3) reach further back, and the forecast in the bucket is older before the
+next one lands: up to the spacing, plus the wait and the build. Daily products, stations and core files have their own
+clocks and don't follow it.
+
 ## Weather tiles
 
 ![The tile levels: each level up doubles the cell](../../docs/img/tile-levels.svg)

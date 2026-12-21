@@ -623,7 +623,10 @@ export type ManifestModel = {
   /** The latest run with tiles, and the ones before it still kept (newest first). */
   run: string;
   runs: string[];
-  /** When the source had the latest run, and how often a new one comes. */
+  /**
+   * When the source had the latest run, and how often the source has a new one (the builder may build fewer:
+   * BUILD_MIN_HOURS).
+   */
   availableAt: string;
   everySec: number;
   /**

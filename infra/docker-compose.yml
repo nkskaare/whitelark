@@ -49,6 +49,8 @@ services:
       CACHE_DIR: /tmp/conditions
       # Models to build, comma-separated; empty: all.
       BUILD_MODELS: ${BUILD_MODELS:-}
+      # Hours between a model's built runs, at least (met-nordic:3); empty: every new run (infra/README.md, "A small machine").
+      BUILD_MIN_HOURS: ${BUILD_MIN_HOURS:-}
       # Weather stations: keys in infra/.env (FROST_CLIENT_ID, NVE_API_KEY, VEGVESEN_USER and _PASSWORD; not committed). Each empty: that network off.
       FROST_CLIENT_ID: ${FROST_CLIENT_ID:-}
       NVE_API_KEY: ${NVE_API_KEY:-}
