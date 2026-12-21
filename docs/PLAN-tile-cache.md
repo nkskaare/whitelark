@@ -10,8 +10,8 @@ licence doesn't allow caching, we don't cache that source.
 - **The app fetches map tiles straight from each provider** (`packages/core/src/basemaps.ts`): Kartverket (topo,
   grey), OpenTopoMap, swisstopo (colour, grey, winter, ski and snowshoe routes), Esri imagery, Sentinel-2 cloudless
   (EOX), and Lantmäteriet (needs a key, hidden).
-- **Terrain** comes from AWS (`s3.amazonaws.com/elevation-tiles-prod/terrarium`, `DEM_URL` in
-  `apps/app/src/map/terrainTiles.ts`), one download per tile in the app since 2026-12-13 (`onlineDem`).
+- **Terrain** comes from AWS (`s3.amazonaws.com/elevation-tiles-prod/terrarium`; since 2026-12-21 by area,
+  `docs/PLAN-terrain.md`), one download per tile in the app since 2026-12-13 (`onlineDem`).
 - **How fast they answer** (2026-12-13, from Norway): Kartverket over HTTP/2, ~0.26 s to the first byte, and it lets
   tiles be cached for 4 days. OpenTopoMap over HTTP/2, ~0.56 s. AWS terrain over HTTP/1.1 only (6 connections per
   browser), in Virginia, 0.5–1 s, ~136 kB a tile, with no cache header. A tilted view at zoom 14 asks for ~200 map

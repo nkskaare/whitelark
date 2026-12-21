@@ -22,7 +22,7 @@ import {
   TbRestore,
   TbX,
 } from 'react-icons/tb';
-import { MAPS, SOURCES, type Scale, type ScaleId } from '@whitelark/core';
+import { MAPS, SOURCES, TERRAINS, type Scale, type ScaleId } from '@whitelark/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
@@ -558,9 +558,16 @@ function Sources() {
               <b>{m.name}</b> ({m.provider.name}). {m.terms.licence.name}, credit: {m.attribution}.
             </li>
           ))}
+          {TERRAINS.map((t) => (
+            <li key={t.id}>
+              <b>Terrain: {t.name}</b>
+              {t.area ? ` (${t.area.outlines.map((o) => o.name).join(', ')})` : ''}. {t.terms.licence.name}, credit:{' '}
+              {t.attribution.replace('Terrain: ', '')}.
+            </li>
+          ))}
           <li>
-            <b>Terrain</b> online: Mapzen/AWS Terrarium. In offline packs: Kartverket's DTM 10 m (Norway), swissALTI3D ©
-            swisstopo (Switzerland).
+            <b>Terrain in our prebuilt offline packs</b>: Kartverket's DTM 10 m (Norway), swissALTI3D © swisstopo
+            (Switzerland).
           </li>
         </ul>
       </section>

@@ -64,17 +64,6 @@ export const tilesetKey = (name: string) => `tilesets/${name}.pmtiles`;
 export const tilesetTileUrl = (base: string, name: string, z: number, x: number, y: number) =>
   `${base}/${name}/${z}/${x}/${y}`;
 
-/**
- * Elevation (Terrarium PNG) for the whole world: AWS's open terrain tiles. Their sources need credit where they are used
- * (github.com/tilezen/joerd/blob/master/docs/attribution.md): in Norway the data is Kartverket's.
- */
-export const TERRAIN_TILES: ProviderTiles & { attribution: string } = {
-  url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
-  tileSize: 256,
-  maxzoom: 15,
-  attribution: 'Terrain: Mapzen/AWS, © Kartverket (Norway), Copernicus EU-DEM, USGS',
-};
-
 /** Every tile source of the maps: each edition's tiles, its pack tiles and its overlays. */
 function* sourcesOf(maps: MapSource[]): Generator<TileSource> {
   for (const m of maps)

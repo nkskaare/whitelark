@@ -157,7 +157,8 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
   fills. A new instance starts cold: it reads the 90 m terrain model from AWS until its cache is warm, so it should
   pass a warm-up request before taking traffic.
 - **The builder** can then send more requests at once (`SOURCE_REQUESTS`), up to what the instances answer.
-- **Our own terrain tiles** (asked 2026-12-13): the largest share of a cold start's downloads. Online, the elevation
+- **Our own terrain tiles** (asked 2026-12-13; since 2026-12-21 Italy, Switzerland and France have Mapterhorn's, over
+  HTTP/2 from Cloudflare: `docs/PLAN-terrain.md`): the largest share of a cold start's downloads. Online, the elevation
   tiles come from AWS (`s3.amazonaws.com/elevation-tiles-prod`), which is HTTP/1.1 only (all four of S3's host names,
   tested 2026-12-13) and in Virginia: 0.5–1 s to the first byte from Norway, about 136 kB a tile, and a browser opens
   only 6 connections per server. The 3D terrain, relief shading, slope, danger and filter all wait on them; Kartverket

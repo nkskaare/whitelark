@@ -43,23 +43,24 @@ import {
   type WeatherVariable,
   DEFAULT_SCALES,
   type ScaleId,
-  TERRAIN_TILES,
+  TERRAIN_MAX_ZOOM,
+  type TerrainSource,
 } from '@whitelark/core';
+import { type HeightTile, terrainTile } from './terrainFetch';
 import { fetchTile } from './tileFetch';
 
-export const DEM_URL = TERRAIN_TILES.url;
 const SIZE = 256;
 
-/** Where elevation tiles (Terrarium PNG) come from: the network or an offline pack. */
+/** Where elevation tiles (Terrarium pictures, 256 px) come from: the network or an offline pack. */
 export type DemProvider = {
   id: string;
   maxZoom: number;
-  /** PNG bytes, or undefined when the provider has no tile there. */
-  tile(z: number, x: number, y: number, signal: AbortSignal): Promise<ArrayBuffer | undefined>;
+  /** The caller's own copy, free to hand on; undefined when the provider has no tile there. */
+  tile(z: number, x: number, y: number, signal: AbortSignal): Promise<HeightTile | undefined>;
 };
 
 /**
- * Elevation tiles, downloaded once on the main thread. The 3D terrain, the relief shading (two map sources, through
+ * The terrain sources' own tiles, downloaded once on the main thread. The 3D terrain, the relief shading (two map sources, through
  * `whitelark-dem://`) and the terrain layers' worker (which asks this thread) all read the same tiles: requests at the
  * same time share one download, and the last DEM_KEEP tiles stay. A download is cancelled once everyone waiting for it
  * has given up. Each caller gets its own copy of the bytes (about 100 kB), free to hand on.
@@ -68,15 +69,21 @@ const DEM_KEEP = 300;
 type DemDownload = { p: Promise<ArrayBuffer | undefined>; ac: AbortController; users: number; done: boolean };
 const demDownloads = new Map<string, DemDownload>();
 
-function downloadDem(z: number, x: number, y: number, signal: AbortSignal): Promise<ArrayBuffer | undefined> {
-  const url = `${z}/${x}/${y}`;
+function download(
+  s: TerrainSource,
+  z: number,
+  x: number,
+  y: number,
+  signal: AbortSignal,
+): Promise<ArrayBuffer | undefined> {
+  const url = `${s.id}/${z}/${x}/${y}`;
   let d = demDownloads.get(url);
   if (d) {
     demDownloads.delete(url); // most recently used last
     demDownloads.set(url, d);
   } else {
     const ac = new AbortController();
-    const p = fetchTile(TERRAIN_TILES, z, x, y, ac.signal);
+    const p = fetchTile(s.tiles, z, x, y, ac.signal);
     const nd: DemDownload = (d = { p, ac, users: 0, done: false });
     p.then(
       () => {
@@ -127,8 +134,8 @@ function downloadDem(z: number, x: number, y: number, signal: AbortSignal): Prom
 
 export const onlineDem: DemProvider = {
   id: 'online',
-  maxZoom: 15,
-  tile: downloadDem,
+  maxZoom: TERRAIN_MAX_ZOOM,
+  tile: (z, x, y, signal) => terrainTile(z, x, y, signal, download),
 };
 
 let dem: DemProvider = onlineDem;
@@ -214,11 +221,12 @@ async function loadDem(z: number, x: number, y: number, signal: AbortSignal): Pr
   if (!p) {
     const provider = dem;
     p = (async () => {
-      const bytes = await provider.tile(z, x, y, signal);
-      if (!bytes) return undefined;
-      const bmp = await createImageBitmap(new Blob([bytes])); // PNG or WebP: the decoder sniffs the format
+      const t = await provider.tile(z, x, y, signal);
+      if (!t) return undefined;
+      const bmp = t instanceof ImageBitmap ? t : await createImageBitmap(new Blob([t])); // PNG or WebP: the decoder sniffs the format
       const ctx = new OffscreenCanvas(SIZE, SIZE).getContext('2d', { willReadFrequently: true })!;
       ctx.drawImage(bmp, 0, 0);
+      bmp.close();
       const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
       const out = new Float32Array(SIZE * SIZE);
       for (let k = 0; k < out.length; k++) out[k] = px[4 * k] * 256 + px[4 * k + 1] + px[4 * k + 2] / 256 - 32768;

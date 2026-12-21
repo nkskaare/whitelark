@@ -1,0 +1,57 @@
+# Plan: terrain from more than one source
+
+The heights behind the 3D terrain, the hillshade, the slope, aspect, sun and danger layers, routes and offline packs
+came from one worldwide set (AWS's Terrarium tiles, 2017). Its quality differs: national 10 m data in Norway and
+Austria, but the 25 m EU-DEM in Italy, Switzerland, France and Slovenia. EU-DEM rounds off ridges and walls, so contour
+lines didn't fit the 3D terrain, and slopes read gentler than they are.
+
+## Status
+
+- 2026-12-21: **built**: a registry of terrain sources with areas, Mapterhorn in Italy, Switzerland and France, faded
+  into the worldwide set along the other borders. Online and in packs made on the device.
+
+## What was measured (2026-12-21)
+
+Half of IGMI's contour points (25 m lines) lie within this many metres of each terrain:
+
+| Area            | EU-DEM (AWS) | Mapterhorn | TINITALY 10 m |
+| --------------- | ------------ | ---------- | ------------- |
+| Monte Rosa      | 13           | 1          | 4             |
+| Bernina (Italy) | 12           | 1          | 5             |
+| Civetta         | 20           | 3          | 3             |
+| Marmolada       | 18           | 2          | 5             |
+| Ortler          | 13           | 1          | 7             |
+| Etna            | 6            | 1          | 2             |
+| Gran Sasso      | 14           | 8          | 8             |
+| Apuan Alps      | 17           | 24         | 24            |
+
+Neither the contours nor any terrain is shifted sideways. In four z13 tiles (Civetta, Zermatt, Chamonix, Bernina) the
+ground steeper than 30° went from 30–55 % to 35–62 %.
+
+## How it works
+
+- **One file per source** in `packages/core/src/terrains/` (as the base maps have): who makes it, its terms, its tiles,
+  and the outlines it is used in. `index.ts` lists them, finest first; the last covers the world. `terrainParts(z, x, y)`
+  says which make a tile. To give a country another terrain: add its outline to a source, or a source of its own.
+- **Our tiles stay 256 px** Terrarium pictures, whatever a source's are. `apps/app/src/map/terrainFetch.ts` cuts a
+  quarter out of a 512 px tile, enlarges a coarser one where the finest is missing, and blends.
+- **Borders:** a source is used alone to 1 km outside its outlines, then fades out until 4 km. Two terrains never agree
+  exactly, and a hard change would show in the slope layer as a steep line that isn't there.
+- **A source that can't be reached** is left out and the next one stands in.
+
+## Decisions
+
+- A. Mapterhorn for **Italy, Switzerland and France** (the user, 2026-12-21). Norway, Sweden and Austria stay as they
+  are until compared.
+- B. **Mapterhorn's own server**, not a copy of ours: free, no key, no rate limit, offline use allowed (their FAQ). If
+  that changes, their PMTiles files can be cut to our areas and hosted as a tile set.
+
+## Not done
+
+- **Central and southern Italy** have only TINITALY's 10 m behind Mapterhorn: poor in the Apuan Alps and at Gran Sasso,
+  where seams between its map sheets show as thin lines in the slope layer.
+- **Slovenia** still has EU-DEM; Mapterhorn has fine terrain there. It needs an outline.
+- **The wind model** (`services/wind`) still reads AWS's tiles: it needs a WebP decoder in Node, and its cells are
+  coarser than the difference matters for.
+- **Packs** keep terrain to zoom 12 (about 26 m a pixel in the Alps), chosen when the terrain was 30 m. Zoom 13 would
+  hold more of Mapterhorn's detail at about four times the terrain's size.

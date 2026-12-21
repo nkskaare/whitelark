@@ -24,7 +24,6 @@ import {
 import type { FromWorker, ToWorker } from './terrainWorker';
 
 export {
-  DEM_URL,
   dangerContext,
   demSourceId,
   elevationSampler,

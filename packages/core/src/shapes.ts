@@ -140,6 +140,39 @@ function segmentMeetsBox(a: [number, number], b: [number, number], g: BBox): boo
   return true;
 }
 
+type Segment = [[number, number], [number, number]];
+
+/** The edges of some shapes that touch a box: all there is to measure a distance to from inside it. */
+export function segmentsNear(shapes: Shape[], b: BBox): Segment[] {
+  const out: Segment[] = [];
+  for (const s of shapes)
+    for (const { box, ring } of ringsOf(s)) {
+      if (!meets(box, b)) continue;
+      for (let i = 0; i + 1 < ring.length; i++)
+        if (segmentMeetsBox(ring[i], ring[i + 1], b)) out.push([ring[i], ring[i + 1]]);
+    }
+  return out;
+}
+
+/** Km from a place to the nearest of these edges (Infinity for none); equirectangular, fine for tens of km. */
+export function kmToNearest(segments: Segment[], p: LatLon): number {
+  const kx = 111.32 * Math.cos((p.lat * Math.PI) / 180);
+  let best = Infinity;
+  for (const [a, b] of segments) best = Math.min(best, kmToSegment(a, b, p, kx));
+  return best;
+}
+
+function kmToSegment(a: [number, number], b: [number, number], p: LatLon, kx: number): number {
+  const ky = 110.57;
+  const ax = (a[0] - p.lon) * kx,
+    ay = (a[1] - p.lat) * ky;
+  const dx = (b[0] - p.lon) * kx - ax,
+    dy = (b[1] - p.lat) * ky - ay,
+    l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}
+
 /**
  * Distance in km from a place to the shape's edge, looking no further than `within` (Infinity past it). An
  * equirectangular approximation: fine at these distances.
@@ -153,17 +186,7 @@ export function kmToShape(s: Shape, p: LatLon, within: number): number {
   for (const { box, ring } of ringsOf(s)) {
     if (p.lat < box.south - dLat || p.lat > box.north + dLat || p.lon < box.west - dLon || p.lon > box.east + dLon)
       continue;
-    for (let i = 0; i + 1 < ring.length; i++) {
-      const ax = (ring[i][0] - p.lon) * kx,
-        ay = (ring[i][1] - p.lat) * ky;
-      const bx = (ring[i + 1][0] - p.lon) * kx,
-        by = (ring[i + 1][1] - p.lat) * ky;
-      const dx = bx - ax,
-        dy = by - ay,
-        l2 = dx * dx + dy * dy;
-      const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
-      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
-    }
+    for (let i = 0; i + 1 < ring.length; i++) best = Math.min(best, kmToSegment(ring[i], ring[i + 1], p, kx));
   }
   return best;
 }
