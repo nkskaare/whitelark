@@ -6,6 +6,7 @@ import { Ign } from './france/ign';
 import { EsriImagery } from './global/esri';
 import { OpenTopoMap } from './global/opentopomap';
 import { Sentinel2 } from './global/sentinel2';
+import { IgmiData } from './italy/igmi-data';
 import { Igmi } from './italy/igmi';
 import { Kartverket } from './norway/kartverket';
 import { Swisstopo } from './switzerland/swisstopo';
@@ -15,6 +16,7 @@ export const MAP_CLASSES: MapClass[] = [
   Kartverket,
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   Ign, // above IGMI: takes the slivers between France's and Italy's outlines
+  IgmiData, // our own drawing of IGMI's data, over IGMI's map where a province is not built yet
   Igmi,
   Bev,
   BasemapAt, // under BEV, where BEV has no tiles

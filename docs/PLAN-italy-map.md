@@ -6,8 +6,12 @@ drawn from. From it we can make our own vector tiles, with a style made for read
 
 ## Status
 
-- 2026-12-21: sources checked, a trial built for Aosta Valley and looked at beside IGMI's tiles. The app is unchanged.
-  Decisions A–F proposed, **not confirmed**.
+- 2026-12-21: sources checked, a trial built for Aosta Valley. The user said yes to putting it in the app, and wants
+  **the whole of Italy** in the end.
+- 2026-12-21: **in the app** (steps 1 and 2): the vector tiles are a base map of their own, on top of IGMI's in Topo and
+  Topo grey, for Aosta Valley and South Tyrol. Only in the local bucket: nothing is uploaded for whitelark.app.
+- **Only what IGMI's data holds** (the user, 2026-12-21): cliffs worked out from the contour lines were tried and taken
+  out again.
 
 ## The source
 
@@ -22,31 +26,37 @@ IGMI's DBSN (Database di Sintesi Nazionale):
 - **Not live.** The same data is a live service (WFS), but it can't feed a map: one small zoom 14 tile was 8.5 MB of
   XML, because contour lines come whole, and it sends no CORS header. IGMI publishes no vector tiles of it that we found.
 
-## The trial
+## The map
 
-`pipeline/packs/build_igmi_map.py AO` makes `igmi-topo.pmtiles` (zooms 8–14); `compare_igmi.py` shows it beside IGMI's
-tiles, with the trial style in `compare/igmi-style.js`.
+`pipeline/packs/build_igmi_map.py AO BZ` makes `igmi-topo.pmtiles` (zooms 8–14). `apps/app/src/map/vector/` draws it.
 
-- Aosta Valley: 1 728 tiles, 45.6 MB, the biggest tile 146 kB, built in under half a minute. By area, the Italian Alps
-  would be somewhere under 1 GB (a rough guess: BEV's Austria is 4.6 GB).
-- Better than today: no logo, sharp at every zoom, readable heights and names, blue contours on glaciers.
+- Aosta Valley and South Tyrol: 5,673 tiles, 131 MB, the biggest tile 215 kB, built in about 2 minutes. By area, the
+  whole of Italy would be 3.5–4 GB (a rough guess).
+- Better than IGMI's tiles: no logo, sharp at every zoom, readable heights and names, blue contours on glaciers.
 - Not better: the terrain itself. Contours are the same 25 m lines, and IGMI's map draws them from a lower zoom.
+- **Rock and scree** follow IGMI's own 1:25,000 sheets ("Serie 25 DBSN automatica"), which are drawn by a program from
+  this same database: ticks down the slope on the contour lines inside its _rocce_ areas, dots on _morena_ and
+  _pietraie e ghiaioni_. The sheets themselves are not used: they are sold, and we found no open licence for them.
+- **Rock depends on the province.** Aosta Valley's data has no _rocce_ at all: its bare ground is all scree and moraine.
+  South Tyrol has it.
 - **Fonts:** none to host. Without `glyphs`, MapLibre draws labels with the device's own fonts, offline too. They look
   slightly different from device to device.
-- Still missing: which summits matter most (Gran Paradiso's name lost its place to lesser ones), ridges and borders,
-  pasture green, abbreviations written out ("Pil.ne").
+- **Summit names:** the highest first, by IGMI's highest contour line or spot height nearby.
+- Still missing: ridges and borders, pasture green, abbreviations written out ("Pil.ne").
 
-## Decisions (to confirm)
+## Decisions
+
+A, C and D are done as written. B, E and F wait for the user.
 
 - A. **Our own vector tiles from the DBSN**, built ahead and hosted like BEV's (`docs/PLAN-tilesets.md`), replace IGMI's
   tiles in Topo. IGMI's own stay pickable by name.
-- B. **The Italian Alps first** (Aosta Valley, Piedmont, Lombardy, Trentino-Alto Adige, Veneto, Friuli). IGMI's tiles
-  show in the rest of Italy until it is built too.
+- B. **The whole of Italy** (the user, 2026-12-21), the Alpine regions first; IGMI's tiles show where it isn't built yet.
 - C. **Vector base maps in the app**: a new kind of map source with a style of its own. Today every base map is one
   raster layer. This is the largest piece: the footprint cut, the grey edition, packs and the pack size all assume
   pictures.
 - D. **The style is ours**, shared by later countries whose data is open but whose map is not.
-- E. **Offline packs** take the vector tiles, zooms 8–14, instead of IGMI's pictures to zoom 16.
+- E. **Offline packs** take the vector tiles, zooms 8–14, instead of IGMI's pictures to zoom 16. Until then packs keep
+  IGMI's pictures (`packable: false` on ours).
 - F. **Rebuilt by hand** when IGMI publishes new files.
 
 ## Steps

@@ -38,7 +38,7 @@ type BasemapProvider = {
   - Sentinel-2 cloudless (EOX): works, 10 m, open (CC BY-NC-SA). Good for the overview, blurry close up.
   - Norge i bilder (Kartverket orthophoto): the best for Norway; the open endpoints did not answer. Needs a
     Geonorge agreement or token later.
-- **As examples of scaling out, not wired to UI yet:** swisstopo (Switzerland), Lantmäteriet topowebb (Sweden, the
+- **As examples of scaling out, not wired to UI yet:** swisstopo (Switzerland), Lantmäteriet's map (Sweden, the
   maps the Swedish Tourist Association uses). Each is one entry in a provider list.
 - Offline packs take a provider id, so a pack can hold topo, satellite, or both.
 
@@ -241,15 +241,16 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     each port, in which order, per region, with "Auto: the best model here" and a manual choice), then the open
     sources: SMHI stations, MeteoSwiss ICON-CH1/CH2, the SLF bulletin, swisstopo, finer weather tiles where the model
     is finer. **Later, they need a key, an account or a mailing list:**
-    - Lantmäteriet topowebb (Sweden's topo map): free key from an account at Lantmäteriet's API portal; served
-      through our service so the key stays on the server.
+    - Lantmäteriet topowebb (Sweden's topo map): **closes 2026-12-31** (checked 2026-12-21). Instead: Topografi 50 as
+      vector data (CC0, free), drawn by us like Italy's (`docs/PLAN-italy-map.md`), or its ready-made raster cache to
+      download (free). Both are ordered in Geotorget with a free account. The live tiles that stay cost money.
     - Trafikverket road weather stations (Sweden): free API key.
     - SLF IMIS snow and weather stations (Switzerland): turned out open (`measurement-api.slf.ch`), done.
     - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): **found 2026-12-21** in EAWS's daily files
       (`static.avalanche.report/eaws_bulletins/<day>/<day>-SE.json`), the source `docs/PLAN-france.md` plans for
       France. To check: the licence, as for the other countries there.
-    - **To do next for Sweden** (asked 2026-12-21), in this order: the topo map from Lantmäteriet (check first whether
-      it still needs a key and what it covers), the avalanche forecasts, then Trafikverket's stations.
+    - **To do next for Sweden** (asked 2026-12-21), in this order: the topo map from Lantmäteriet's downloads (above),
+      the avalanche forecasts, then Trafikverket's stations.
 
 12. **Austria** (asked 2026-12-11; plan and live checks in `docs/PLAN-austria.md`), as a region like Switzerland: an
     entry in the source registry, adapters per source, a box for the builder. The first candidates:

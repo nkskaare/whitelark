@@ -37,7 +37,17 @@ test('mercatorRange finds the tiles mercatorBox draws', () => {
 
 test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles skip OpenTopoMap's inside Norway", () => {
   const ids = stackLayers(basemap('topo')).map((l) => l.map.id);
-  assert.deepEqual(ids, ['opentopomap', 'basemap-at', 'bev', 'igmi', 'ign', 'ign-contours', 'swisstopo', 'kartverket']);
+  assert.deepEqual(ids, [
+    'opentopomap',
+    'basemap-at',
+    'bev',
+    'igmi',
+    'igmi-topo',
+    'ign',
+    'ign-contours',
+    'swisstopo',
+    'kartverket',
+  ]);
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(8.5, 60.9, 8.51, 60.91), 14)];
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
@@ -91,6 +101,7 @@ test('across the Swiss–Austrian border, every tile is drawn: swisstopo and the
 
 test('across the Italian border, IGMI fills the Italian side: no tile left blank', () => {
   const p = planPack(OTZTAL, { basemap: 'topo', detail: 'standard' });
+  assert.ok(!p.map.maps.includes('igmi-topo'), 'vector tiles never go in a pack');
   assert.ok(p.map.maps.includes('igmi') && p.map.maps.includes('bev'), p.map.maps.join());
   assert.equal(p.map.blank, 0);
   assert.ok(!p.map.maps.includes('opentopomap'));

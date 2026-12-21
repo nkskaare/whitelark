@@ -1,0 +1,1 @@
+- Italy: a sharper topo map, drawn by us from IGMI's open data, without the logos. So far in Aosta Valley and South Tyrol; IGMI's own map shows in the rest.

@@ -22,12 +22,12 @@ warped from KM50-R's 63 sheets (2.5 m), the zooms above from the ones below. Shr
 unreadable, hence the 1:250 000 there. WebP with transparency, so the map under it shows past BEV's sheets. The
 downloads and the file stay in `cache/` (git-ignored). Run it again when BEV publishes new sheets, then upload it.
 
-## Italy's topo map (`igmi-topo`), a trial
+## Italy's topo map (`igmi-topo`)
 
 ```bash
-uv run build_igmi_map.py AO     # Aosta Valley: 198 MB downloaded once, then about 30 s
-uv run compare_igmi.py          # beside IGMI's own tiles, on http://localhost:5310
+uv run build_igmi_map.py AO BZ   # Aosta Valley and South Tyrol: 480 MB downloaded once
 ```
 
-Vector tiles from IGMI's national database (DBSN, ODbL 1.0), zooms 8–14, in `cache/igmi-topo.pmtiles`. Not in the app
-yet: `docs/PLAN-italy-map.md`. The style is `compare/igmi-style.js`.
+Vector tiles from IGMI's national database (DBSN, ODbL 1.0), zooms 8–14, in `cache/igmi-topo.pmtiles`: one province
+code after another, all in one file. The app draws them itself (`apps/app/src/map/vector/`); its map file is
+`packages/core/src/maps/italy/igmi-data.ts`, the plan `docs/PLAN-italy-map.md`. Upload it as any tile set.

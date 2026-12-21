@@ -17,6 +17,7 @@ import {
   MAX_OVER,
   MAX_UNDER,
   mercatorBox,
+  isTileset,
   stackLayers,
   tilePlace,
   type StackLayer,
@@ -40,6 +41,8 @@ import {
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { fetchTile } from './tileFetch';
 import { clipTile } from './tileMask';
+import { vectorLayers, type Look } from './vector/look';
+import { addPatterns } from './vector/patterns';
 import {
   dangerContext,
   fieldContext,
@@ -399,6 +402,7 @@ export function MapView(p: Props) {
         ],
       },
     });
+    addPatterns(m);
     m.keyboard.disable(); // the app's hotkeys own the keyboard (arrows move time); + and − zoom, below
     // The buttons on the right rail are our own (MapButtons, drawn by App). MapLibre's location control is added for its
     // work (the dot, following), its button hidden (MapButtons.css); its attribution text is shown beside our "i". No zoom buttons: pinch,
@@ -890,6 +894,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
   if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
     for (const id of [...BASE_LAYERS, 'topo-pack'])
       if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
+    lookVectors(m, { opacity: o.base, brightness: o.brightness, saturation: o.saturation });
     for (const id of ['hillshade', 'hillshade-pack'])
       if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
@@ -1168,6 +1173,17 @@ function steadyCentre(m: MlMap) {
  * core's (mapStack.ts), the same rule offline packs keep to.
  */
 const rasters = new Map<string, StackLayer>();
+/** The base map's vector maps (vector/), by source: each is many layers, where a raster map is one. */
+const vectors = new Map<string, { tileset: string; saturation: number; parts: string[] }>();
+/** The map settings' opacity, brightness and saturation on the vector maps, each with its own calming in the stack. */
+function lookVectors(m: MlMap, { saturation, ...look }: Look) {
+  for (const [id, v] of vectors) {
+    const own = Math.max(-1, Math.min(1, v.saturation + saturation));
+    for (const l of vectorLayers(v.tileset, id, { ...look, saturation: own }))
+      for (const [name, value] of Object.entries(l.paint ?? {}))
+        m.setPaintProperty(l.id, name as Parameters<MlMap['setPaintProperty']>[1], value);
+  }
+}
 /**
  * How many tiles load at once (MapLibre's default is 16, its queue for every raster source together). A first view
  * asks for some 500 tiles (base map, terrain, hillshade, the analysis layers) that each come quickly; at 16 they
@@ -1191,6 +1207,11 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
   const place = tilePlace(r, +z, +x, +y, false);
+  // A vector tile isn't cut at the border: its ground ends where its data does. None there: an empty one.
+  if (isTileset(r.tiles) && r.tiles.vector)
+    return {
+      data: (place !== 'skip' && (await fetchTile(r.tiles, +z, +x, +y, abort.signal))) || new ArrayBuffer(0),
+    };
   if (place === 'skip') return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
   const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
@@ -1215,10 +1236,12 @@ const BASE_LAYERS = [
  */
 function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1 | 2 = 1) {
   for (const id of BASE_LAYERS) {
+    for (const part of vectors.get(id)?.parts ?? []) if (m.getLayer(part)) m.removeLayer(part);
     if (m.getLayer(id)) m.removeLayer(id);
     if (m.getSource(id)) m.removeSource(id);
   }
   rasters.clear();
+  vectors.clear();
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
   for (const l of stackLayers(provider)) {
@@ -1231,6 +1254,20 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
     const url = directUrl(l.tiles),
       own = !url || !!l.filled || !!l.area;
     if (own) rasters.set(id, l);
+    if (isTileset(l.tiles) && l.tiles.vector) {
+      m.addSource(id, {
+        type: 'vector',
+        tiles: [`whitelark-tile://${id}/{z}/{x}/{y}`],
+        minzoom,
+        maxzoom,
+        attribution: l.map.attribution,
+        ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
+      });
+      const parts = vectorLayers(l.tiles.tileset, id, { opacity: 1, brightness: 1, saturation: l.saturation });
+      for (const part of parts) m.addLayer(part, before);
+      vectors.set(id, { tileset: l.tiles.tileset, saturation: l.saturation, parts: parts.map((p) => p.id) });
+      continue;
+    }
     m.addSource(id, {
       type: 'raster',
       tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!],

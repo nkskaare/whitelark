@@ -98,7 +98,7 @@ class Layer:
 ROADS = {"01": ("motorway", 8), "02": ("main", 8), "03": ("main", 9), "04": ("main", 10)}
 PATHS = {"01": "track", "02": "path", "03": "track", "05": "path", "06": "ferrata", "07": "path"}
 LIFTS = {"01": "gondola", "02": "gondola", "04": "drag", "05": "cable", "06": "goods", "07": "chair"}
-GROUND = {"01": "rock", "03": "scree", "05": "scree", "06": "moraine", "08": "rock", "14": "bare"}
+GROUND = {"01": "rock", "03": "scree", "05": "scree", "06": "moraine", "08": "bare", "14": "bare"}
 # Spot heights by the scale IGMI says they matter at: 1:50,000, 1:25,000, 1:10,000. The 1:5,000 ones are left out.
 SPOTS = {"06": 12, "05": 13, "04": 14}
 
@@ -135,6 +135,7 @@ def road(ty: str, cls: str, sed: str, raw: str):
 
 
 LAYERS = [
+    Layer("land", "provin", ["provin_nom"], lambda _: (8, {})),  # a solid ground just as far as the data goes
     Layer("wood", "bosco", ["bosco_ty"], lambda _: (8, {}), min_area=12),
     Layer("ground", "f_nter", ["f_nter_ty"], lambda t: (11, {"kind": GROUND[t]}) if t in GROUND else None, min_area=12),
     Layer(
@@ -176,11 +177,12 @@ LAYERS = [
         lambda t, s: None if s in ("02", "03") else (12, {"kind": LIFTS.get(t, "goods")}),
     ),
     Layer("building", "edifc", ["edifc_uso"], lambda _: (14, {}), min_area=6),
+    # On the ground: not on water or a building. Some provinces (South Tyrol) don't say where a height was taken.
     Layer(
         "spot",
         "pt_quo",
         ["pt_quo_sca", "pt_quo_q", "pt_quo_sed"],
-        lambda s, q, sed: (SPOTS[s], {"ele": round(q)}) if s in SPOTS and sed.startswith("01") else None,
+        lambda s, q, sed: (SPOTS[s], {"ele": round(q)}) if s in SPOTS and sed[:2] not in ("02", "03") else None,
     ),
     Layer("place", "loc_sg", ["loc_sg_ty", "loc_sg_top"], place, point=True),
 ]
@@ -251,19 +253,22 @@ def read(gdb: Path, layer: Layer, bbox: tuple[float, ...] | None) -> Features | 
     return Features(layer, geoms, [picked[i][1] for i in keep], np.array([picked[i][0] for i in keep]))
 
 
-def mark_ice(contours: Features, ice: np.ndarray) -> Features:
-    """Contour lines cut where they cross onto ice, and those parts marked: drawn blue, as maps do."""
-    ice = shapely.make_valid(ice)
-    tree = shapely.STRtree(ice)
+def mark(contours: Features, areas: np.ndarray, name: str) -> Features:
+    """Contour lines cut where they cross onto ice or rock, and those parts marked: drawn blue on ice, with IGMI's
+    rock ticks on rock."""
+    areas = shapely.make_valid(areas)
+    tree = shapely.STRtree(areas)
     line, area = tree.query(contours.geoms, predicate="intersects")
+    order = np.argsort(line, kind="stable")
+    line, area = line[order], area[order]
+    starts = np.flatnonzero(np.r_[True, line[1:] != line[:-1]]) if len(line) else []
+    touched = {line[s]: area[s:e] for s, e in zip(starts, [*starts[1:], len(line)], strict=True)}
     geoms, props, zooms = [], [], []
-    touched = {i: shapely.union_all(ice[area[line == i]]) for i in np.unique(line)}
     for i, g in enumerate(contours.geoms):
-        parts = (
-            [(g, {})]
-            if i not in touched
-            else [(g.difference(touched[i]), {}), (g.intersection(touched[i]), {"ice": 1})]
-        )
+        parts = [(g, {})]
+        if i in touched:
+            over = shapely.union_all(areas[touched[i]])
+            parts = [(g.difference(over), {}), (g.intersection(over), {name: 1})]
         for part, more in parts:
             lines = [p for p in shapely.get_parts(part) if p.geom_type == "LineString" and not p.is_empty]
             if lines:
@@ -271,6 +276,19 @@ def mark_ice(contours: Features, ice: np.ndarray) -> Features:
                 props.append(contours.props[i] | more)
                 zooms.append(contours.zooms[i])
     return Features(contours.layer, np.array(geoms, dtype=object), props, np.array(zooms))
+
+
+def rank_peaks(places: Features, heights: list[Features]) -> None:
+    """Which summit's name goes first where there is no room for all: by the highest of IGMI's contour lines and spot
+    heights within about 200 m (many summits have no spot height of their own)."""
+    peaks = [i for i, p in enumerate(places.props) if p["kind"] == "peak"]
+    if not peaks:
+        return
+    for f in heights:
+        a, b = shapely.STRtree(f.geoms).query(places.geoms[peaks], predicate="dwithin", distance=300)  # 210 m at 46° N
+        for i, j in zip(a, b, strict=True):
+            p = places.props[peaks[i]]
+            p["rank"] = max(p.get("rank", 0), f.props[j]["ele"])
 
 
 ALL: list[Features] = []  # read before the workers start, so each one has it without copying
@@ -333,10 +351,21 @@ def main() -> None:
             if f := read(gdb, layer, args.bbox):
                 ALL.append(f)
                 print(f"  {code} {layer.name:9} {layer.table:7} {len(f.geoms):7}", flush=True)
-        ice = next((f for f in ALL[first:] if f.layer.name == "ice"), None)
+        ice = [g for f in ALL[first:] if f.layer.name == "ice" for g in f.geoms]
+        rock = [
+            g
+            for f in ALL[first:]
+            if f.layer.name == "ground"
+            for g, p in zip(f.geoms, f.props, strict=True)
+            if p["kind"] == "rock"
+        ]
         for i in range(first, len(ALL)):
-            if ice and ALL[i].layer.name == "contour":
-                ALL[i] = mark_ice(ALL[i], ice.geoms)
+            if ALL[i].layer.name == "contour":
+                for name, areas in (("ice", ice), ("rock", rock)):
+                    if areas:
+                        ALL[i] = mark(ALL[i], np.array(areas), name)
+            elif ALL[i].layer.name == "place":
+                rank_peaks(ALL[i], [f for f in ALL[first:] if f.layer.name in ("contour", "spot")])
     to_lonlat = Transformer.from_crs(3857, 4326, always_xy=True)
     if args.bbox:
         bounds = tuple(args.bbox)

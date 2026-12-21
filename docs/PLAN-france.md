@@ -31,7 +31,8 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
   there, read back at Chamonix and Briançon from a real build. Next: stations (step 3).
 - 2026-12-21: **SCAN 25's terms read** (question 1): an app for the general public, free or paid, needs a signed licence.
   Online only it is free under 10 million transactions a year (160 million tiles); keeping tiles on a device costs
-  €6 a user a year. Each self-hoster would need their own. Not used; Plan IGN stays.
+  €6 a user a year. Each self-hoster would need their own. Not used; Plan IGN stays for now.
+  The user wants to ask IGN what a free, open-source project can get; a letter is drafted, not sent.
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 

@@ -24,6 +24,8 @@ export type TilesetTiles = TileGrid & {
    * digits and dashes. No provider behind it: where it has no tile, the map under it shows.
    */
   tileset: string;
+  /** Vector tiles, drawn by the app (apps/app/src/map/vector/), not pictures. Never in a pack: `packable: false`. */
+  vector?: true;
 };
 
 export type ArchiveTiles = TileGrid & {

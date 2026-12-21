@@ -1,42 +1,70 @@
-// A MapLibre style for our `igmi-topo` tiles (build_igmi_map.py): a trial, for looking at next to IGMI's own map.
+// Our drawing of Italy's topo map: the `igmi-topo` vector tiles (pipeline/packs/build_igmi_map.py), bottom layer first.
 // Made for reading terrain: contour lines and rock first, a calm ground under them, colour only where it says something.
-// No `glyphs`: MapLibre then draws labels with the device's own fonts, so nothing is fetched and they work offline.
+// The app's hillshade goes on top. No `glyphs` in the app's style: MapLibre draws labels with the device's own fonts,
+// so nothing is fetched. Colours are `#rrggbb`, so the map's brightness and saturation can be worked in (look.ts).
+import type { LayerSpecification } from 'maplibre-gl';
+
 const FONT = ['Helvetica Neue', 'Arial', 'sans-serif'];
 const BOLD = ['Helvetica Neue Bold', 'Arial Bold', 'sans-serif'];
-const by = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
-const kind = (...pairs) => ['match', ['get', 'kind'], ...pairs];
-const is = (...kinds) => ['in', ['get', 'kind'], ['literal', kinds]];
-const onIce = (ice, land) => ['case', ['has', 'ice'], ice, land];
-const halo = { 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1.4 };
+const by = (...stops: unknown[]) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
+const kind = (...pairs: string[]) => ['match', ['get', 'kind'], ...pairs];
+const is = (...kinds: string[]) => ['in', ['get', 'kind'], ['literal', kinds]];
+const onIce = (ice: string, land: string) => ['case', ['has', 'ice'], ice, land];
+const halo = { 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 };
 
-export const igmiStyle = (origin) => ({
-  version: 8,
-  sources: {
-    igmi: {
-      type: 'vector',
-      tiles: [`${origin}/tiles/{z}/{x}/{y}`],
-      minzoom: 8,
-      maxzoom: 14,
-      attribution: '© IGMI, DBSN (ODbL)',
-    },
-    dem: {
-      type: 'raster-dem',
-      tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-      encoding: 'terrarium',
-      tileSize: 256,
-      maxzoom: 14,
-      attribution: 'Terrain: Mapzen',
-    },
-  },
-  layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#fbfaf6' } },
+export function igmiTopo(source: string): LayerSpecification[] {
+  const fill = (layer: string, paint: object, more: object = {}) => ({
+    id: layer,
+    type: 'fill',
+    source,
+    'source-layer': layer,
+    paint,
+    ...more,
+  });
+  const line = (id: string, layer: string, paint: object, more: object = {}) => ({
+    id,
+    type: 'line',
+    source,
+    'source-layer': layer,
+    layout: { 'line-join': 'round' },
+    paint,
+    ...more,
+  });
+  type Label = { layout?: object; paint?: object; minzoom?: number; filter?: unknown };
+  const label = (id: string, layer: string, text: unknown, { layout = {}, paint = {}, ...more }: Label) => ({
+    id,
+    type: 'symbol',
+    source,
+    'source-layer': layer,
+    layout: { 'text-field': text, 'text-font': FONT, 'text-max-width': 8, ...layout },
+    paint: { ...halo, ...paint },
+    ...more,
+  });
+  return [
+    fill('land', { 'fill-color': '#fbfaf6' }),
     fill('wood', { 'fill-color': by(9, '#a9cf97', 14, '#cbe3be'), 'fill-opacity': 0.95 }),
     fill('ground', {
       'fill-color': kind('rock', '#d9d6d1', 'scree', '#e6e3dd', 'moraine', '#ece9e2', '#ece9e2'),
       'fill-opacity': 0.9,
     }),
     fill('ice', { 'fill-color': kind('snow', '#eef7fc', '#ddeff9') }),
-    { id: 'hillshade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35 } },
+    // IGMI's own signs for its scree and moraine (dots) and its rock (ticks down the slope, on the contour lines: a
+    // wide line in short dashes). Nothing is worked out here: they stand only where IGMI's data says so.
+    ...(['scree', 'moraine'] as const).map((k) => ({
+      ...fill('ground', { 'fill-pattern': `dots-${k}` }, { minzoom: 12.5, filter: is(k) }),
+      id: `dots-${k}`,
+    })),
+    line(
+      'rock',
+      'contour',
+      {
+        'line-color': '#3d3833',
+        'line-opacity': by(12.5, 0.3, 14, 0.6),
+        'line-width': by(13, 4, 14, 6, 16, 15),
+        'line-dasharray': [0.13, 0.45],
+      },
+      { minzoom: 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
+    ),
     line('ice-edge', 'ice', { 'line-color': '#7db6d6', 'line-width': by(10, 0.3, 15, 1) }, { minzoom: 11 }),
     line(
       'contour',
@@ -141,7 +169,7 @@ export const igmiStyle = (origin) => ({
     {
       id: 'spot-dot',
       type: 'circle',
-      source: 'igmi',
+      source,
       'source-layer': 'spot',
       minzoom: 13,
       paint: { 'circle-radius': 1.2, 'circle-color': '#4a4540' },
@@ -165,7 +193,12 @@ export const igmiStyle = (origin) => ({
     label('peak', 'place', ['get', 'name'], {
       minzoom: 11.5,
       filter: is('peak', 'pass'),
-      layout: { 'text-size': by(11, 10.5, 15, 13), 'text-font': BOLD, 'text-padding': 6 },
+      layout: {
+        'text-size': by(11, 10.5, 15, 13),
+        'text-font': BOLD,
+        'text-padding': 6,
+        'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'rank'], 0]], // the highest summit's name first
+      },
       paint: { 'text-color': kind('pass', '#5b4a3a', '#1f1d1b') },
     }),
     label('town', 'place', ['get', 'name'], {
@@ -174,23 +207,5 @@ export const igmiStyle = (origin) => ({
       layout: { 'text-size': by(9, 11, 14, 18), 'text-font': BOLD },
       paint: { 'text-color': '#1f1d1b' },
     }),
-  ],
-});
-
-function fill(layer, paint, more = {}) {
-  return { id: layer, type: 'fill', source: 'igmi', 'source-layer': layer, paint, ...more };
-}
-function line(id, layer, paint, more = {}) {
-  return { id, type: 'line', source: 'igmi', 'source-layer': layer, layout: { 'line-join': 'round' }, paint, ...more };
-}
-function label(id, layer, text, { layout = {}, paint = {}, ...more }) {
-  return {
-    id,
-    type: 'symbol',
-    source: 'igmi',
-    'source-layer': layer,
-    layout: { 'text-field': text, 'text-font': FONT, 'text-max-width': 8, ...layout },
-    paint: { ...halo, ...paint },
-    ...more,
-  };
+  ] as LayerSpecification[];
 }
