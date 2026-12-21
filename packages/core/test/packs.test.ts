@@ -41,6 +41,7 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'opentopomap',
     'basemap-at',
     'bev',
+    'bev-topo',
     'igmi',
     'igmi-topo',
     'ign',

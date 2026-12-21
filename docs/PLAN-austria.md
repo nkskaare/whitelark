@@ -206,3 +206,34 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
   ("Further stations" above); GeoSphere's 1 km NWP as a model; an offline pack for Austria (BEV map, DGM 10 m);
   SNOWGRID's snow water (`swe_tot`), which has no daily variable yet; the point card does not name the avalanche service.
 - **Build speed:** KM250-R is read through its zip; unzipping first would cut its 82 min to a few.
+
+## Readable zoomed out (2026-12-21)
+
+**The problem.** The map is a picture, so its text shrinks as you zoom out. Seen in the app over Tirol, on a sharp screen:
+
+| Zoom | Shown until now   | Names                                 |
+| ---- | ----------------- | ------------------------------------- |
+| 7–9  | 1:250 000, shrunk | A few pixels high or less: unreadable |
+| 10   | 1:250 000         | Readable, but small and crowded       |
+| 11   | 1:50 000, shrunk  | About 4 px: unreadable                |
+| 12   | 1:50 000          | About 8 px: just readable             |
+| 13   | 1:50 000          | Good                                  |
+
+**What was compared:**
+
+- **BEV's coarser picture maps** (sample tiles around Innsbruck from KM2000-R and KM500-R): the 1:500 000 is readable at
+  its own zoom but as crowded as the 1:250 000, and the 1:2 000 000 has a wide purple border band and few names. Every
+  step has one zoom where the text fits and one where it is half the size, and a sharp screen halves it again.
+- **Moving the switches** between the two maps we have: helps zoom 11 only. Below 10 there is nothing coarser.
+- **basemap.at zoomed out:** readable, but a street map, and its tiles stay pictures too. Not tried in the app.
+- **Our own drawing from vector data**, as Italy and Sweden: names keep their size at every zoom and on every screen,
+  and the neighbours look alike. **Chosen.**
+
+**Built:** `bev-topo` (`pipeline/packs/build_bev_topo.py`), zooms 4–12 from BEV's KM500-V and KM250-V, CC BY 4.0, 29 MB.
+It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 is readable. A new set beside
+`bev-oek`, which is unchanged: installed apps keep working, and where `bev-topo` can't be reached the picture map shows.
+
+**Why not vector all the way in:** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets so far, none in the
+west. When it is complete, zooms 13 and up can be drawn as well.
+
+**Not done:** offline packs keep pictures, so in a pack Austria zoomed out is still BEV's small text.

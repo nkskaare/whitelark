@@ -1,5 +1,5 @@
 // Austria's national map from BEV: the 1:250 000 (KM250-R) to zoom 12, the 1:50 000 (KM50-R, the ÖK 50) from 13,
-// where its text gets readable. Cut into one tile set by pipeline/packs/build_bev_map.py, hosted by us
+// where its text gets readable. Online, bev-topo.ts is drawn over it to zoom 12: a picture's text is too small there. Cut into one tile set by pipeline/packs/build_bev_map.py, hosted by us
 // (docs/PLAN-tilesets.md). Relief drawn in. basemap.at under it, where BEV has no tiles (below zoom 8, or where our
 // tile set can't be reached). Past the border BEV's sheets are empty, and Natural Earth's border is off by a kilometre
 // or more in places: kept 1.5 km inside Austria, where the map under it shows.

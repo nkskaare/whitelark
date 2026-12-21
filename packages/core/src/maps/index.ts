@@ -2,6 +2,7 @@
 // on top where two meet, for every kind (topo, grey, satellite). World maps last: the base of their kinds.
 import { BasemapAt } from './austria/basemap-at';
 import { Bev } from './austria/bev';
+import { BevTopo } from './austria/bev-topo';
 import { Ign } from './france/ign';
 import { EsriImagery } from './global/esri';
 import { OpenTopoMap } from './global/opentopomap';
@@ -20,6 +21,7 @@ export const MAP_CLASSES: MapClass[] = [
   Ign, // above IGMI: takes the slivers between France's and Italy's outlines
   IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows where ours can't be reached
   Igmi,
+  BevTopo, // our own drawing of BEV's data when zoomed out, over BEV's own map, which shows from zoom 12
   Bev,
   BasemapAt, // under BEV, where BEV has no tiles
   OpenTopoMap,

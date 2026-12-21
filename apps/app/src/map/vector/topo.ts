@@ -1,7 +1,8 @@
 // Our drawing of a country's topo map from its vector tiles, bottom layer first: Italy's (`igmi-topo`,
-// pipeline/packs/build_igmi_map.py) and Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py). The tiles name the
-// same things the same way; what a country's data doesn't have is simply not drawn.
-// The colours and lettering are the country's own (papers.ts).
+// pipeline/packs/build_igmi_map.py), Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py) and Austria's when zoomed
+// out (`bev-topo`, build_bev_topo.py). The tiles name the same things the same way; what a country's data doesn't have
+// is simply not drawn.
+// The colours, the lettering and the zooms names start at are the country's own (papers.ts).
 // Made for reading terrain: contour lines and rock first, a calm ground under them, colour only where it says something.
 // The app's hillshade goes on top. No `glyphs` in the app's style: MapLibre draws labels with the device's own fonts,
 // so nothing is fetched. Colours are `#rrggbb`, so the map's brightness and saturation can be worked in (look.ts).
@@ -206,7 +207,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'lift',
       { 'line-color': '#2b2b2b', 'line-width': by(12, 0.8, 16, 1.6) },
       {
-        minzoom: 12,
+        minzoom: paper.from.lift,
         filter: ['!', is('goods')],
       },
     ),
@@ -217,7 +218,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       paint: { 'text-color': onIce('#2f76a6', '#7d4f25') },
     }),
     label('stream-label', 'stream', ['get', 'name'], {
-      minzoom: 13,
+      minzoom: paper.from.river,
       layout: { 'symbol-placement': 'line', 'text-size': 11, 'symbol-spacing': 420 },
       paint: { 'text-color': paper.waterName },
     }),
@@ -280,12 +281,12 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       type: 'symbol',
       source,
       'source-layer': 'stop',
-      minzoom: 12,
+      minzoom: paper.from.hut,
       layout: {
         'icon-image': ['concat', 'stop-', ['get', 'kind']],
         'icon-allow-overlap': true,
         'icon-size': by(12, 0.7, 16, 1.1),
-        'text-field': ['step', ['zoom'], '', 12.5, ['coalesce', ['get', 'name'], '']],
+        'text-field': ['step', ['zoom'], '', paper.from.hut + 0.5, ['coalesce', ['get', 'name'], '']],
         'text-font': FONT,
         'text-size': by(12, 10.5, 16, 13),
         'text-max-width': 9,
@@ -322,22 +323,31 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       paint: { 'text-color': '#4a4540' },
     }),
     label('village', 'place', ['get', 'name'], {
-      minzoom: 11,
+      minzoom: paper.from.village,
       filter: is('village'),
-      layout: { 'text-size': by(11, 11.5, 15, 17) },
+      layout: {
+        'text-size': by(11, 11.5, 15, 17),
+        'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'size'], 0]], // the largest first, where the tiles say so
+      },
       paint: { 'text-color': '#1f1d1b' },
     }),
-    label('peak', 'place', ['get', 'name'], {
-      minzoom: 11.5,
-      filter: is('peak', 'pass'),
-      layout: {
-        'text-size': by(11, 11, 15, 15),
-        'text-font': BOLD,
-        'text-padding': 6,
-        'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'rank'], 0]], // the highest summit's name first
+    // With its height under it, where the tiles say so.
+    label(
+      'peak',
+      'place',
+      ['case', ['has', 'ele'], ['concat', ['get', 'name'], '\n', ['get', 'ele']], ['get', 'name']],
+      {
+        minzoom: paper.from.peak,
+        filter: is('peak', 'pass'),
+        layout: {
+          'text-size': by(11, 11, 15, 15),
+          'text-font': BOLD,
+          'text-padding': 6,
+          'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'rank'], 0]], // the highest summit's name first
+        },
+        paint: { 'text-color': kind('pass', '#5b4a3a', '#1f1d1b') },
       },
-      paint: { 'text-color': kind('pass', '#5b4a3a', '#1f1d1b') },
-    }),
+    ),
     // The tiles say from which zoom a town shows; where there is no room for all, the larger ones go first.
     label('town', 'place', ['get', 'name'], {
       minzoom: 4.5,

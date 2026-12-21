@@ -14,6 +14,8 @@ export interface Paper {
   contourIndex: string;
   /** The zoom the ordinary contour lines start at. */
   contourFrom: number;
+  /** The zooms names and huts start at (the tiles say from which zoom each one is there). */
+  from: { peak: number; village: number; river: number; hut: number; lift: number };
   /** The picture bogs are filled with (patterns.ts). */
   marsh: string;
   road: { motorway: string; main: string; other: string; edge: string; mainEdge: string };
@@ -33,6 +35,7 @@ export const IGMI: Paper = {
   contour: '#b07a46',
   contourIndex: '#94602f',
   contourFrom: 13,
+  from: { peak: 11.5, village: 11, river: 13, hut: 12, lift: 12 },
   marsh: 'marsh',
   road: { motorway: '#e2894a', main: '#f3bd6b', other: '#ffffff', edge: '#7b7267', mainEdge: '#7b7267' },
   trail: '#c0342b',
@@ -50,9 +53,29 @@ export const LANTMATERIET: Paper = {
   contour: '#c08a5a',
   contourIndex: '#a8703f',
   contourFrom: 12,
+  from: { peak: 11.5, village: 11, river: 13, hut: 12, lift: 12 },
   marsh: 'marsh-brown',
   road: { motorway: '#d9582f', main: '#c0532f', other: '#ffffff', edge: '#857d75', mainEdge: '#9c3f20' },
   trail: '#b52f6b',
   terrainName: '#4a4743',
   italic: true,
+};
+
+/** Near BEV's own map, so the step to its 1:50 000 is a small one: white ground, pale green forest, red motorways and
+ *  yellow roads. Only drawn zoomed out, so names start earlier. */
+export const BEV: Paper = {
+  land: '#fdfdfb',
+  wood: { far: ['#c5dcb4', '#cde1bd', '#d5e6c7'], near: ['#d5e6c6', '#dbead0', '#e2eed8'] },
+  water: '#b5dcf2',
+  waterLine: '#3f97cc',
+  waterName: '#1f6fa5',
+  contour: '#b98a5c',
+  contourIndex: '#a06c3c',
+  contourFrom: 11,
+  from: { peak: 9, village: 10, river: 10, hut: 11, lift: 11 },
+  marsh: 'marsh',
+  road: { motorway: '#d8432f', main: '#f0a04a', other: '#ffe27a', edge: '#8a7f70', mainEdge: '#8f3a22' },
+  trail: '#c0342b',
+  terrainName: '#6a5a48',
+  italic: false,
 };

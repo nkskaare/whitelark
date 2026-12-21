@@ -186,7 +186,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   country, grown or shrunk by its `growKm` (`map/tileMask.ts` clips the tiles across the border and never fetches those
   outside); `test/maps.test.ts` walks every border between two of them. Tiles a map above fills are never downloaded.
   How tiles are reached is the map's `tiles`: the provider's own server, our Worker (`/api/relay`, for IGMI, which
-  sends no CORS header), a tile set we host (BEV's, `/api/tilesets`, `docs/PLAN-tilesets.md`; vector tiles, for Italy, are drawn by
+  sends no CORS header), a tile set we host (BEV's, `/api/tilesets`, `docs/PLAN-tilesets.md`; vector tiles, for Italy, Sweden and Austria zoomed out, are drawn by
   `map/vector/`, a list of MapLibre layers per tile set), or a provider's PMTiles
   archive (swisstopo's, for packs); only `map/tileFetch.ts` and the Worker know how each is fetched. Each map's terms,
   licence and credit are in its file, and the settings list them.
