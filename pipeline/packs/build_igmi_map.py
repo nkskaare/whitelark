@@ -8,24 +8,33 @@ https://igmi.esercito.difesa.it/wp-content/uploads/dbsn_specs.pdf
 The zips go to cache/dbsn/ (kept, so a second run downloads nothing), the tiles to cache/igmi-topo.pmtiles: zooms
 8 to 14, one layer per kind of thing (LAYERS below). MapLibre draws zoom 14 larger past that. Never in git.
 
+Each province becomes a file of tiles of its own (cache/igmi-parts/<code>.pmtiles), and those are joined into one;
+where two provinces share a tile, their features are put together. A run that was stopped goes on where it was: a
+downloaded zip and a finished part are kept (--again makes the parts anew, after a change here).
+
 Usage:
-  uv run build_igmi_map.py AO                                  # Aosta Valley: 198 MB downloaded once
-  uv run build_igmi_map.py AO --bbox 7.2 45.5 7.4 45.6         # a try
+  uv run build_igmi_map.py all                  # Italy: 107 provinces, about 17 GB downloaded once
+  uv run build_igmi_map.py AO BZ                # some provinces
+  uv run build_igmi_map.py AO --out try.pmtiles # joined into another file
 """
 
 from __future__ import annotations
 
 import argparse
 import gzip
+import heapq
+import math
 import multiprocessing
-import os
 import re
+import tempfile
 import time
 import zipfile
 from collections import Counter
-from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Callable, Iterable
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 from dataclasses import dataclass, field
+from functools import partial
+from itertools import groupby
 from pathlib import Path
 
 import mapbox_vector_tile
@@ -34,14 +43,129 @@ import numpy as np
 import pyogrio
 import requests
 import shapely
-from pmtiles.tile import Compression, TileType, zxy_to_tileid
+from mapbox_vector_tile.Mapbox import vector_tile_pb2
+from pmtiles.reader import MmapSource, Reader, all_tiles
+from pmtiles.tile import Compression, TileType, tileid_to_zxy, zxy_to_tileid
 from pmtiles.writer import Writer
 from pyproj import Transformer
 
-SOURCE = "https://igmi.esercito.difesa.it/porta-magna/data/dbsn/{}_dbsn_2025-07-28.zip"
+SOURCE = "https://igmi.esercito.difesa.it/porta-magna/data/dbsn/{}_dbsn_{}.zip"
+# IGMI's province codes, and the date of their files (Lazio's are newer).
+PROVINCES = [
+    "AO",
+    "TO",
+    "VC",
+    "NO",
+    "CN",
+    "AT",
+    "AL",
+    "BI",
+    "VB",
+    "GE",
+    "IM",
+    "SP",
+    "SV",
+    "VA",
+    "CO",
+    "SO",
+    "MI",
+    "BG",
+    "BS",
+    "PV",
+    "CR",
+    "MN",
+    "LC",
+    "LO",
+    "MB",
+    "BZ",
+    "TN",
+    "VR",
+    "VI",
+    "BL",
+    "TV",
+    "VE",
+    "PD",
+    "RO",
+    "UD",
+    "GO",
+    "TS",
+    "PN",
+    "PC",
+    "PR",
+    "RE",
+    "MO",
+    "BO",
+    "FE",
+    "RA",
+    "FC",
+    "RN",
+    "MS",
+    "LU",
+    "PT",
+    "FI",
+    "LI",
+    "PI",
+    "AR",
+    "SI",
+    "GR",
+    "PO",
+    "PG",
+    "TR",
+    "PU",
+    "AN",
+    "MC",
+    "AP",
+    "FM",
+    "VT",
+    "RI",
+    "RM",
+    "LT",
+    "FR",
+    "AQ",
+    "TE",
+    "PE",
+    "CH",
+    "CB",
+    "IS",
+    "CE",
+    "BN",
+    "NA",
+    "AV",
+    "SA",
+    "FG",
+    "BA",
+    "TA",
+    "BR",
+    "LE",
+    "BT",
+    "PZ",
+    "MT",
+    "CS",
+    "CZ",
+    "RC",
+    "KR",
+    "VV",
+    "TP",
+    "PA",
+    "ME",
+    "AG",
+    "CL",
+    "EN",
+    "CT",
+    "RG",
+    "SR",
+    "SS",
+    "NU",
+    "CA",
+    "OR",
+    "SU",
+]
+DATES = dict.fromkeys(PROVINCES, "2025-07-28") | dict.fromkeys(["VT", "RI", "RM", "LT", "FR"], "2025-09-02")
+DOWNLOADS, BUILDS = 3, 3  # at once: easy on IGMI's server, and on this machine (a large province takes some GB)
 UA = {"User-Agent": "whitelark/0.1 (+https://whitelark.app)"}
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "dbsn"
+PARTS = HERE / "cache" / "igmi-parts"
 OUT = HERE / "cache" / "igmi-topo.pmtiles"
 ATTRIBUTION = "© IGMI, DBSN (ODbL)"
 MIN_ZOOM, MAX_ZOOM = 8, 14
@@ -103,9 +227,13 @@ GROUND = {"01": "rock", "03": "scree", "05": "scree", "06": "moraine", "08": "ba
 SPOTS = {"06": 12, "05": 13, "04": 14}
 
 
+# Provinces with a name of their own, which IGMI has among the towns.
+NOT_TOWNS = {"Monza e della Brianza", "Sud Sardegna", "Verbano-Cusio-Ossola"}
+
+
 def place(ty: str, raw: str):
     name = tidy_name(raw)
-    if not name:
+    if not name or not ty or name in NOT_TOWNS:
         return None
     if ty.startswith("0101"):
         return (8 if ty in ("010101", "010102", "010103") else 10), {"kind": "town", "name": name}
@@ -134,6 +262,23 @@ def road(ty: str, cls: str, sed: str, raw: str):
     return zoom, props
 
 
+def contour(q: float | None):
+    """The 100 m lines first, then the 25 m ones; what some provinces have between those (5 and 10 m) last."""
+    if q is None or math.isnan(q):
+        return None
+    ele = int(q)
+    if ele % 100 == 0:
+        return 11, {"ele": ele, "index": 1}
+    return (13 if ele % 25 == 0 else 14), {"ele": ele}
+
+
+def spot(scale: str | None, q: float | None, where: str | None):
+    """On the ground: not on water or a building. Some provinces (South Tyrol) don't say where a height was taken."""
+    if scale not in SPOTS or q is None or math.isnan(q) or (where or "")[:2] in ("02", "03"):
+        return None
+    return SPOTS[scale], {"ele": round(q)}
+
+
 LAYERS = [
     Layer("land", "provin", ["provin_nom"], lambda _: (8, {})),  # a solid ground just as far as the data goes
     Layer("wood", "bosco", ["bosco_ty"], lambda _: (8, {}), min_area=12),
@@ -158,14 +303,7 @@ LAYERS = [
             else ({"01": 8, "02": 9, "03": 10, "04": 11}.get(g, 12), {"name": m} if (m := tidy_name(n)) else {})
         ),
     ),
-    Layer(
-        "contour",
-        "cv_liv",
-        ["cv_liv_ty", "cv_liv_q"],
-        lambda t, q: (
-            (11, {"ele": int(q), "index": 1}) if int(q) % 100 == 0 else (13 if t != "04" else 14, {"ele": int(q)})
-        ),
-    ),
+    Layer("contour", "cv_liv", ["cv_liv_q"], contour),
     Layer("scarp", "scarpt", ["scarpt_con"], lambda _: (14, {})),
     Layer("path", "el_vms", ["el_vms_ty"], lambda t: (12, {"kind": PATHS.get(t, "path")})),
     Layer("road", "tr_str", ["tr_str_ty", "tr_str_cf", "tr_str_sed", "tr_str_nom"], road),
@@ -177,13 +315,7 @@ LAYERS = [
         lambda t, s: None if s in ("02", "03") else (12, {"kind": LIFTS.get(t, "goods")}),
     ),
     Layer("building", "edifc", ["edifc_uso"], lambda _: (14, {}), min_area=6),
-    # On the ground: not on water or a building. Some provinces (South Tyrol) don't say where a height was taken.
-    Layer(
-        "spot",
-        "pt_quo",
-        ["pt_quo_sca", "pt_quo_q", "pt_quo_sed"],
-        lambda s, q, sed: (SPOTS[s], {"ele": round(q)}) if s in SPOTS and sed[:2] not in ("02", "03") else None,
-    ),
+    Layer("spot", "pt_quo", ["pt_quo_sca", "pt_quo_q", "pt_quo_sed"], spot),
     Layer("place", "loc_sg", ["loc_sg_ty", "loc_sg_top"], place, point=True),
 ]
 
@@ -216,31 +348,35 @@ class Features:
 
 
 def fetch(code: str) -> Path:
-    """A province's geodatabase, downloaded and unpacked once."""
-    folder = CACHE / code
-    if not (found := sorted(folder.glob("*.gdb"))):
-        archive = CACHE / f"{code}.zip"
-        if not archive.exists():
-            CACHE.mkdir(parents=True, exist_ok=True)
-            part = archive.with_suffix(".part")
-            with requests.get(SOURCE.format(code), headers=UA, stream=True, timeout=60) as r:
+    """A province's zip, downloaded once; a download that broke off goes on where it was."""
+    archive = CACHE / f"{code}.zip"
+    if archive.exists():
+        return archive
+    CACHE.mkdir(parents=True, exist_ok=True)
+    part = archive.with_suffix(".part")
+    for attempt in range(8):
+        have = part.stat().st_size if part.exists() else 0
+        try:
+            url = SOURCE.format(code, DATES[code])
+            with requests.get(url, headers=UA | {"Range": f"bytes={have}-"}, stream=True, timeout=60) as r:
                 r.raise_for_status()
-                with part.open("wb") as f:
+                with part.open("ab" if r.status_code == 206 else "wb") as f:
                     for block in r.iter_content(1 << 20):
                         f.write(block)
+            if not zipfile.is_zipfile(part):
+                raise OSError(f"{code}: not a whole zip")
             part.rename(archive)
-        with zipfile.ZipFile(archive) as z:
-            z.extractall(folder)
-        found = sorted(folder.glob("*.gdb"))
-    return found[0]
+            return archive
+        except (requests.RequestException, OSError) as e:
+            print(f"  {code}: {e}; again", flush=True)
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"{code} could not be downloaded")
 
 
-def read(gdb: Path, layer: Layer, bbox: tuple[float, ...] | None) -> Features | None:
+def read(gdb: Path, layer: Layer) -> Features | None:
     # The DBSN is in RDN2008 / Italy zone (EPSG:6875): the same datum as WGS 84 to well under a metre.
-    to_db = Transformer.from_crs(4326, 6875, always_xy=True)
     to_merc = Transformer.from_crs(6875, 3857, always_xy=True)
-    box = to_db.transform_bounds(*bbox) if bbox else None
-    meta, _, wkb, values = pyogrio.raw.read(gdb, layer=layer.table, columns=layer.columns, bbox=box, force_2d=True)
+    meta, _, wkb, values = pyogrio.raw.read(gdb, layer=layer.table, columns=layer.columns, force_2d=True)
     order = {n: i for i, n in enumerate(meta["fields"])}
     picked = [layer.pick(*row) for row in zip(*(values[order[c]].tolist() for c in layer.columns), strict=True)]
     keep = np.array([i for i, p in enumerate(picked) if p and wkb[i] is not None], dtype=int)
@@ -259,9 +395,11 @@ def mark(contours: Features, areas: np.ndarray, name: str) -> Features:
     areas = shapely.make_valid(areas)
     tree = shapely.STRtree(areas)
     line, area = tree.query(contours.geoms, predicate="intersects")
+    if not len(line):  # flat country: none of them meet
+        return contours
     order = np.argsort(line, kind="stable")
     line, area = line[order], area[order]
-    starts = np.flatnonzero(np.r_[True, line[1:] != line[:-1]]) if len(line) else []
+    starts = np.flatnonzero(np.r_[True, line[1:] != line[:-1]])
     touched = {line[s]: area[s:e] for s, e in zip(starts, [*starts[1:], len(line)], strict=True)}
     geoms, props, zooms = [], [], []
     for i, g in enumerate(contours.geoms):
@@ -291,11 +429,7 @@ def rank_peaks(places: Features, heights: list[Features]) -> None:
             p["rank"] = max(p.get("rank", 0), f.props[j]["ele"])
 
 
-ALL: list[Features] = []  # read before the workers start, so each one has it without copying
-
-
-def zoom_tiles(z: int, bounds: tuple[float, ...]) -> list[mercantile.Tile]:
-    return list(mercantile.tiles(*bounds, zooms=[z]))
+ALL: list[Features] = []  # the province being built
 
 
 def cut(tiles: list[mercantile.Tile]) -> list[tuple[int, bytes, dict[str, int]]]:
@@ -336,61 +470,13 @@ def cut(tiles: list[mercantile.Tile]) -> list[tuple[int, bytes, dict[str, int]]]
     return out
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("provinces", nargs="+", help="IGMI's province codes: AO, TO, SO …")
-    ap.add_argument("--bbox", nargs=4, type=float, metavar=("W", "S", "E", "N"))
-    ap.add_argument("--out", type=Path, default=OUT)
-    args = ap.parse_args()
-    start = time.time()
-
-    for code in args.provinces:
-        gdb = fetch(code)
-        first = len(ALL)
-        for layer in LAYERS:
-            if f := read(gdb, layer, args.bbox):
-                ALL.append(f)
-                print(f"  {code} {layer.name:9} {layer.table:7} {len(f.geoms):7}", flush=True)
-        ice = [g for f in ALL[first:] if f.layer.name == "ice" for g in f.geoms]
-        rock = [
-            g
-            for f in ALL[first:]
-            if f.layer.name == "ground"
-            for g, p in zip(f.geoms, f.props, strict=True)
-            if p["kind"] == "rock"
-        ]
-        for i in range(first, len(ALL)):
-            if ALL[i].layer.name == "contour":
-                for name, areas in (("ice", ice), ("rock", rock)):
-                    if areas:
-                        ALL[i] = mark(ALL[i], np.array(areas), name)
-            elif ALL[i].layer.name == "place":
-                rank_peaks(ALL[i], [f for f in ALL[first:] if f.layer.name in ("contour", "spot")])
-    to_lonlat = Transformer.from_crs(3857, 4326, always_xy=True)
-    if args.bbox:
-        bounds = tuple(args.bbox)
-    else:
-        land = np.concatenate([f.geoms for f in ALL if f.layer.name == "contour"])
-        bounds = to_lonlat.transform_bounds(*shapely.total_bounds(land))
-    print(f"read in {time.time() - start:.0f} s, bounds {[round(v, 3) for v in bounds]}", flush=True)
-
-    jobs = []
-    for z in range(MIN_ZOOM, MAX_ZOOM + 1):
-        for f in ALL:
-            f.level(z)
-        tiles = zoom_tiles(z, bounds)
-        jobs += [tiles[i : i + 16] for i in range(0, len(tiles), 16)]
-    # Forked, so the workers share what was read. Half the cores: the machine is someone's desk.
-    done: list[tuple[int, bytes, dict[str, int]]] = []
-    with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) // 2), multiprocessing.get_context("fork")) as pool:
-        for part in pool.map(cut, jobs):
-            done += part
-    done.sort(key=lambda d: d[0])
-
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("wb") as fh:
+def write(out: Path, tiles: Iterable[tuple[int, bytes]], bounds: tuple[float, ...]) -> None:
+    """A PMTiles file, whole or not there: written beside its place first."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_suffix(".part")
+    with part.open("wb") as fh:
         w = Writer(fh)
-        for tid, data, _ in done:
+        for tid, data in tiles:
             w.write_tile(tid, data)
         e7 = [round(v * 1e7) for v in bounds]
         w.finalize(
@@ -403,7 +489,7 @@ def main() -> None:
                 "min_lat_e7": e7[1],
                 "max_lon_e7": e7[2],
                 "max_lat_e7": e7[3],
-                "center_zoom": 11,
+                "center_zoom": 8,
                 "center_lon_e7": (e7[0] + e7[2]) // 2,
                 "center_lat_e7": (e7[1] + e7[3]) // 2,
             },
@@ -414,13 +500,143 @@ def main() -> None:
                 "vector_layers": [{"id": n, "fields": {}} for n in dict.fromkeys(x.name for x in LAYERS)],
             },
         )
-    total: Counter[str] = Counter()
-    for *_, sizes in done:
-        total.update(sizes)
-    biggest = max(len(d) for _, d, _ in done)
-    print(f"{len(done)} tiles, {args.out.stat().st_size / 1e6:.1f} MB, biggest {biggest / 1e3:.0f} kB")
-    print("before gzip, MB: " + ", ".join(f"{n} {v / 1e6:.1f}" for n, v in total.most_common()))
-    print(f"{args.out} in {time.time() - start:.0f} s")
+    part.rename(out)
+
+
+def build(code: str) -> str:
+    """One province's tiles, in a process of its own: what it read is gone when it ends."""
+    start = time.time()
+    with tempfile.TemporaryDirectory(dir=CACHE, prefix=f"{code}-") as folder:  # the geodatabase is 3 times the zip
+        with zipfile.ZipFile(CACHE / f"{code}.zip") as z:
+            z.extractall(folder)
+        gdb = next(Path(folder).rglob("*.gdb"))
+        there = {name for name, _ in pyogrio.list_layers(gdb)}
+        ALL[:] = [f for layer in LAYERS if layer.table in there and (f := read(gdb, layer))]
+    ice = [g for f in ALL if f.layer.name == "ice" for g in f.geoms]
+    rock = [
+        g for f in ALL if f.layer.name == "ground" for g, p in zip(f.geoms, f.props, strict=True) if p["kind"] == "rock"
+    ]
+    for i, f in enumerate(ALL):
+        if f.layer.name == "contour":
+            for name, areas in (("ice", ice), ("rock", rock)):
+                if areas:
+                    ALL[i] = mark(ALL[i], np.array(areas), name)
+        elif f.layer.name == "place":
+            rank_peaks(f, [h for h in ALL if h.layer.name in ("contour", "spot")])
+    land = np.concatenate([f.geoms for f in ALL if f.layer.name == "land"])
+    bounds = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*shapely.total_bounds(land))
+    done = []
+    for z in range(MIN_ZOOM, MAX_ZOOM + 1):
+        done += cut(list(mercantile.tiles(*bounds, zooms=[z])))
+        for f in ALL:
+            f.levels.pop(z, None)
+    done.sort(key=lambda d: d[0])
+    out = PARTS / f"{code}.pmtiles"
+    write(out, ((tid, data) for tid, data, _ in done), bounds)
+    counts = Counter()
+    for f in ALL:
+        counts[f.layer.name] += len(f.geoms)
+    few = ", ".join(f"{n} {counts[n]}" for n in ("contour", "spot", "path", "place"))
+    return (
+        f"{len(done)} tiles, {out.stat().st_size / 1e6:.0f} MB in {time.time() - start:.0f} s ({few}; rock {len(rock)})"
+    )
+
+
+def merge(tiles: list[bytes]) -> bytes:
+    """One tile of several provinces' tiles: a layer may be in a tile once, so their features go into one, each
+    feature's properties pointed at that layer's own lists of names and values."""
+    out = vector_tile_pb2.tile()
+    layers: dict[str, tuple] = {}
+    for data in tiles:
+        tile = vector_tile_pb2.tile()
+        tile.ParseFromString(gzip.decompress(data))
+        for layer in tile.layers:
+            if layer.name not in layers:
+                new = out.layers.add(name=layer.name, version=layer.version, extent=layer.extent)
+                layers[layer.name] = (new, {}, {})
+            new, keys, values = layers[layer.name]
+            for k in layer.keys:
+                if k not in keys:
+                    keys[k] = len(keys)
+                    new.keys.append(k)
+            for v in layer.values:
+                if (raw := v.SerializeToString()) not in values:
+                    values[raw] = len(values)
+                    new.values.add().CopyFrom(v)
+            key_at = [keys[k] for k in layer.keys]
+            value_at = [values[v.SerializeToString()] for v in layer.values]
+            for feature in layer.features:
+                f = new.features.add()
+                f.CopyFrom(feature)
+                f.tags[:] = [(value_at if i % 2 else key_at)[t] for i, t in enumerate(feature.tags)]
+    return gzip.compress(out.SerializeToString(), 9)
+
+
+def join(codes: list[str], out: Path) -> None:
+    """The provinces' files as one, read side by side in the order of the tiles."""
+    files = [(PARTS / f"{c}.pmtiles").open("rb") for c in codes]
+    headers = [Reader(MmapSource(f)).header() for f in files]
+    lows = [min(h[k] for h in headers) / 1e7 for k in ("min_lon_e7", "min_lat_e7")]
+    highs = [max(h[k] for h in headers) / 1e7 for k in ("max_lon_e7", "max_lat_e7")]
+    biggest: Counter[int] = Counter()
+    count = shared = 0
+
+    def tiles():
+        nonlocal count, shared
+        parts = [((zxy_to_tileid(*zxy), data) for zxy, data in all_tiles(MmapSource(f))) for f in files]
+        for tid, group in groupby(heapq.merge(*parts, key=lambda t: t[0]), key=lambda t: t[0]):
+            same = [data for _, data in group]
+            data = merge(same) if len(same) > 1 else same[0]
+            z = tileid_to_zxy(tid)[0]
+            biggest[z] = max(biggest[z], len(data))
+            count, shared = count + 1, shared + (len(same) > 1)
+            yield tid, data
+
+    write(out, tiles(), (*lows, *highs))
+    for f in files:
+        f.close()
+    print(f"{out}: {count} tiles, {shared} of them shared by provinces, {out.stat().st_size / 1e9:.2f} GB")
+    print("biggest tile by zoom, kB: " + ", ".join(f"{z}: {n / 1e3:.0f}" for z, n in sorted(biggest.items())))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("provinces", nargs="+", choices=["all", *PROVINCES], metavar="CODE", help="AO, TO, SO …, or all")
+    ap.add_argument("--again", action="store_true", help="make the provinces' parts anew")
+    ap.add_argument("--out", type=Path, default=OUT)
+    args = ap.parse_args()
+    codes = PROVINCES if "all" in args.provinces else args.provinces
+    todo = [c for c in codes if args.again or not (PARTS / f"{c}.pmtiles").exists()]
+    start = time.time()
+
+    # Built as they come in, each in a fresh process, so its memory is given back. One that fails doesn't stop the rest.
+    failed: list[str] = []
+    fresh = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(BUILDS, fresh, max_tasks_per_child=1) as pool, ThreadPoolExecutor(DOWNLOADS) as net:
+
+        def make(code: str) -> Future[str]:
+            fetch(code)
+            return pool.submit(build, code)
+
+        def report(code: str, f: Future[str]) -> None:
+            if f.exception():
+                failed.append(code)
+            what = f"FAILED, {f.exception()!r}" if f.exception() else f.result()
+            print(f"{code}: {what}, {(time.time() - start) / 60:.0f} min in", flush=True)
+
+        downloads = {net.submit(make, c): c for c in todo}
+        builds = []
+        for d in as_completed(downloads):
+            code = downloads[d]
+            if d.exception():
+                report(code, d)
+            else:
+                d.result().add_done_callback(partial(report, code))
+                builds.append(d.result())
+        wait(builds)
+    if failed:
+        raise SystemExit(f"Not joined: {' '.join(failed)} failed. Run it again to go on with those.")
+    join(codes, args.out)
 
 
 if __name__ == "__main__":

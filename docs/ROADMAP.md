@@ -242,7 +242,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     sources: SMHI stations, MeteoSwiss ICON-CH1/CH2, the SLF bulletin, swisstopo, finer weather tiles where the model
     is finer. **Later, they need a key, an account or a mailing list:**
     - Lantmäteriet topowebb (Sweden's topo map): **closes 2026-12-31** (checked 2026-12-21). Instead: Topografi 50 as
-      vector data (CC0, free), drawn by us like Italy's (`docs/PLAN-italy-map.md`), or its ready-made raster cache to
+      vector data (CC0, free; GeoPackage, contour lines every 10 m in the mountains, 5 m elsewhere), drawn by us like Italy's (`docs/PLAN-italy-map.md`), or its ready-made raster cache to
       download (free). Both are ordered in Geotorget with a free account. The live tiles that stay cost money.
     - Trafikverket road weather stations (Sweden): free API key.
     - SLF IMIS snow and weather stations (Switzerland): turned out open (`measurement-api.slf.ch`), done.

@@ -201,8 +201,9 @@ export function igmiTopo(source: string): LayerSpecification[] {
       },
       paint: { 'text-color': kind('pass', '#5b4a3a', '#1f1d1b') },
     }),
+    // The tiles hold the province capitals from zoom 8, the other towns from 10.
     label('town', 'place', ['get', 'name'], {
-      minzoom: 9,
+      minzoom: 8,
       filter: is('town'),
       layout: { 'text-size': by(9, 11, 14, 18), 'text-font': BOLD },
       paint: { 'text-color': '#1f1d1b' },

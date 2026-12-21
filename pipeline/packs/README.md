@@ -25,9 +25,11 @@ downloads and the file stay in `cache/` (git-ignored). Run it again when BEV pub
 ## Italy's topo map (`igmi-topo`)
 
 ```bash
-uv run build_igmi_map.py AO BZ   # Aosta Valley and South Tyrol: 480 MB downloaded once
+uv run build_igmi_map.py all     # Italy: 107 provinces, about 17 GB downloaded once, an hour or so
+uv run build_igmi_map.py AO BZ   # or some of them
 ```
 
-Vector tiles from IGMI's national database (DBSN, ODbL 1.0), zooms 8–14, in `cache/igmi-topo.pmtiles`: one province
-code after another, all in one file. The app draws them itself (`apps/app/src/map/vector/`); its map file is
-`packages/core/src/maps/italy/igmi-data.ts`, the plan `docs/PLAN-italy-map.md`. Upload it as any tile set.
+Vector tiles from IGMI's national database (DBSN, ODbL 1.0), zooms 8–14, in `cache/igmi-topo.pmtiles`. Each
+province is built on its own (`cache/igmi-parts/`) and then joined; a stopped run goes on where it was. The app draws
+them itself (`apps/app/src/map/vector/`); its map file is `packages/core/src/maps/italy/igmi-data.ts`, the plan
+`docs/PLAN-italy-map.md`. Upload it as any tile set.

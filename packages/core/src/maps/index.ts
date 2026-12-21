@@ -16,7 +16,7 @@ export const MAP_CLASSES: MapClass[] = [
   Kartverket,
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   Ign, // above IGMI: takes the slivers between France's and Italy's outlines
-  IgmiData, // our own drawing of IGMI's data, over IGMI's map where a province is not built yet
+  IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows where ours can't be reached
   Igmi,
   Bev,
   BasemapAt, // under BEV, where BEV has no tiles
