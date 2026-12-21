@@ -148,6 +148,31 @@ Writing style in the UI and docs: plain, short sentences, the user's words, no j
   same data set over different boxes skip each other's box, and the server then reads empty values.
 - **Offline:** conditions bundle in the Cache API, map packs in OPFS. Nothing in pack mode may hit the network.
 
+## Choosing a country's base map
+
+Learned from building Austria, Italy, Sweden and France (the maintainer's rule, 2026-12-21). For a new country, look in
+this order:
+
+1. **Up close, the mapping agency's traditional paper map**, if it is open data and its terms let us use it (host it, and
+   keep it on a device for packs). It holds what vector data usually lacks: drawn rock and cliffs, and small features of
+   the terrain. Switzerland (swisstopo) and Austria (BEV, from zoom 13) have it.
+2. **Zoomed out, and where there is no such map, vector tiles** we build from the agency's open data (`pipeline/packs`)
+   and draw ourselves (`apps/app/src/map/vector/`): sharp at every zoom, no logos, small to send. Austria uses them zoomed
+   out; Italy, Sweden and France at every zoom. France's paper map (IGN's SCAN 25) would be the first choice, but its
+   licence rules it out; for Italy's sheets we found no open licence.
+3. **OpenTopoMap** shows wherever a country has no map of its own.
+
+For the vector maps:
+
+- **Only what the agency's data holds.** Take all it has that helps outdoors (rock, scree, crevasses, avalanche barriers,
+  huts, springs, crosses, spot heights). Leave out what it lacks: don't trace it from pictures, work it out from the
+  terrain or fill it in from OpenStreetMap. All three were tried and dropped: OpenStreetMap's cliffs lay round flat ground
+  by lakes. A gap is better than a wrong cliff.
+- **Style it after the country's paper map** (`papers.ts`): people know its colours and signs.
+- **Say in the country's plan** (`docs/PLAN-<country>.md`) which maps were looked at, their licences, and what ours lacks.
+- **Try one region first**, look at it in the browser beside the paper map, then build the country. Ask the maintainer
+  before downloads over 1 GB and before any upload to the live bucket. Don't keep the downloads.
+
 ## Tests
 
 `node:test` with `assert/strict`, run by tsx (`packages/*/test/*.test.ts`). Adapter tests use saved real responses in
