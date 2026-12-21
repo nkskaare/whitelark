@@ -14,13 +14,15 @@ test('the last terrain source covers the whole world', () => {
   assert.equal(new Set(TERRAINS.map((t) => t.id)).size, TERRAINS.length);
 });
 
-test('Mapterhorn in Italy, Switzerland, France and Sweden, across the borders between them too', () => {
+test('Mapterhorn in Italy, Switzerland, Austria, France and Sweden, across the borders between them too', () => {
   const places: [number, number][] = [
     [46.38, 12.05], // Civetta
     [42.47, 13.57], // Gran Sasso
     [46.0, 7.66], // Zermatt
     [45.83, 6.865], // Mont Blanc, on the border of France and Italy
     [45.976, 7.658], // Matterhorn, on the border of Switzerland and Italy
+    [47.27, 11.39], // Innsbruck
+    [47.0, 11.5], // the Brenner, on the border of Austria and Italy
     [42.2, 9.05], // Corsica
     [67.9, 18.52], // Kebnekaise
     [57.4, 18.6], // Gotland
@@ -28,10 +30,9 @@ test('Mapterhorn in Italy, Switzerland, France and Sweden, across the borders be
   for (const [lat, lon] of places) assert.deepEqual(ids(lat, lon), ['mapterhorn'], `${lat}, ${lon}`);
 });
 
-test("elsewhere the worldwide set: Norway's and Austria's 10 m data is in it", () => {
+test("elsewhere the worldwide set: Norway's 10 m data is in it", () => {
   for (const [lat, lon] of [
     [61.64, 8.31],
-    [47.27, 11.39],
     [68.44, 17.43], // Narvik, 30 km from Sweden
     [-43.6, 170.14],
   ])
@@ -43,9 +44,9 @@ test('zoomed far out, only the worldwide set', () => {
   assert.ok(ids(46.0, 9.0, 8).includes('mapterhorn'));
 });
 
-test('the two fade into each other outside the Austrian border, and neighbouring tiles agree', () => {
-  // West to east along the Brenner, tile by tile northwards.
-  const [z, x, y0] = at(47.0, 11.5, 13);
+test('the two fade into each other outside the border, and neighbouring tiles agree', () => {
+  // West to east along Austria's border with Czechia, tile by tile northwards.
+  const [z, x, y0] = at(48.62, 14.5, 13);
   const seen = new Set<string>();
   for (let y = y0 + 4; y > y0 - 4; y--) {
     const parts = terrainParts(z, x, y),
@@ -66,6 +67,6 @@ test('terrainSourcesIn: whose credit is due in a box', () => {
   const box = (lat: number, lon: number) => mercatorBox(...at(lat, lon, 11));
   const of = (lat: number, lon: number) => terrainSourcesIn(box(lat, lon), 12).map((s) => s.id);
   assert.deepEqual(of(46.4, 11.9), ['mapterhorn']);
-  assert.deepEqual(of(47.0, 11.5), ['mapterhorn', 'aws']);
+  assert.deepEqual(of(48.62, 14.5), ['mapterhorn', 'aws']);
   assert.deepEqual(of(60.86, 8.55), ['aws']);
 });

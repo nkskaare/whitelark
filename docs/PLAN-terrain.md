@@ -10,6 +10,7 @@ lines didn't fit the 3D terrain, and slopes read gentler than they are.
 - 2026-12-21: **built**: a registry of terrain sources with areas, Mapterhorn in Italy, Switzerland and France, faded
   into the worldwide set along the other borders. Online and in packs made on the device.
 - 2026-12-21: **Sweden too**, with its own topo map (`docs/PLAN-sweden-map.md`).
+- 2026-12-21: **Austria too**, after comparing (below).
 
 ## What was measured (2026-12-21)
 
@@ -39,6 +40,14 @@ In Sweden, against Lantmäteriet's 5 m contour lines:
 | Nallo                                      | 4.2          | 0.3        |
 | Abisko                                     | 1.6          | 0.2        |
 
+In Austria, against 160 of BEV's surveyed summits above 1500 m (landscape model, picked at random), the terrain's highest
+point within 25 m, at zoom 14:
+
+| Terrain    | Typically (median) | Nine in ten within |
+| ---------- | ------------------ | ------------------ |
+| AWS (10 m) | 1.6 m too low      | 4.3 m              |
+| Mapterhorn | 0.4 m too low      | 2.5 m              |
+
 Along the Finnish border EU-DEM also stands some 20–27 m too high (Haparanda, Muonio).
 
 ## How it works
@@ -54,8 +63,8 @@ Along the Finnish border EU-DEM also stands some 20–27 m too high (Haparanda, 
 
 ## Decisions
 
-- A. Mapterhorn for **Italy, Switzerland, France** and **Sweden** (the user, 2026-12-21). Norway and
-  Austria stay as they are until compared.
+- A. Mapterhorn for **Italy, Switzerland, France** **Sweden** and **Austria** (the user, 2026-12-21). Norway stays
+  as it is until compared.
 - B. **Mapterhorn's own server**, not a copy of ours: free, no key, no rate limit, offline use allowed (their FAQ). If
   that changes, their PMTiles files can be cut to our areas and hosted as a tile set.
 
