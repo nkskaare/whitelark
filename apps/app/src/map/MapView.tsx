@@ -893,7 +893,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
   if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
-    for (const id of [...BASE_LAYERS, 'topo-pack'])
+    for (const id of [...BASE_PICTURES, 'topo-pack'])
       if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
     lookVectors(m, { opacity: o.base, brightness: o.brightness, saturation: o.saturation });
     for (const id of ['hillshade', 'hillshade-pack'])
@@ -906,11 +906,11 @@ function sync(m: MlMap, p: Props, first: boolean) {
     if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
     m.setPaintProperty('filter', 'raster-opacity', o.filter);
-    for (const id of [...BASE_LAYERS, 'topo-pack'])
+    for (const id of [...BASE_PICTURES, 'topo-pack'])
       if (m.getLayer(id)) {
         m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
         // A map underneath: its own calming, and the user's saturation on top of it.
-        const own = id.startsWith('base-under-') ? (provider.under?.[Number(id.slice(11))]?.saturation ?? 0) : 0;
+        const own = id.startsWith('base-under-') ? (provider.under?.[parseInt(id.slice(11), 10)]?.saturation ?? 0) : 0;
         m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + o.saturation)));
       }
   }
@@ -1229,6 +1229,10 @@ const BASE_LAYERS = [
   'base',
   ...Array.from({ length: MAX_OVER }, (_, i) => `base-over-${i}`),
 ];
+/** The part of a base map's layer that lies over our hillshade (core's `ownReliefFrom`), from the same source. */
+const overRelief = (id: string) => `${id}:relief`;
+/** Every raster layer the base map may have. */
+const BASE_PICTURES = BASE_LAYERS.flatMap((id) => [id, overRelief(id)]);
 
 /**
  * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
@@ -1241,7 +1245,7 @@ const BASE_LAYERS = [
 function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1 | 2 = 1) {
   for (const id of BASE_LAYERS) {
     for (const part of vectors.get(id)?.parts ?? []) if (m.getLayer(part)) m.removeLayer(part);
-    if (m.getLayer(id)) m.removeLayer(id);
+    for (const layer of [id, overRelief(id)]) if (m.getLayer(layer)) m.removeLayer(layer);
     if (m.getSource(id)) m.removeSource(id);
   }
   rasters.clear();
@@ -1281,7 +1285,16 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
       attribution: l.map.attribution,
       ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
     });
-    m.addLayer({ id, type: 'raster', source: id }, before);
+    // A map with its own relief that takes over from our drawing: from there it lies over our hillshade.
+    const from = l.ownReliefFrom;
+    m.addLayer({ id, type: 'raster', source: id, ...(from && { maxzoom: from }) }, before);
+    if (from) {
+      const order = m.getLayersOrder();
+      m.addLayer(
+        { id: overRelief(id), type: 'raster', source: id, minzoom: from },
+        order[order.indexOf('hillshade') + 1],
+      );
+    }
   }
 }
 

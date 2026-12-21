@@ -137,9 +137,13 @@ test('Auto: where two national maps meet, every place gets one of them', () => {
         const places = [...along(a, b), ...along(b, a)];
         if (!places.length) continue; // they don't meet
         // Neither grows past its border and one stops short of it: the strip between them goes to the world map, by
-        // design (the Austrian maps stop 1.5 km short of Austria, IGMI is white past Italy). Two maps that stop at
+        // design (basemap.at stops 100 m short of Austria, IGMI is white past Italy). Two maps that stop at
         // their borders must still cover the slivers between the outlines.
         if (Math.max(a.growKm!, b.growKm!) <= 0 && Math.min(a.growKm!, b.growKm!) < 0) continue;
+        // Nor where one outline is exact and the other coarse (Austria's and Italy's): slivers are the coarse one's error,
+        // and our own drawing of Italy, never cut, fills them online.
+        const exact = (m: MapSource) => m.outline!.tolerance < 0.001;
+        if (Math.max(a.growKm!, b.growKm!) <= 0 && exact(a) !== exact(b)) continue;
         pairs++;
         // Inside either country, or in a sliver between the two outlines (within 1 km of both); not near a third
         // country with a map of its own, where that pair's rule holds (Austria and Italy, at the Reschen pass).

@@ -1,12 +1,13 @@
 // A country's outline, as a map defines it (each country's `outline.ts`): which of Natural Earth's countries it is made
-// of, how finely, and the rings, from outlines.ts (written by scripts/outlines.ts from these definitions).
+// of (or whose code the script finds it by: Austria's comes from BEV), how finely, and the rings, from outlines.ts (written by scripts/outlines.ts from these definitions).
 import { OUTLINES } from '../outlines';
 import type { Shape } from '../shapes';
 
 export type Outline = Shape & {
   /** Natural Earth's Admin 0 codes (ADM0_A3) the outline joins: France with Monaco, Italy with San Marino. */
   naturalEarth: string[];
-  /** Douglas–Peucker tolerance in degrees: 0.005 (about 500 m) where two national maps meet in Auto, else 0.015. */
+  /** Douglas–Peucker tolerance in degrees: 0.005 (about 500 m) where two national maps meet in Auto, else 0.015. Finer
+   *  only for a source that is (Austria's). */
   tolerance: number;
   /** Only the rings inside this box [west, south, east, north]: France in Europe, not its overseas parts. */
   keep?: [number, number, number, number];

@@ -34,6 +34,7 @@ zooms 4–8, the 1:250 000 (KM250-V) for 9–12, and for 13–14 the landscape m
 lifts, huts, buildings, summit crosses, avalanche barriers, springs, names) with the 1:50 000's contour lines and
 forest (KM50-V). The downloads are about 4.6 GB. The app draws it as Italy's; its map file is `packages/core/src/maps/austria/bev-topo.ts`,
 the reasons are in `docs/PLAN-austria.md`. `bev-oek` is only for offline packs, and for when this set can't be reached.
+`--border cache/austria.geojson` writes only Austria's border, for the app's outline (`packages/core/scripts/outlines.ts`).
 For a new edition from BEV, change its date in `ZIPS` in the script. Upload it as any tile set.
 
 ## Italy's topo map (`igmi-topo`)

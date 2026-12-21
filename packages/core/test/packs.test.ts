@@ -69,6 +69,9 @@ test('under a map we draw ourselves, pictures wait until it does not answer; a p
   assert.deepEqual(names('bev'), ['bev-topo-14']);
   assert.deepEqual(names('bev', inside, 13), [], 'the drawing ends at zoom 12.3: from there the pictures show');
   assert.deepEqual(names('bev', inside, 15, 'bev-topo'), ['bev-topo-14'], 'picked by name, it is drawn at every zoom');
+  const relief = (map: string) => stackLayers(basemap(map)).find((l) => l.map.id === 'bev')!.ownReliefFrom;
+  assert.equal(relief('topo'), 12.3, 'from there it goes over our hillshade');
+  assert.equal(relief('bev-topo'), undefined);
   assert.deepEqual(names('igmi'), []);
   assert.deepEqual(names('bev', OTZTAL), [], 'across the border they are needed');
   assert.equal(names('kartverket'), undefined);

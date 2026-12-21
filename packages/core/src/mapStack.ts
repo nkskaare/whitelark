@@ -24,6 +24,9 @@ export type StackLayer = {
   filled?: (b: BBox, z: number) => boolean;
   /** The map zoom its drawing ends at, for the map under it (`TilesetTiles.drawnTo`). */
   drawnTo?: number;
+  /** The map zoom it takes over at from our drawing above it, if it has relief of its own: from there it goes over our
+   *  hillshade, which would darken it twice, and over its neighbours, so its outline must be exact. */
+  ownReliefFrom?: number;
   /** Our own vector maps above it that draw all of a tile: it need not be fetched where they can be reached. */
   drawnBy?: (b: BBox, z: number) => TilesetTiles[];
   /** Where it is in the stack: underneath (its index in `under`), the map itself, or a layer on top. */
@@ -125,6 +128,14 @@ function drawnTest(above: BasemapProvider[], picked: BasemapProvider, size: numb
     : undefined;
 }
 
+/** Where a map with its own relief shows in place of our drawing of the same country above it. */
+function reliefFrom(p: BasemapProvider, above: BasemapProvider[]): number | undefined {
+  if (p.hillshade || !p.footprint) return undefined;
+  for (const { tiles, footprint } of above)
+    if (tiles && isTileset(tiles) && tiles.drawnTo && footprint?.shape === p.footprint.shape) return tiles.drawnTo;
+  return undefined;
+}
+
 const stacks = new Map<string, StackLayer[]>();
 
 /**
@@ -148,6 +159,10 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
     area: typeof role === 'object' && 'under' in role ? tileArea(p) : undefined,
     filled: fillTest(above),
     drawnTo: role !== 'own' && isTileset(tiles) ? tiles.drawnTo : undefined,
+    ownReliefFrom: reliefFrom(
+      p,
+      above.filter((a) => a !== provider),
+    ),
     drawnBy: drawnTest(above, provider, tiles.tileSize),
     role,
   });

@@ -55,6 +55,20 @@ account:
 They are put in when the blocks are joined, in place of the blocks' own zooms 8–10. The 1:50,000 and 1:100,000 maps are
 not needed: Topografi 10 takes over at zoom 11.
 
+## Lantmäteriet's own map up close (looked into 2026-12-21, not decided)
+
+Asked by the user, after Austria got its paper map back up close. Lantmäteriet's own pages say:
+
+- **[Karta 1:50 000 Nedladdning, raster](https://geotorget.lantmateriet.se/geodataprodukter/karta-150k-nedladdning-raster):**
+  free, CC0, GeoTIFF or PNG, the whole country, new files every month, ordered with a Geotorget account. Made for print,
+  5 m a pixel, so sharp to about zoom 13 or 14 and soft past it. Contour lines every 10 m in the mountains, trails, spot
+  heights, bogs, and **bare rock and boulder ground**, which our map lacks.
+- **Karta 1:10 000, raster:** 1 m a pixel, 92.5 GB: too much to host.
+- **Fjällkartan** (the old mountain map) is no longer made.
+
+Topografi 50 as vectors is the data behind the 1:50 000, so its rock and boulder ground could instead be added to our own map.
+Not checked: how either looks in the mountains (no sample without an account), and the size of the files.
+
 ## Terrain
 
 Sweden's 3D terrain, relief and slope angles come from Mapterhorn. AWS's tiles fitted the contour lines badly and had a

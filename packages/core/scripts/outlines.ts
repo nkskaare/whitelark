@@ -1,6 +1,6 @@
 // Writes src/outlines.ts: the source registry's country outlines (docs/PLAN-regions.md), from Natural Earth's Admin 0
 // countries at 1:10 m (public domain). Each ring simplified (Douglas–Peucker, 0.015°, about 1.5 km; 0.005° for the
-// Alpine countries, whose national maps meet at their border in Auto) and rounded to 0.001°; rings that simplify to
+// Alpine countries, whose national maps meet at their border in Auto) and rounded to 0.001° (0.0001° for finer tolerances); rings that simplify to
 // fewer than four points are dropped. Run from packages/core, with the GeoJSON downloaded:
 //
 //   curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
@@ -8,6 +8,11 @@
 //
 // With ids (`at`), only those countries are rewritten and the others kept as they are: Norway's and Sweden's came from
 // an older Natural Earth download, and today's differs by a point here and there (Switzerland's is the same).
+// Austria's isn't Natural Earth's, which is off by 740 m typically and 3 km at worst there: it is BEV's border, 1:250 000
+// (CC BY 4.0), written in the same form by pipeline/packs (`uv run build_bev_topo.py --border cache/austria.geojson`):
+//
+//   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/austria.geojson at
+//
 // Each country's outline is defined in the maps' country folder (src/maps/<country>/outline.ts, listed in
 // src/maps/outlines.ts): its Natural Earth codes, tolerance and the box to keep. To add a country, add its outline.ts
 // there and run this with its id.
@@ -41,7 +46,9 @@ function simplify(pts: Pt[], tol: number): Pt[] {
   return [...simplify(pts.slice(0, at + 1), tol).slice(0, -1), ...simplify(pts.slice(at), tol)];
 }
 
-const round = (p: Pt): Pt => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000];
+const round =
+  (steps: number) =>
+  ([x, y]: Pt): Pt => [Math.round(x * steps) / steps, Math.round(y * steps) / steps];
 
 const file = process.argv[2];
 if (!file) throw new Error('usage: tsx scripts/outlines.ts ne_10m_admin_0_countries.geojson');
@@ -63,7 +70,7 @@ for (const { id, naturalEarth: a3, tolerance, keep } of COUNTRY_OUTLINES) {
     return polys
       .flat()
       .filter((ring) => inside(ring, keep))
-      .map((ring) => simplify(ring, tolerance).map(round))
+      .map((ring) => simplify(ring, tolerance).map(round(tolerance < 0.001 ? 10_000 : 1000)))
       .filter((ring) => ring.length >= 4);
   });
   console.log(

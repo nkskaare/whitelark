@@ -17,11 +17,13 @@ Landschaftsmodell"), change its date in ZIPS, and the names below if they change
 Usage:
   uv run build_bev_topo.py                                  # all of Austria
   uv run build_bev_topo.py --bbox 11.2 47.15 11.6 47.35     # a try: around Innsbruck
+  uv run build_bev_topo.py --border cache/austria.geojson   # only the border, for packages/core/scripts/outlines.ts
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import multiprocessing
 import re
 import shutil
@@ -651,6 +653,16 @@ def country() -> Features:
     return f
 
 
+def border(out: Path) -> None:
+    """Austria's border as GeoJSON, in the form of Natural Earth's countries, which the app's outline script reads."""
+    path = CACHE / f"{LAND.table}.shp"
+    to_degrees = Transformer.from_crs(pyogrio.read_info(path)["crs"], 4326, always_xy=True)
+    whole = shapely.union_all(shapely.from_wkb(pyogrio.raw.read(path)[2]))
+    degrees = shapely.transform(whole, lambda p: np.column_stack(to_degrees.transform(*p.T)))
+    shape = {"type": "Feature", "properties": {"ADM0_A3": "AUT"}, "geometry": json.loads(shapely.to_geojson(degrees))}
+    out.write_text(json.dumps({"type": "FeatureCollection", "features": [shape]}))
+
+
 def make(name: str, zoom: int, bounds: tuple[float, ...]) -> list[tuple[int, bytes, dict[str, int]]]:
     """One of the zooms 4 to 12, in a process of its own."""
     land = country()
@@ -695,7 +707,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bbox", nargs=4, type=float, metavar=("WEST", "SOUTH", "EAST", "NORTH"), default=AUSTRIA)
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--border", type=Path, metavar="GEOJSON", help="write only Austria's border, and build no tiles")
     args = ap.parse_args()
+    if args.border:
+        fetch("KM250")
+        border(args.border)
+        return
     for name in ZIPS:
         fetch(name)
     download(f"{BEV}/DLM/DLM_20260323/{BUILDINGS}", CACHE / BUILDINGS)

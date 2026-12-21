@@ -243,10 +243,10 @@ It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 
 trails, which no open vector data has for the whole country. The vectors draw to zoom 12.3 (`drawnTo` in `bev-topo.ts`).
 Picked by name, "BEV redrawn" is drawn at every zoom. The finer terrain (Mapterhorn) stays.
 
-**Known: the relief is drawn twice there.** BEV's map has relief drawn in, and in Auto our hillshade lies over it too, as
-it always has. Picked by name, "BEV" has none on top. Tried: BEV's map above the hillshade from zoom 12.3. It is much
-clearer, but at the border it covered Italy's map, as Austria's outline (Natural Earth's) is off by a kilometre or
-more there. It needs an exact outline first, for instance from the 1:250 000's borders (`VERWALTUNGSGRENZEN_F`).
+**BEV's map lies over our hillshade there** (`ownReliefFrom` in `mapStack.ts`). It has relief drawn in, and ours on top
+darkened it twice. Lying above everything, it also covers the neighbours' maps, so it must be cut exactly at the border.
+Natural Earth's outline was off by 740 m typically and 3.3 km at worst, so Austria's is now BEV's own border from the
+1:250 000 (`VERWALTUNGSGRENZEN_F`), kept to 50 m: 5,829 points, about 27 kB more to load.
 
 **Where the data comes from.** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets, but two other open BEV
 sets cover all of Austria: the landscape model (DLM, near 1:10 000: roads, paths, water, glaciers, lifts, huts, names) and

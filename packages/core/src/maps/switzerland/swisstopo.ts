@@ -1,6 +1,5 @@
 // Switzerland's national maps from swisstopo. They draw the neighbours as fully as Switzerland, so swisstopo lies above
-// them in Auto (index.ts) and takes the first 2 km past the border: that meets the Austrian maps (1.5 km short of
-// Austria's border) and covers the slivers between two outlines and Natural Earth's errors there (its Liechtenstein
+// them in Auto (index.ts) and takes the first 2 km past the border: that covers the slivers between two outlines and Natural Earth's errors there (its Liechtenstein
 // lacks the north: Ruggell, Schellenberg and Mauren are in Austria by its outline). Relief drawn in. Its tiles reach
 // further (5.1–11.5° E, 45.4–48.2° N, into Bavaria and Tyrol); drawn that far, its edge with OpenTopoMap ran through
 // Innsbruck, so it is kept to Switzerland's box by name too.
