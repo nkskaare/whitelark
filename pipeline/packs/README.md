@@ -40,12 +40,12 @@ For a new edition from BEV, change its date in `ZIPS` in the script. Upload it a
 ## Italy's topo map (`igmi-topo`)
 
 ```bash
-uv run build_igmi_map.py all     # Italy: 107 provinces, about 17 GB downloaded once, an hour or so
+uv run build_igmi_map.py all     # Italy: 107 provinces, about 19 GB downloaded once, an hour or so
 uv run build_igmi_map.py AO BZ   # or some of them
 ```
 
 Vector tiles from IGMI's national database (DBSN, ODbL 1.0), zooms 8–14, and 4–7 made from those (`overview.py`), in
-`cache/igmi-topo.pmtiles`. Each
+`cache/igmi-topo.pmtiles`. Cliffs, and rock and scree where IGMI has none, are OpenStreetMap's (ODbL, `osm.py`). Each
 province is built on its own (`cache/igmi-parts/`) and then joined; a stopped run goes on where it was. The app draws
 them itself (`apps/app/src/map/vector/`); its map file is `packages/core/src/maps/italy/igmi-data.ts`, the plan
 `docs/PLAN-italy-map.md`. Upload it as any tile set.

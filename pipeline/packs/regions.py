@@ -63,6 +63,17 @@ def read(source: Path, layer: Layer, crs: int, box: tuple[float, ...] | None = N
     return Features(layer, geoms, [picked[i][1] for i in keep], np.array([picked[i][0] for i in keep]))
 
 
+def cut_to(f: Features, area: shapely.Geometry) -> Features | None:
+    """Lines cut at a region's border: some sources' reach past it."""
+    near = np.flatnonzero(shapely.intersects(area, f.geoms))
+    geoms = f.geoms[near]
+    across = ~shapely.contains(area, geoms)
+    geoms[across] = shapely.intersection(geoms[across], area)
+    lines = shapely.length(geoms) > 0
+    near, geoms = near[lines], geoms[lines]
+    return Features(f.layer, geoms, [f.props[i] for i in near], f.zooms[near]) if len(near) else None
+
+
 def pieces(areas: np.ndarray, corners: int = 200) -> np.ndarray:
     """The same areas in pieces of at most so many corners, halved until they are: quick to measure lines against."""
     done, areas = [], shapely.get_parts(shapely.make_valid(areas))

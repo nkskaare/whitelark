@@ -44,9 +44,9 @@ import shapely
 from pmtiles.reader import MmapSource, all_tiles
 from pyproj import Transformer
 
-from osm import height, nature, summit_heights
+from osm import CLIFFS, height, nature, rock_and_cliffs, summit_heights
 from overview import overview
-from regions import build_all, download, make_part, read
+from regions import build_all, cut_to, download, make_part, read
 from vector_tiles import EXTENT, About, Features, Layer, join
 
 RESOURCES = "https://data.geopf.fr/telechargement/resource/"
@@ -291,16 +291,6 @@ BARE = Layer(
 )
 SPOTS = Layer("spot", "", [], lambda: None)
 CREVASSES = Layer("crevasse", "", [], lambda: None)
-OSM_GROUND = [
-    Layer(
-        "ground",
-        "multipolygons",
-        ["natural"],
-        lambda k: (9, {"kind": "scree" if k == "scree" else "rock"}),
-        min_area=12,
-    )
-]
-OSM_CLIFFS = Layer("cliff", "lines", ["natural"], lambda _: (12, {}))
 OSM_SUMMITS = Layer(
     "place",
     "points",
@@ -311,7 +301,7 @@ ABOUT = About(
     "ign-topo",
     "© IGN, © OpenStreetMap contributors",
     "ODbL-1.0",  # holds a part of OpenStreetMap's database; IGN's is etalab-2.0
-    list(dict.fromkeys(x.name for x in (LAND, *TOPO, BARE, SPOTS, CREVASSES, OSM_CLIFFS))) + ["contour"],
+    list(dict.fromkeys(x.name for x in (LAND, *TOPO, BARE, SPOTS, CREVASSES, CLIFFS))) + ["contour"],
 )
 
 asked = threading.Lock()
@@ -431,22 +421,7 @@ def mountains(source: Path, area: shapely.Geometry, features: list[Features]) ->
     """Rock, scree, cliffs and the summits' heights from OpenStreetMap, which IGN's open data doesn't have. IGN's glaciers
     and woods go before OpenStreetMap's rock where the two overlap."""
     box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*area.bounds)
-    over = [g for f in features if f.layer.name in ("ice", "wood") for g in f.geoms]
-    tree = shapely.STRtree(over)
-    out = []
-    for f in (read(source, x, 4326, box) for x in OSM_GROUND):
-        if not f:
-            continue
-        geoms = shapely.intersection(shapely.make_valid(f.geoms), area)
-        for i, g in enumerate(geoms):
-            hits = tree.query(g, "intersects")
-            if len(hits):
-                geoms[i] = g.difference(shapely.union_all(shapely.make_valid(np.array(over)[hits])))
-            geoms[i] = shapely.multipolygons([p for p in shapely.get_parts(geoms[i]) if p.geom_type == "Polygon"])
-        keep = np.flatnonzero(shapely.area(geoms) > 0)
-        out.append(Features(f.layer, geoms[keep], [f.props[i] for i in keep], f.zooms[keep]))
-    if cliffs := read(source, OSM_CLIFFS, 4326, box):
-        out.append(cut_to(cliffs, area))
+    out = rock_and_cliffs(source, area, [g for f in features if f.layer.name in ("ice", "wood") for g in f.geoms])
     known = read(source, OSM_SUMMITS, 4326, box)
     if known:
         inside = np.flatnonzero(shapely.contains(area, known.geoms))
@@ -457,7 +432,7 @@ def mountains(source: Path, area: shapely.Geometry, features: list[Features]) ->
         spots = next(i for i, f in enumerate(features) if f.layer.name == "spot")
         middle = np.radians((box[1] + box[3]) / 2)
         features[places], features[spots] = summit_heights(features[places], known, features[spots], 1 / np.cos(middle))
-    return [*features, *(f for f in out if f)]
+    return [*features, *out]
 
 
 def own(f: Features, area: shapely.Geometry, others: np.ndarray) -> Features | None:
@@ -470,17 +445,6 @@ def own(f: Features, area: shapely.Geometry, others: np.ndarray) -> Features | N
     if not len(keep):
         return None
     return Features(f.layer, f.geoms[keep], [f.props[i] for i in keep], f.zooms[keep])
-
-
-def cut_to(f: Features, area: shapely.Geometry) -> Features | None:
-    """Lines cut at the department's border: the contour lines come in squares that reach far past it."""
-    near = np.flatnonzero(shapely.intersects(area, f.geoms))
-    geoms = f.geoms[near]
-    across = ~shapely.contains(area, geoms)
-    geoms[across] = shapely.intersection(geoms[across], area)
-    lines = shapely.length(geoms) > 0
-    near, geoms = near[lines], geoms[lines]
-    return Features(f.layer, geoms, [f.props[i] for i in near], f.zooms[near]) if len(near) else None
 
 
 def seats(topo: Path) -> dict[str, int]:

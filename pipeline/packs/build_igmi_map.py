@@ -12,6 +12,9 @@ Each province becomes a file of tiles of its own (cache/igmi-parts/<code>.pmtile
 where two provinces share a tile, their features are put together. A run that was stopped goes on where it was: a
 downloaded zip and a finished part are kept (--again makes the parts anew, after a change here).
 
+IGMI has no cliffs, and in some provinces no rock: both are OpenStreetMap's (ODbL, osm.py; extracts of 2.3 GB for all of
+Italy, 0.6 GB for the north-west), as is scree where IGMI has none.
+
 Usage:
   uv run build_igmi_map.py all                  # Italy: 107 provinces, about 17 GB downloaded once
   uv run build_igmi_map.py AO BZ                # some provinces
@@ -24,15 +27,19 @@ import argparse
 import math
 import re
 import tempfile
+import threading
 import zipfile
 from collections.abc import Iterable
 from pathlib import Path
 
+import numpy as np
 import pyogrio
+import shapely
 
+from osm import CLIFFS, nature, rock_and_cliffs, without
 from overview import overview
 from regions import build_all, download, make_part, read
-from vector_tiles import About, Layer, join
+from vector_tiles import About, Features, Layer, join
 
 SOURCE = "https://igmi.esercito.difesa.it/porta-magna/data/dbsn/{}_dbsn_{}.zip"
 # IGMI's province codes, and the date of their files (Lazio's are newer).
@@ -315,10 +322,55 @@ LAYERS = [
 ]
 
 
-ABOUT = About("igmi-topo", "© IGMI, DBSN (ODbL)", "ODbL-1.0", list(dict.fromkeys(x.name for x in LAYERS)))
+ABOUT = About(
+    "igmi-topo",
+    "© IGMI, DBSN (ODbL), © OpenStreetMap contributors",
+    "ODbL-1.0",
+    [*dict.fromkeys(x.name for x in (*LAYERS, CLIFFS))],
+)
+# Geofabrik's five extracts of Italy, each by its first province in PROVINCES, which go in the same order.
+EXTRACTS = {"AO": "nord-ovest", "BZ": "nord-est", "MS": "centro", "AQ": "sud", "TP": "isole"}
+
+
+def extract(code: str) -> str:
+    return "europe/italy/" + [EXTRACTS[c] for c in PROVINCES[: PROVINCES.index(code) + 1] if c in EXTRACTS][-1]
+
+
+extracting = threading.Lock()
+
+
+def less(f: Features, over: list[shapely.Geometry], kind: str | None = None) -> Features:
+    """The shapes, those of one kind if given, less what lies under others."""
+    geoms = shapely.make_valid(f.geoms)
+    mine = np.array([kind in (None, p["kind"]) for p in f.props])
+    geoms[mine] = without(geoms[mine], over)
+    keep = np.flatnonzero(shapely.area(geoms) > 0)
+    return Features(f.layer, geoms[keep], [f.props[i] for i in keep], f.zooms[keep])
+
+
+def mountains(source: Path, features: list[Features]) -> list[Features]:
+    """Rock, scree and cliffs from OpenStreetMap. IGMI has no cliffs (its scarps are any sudden change of slope, a road's
+    bank too), and in some provinces no rock, only scree (Aosta Valley). IGMI's ground goes before OpenStreetMap's, but
+    in those provinces OpenStreetMap's rock goes before IGMI's scree and moraine."""
+    area = shapely.union_all(shapely.make_valid(np.concatenate([f.geoms for f in features if f.layer.name == "land"])))
+    shapely.prepare(area)
+    ground = [i for i, f in enumerate(features) if f.layer.name == "ground"]
+    own = [g for f in features if f.layer.name in ("ice", "wood", "water") for g in f.geoms]
+    has_rock = any(p["kind"] == "rock" for i in ground for p in features[i].props)
+    below = [g for i in ground for g in features[i].geoms]
+    if has_rock:
+        return features + rock_and_cliffs(source, area, own + below)
+    more = rock_and_cliffs(source, area, own)
+    rock = [g for f in more for g, p in zip(f.geoms, f.props, strict=True) if p.get("kind") == "rock"]
+    for i in ground:
+        features[i] = less(features[i], rock)
+    # OpenStreetMap's scree only where IGMI has no ground: IGMI tells moraine from scree.
+    return features + [less(f, below, "scree") if f.layer.name == "ground" else f for f in more]
 
 
 def fetch(code: str) -> None:
+    with extracting:  # one at a time: the provinces of a part of Italy share it
+        nature(extract(code))
     download(SOURCE.format(code, DATES[code]), CACHE / f"{code}.zip", UA)
 
 
@@ -331,6 +383,7 @@ def build(code: str) -> str:
         there = {name for name, _ in pyogrio.list_layers(gdb)}
         # The DBSN is in RDN2008 / Italy zone (EPSG:6875): the same datum as WGS 84 to well under a metre.
         features = [f for layer in LAYERS if layer.table in there and (f := read(gdb, layer, 6875))]
+    features = mountains(nature(extract(code)), features)
     return make_part(features, PARTS / f"{code}.pmtiles", ABOUT)
 
 

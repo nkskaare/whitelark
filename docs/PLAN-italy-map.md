@@ -12,8 +12,10 @@ drawn from. From it we can make our own vector tiles, with a style made for read
   Topo grey, for Aosta Valley and South Tyrol first.
 - 2026-12-21: **the whole of Italy built**, all 107 provinces. Only in the local bucket: nothing is uploaded for
   whitelark.app, which waits for the user.
-- **Only what IGMI's data holds** (the user, 2026-12-21): cliffs worked out from the contour lines were tried and taken
-  out again.
+- **Nothing guessed** (the user, 2026-12-21): cliffs worked out from the contour lines were tried and taken out again.
+- 2026-12-21: **cliffs, and rock and scree where IGMI has none, from OpenStreetMap** (the user, as on France's map).
+  Built for five provinces in the north-west (Aosta, Turin, Cuneo, Verbano, Sondrio) as a trial. The whole of Italy
+  waits for the user: 1.7 GB more of OpenStreetMap, a new build and a new upload of `igmi-topo`.
 
 ## The source
 
@@ -43,6 +45,11 @@ IGMI's DBSN (Database di Sintesi Nazionale):
   _pietraie e ghiaioni_. The sheets themselves are not used: they are sold, and we found no open licence for them.
 - **Rock depends on the province.** Aosta Valley's data has no _rocce_ at all: its bare ground is all scree and moraine.
   South Tyrol has it.
+- **No cliffs in IGMI's data.** The nearest, _scarpata_, is any sudden change of slope, a road's bank too. In the
+  north-west 0 to 3 % of OpenStreetMap's cliffs have one within 15 m. They stay as thin grey lines, close in.
+- **OpenStreetMap fills those gaps** (ODbL, the same licence): what people have mapped as cliff, rock and scree. IGMI's
+  own ground goes before it, but in a province without _rocce_ OpenStreetMap's rock goes before IGMI's scree and
+  moraine. It is uneven: a mountain nobody has mapped has no cliffs on our map either.
 - **Fonts:** none to host. Without `glyphs`, MapLibre draws labels with the device's own fonts, offline too. They look
   slightly different from device to device.
 - **Huts and bivouacs** have a sign and their name. IGMI codes 922 buildings as mountain huts (_rifugio montano_), 531 of

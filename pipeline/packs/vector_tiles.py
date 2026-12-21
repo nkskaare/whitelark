@@ -90,6 +90,25 @@ def joined(f: Features) -> Features:
     return Features(f.layer, np.concatenate(geoms), props, np.array(zooms))
 
 
+def clip(geoms: np.ndarray, box: tuple[float, float, float, float]) -> np.ndarray:
+    """The shapes' parts inside the box. The quick way fails on a rare shape that simplifying left broken: that one is
+    repaired and cut the slow way."""
+    try:
+        return shapely.clip_by_rect(geoms, *box)
+    except shapely.errors.GEOSException:
+        if len(geoms) == 1:
+            # Repaired and cut, an area can come with stray lines and points: only the areas are kept, of a line the lines.
+            parts = shapely.get_parts(shapely.intersection(shapely.make_valid(geoms), shapely.box(*box)))
+            while any(p.geom_type == "GeometryCollection" for p in parts):
+                parts = shapely.get_parts(parts)
+            size = shapely.get_dimensions(geoms[0])
+            parts = shapely.get_parts([p for p in parts if shapely.get_dimensions(p) == size])
+            whole = {0: shapely.multipoints, 1: shapely.multilinestrings, 2: shapely.multipolygons}[size]
+            return np.array([whole(parts)], dtype=object)
+        half = len(geoms) // 2
+        return np.concatenate([clip(geoms[:half], box), clip(geoms[half:], box)])
+
+
 def cut(features: list[Features], tiles: Iterable[mercantile.Tile]) -> list[tuple[int, bytes, dict[str, int]]]:
     """The tiles as (id, gzipped tile, each layer's size), those with nothing in them left out."""
     out = []
@@ -104,7 +123,7 @@ def cut(features: list[Features], tiles: Iterable[mercantile.Tile]) -> list[tupl
             hits = np.sort(tree.query(shapely.box(*box)))
             if not len(hits):
                 continue
-            clipped = shapely.clip_by_rect(geoms[hits], *box)
+            clipped = clip(geoms[hits], box)
             clipped = shapely.transform(clipped, lambda c, b=b, u=unit: np.round((c - [b.left, b.bottom]) / u))
             for g, i in zip(clipped, keep[hits], strict=True):
                 if g.is_empty:

@@ -12,9 +12,10 @@ from pathlib import Path
 import numpy as np
 import pyogrio
 import shapely
+from pyproj import Transformer
 
-from regions import download
-from vector_tiles import Features
+from regions import cut_to, download, read
+from vector_tiles import Features, Layer
 
 CACHE = Path(__file__).parent / "cache" / "osm"
 # GDAL's own settings leave the heights ("ele") out.
@@ -66,6 +67,41 @@ def nature(extract: str) -> Path:
                 append=i > 0,
             )
     part.rename(out)
+    return out
+
+
+GROUND = Layer(
+    "ground",
+    "multipolygons",
+    ["natural"],
+    lambda k: (9, {"kind": "scree" if k == "scree" else "rock"}),
+    min_area=12,
+)
+CLIFFS = Layer("cliff", "lines", ["natural"], lambda _: (12, {}))
+
+
+def without(geoms: np.ndarray, over: list[shapely.Geometry]) -> np.ndarray:
+    """Areas, less what lies under others. What nothing is left of comes back empty."""
+    tree, geoms = shapely.STRtree(over), geoms.copy()
+    for i, g in enumerate(geoms):
+        hits = tree.query(g, "intersects")
+        if len(hits):
+            g = g.difference(shapely.union_all(shapely.make_valid(np.array(over)[hits])))
+        geoms[i] = shapely.multipolygons([p for p in shapely.get_parts(g) if p.geom_type == "Polygon"])
+    return geoms
+
+
+def rock_and_cliffs(source: Path, area: shapely.Geometry, over: list[shapely.Geometry]) -> list[Features]:
+    """Rock, scree and cliffs in an area (Web Mercator). `over` is the country's own ground, ice and woods, which go
+    before OpenStreetMap's rock where the two overlap."""
+    box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*area.bounds)
+    out = []
+    if f := read(source, GROUND, 4326, box):
+        geoms = without(shapely.intersection(shapely.make_valid(f.geoms), area), over)
+        keep = np.flatnonzero(shapely.area(geoms) > 0)
+        out.append(Features(f.layer, geoms[keep], [f.props[i] for i in keep], f.zooms[keep]))
+    if (cliffs := read(source, CLIFFS, 4326, box)) and (cliffs := cut_to(cliffs, area)):
+        out.append(cliffs)
     return out
 
 
