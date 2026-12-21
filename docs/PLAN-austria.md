@@ -272,7 +272,7 @@ such a sheet: about half of what it found was right. The map shows only what the
 
 **A new set name, `bev-topo-14`.** The first set, `bev-topo`, ends at zoom 12. Had the name stayed, an app meeting the old
 file would find a set that answers, and "BEV redrawn" would have nothing finer from zoom 13. Now it finds no set, and BEV's
-pictures show until the new file is uploaded.
+pictures show until the new file is uploaded (done 2026-12-21; the live Worker serves it once this is released).
 
 **No more double downloads.** Pictures under one of our own vector maps used to load as well, unseen. Now the app asks
 once whether the vector set answers there, and skips the pictures if it does (`drawnBy` in `mapStack.ts`, `answers` in

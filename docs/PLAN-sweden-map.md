@@ -55,9 +55,10 @@ account:
 They are put in when the blocks are joined, in place of the blocks' own zooms 8–10. The 1:50,000 and 1:100,000 maps are
 not needed: Topografi 10 takes over at zoom 11.
 
-## Lantmäteriet's own map up close (looked into 2026-12-21, not decided)
+## Lantmäteriet's own map up close (looked into 2026-12-21, not built)
 
-Asked by the user, after Austria got its paper map back up close. Lantmäteriet's own pages say:
+Asked by the user, after Austria got its paper map back up close. **The user said no to the 1:50 000 (2026-12-21): not the
+map they are after.** Sweden keeps our own drawing. Lantmäteriet's own pages say:
 
 - **[Karta 1:50 000 Nedladdning, raster](https://geotorget.lantmateriet.se/geodataprodukter/karta-150k-nedladdning-raster):**
   free, CC0, GeoTIFF or PNG, the whole country, new files every month, ordered with a Geotorget account. Made for print,
