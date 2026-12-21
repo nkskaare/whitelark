@@ -111,3 +111,5 @@ with basemap.at showing wherever BEV has no tile or the host can't be reached.
 - 2026-12-19: deployed. Then simplified (`docs/PLAN-local-stack.md`): the tile service and `VITE_TILESETS_URL` are gone;
   the app asks only its own `/api/tilesets`, the Worker, which also runs locally and reads whichever bucket the stack
   points at. Decisions 4 and 5 above no longer hold.
+- 2026-12-21: a second set for Austria, `bev-topo` (vector, zooms 4–12, 29 MB), drawn over `bev-oek` when zoomed out
+  (`docs/PLAN-austria.md`, "Readable zoomed out").

@@ -26,6 +26,8 @@ export type TilesetTiles = TileGrid & {
   tileset: string;
   /** Vector tiles, drawn by the app (apps/app/src/map/vector/), not pictures. Never in a pack: `packable: false`. */
   vector?: true;
+  /** Vector tiles only: the map zoom the drawing ends at, for a map under it that is better from there. */
+  drawnTo?: number;
 };
 
 export type ArchiveTiles = TileGrid & {

@@ -1,5 +1,5 @@
-"""What our vector tile sets are built with (build_igmi_map.py, build_lantmateriet_map.py): shapes simplified for each
-zoom, cut into tiles, written as PMTiles, and parts built on their own joined into one file."""
+"""What our vector tile sets are built with (build_igmi_map.py, build_lantmateriet_map.py, build_bev_topo.py): shapes
+simplified for each zoom, cut into tiles, written as PMTiles, and parts built on their own joined into one file."""
 
 from __future__ import annotations
 
@@ -116,7 +116,12 @@ def cut(features: list[Features], tiles: Iterable[mercantile.Tile]) -> list[tupl
 
 
 def write(
-    out: Path, tiles: Iterable[tuple[int, bytes]], bounds: tuple[float, ...], about: About, low: int = MIN_ZOOM
+    out: Path,
+    tiles: Iterable[tuple[int, bytes]],
+    bounds: tuple[float, ...],
+    about: About,
+    low: int = MIN_ZOOM,
+    high: int = MAX_ZOOM,
 ) -> None:
     """A PMTiles file, whole or not there: written beside its place first."""
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -131,7 +136,7 @@ def write(
                 "tile_type": TileType.MVT,
                 "tile_compression": Compression.GZIP,
                 "min_zoom": low,
-                "max_zoom": MAX_ZOOM,
+                "max_zoom": high,
                 "min_lon_e7": e7[0],
                 "min_lat_e7": e7[1],
                 "max_lon_e7": e7[2],

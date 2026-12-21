@@ -1,0 +1,1 @@
+- Austria: the topo map is readable when zoomed out. Towns, mountains, lakes and valleys have names in a proper size, drawn by us from BEV's open data. Zoomed in, you still get BEV's own 1:50 000 map.
