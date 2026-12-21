@@ -162,3 +162,18 @@ Each step: tests, the browser at a place in France, `apps/app/README.md`, a rele
 - AROME (2.5 km) as a catalog model, with a sync over France: the Pyrenees and Corsica as more boxes.
 - SCAN 25 or RGE ALTI 5 m in packs, if their terms allow.
 - The Pyrenees with Spain's and Andorra's services (both on EAWS: `ES-CT`, `ES-AR`, `AD`).
+
+## Drawing France from IGN's open vector tiles (looked into 2026-12-21, not decided)
+
+IGN serves vector tiles with no key and with CORS (`https://data.geopf.fr/tms/1.0.0/<layer>/{z}/{x}/{y}.pbf`). Looked at in
+Chamonix, on the Mont Blanc and in the Écrins:
+
+- `PLAN.IGN`: paths and tracks, roads, lifts, buildings, huts and shelters, crosses, springs, waterfalls, caves, forest by
+  type, glaciers with crevasses, contour lines every 40 m, spot heights, summit and place names. Zoom 14 tiles: 24 to
+  130 kB.
+- `ISOHYPSE`: contour lines every 5 m with their height, from zoom 14.
+- **No rock drawing or scree** in the tiles looked at. That is in SCAN 25 only, whose terms rule it out here.
+
+So the app could draw France in the same style as Italy, straight from IGN's tiles, with nothing to build or host.
+Not checked: the limits on use for this service (they are documented as none for WMTS), the vector tiles' licence as stated by
+IGN for each layer, and the rest of France. Offline packs hold pictures, so they would stay as they are.

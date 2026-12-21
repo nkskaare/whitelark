@@ -4,12 +4,10 @@ BEV (Bundesamt für Eich- und Vermessungswesen) publishes the data behind its ma
 (credit: BEV), as zips of shapefiles:
 
   KM500-V        the 1:500 000, 59 MB: zooms 4 to 8
-  KM250-V        the 1:250 000, 241 MB: zooms 9 to 12, and the towns' ground of 13 and 14
+  KM250-V        the 1:250 000, 241 MB: zooms 9 to 12
   DLM            the landscape model, near 1:10 000, 730 MB: roads, paths, water, glaciers, lifts, huts and names, 13 and 14
-  KM50-V lines   the contour lines of the 1:50 000, every 20 m, 625 MB: 13 and 14
-
-The model has no forest, and the 1:250 000's is too coarse up close. Zooms 13 and 14 take it from ESA WorldCover 2021,
-what satellites see at 10 m (CC BY 4.0), read at 20 m: about 150 MB.
+  DLM buildings  every building, 2.6 GB: 13 and 14
+  KM50-V         the forest (331 MB) and the contour lines, every 20 m (625 MB), of the 1:50 000: 13 and 14
 
 Everything is cut at Austria's border, where the neighbours' own maps go on. The zips are downloaded once to
 cache/bev-topo/ and the map goes to cache/bev-topo-14.pmtiles. Zooms 13 and 14 are built in blocks, one per zoom 8 tile,
@@ -37,14 +35,8 @@ from pathlib import Path
 import mercantile
 import numpy as np
 import pyogrio
-import rasterio
 import shapely
 from pyproj import Transformer
-from rasterio import windows
-from rasterio.features import shapes, sieve
-from rasterio.transform import from_bounds
-from rasterio.warp import Resampling, reproject, transform_bounds
-from shapely.geometry import shape
 
 from build_bev_map import download
 from vector_tiles import MERC, About, Features, Layer, cut, join, joined, write
@@ -62,17 +54,11 @@ ZIPS = {
         f"{BEV}/DLM/DLM_20260323/DLM_{theme}_20260323.zip"
         for theme in ("1000_VERKEHR", "2000_BAUTEN", "4000_GEWAESSER", "5000_BODENBEDECKUNG", "7000_NAMEN")
     ],
-    "KM50": [f"{BEV}/KM_V/KM50/20210701/KM50-V_HOEHENSCHICHTLINIEN_SHP_20210701.zip"],
+    "KM50": [f"{BEV}/KM_V/KM50/20210701/KM50-V_{x}_SHP_20210701.zip" for x in ("HOEHENSCHICHTLINIEN", "WALD")],
 }
+BUILDINGS = "DLM_8000_BAUWERK_20260323.gpkg"  # 2.6 GB, read as it is
 DETAIL_ZOOMS = (13, 14)
 BUILDS = 4  # blocks at once
-WORLDCOVER = (
-    "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{}_Map.tif"
-)
-WORLDCOVER_TILES = [f"N{lat}E{lon:03}" for lat in (45, 48) for lon in (9, 12, 15)]
-TREES = 10  # its class
-FOREST_PIXEL = 15  # Mercator metres (10 m on the ground): the grid the forest's edge is drawn on
-SPECK = 50  # pixels (half a hectare): smaller woods and clearings are left out
 AUSTRIA = (9.5, 46.3, 17.2, 49.1)
 LAMBERT, GAUSS_KRUEGER, MERCATOR = 3416, 31255, 3857  # the landscape model is in Gauss-Krüger, the maps in Lambert
 UNKNOWN = 9999  # the model's height where it has none
@@ -82,12 +68,12 @@ TY = ["OBJEKTART"]
 LAND = Layer("land", "KM250/VERWALTUNGSGRENZEN_F", TY, lambda _: (4, {}))
 ABOUT = About(
     "Austria's topo map",
-    "© BEV (CC BY 4.0), forest: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) "
-    "processed by ESA WorldCover consortium (CC BY 4.0)",
+    "© BEV (CC BY 4.0)",
     "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
     [
         "land",
         "wood",
+        "building",
         "ground",
         "ice",
         "water",
@@ -474,16 +460,12 @@ SETS: dict[str, tuple[range, list[Layer]]] = {
     ),
 }
 
-FOREST = Layer("wood", "", [], lambda: None, min_area=20)
-# Zooms 13 and 14, over the forest: the landscape model, and the 1:250 000's towns (the model has none). No rock: the
-# model has none either, and the 1:250 000's lies hundreds of metres off up close.
+# Zooms 13 and 14: the landscape model, and the 1:50 000's forest and contour lines, which the model hasn't. Nothing from
+# the 1:250 000: its rock and its towns' ground lie visibly wrong up close. Towns are their buildings here.
 DETAIL = [
+    # BEV doesn't say what the codes are. Held against the paper map: 1 and 3 are green there, 2 and 4 clearings.
     Layer(
-        "ground",
-        "KM250/SIEDLUNG_F",
-        TY,
-        only({"Siedlungsflaeche": (13, BUILT), "Industrieflaeche": (13, BUILT)}),
-        min_area=12,
+        "wood", "KM50/KMV50_WALD", ["WALD"], lambda w: (13, {"kind": "conifer"}) if w in (1, 3) else None, min_area=20
     ),
     Layer("ice", "DLM/BOD_5300_WASSER_F", ["F_NAME"], only({"Gletscher": (13, {"kind": "glacier"})}), min_area=8),
     Layer(
@@ -517,6 +499,14 @@ DETAIL = [
             | {"Schlepplift": (13, PEOPLE)}
             | {k: (13, CABLEWAY) for k in ("Materialseilbahn", "Lawinensprengseilbahn")}
         ),
+    ),
+    # Not those already gone, though still seen from the air. Forty: about 7 m² at zoom 14, 28 at 13.
+    Layer(
+        "building",
+        f"{BUILDINGS}/BWK_8100_BAUWERK_F",
+        ["DEL_FLAG"],
+        lambda gone: None if gone.startswith("Ja") else (13, {}),
+        min_area=40,
     ),
     Layer("power", "DLM/BAU_2700_STROMLEITUNG_L", ["F_NAME"], lambda _: (13, {})),
     # Rows of barriers, and single ones, which are lines of a metre or two.
@@ -595,73 +585,6 @@ def fetch(name: str) -> None:
     part.rename(folder)
 
 
-def fetch_forest() -> None:
-    """Where there are trees, at 20 m: WorldCover's tiles read at half their size, so a quarter is downloaded."""
-    folder = CACHE / "forest"
-    folder.mkdir(parents=True, exist_ok=True)
-    for tile in WORLDCOVER_TILES:
-        out = folder / f"{tile}.tif"
-        if out.exists():
-            continue
-        with rasterio.open(f"/vsicurl/{WORLDCOVER.format(tile)}", overview_level=0) as src:
-            trees = (src.read(1) == TREES).astype("uint8")
-            profile = {"driver": "GTiff", "count": 1, "dtype": "uint8", "compress": "deflate", "tiled": True}
-            part = out.with_suffix(".part")
-            with rasterio.open(
-                part, "w", **profile, width=src.width, height=src.height, crs=src.crs, transform=src.transform
-            ) as dst:
-                dst.write(trees, 1)
-        part.rename(out)
-
-
-def forest(border, box: tuple[float, ...]) -> Features | None:
-    """The forest in a box (Mercator), its edge smoothed. In pieces of a zoom 10 tile that lap over each other a little,
-    so no shape is huge and no seam shows."""
-    side, lap = 2 * MERC / 2**10, 10 * FOREST_PIXEL
-    found = []
-    for west in np.arange(box[0], box[2], side):
-        for south in np.arange(box[1], box[3], side):
-            piece = (west - lap, south - lap, west + side + lap, south + side + lap)
-            if not shapely.intersects(border, shapely.box(*piece)):
-                continue
-            n = round((piece[2] - piece[0]) / FOREST_PIXEL)
-            grid = from_bounds(*piece, n, n)
-            trees = np.zeros((n, n), "float32")
-            for file in sorted((CACHE / "forest").glob("*.tif")):
-                with rasterio.open(file) as src:
-                    west4, south4, east4, north4 = transform_bounds(MERCATOR, src.crs, *piece)
-                    b = src.bounds
-                    if west4 > b.right or east4 < b.left or south4 > b.top or north4 < b.bottom:
-                        continue
-                    window = windows.from_bounds(west4, south4, east4, north4, src.transform)
-                    window = (
-                        window.round_offsets()
-                        .round_lengths(op="ceil")
-                        .intersection(windows.Window(0, 0, src.width, src.height))
-                    )
-                    part = np.zeros((n, n), "float32")
-                    reproject(
-                        src.read(1, window=window).astype("float32"),
-                        part,
-                        src_transform=src.window_transform(window),
-                        src_crs=src.crs,
-                        dst_transform=grid,
-                        dst_crs=f"EPSG:{MERCATOR}",
-                        resampling=Resampling.cubic_spline,  # smooths too
-                    )
-                    trees = np.maximum(trees, part)
-            mask = sieve((trees > 0.5).astype("uint8"), SPECK)
-            found += [shape(g) for g, _ in shapes(mask, mask=mask == 1, transform=grid)]
-    if not found:
-        return None
-    geoms = shapely.make_valid(shapely.simplify(np.array(found), FOREST_PIXEL))
-    edge = ~shapely.contains_properly(border, geoms)
-    geoms[edge] = shapely.intersection(geoms[edge], border)
-    geoms = shapely.get_parts(shapely.get_parts(geoms))
-    geoms = geoms[shapely.get_dimensions(geoms) == 2]
-    return Features(FOREST, geoms, [{"kind": "conifer"}] * len(geoms), np.full(len(geoms), 13))
-
-
 def one_each(geoms: np.ndarray, picked: list) -> list[int]:
     """Of areas with the same name near each other (a lake or a town in parts), the largest: its name is said once."""
     kept: dict[str, list[int]] = {}
@@ -674,9 +597,11 @@ def one_each(geoms: np.ndarray, picked: list) -> list[int]:
 
 def read(layer: Layer, border, rivers: set[str], box: tuple[float, ...] | None = None) -> Features | None:
     """A layer's shapes inside the border, in Web Mercator; `box` (also Mercator): only what meets it."""
-    crs = GAUSS_KRUEGER if layer.table.startswith("DLM/") else LAMBERT
+    crs = GAUSS_KRUEGER if layer.table.startswith("DLM") else LAMBERT
+    folder, table = layer.table.split("/")
     meta, _, wkb, values = pyogrio.raw.read(
-        CACHE / f"{layer.table}.shp",
+        CACHE / folder if folder == BUILDINGS else CACHE / folder / f"{table}.shp",
+        layer=table,
         columns=layer.columns,
         force_2d=True,
         bbox=box and Transformer.from_crs(MERCATOR, crs, always_xy=True).transform_bounds(*box),
@@ -749,7 +674,7 @@ def build(block: mercantile.Tile, bounds: tuple[float, ...]) -> str:
     done = []
     if not border.is_empty:
         shapely.prepare(border)
-        features = [f for f in (forest(border, edge), *(read(x, border, set(), edge) for x in DETAIL)) if f]
+        features = [f for f in (read(x, border, set(), edge) for x in DETAIL) if f]
         features = [land, *(joined(f) if f.layer.name in JOINED else f for f in features)]
         for z in DETAIL_ZOOMS:
             wanted = set(mercantile.tiles(*bounds, zooms=[z]))
@@ -773,7 +698,7 @@ def main() -> None:
     args = ap.parse_args()
     for name in ZIPS:
         fetch(name)
-    fetch_forest()
+    download(f"{BEV}/DLM/DLM_20260323/{BUILDINGS}", CACHE / BUILDINGS)
     shutil.rmtree(PARTS, ignore_errors=True)
     PARTS.mkdir(parents=True)
     fresh = multiprocessing.get_context("spawn")

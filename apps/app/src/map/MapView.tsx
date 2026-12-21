@@ -1268,7 +1268,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
         ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
       });
       const parts = vectorLayers(l.tiles.tileset, id, { opacity: 1, brightness: 1, saturation: l.saturation });
-      for (const part of parts) m.addLayer(part, before);
+      for (const part of parts) m.addLayer({ ...part, ...(l.drawnTo && { maxzoom: l.drawnTo }) }, before);
       vectors.set(id, { tileset: l.tiles.tileset, saturation: l.saturation, parts: parts.map((p) => p.id) });
       continue;
     }

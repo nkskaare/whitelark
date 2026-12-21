@@ -21,7 +21,7 @@ export const MAP_CLASSES: MapClass[] = [
   Ign, // above IGMI: takes the slivers between France's and Italy's outlines
   IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows where ours can't be reached
   Igmi,
-  BevTopo, // our own drawing of BEV's data, over BEV's own map, which offline packs hold
+  BevTopo, // our own drawing of BEV's data, over BEV's own map, which shows from zoom 12
   Bev,
   BasemapAt, // under BEV, where BEV has no tiles
   OpenTopoMap,

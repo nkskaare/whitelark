@@ -59,14 +59,16 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
 
 test('under a map we draw ourselves, pictures wait until it does not answer; a pack still has them', () => {
   const inside = mercatorBox(13, 4356, 2872); // Innsbruck
-  const names = (id: string, b = inside) =>
-    stackLayers(basemap('topo'))
+  const names = (id: string, b = inside, z = 12, map = 'topo') =>
+    stackLayers(basemap(map))
       .find((l) => l.map.id === id)!
-      .drawnBy?.(b, 13)
+      .drawnBy?.(b, z)
       .map((t) => t.tileset);
   assert.deepEqual(names('opentopomap'), ['bev-topo-14']);
   assert.deepEqual(names('basemap-at'), ['bev-topo-14']);
   assert.deepEqual(names('bev'), ['bev-topo-14']);
+  assert.deepEqual(names('bev', inside, 13), [], 'the drawing ends at zoom 12.3: from there the pictures show');
+  assert.deepEqual(names('bev', inside, 15, 'bev-topo'), ['bev-topo-14'], 'picked by name, it is drawn at every zoom');
   assert.deepEqual(names('igmi'), []);
   assert.deepEqual(names('bev', OTZTAL), [], 'across the border they are needed');
   assert.equal(names('kartverket'), undefined);

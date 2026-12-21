@@ -22,6 +22,8 @@ export type StackLayer = {
   area?: TileArea;
   /** Is a tile wholly covered by the maps above it (so it need not be fetched)? */
   filled?: (b: BBox, z: number) => boolean;
+  /** The map zoom its drawing ends at, for the map under it (`TilesetTiles.drawnTo`). */
+  drawnTo?: number;
   /** Our own vector maps above it that draw all of a tile: it need not be fetched where they can be reached. */
   drawnBy?: (b: BBox, z: number) => TilesetTiles[];
   /** Where it is in the stack: underneath (its index in `under`), the map itself, or a layer on top. */
@@ -104,14 +106,22 @@ function fillTest(above: BasemapProvider[]): ((b: BBox, z: number) => boolean) |
 }
 
 /** Our own vector maps above a layer that hold a tile wholly inside their country. Not a fill: a pack has none of them,
- *  and online they can be out of reach, so whoever fetches asks first whether they answer. */
-function drawnTest(above: BasemapProvider[]): StackLayer['drawnBy'] {
-  const ours = above.flatMap(({ tiles, footprint }) =>
-    tiles && isTileset(tiles) && tiles.vector && footprint ? [{ tiles, country: shape(footprint.shape) }] : [],
-  );
+ *  and online they can be out of reach, so whoever fetches asks first whether they answer. `size`: the layer's tiles in
+ *  pixels, which says at what map zoom they show. */
+function drawnTest(above: BasemapProvider[], picked: BasemapProvider, size: number): StackLayer['drawnBy'] {
+  const ours = above.flatMap((p) => {
+    const { tiles, footprint } = p;
+    if (!tiles || !isTileset(tiles) || !tiles.vector || !footprint) return [];
+    // A picture's tiles of zoom z show from half a zoom before their own size: the last ones only shown under the drawing.
+    const to = p === picked ? undefined : tiles.drawnTo;
+    const last = to === undefined ? Infinity : Math.round(to + Math.log2(512 / size)) - 1;
+    return [{ tiles, country: shape(footprint.shape), last }];
+  });
   return ours.length
     ? (b, z) =>
-        ours.filter((o) => z >= (o.tiles.minzoom ?? 0) && boxInShape(o.country, b, FILL_MARGIN_KM)).map((o) => o.tiles)
+        ours
+          .filter((o) => z >= (o.tiles.minzoom ?? 0) && z <= o.last && boxInShape(o.country, b, FILL_MARGIN_KM))
+          .map((o) => o.tiles)
     : undefined;
 }
 
@@ -137,7 +147,8 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
     bounds: p.bounds ?? coverageBox(p.coverage),
     area: typeof role === 'object' && 'under' in role ? tileArea(p) : undefined,
     filled: fillTest(above),
-    drawnBy: drawnTest(above),
+    drawnTo: role !== 'own' && isTileset(tiles) ? tiles.drawnTo : undefined,
+    drawnBy: drawnTest(above, provider, tiles.tileSize),
     role,
   });
   const under = provider.under?.map((u) => ({ p: basemap(u.id), saturation: u.saturation ?? 0 })) ?? [];

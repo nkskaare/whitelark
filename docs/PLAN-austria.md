@@ -233,19 +233,30 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
 It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 is readable. A new set beside
 `bev-oek`, which is unchanged: installed apps keep working, and where `bev-topo` can't be reached the picture map shows.
 
-**Superseded the same day** by the section below: `drawnTo` is gone, and the set is `bev-topo-14`.
+**Changed the same day** (below): the set is now `bev-topo-14`, which also has zooms 13 and 14, for "BEV redrawn" picked by name.
 
 ## Vectors at every zoom (2026-12-21)
 
 **Decided** (asked by the maintainer): Austria is drawn from vectors all the way in, as Italy and Sweden.
 
+**Changed after seeing it** (the maintainer): in Auto, BEV's own 1:50 000 is back up close, for its rock, scree and marked
+trails, which no open vector data has for the whole country. The vectors draw to zoom 12.3 (`drawnTo` in `bev-topo.ts`).
+Picked by name, "BEV redrawn" is drawn at every zoom. The finer terrain (Mapterhorn) stays.
+
+**Known: the relief is drawn twice there.** BEV's map has relief drawn in, and in Auto our hillshade lies over it too, as
+it always has. Picked by name, "BEV" has none on top. Tried: BEV's map above the hillshade from zoom 12.3. It is much
+clearer, but at the border it covered Italy's map, as Austria's outline (Natural Earth's) is off by a kilometre or
+more there. It needs an exact outline first, for instance from the 1:250 000's borders (`VERWALTUNGSGRENZEN_F`).
+
 **Where the data comes from.** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets, but two other open BEV
 sets cover all of Austria: the landscape model (DLM, near 1:10 000: roads, paths, water, glaciers, lifts, huts, names) and
-the contour lines of the 1:50 000 (every 20 m). Zooms 13 and 14 are made from those. The towns' ground is still
-the 1:250 000's, so its edges are coarse up close. The DLM has no forest, and the 1:250 000's was off by hundreds of
-metres around Innsbruck, so the forest is ESA WorldCover's (10 m, from satellites, CC BY 4.0). BEV has its 1:50 000 forest
-as vectors for the whole country too (`KM50-V_WALD`, 331 MB): better, and not used yet. Buildings (2.6 GB of downloads)
-are left out.
+the contour lines (every 20 m) and the forest of the 1:50 000. Zooms 13 and 14 are made from those. Towns are their buildings there
+(4.6 million, 2.6 GB of downloads): the 1:250 000's ground under towns cut straight through them, so it ends at zoom 12.
+
+The forest was first ESA WorldCover's (from satellites), as the DLM has none and the 1:250 000's was off by hundreds of
+metres around Innsbruck. BEV's own (`KM50-V_WALD`) replaced it: its edges are the paper map's. BEV doesn't say what its codes
+are, so they were held against the paper map at 415 places over the country: 1 and 3 are green there (97–98 %), 2 and 4
+are clearings.
 
 **Compared with the paper map** (Kalkkögel, Nordkette, Stubai). The first try lost much that the DLM does have. Added from
 it: summit crosses, avalanche and rockfall barriers, springs, waterfalls, caves, inns, hunting huts, chapels, churches,
@@ -260,12 +271,12 @@ to zoom 12 only: up close they lie visibly wrong. BEV publishes KM50-V sheet by 
 such a sheet: about half of what it found was right. The map shows only what the data says.
 
 **A new set name, `bev-topo-14`.** The first set, `bev-topo`, ends at zoom 12. Had the name stayed, an app meeting the old
-file would find a set that answers, skip the pictures and draw nothing new from zoom 13. Now it finds no set, and BEV's
+file would find a set that answers, and "BEV redrawn" would have nothing finer from zoom 13. Now it finds no set, and BEV's
 pictures show until the new file is uploaded.
 
 **No more double downloads.** Pictures under one of our own vector maps used to load as well, unseen. Now the app asks
 once whether the vector set answers there, and skips the pictures if it does (`drawnBy` in `mapStack.ts`, `answers` in
 `tileFetch.ts`). It holds for Italy and Sweden too.
 
-**What stays of the pictures:** `bev-oek`, as Italy's `igmi`: offline packs hold pictures only, and it shows where our set
-can't be reached. basemap.at alone would leave packs without contour lines.
+**What the pictures are for:** `bev-oek` shows up close in Auto, offline packs hold it (pictures only), and it shows where
+our set can't be reached. basemap.at alone would leave packs without contour lines.

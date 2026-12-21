@@ -144,7 +144,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       { 'line-color': '#4a2f27', 'line-width': by(13, 0.8, 16, 2) },
       { minzoom: 13, layout: { 'line-cap': 'round' } },
     ),
-    fill('building', { 'fill-color': '#8a827a' }, { minzoom: 13.5 }),
+    fill('building', { 'fill-color': '#8a827a' }, { minzoom: 13 }),
     line('rail', 'rail', { 'line-color': '#55504b', 'line-width': by(7, 0.4, 9, 0.6, 15, 1.8) }),
     line(
       'road-case',
