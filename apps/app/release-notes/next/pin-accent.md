@@ -1,0 +1,1 @@
+- The pin where you tap the map is in the theme's accent colour, like your own location.
