@@ -795,7 +795,7 @@ export function MapView(p: Props) {
     const m = map.current;
     if (!m) return;
     if (!p.pick) return void marker.current?.remove();
-    marker.current ??= new maplibregl.Marker({ color: '#2255cc' });
+    marker.current ??= new maplibregl.Marker({ color: 'var(--accent)' });
     marker.current.setLngLat([p.pick.lon, p.pick.lat]).addTo(m);
   }, [p.pick]);
 
