@@ -306,7 +306,9 @@ LAYERS = [
         ),
     ),
     Layer("contour", "cv_liv", ["cv_liv_q"], contour),
-    Layer("scarp", "scarpt", ["scarpt_con"], lambda _: (14, {})),
+    # The newer kind (93, all of Aosta Valley's) is drawn with its low side on the right: 93 % of 2,100 sampled in Aosta
+    # Valley, against the contour lines. The older kinds (01, 02) point either way, so they get no side.
+    Layer("scarp", "scarpt", ["scarpt_con"], lambda c: (14, {"side": 1} if c == "93" else {})),
     Layer("path", "el_vms", ["el_vms_ty"], lambda t: (12, {"kind": PATHS.get(t, "path")})),
     Layer("road", "tr_str", ["tr_str_ty", "tr_str_cf", "tr_str_sed", "tr_str_nom"], road),
     Layer("rail", "el_fer", ["el_fer_sed"], lambda s: (9, {"tunnel": 1} if s == "03" else {})),

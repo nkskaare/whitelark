@@ -107,7 +107,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'contour',
       {
         'line-color': '#3d3833',
-        'line-opacity': by(12.5, 0.3, 14, 0.6),
+        'line-opacity': by(12.5, 0.3, 14, paper.rockInk ?? 0.6),
         'line-width': by(13, 4, 14, 6, 16, 15),
         'line-dasharray': [0.13, 0.45],
       },
@@ -151,7 +151,29 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       },
       { minzoom: 10, filter: ['has', 'index'] },
     ),
-    line('scarp', 'scarp', { 'line-color': '#6f6a64', 'line-width': by(14, 0.35, 17, 1.2) }, { minzoom: 14 }),
+    line(
+      'scarp',
+      'scarp',
+      { 'line-color': paper.scarp ?? '#6f6a64', 'line-width': by(14, paper.scarp ? 0.5 : 0.35, 17, 1.2) },
+      { minzoom: 14 },
+    ),
+    // Teeth on the low side (the right, as the line runs), only where the tiles say: short dashes of a wide line, set
+    // off to that side.
+    ...(paper.scarp
+      ? [
+          line(
+            'scarp-teeth',
+            'scarp',
+            {
+              'line-color': paper.scarp,
+              'line-width': by(14.5, 1.6, 17, 4),
+              'line-offset': by(14.5, 0.8, 17, 2),
+              'line-dasharray': [0.3, 1.2],
+            },
+            { minzoom: 14.5, filter: ['has', 'side'], layout: { 'line-cap': 'butt' } },
+          ),
+        ]
+      : []),
     fill('water', { 'fill-color': paper.water, 'fill-outline-color': paper.waterLine }),
     line(
       'stream',

@@ -22,6 +22,11 @@ export interface Paper {
   namesOver?: true;
   /** Springs, waterfalls and other small signs get their place before the spot heights: where the data is full of heights. */
   signsFirst?: true;
+  /** Scarps (sudden steps in the slope) in this colour, with teeth on the low side where the tiles say which it is
+   *  (`side`), as on IGMI's sheets. Else thin grey lines. */
+  scarp?: string;
+  /** How dark the rock ticks are when zoomed in, 0 to 1 (0.6 if not said). */
+  rockInk?: number;
   /** The picture bogs are filled with (patterns.ts). */
   marsh: string;
   road: { motorway: string; main: string; other: string; edge: string; mainEdge: string };
@@ -43,6 +48,8 @@ export const IGMI: Paper = {
   contourFrom: 13,
   from: { peak: 11.5, village: 11, river: 13, hut: 12, lift: 12 },
   signsFirst: true,
+  scarp: '#9a6a3c', // IGMI's legend: a brown line with teeth, like an embankment's
+  rockInk: 0.85, // IGMI's legend: rock in black strokes
   marsh: 'marsh',
   road: { motorway: '#e2894a', main: '#f3bd6b', other: '#ffffff', edge: '#7b7267', mainEdge: '#7b7267' },
   trail: '#c0342b',

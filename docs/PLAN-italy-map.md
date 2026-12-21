@@ -27,8 +27,14 @@ drawn from. From it we can make our own vector tiles, with a style made for read
   as scree dots. The data can't tell the two apart, and splitting them by slope would be guessing, so it stays so.
 - 2026-12-22, **IGMI's legend for its automatic 1:25,000 sheets** (`legenda_dbsn_auto_25k.jpg` on IGMI's site; the
   sheets are drawn from the DBSN alone): _scarpata_ is a brown line with teeth on its low side, like an embankment;
-  rock (`roccia`) is black hachures over an area; moraine black dots; sand finer dots; glacier blue contours. Use it
-  when Italy's map is styled nearer its paper map (to do): ours draws scarps grey and rock as grey ticks.
+  rock (`roccia`) is black hachures over an area; moraine black dots; sand finer dots; glacier blue contours. A copy
+  is in [docs/maps/igmi-dbsn-25k-legend.jpg](maps/igmi-dbsn-25k-legend.jpg).
+- 2026-12-22, **styled after that legend:** scarps brown (`papers.ts`, `scarp`), with teeth on the low side where the
+  data says which side that is, and the rock strokes darker (`rockInk`). Which side is low: kind `93` lines run with it
+  on their right (93 % of 2,100 sampled in Aosta Valley, 38 of 42 in Sondrio, judged by the contour lines 40 m to each
+  side); kinds `01` and `02` point either way (Sondrio: 147 / 205 and 392 / 213), so they get no teeth rather than
+  wrong ones. The builder marks kind `93` with `side` (`build_igmi_map.py`). The style works on the live tiles too,
+  without the teeth; they come with the next build of `igmi-topo`.
 
 ## The source
 
