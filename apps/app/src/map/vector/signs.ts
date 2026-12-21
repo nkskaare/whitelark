@@ -38,7 +38,7 @@ export const SIGNS: Record<string, Sign> = {
   tower: { label: 'Tower', color: BLACK, path: 'M5 3 H13 V6 H11.5 V15 H6.5 V6 H5 Z' },
   monument: { label: 'Monument', color: BLACK, path: 'M9 2 L11 5 V12 H13 V15 H5 V12 H7 V5 Z' },
   wayside: {
-    label: 'Wayside cross or shrine',
+    label: 'Cross or shrine',
     color: BLACK,
     path: 'M8.3 5 H9.7 V7.5 H12 V9 H9.7 V14 H8.3 V9 H6 V7.5 H8.3 Z',
   },
@@ -48,6 +48,12 @@ export const SIGNS: Record<string, Sign> = {
     label: 'Waterfall',
     color: BLUE,
     path: 'M3 3 H15 V5 H3 Z M4 6 H6 V12 H4 Z M8 6 H10 V14 H8 Z M12 6 H14 V12 H12 Z',
+  },
+  camping: { label: 'Campsite', color: BLUE, path: 'M9 3 L17 15 H1 Z M9 8 L5.5 13.5 H12.5 Z' },
+  viewpoint: {
+    label: 'Viewpoint',
+    color: BLUE,
+    path: 'M8.2 3 H9.8 V9 H8.2 Z M3.6 5.2 L4.8 4.1 L8 8.6 L6.9 9.4 Z M14.4 5.2 L13.2 4.1 L10 8.6 L11.1 9.4 Z M5 11 H13 V13 H5 Z',
   },
   liftstation: { label: 'Lift station', color: BLACK, path: 'M5 5 H13 V13 H5 Z' },
   station: { label: 'Railway station', color: RED, path: 'M3 5 H15 V13 H3 Z M5 7 V11 H13 V7 Z' },

@@ -82,3 +82,23 @@ export const BEV: Paper = {
   terrainName: '#6a5a48',
   italic: false,
 };
+
+/** After IGN's own hiking map: white ground, fresh green forest, blue water, orange-brown contour lines, red and
+ *  yellow roads. */
+export const IGN: Paper = {
+  land: '#fdfdfb',
+  wood: { far: ['#bddca6', '#c8e3b0', '#dbebc9'], near: ['#d0e8bf', '#daeec9', '#e8f2db'] },
+  water: '#aedcf3',
+  waterLine: '#3a93cc',
+  waterName: '#1d6ea8',
+  contour: '#c78a4e',
+  contourIndex: '#b06f33',
+  contourFrom: 13,
+  from: { peak: 11, village: 10, river: 11, hut: 12, lift: 12 },
+  summitDot: true,
+  marsh: 'marsh',
+  road: { motorway: '#d8432f', main: '#ee8f3f', other: '#ffe89a', edge: '#8a7f70', mainEdge: '#93452a' },
+  trail: '#c2315f',
+  terrainName: '#4a4743',
+  italic: false,
+};

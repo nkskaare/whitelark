@@ -70,7 +70,10 @@ map they are after.** Sweden keeps our own drawing. Lantmäteriet's own pages sa
 Topografi 50 as vectors is the data behind the 1:50 000, so its rock and boulder ground could instead be added to our own map.
 Not checked: how either looks in the mountains (no sample without an account), and the size of the files.
 
-### The map on Min karta (the one the user meant; looked into 2026-12-21, not decided)
+### The map on Min karta (the one the user meant)
+
+**Decided 2026-12-21 (the user): no.** It is the same map as ours, drawn differently, so there is no point in hosting it.
+Sweden keeps our own drawing. What was found:
 
 [Topografisk webbkarta Nedladdning, raster](https://geotorget.lantmateriet.se/geodataprodukter/topografisk-webbkarta-nedladdning-raster-api):
 the same map as Min karta, as pictures. The free live service closes, this download stays.
@@ -84,9 +87,9 @@ the same map as Min karta, as pictures. The free live service closes, this downl
   What makes it look different: contour lines every 10 m already at zoom 12.8 (ours every 25 m until 14.5), white glaciers with strong blue
   lines, hut names earlier, Sami names next to the Swedish, and no hillshade.
 
-Two ways there:
+Two ways there, if it comes up again:
 
-1. **Draw ours more like it** (recommended to try first): colours and names in the app. Contour lines every 10 m are in our tiles from
+1. **Draw ours more like it**: colours and names in the app. Contour lines every 10 m are in our tiles from
    zoom 14, so zooms 12 and 13 must be built again for them.
 2. **Host the pictures:** works in offline packs too, but a very large download, and more to store.
 

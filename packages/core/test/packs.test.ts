@@ -46,6 +46,7 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'igmi-topo',
     'ign',
     'ign-contours',
+    'ign-topo',
     'swisstopo',
     'lantmateriet-topo',
     'kartverket',
@@ -85,7 +86,13 @@ test("in France: OpenTopoMap skipped under IGN, and IGN's contour lines drawn ov
     [
       ['ign', 'whole'],
       ['ign-contours', 'whole'],
+      ['ign-topo', 'whole'], // our drawing on top; the two under it are only for where it doesn't answer
     ],
+  );
+  assert.deepEqual(
+    packTileLayers(basemap('topo'), z, x, y).filter((t) => t.layer.map.id === 'ign-topo'),
+    [],
+    'vector tiles never go in a pack',
   );
 });
 

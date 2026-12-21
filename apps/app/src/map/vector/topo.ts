@@ -1,6 +1,6 @@
 // Our drawing of a country's topo map from its vector tiles, bottom layer first: Italy's (`igmi-topo`,
-// pipeline/packs/build_igmi_map.py), Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py) and Austria's (`bev-topo-14`,
-// build_bev_topo.py). The tiles name the same things the same way; what a country's data doesn't have
+// pipeline/packs/build_igmi_map.py), Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py), Austria's (`bev-topo-14`,
+// build_bev_topo.py) and France's (`ign-topo`, build_ign_map.py). The tiles name the same things the same way; what a country's data doesn't have
 // is simply not drawn.
 // The colours, the lettering and the zooms names start at are the country's own (papers.ts).
 // Made for reading terrain: contour lines and rock first, a calm ground under them, colour only where it says something.
@@ -13,7 +13,7 @@ const FONT = ['Helvetica Neue', 'Arial', 'sans-serif'];
 const BOLD = ['Helvetica Neue Bold', 'Arial Bold', 'sans-serif'];
 const ITALIC = ['Helvetica Neue Italic', 'Arial Italic', 'sans-serif'];
 const by = (...stops: unknown[]) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
-const kind = (...pairs: string[]) => ['match', ['get', 'kind'], ...pairs];
+const kind = (...pairs: (string | string[])[]) => ['match', ['get', 'kind'], ...pairs];
 const is = (...kinds: string[]) => ['in', ['get', 'kind'], ['literal', kinds]];
 const onIce = (ice: string, land: string) => ['case', ['has', 'ice'], ice, land];
 /** The corner the mapmaker placed a name from, where the tiles say so. */
@@ -60,9 +60,9 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     fill('wood', {
       'fill-color': by(
         9,
-        kind('birch', paper.wood.far[2], 'broadleaf', paper.wood.far[1], paper.wood.far[0]),
+        kind(['birch', 'open'], paper.wood.far[2], 'broadleaf', paper.wood.far[1], paper.wood.far[0]),
         14,
-        kind('birch', paper.wood.near[2], 'broadleaf', paper.wood.near[1], paper.wood.near[0]),
+        kind(['birch', 'open'], paper.wood.near[2], 'broadleaf', paper.wood.near[1], paper.wood.near[0]),
       ),
       'fill-opacity': 0.95,
     }),
@@ -70,6 +70,8 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'fill-color': kind(
         'rock',
         '#d9d6d1',
+        'mineral', // bare ground, rock and scree not told apart (France)
+        '#e0ddd8',
         'scree',
         '#e6e3dd',
         'moraine',
@@ -135,7 +137,19 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     ),
     line('scarp', 'scarp', { 'line-color': '#6f6a64', 'line-width': by(14, 0.35, 17, 1.2) }, { minzoom: 14 }),
     fill('water', { 'fill-color': paper.water, 'fill-outline-color': paper.waterLine }),
-    line('stream', 'stream', { 'line-color': paper.waterLine, 'line-width': by(9, 0.4, 14, 1, 17, 2.4) }),
+    line(
+      'stream',
+      'stream',
+      { 'line-color': paper.waterLine, 'line-width': by(9, 0.4, 14, 1, 17, 2.4) },
+      { filter: ['!', ['has', 'dry']] },
+    ),
+    // Dashed where it runs dry part of the year, where the tiles say so.
+    line(
+      'stream-dry',
+      'stream',
+      { 'line-color': paper.waterLine, 'line-width': by(9, 0.4, 14, 0.9, 17, 2), 'line-dasharray': [6, 2.5] },
+      { filter: ['has', 'dry'] },
+    ),
     // Rows of fences and nets against avalanches and falling rock; the single ones are so short that the round ends make
     // them a dot.
     line(
@@ -365,7 +379,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'text-size': by(13, 10.5, 16, 13),
         'text-variable-anchor': ['left', 'right', 'top'],
         'text-radial-offset': 0.4,
-        'text-padding': 8,
+        'text-padding': paper.summitDot ? 2 : 8, // beside a summit's own name
       },
       paint: { 'text-color': '#4a4540' },
     }),

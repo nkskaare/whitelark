@@ -78,9 +78,12 @@ const PICTURES: Record<string, () => ImageData> = {
   ...Object.fromEntries(Object.entries(SIGNS).map(([kind, s]) => [`stop-${kind}`, sign(s.color, s.path)])),
 };
 
-/** Gives the map the pictures its vector maps ask for. */
+/**
+ * Gives the map the pictures its vector maps ask for. By the resolver, which the tile waits for: the "styleimagemissing"
+ * event comes after the tile has its answer, so the first tile with a hut would be drawn without its sign.
+ */
 export function addPatterns(m: MlMap) {
-  m.on('styleimagemissing', ({ id }) => {
+  m.setMissingStyleImageResolver(async (id) => {
     if (PICTURES[id] && !m.hasImage(id)) m.addImage(id, PICTURES[id](), { pixelRatio: RATIO });
   });
 }

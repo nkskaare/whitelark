@@ -1,0 +1,1 @@
+- The signs on the maps we draw ourselves (huts, springs, crosses and the like) no longer go missing at times.

@@ -15,7 +15,13 @@ test('tilesets: BEV is a prebuilt tile set', () => {
   const bev = basemap('bev').tiles!;
   assert.ok(isTileset(bev));
   assert.equal(tilesets().get('bev-oek'), bev);
-  assert.deepEqual([...tilesets().keys()].sort(), ['bev-oek', 'bev-topo-14', 'igmi-topo', 'lantmateriet-topo']);
+  assert.deepEqual([...tilesets().keys()].sort(), [
+    'bev-oek',
+    'bev-topo-14',
+    'igmi-topo',
+    'ign-topo',
+    'lantmateriet-topo',
+  ]);
   assert.equal(tilesetKey('bev-oek'), 'tilesets/bev-oek.pmtiles');
   assert.equal(
     tilesetTileUrl('https://example.org/api/tilesets', 'bev-oek', 14, 8710, 5760),

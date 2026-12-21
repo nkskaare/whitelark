@@ -49,8 +49,8 @@ test('Auto: each country gets its own map, and swisstopo the first 2 km of Austr
 test('Auto: around Mont Blanc and along the Swiss–Italian border, each country gets its own map', () => {
   for (const stack of auto) {
     for (const [name, p, want] of [
-      ['Chamonix', { lat: 45.92, lon: 6.87 }, 'ign'],
-      ['Annecy', { lat: 45.9, lon: 6.13 }, 'ign'],
+      ['Chamonix', { lat: 45.92, lon: 6.87 }, 'ign-topo'],
+      ['Annecy', { lat: 45.9, lon: 6.13 }, 'ign-topo'],
       ['Geneva', { lat: 46.2, lon: 6.15 }, 'swisstopo'],
       ['Verbier', { lat: 46.1, lon: 7.23 }, 'swisstopo'],
       ['Zermatt', { lat: 46.02, lon: 7.75 }, 'swisstopo'],

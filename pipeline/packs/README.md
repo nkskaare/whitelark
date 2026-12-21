@@ -62,4 +62,17 @@ Vector tiles from Lantmäteriet's Topografi 10 (CC BY 4.0), zooms 11–14, and i
 is ordered by hand with a free account (the script's header says how) and put in `cache/lantmateriet/`, which needs about
 45 GB. Built in blocks that are kept (`--again` makes them anew). The app draws it as Italy's; its map file is
 `packages/core/src/maps/sweden/lantmateriet.ts`, the plan `docs/PLAN-sweden-map.md`. What the vector builders share is in
-`vector_tiles.py`.
+`vector_tiles.py`, and what those that build region by region (Italy, France) share in `regions.py`.
+
+## France's topo map (`ign-topo`)
+
+```bash
+uv run build_ign_map.py 074      # Haute-Savoie: 0.6 GB downloaded once, 3 minutes
+uv run build_ign_map.py 074 073  # more departments
+```
+
+Vector tiles from IGN's open databases (BD TOPO, contour lines, OCS GE; Licence Ouverte 2.0), zooms 8–14, and 4–7 made
+from those, in `cache/ign-topo.pmtiles`. Each department is built on its own (`cache/ign-parts/`) and then joined. The app
+draws it as Italy's; its map file is `packages/core/src/maps/france/ign-data.ts`, the plan `docs/PLAN-france.md`.
+**Upload it only with all of France in it:** the app shows no other map where the set's coarsest tiles are, so the
+departments left out would be white.

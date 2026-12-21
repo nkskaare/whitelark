@@ -4,6 +4,7 @@ import { BasemapAt } from './austria/basemap-at';
 import { Bev } from './austria/bev';
 import { BevTopo } from './austria/bev-topo';
 import { Ign } from './france/ign';
+import { IgnData } from './france/ign-data';
 import { EsriImagery } from './global/esri';
 import { OpenTopoMap } from './global/opentopomap';
 import { Sentinel2 } from './global/sentinel2';
@@ -18,6 +19,7 @@ export const MAP_CLASSES: MapClass[] = [
   Kartverket,
   Lantmateriet, // our own drawing of its data, under Kartverket, which is empty past Norway
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
+  IgnData, // our own drawing of IGN's data, over Plan IGN, which shows where ours can't be reached
   Ign, // above IGMI: takes the slivers between France's and Italy's outlines
   IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows where ours can't be reached
   Igmi,

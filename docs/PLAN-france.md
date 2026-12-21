@@ -33,6 +33,8 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
   Online only it is free under 10 million transactions a year (160 million tiles); keeping tiles on a device costs
   €6 a user a year. Each self-hoster would need their own. Not used; Plan IGN stays for now.
   The user wants to ask IGN what a free, open-source project can get; a letter is drafted, not sent.
+- 2026-12-21: **our own drawing tried** from IGN's open databases ("Our own drawing of France" below): Haute-Savoie built and
+  drawn. All of France waits for the user's yes (decision K), and for its upload.
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 
@@ -163,17 +165,62 @@ Each step: tests, the browser at a place in France, `apps/app/README.md`, a rele
 - SCAN 25 or RGE ALTI 5 m in packs, if their terms allow.
 - The Pyrenees with Spain's and Andorra's services (both on EAWS: `ES-CT`, `ES-AR`, `AD`).
 
-## Drawing France from IGN's open vector tiles (looked into 2026-12-21, not decided)
+## Our own drawing of France (`ign-topo`)
 
-IGN serves vector tiles with no key and with CORS (`https://data.geopf.fr/tms/1.0.0/<layer>/{z}/{x}/{y}.pbf`). Looked at in
-Chamonix, on the Mont Blanc and in the Écrins:
+As for Italy and Sweden: vector tiles from open data, drawn by the app (`pipeline/packs/build_ign_map.py`,
+`packages/core/src/maps/france/ign-data.ts`). Asked for by the user 2026-12-21. **A trial of Haute-Savoie (074) is built
+and drawn; the rest of France is not.**
 
-- `PLAN.IGN`: paths and tracks, roads, lifts, buildings, huts and shelters, crosses, springs, waterfalls, caves, forest by
-  type, glaciers with crevasses, contour lines every 40 m, spot heights, summit and place names. Zoom 14 tiles: 24 to
-  130 kB.
-- `ISOHYPSE`: contour lines every 5 m with their height, from zoom 14.
-- **No rock drawing or scree** in the tiles looked at. That is in SCAN 25 only, whose terms rule it out here.
+### What it is made from
 
-So the app could draw France in the same style as Italy, straight from IGN's tiles, with nothing to build or host.
-Not checked: the limits on use for this service (they are documented as none for WMTS), the vector tiles' licence as stated by
-IGN for each layer, and the rest of France. Offline packs hold pictures, so they would stay as they are.
+All under Etalab's Licence Ouverte 2.0 (credit IGN), no key, one set of archives per department:
+
+| Data                                   | What we take                                                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BD TOPO                                | roads, paths, signed walking routes, lifts, water (dry part of the year or not), glaciers, woods by type, buildings, huts and shelters, springs, waterfalls, crosses, avalanche fences, all names |
+| COURBE                                 | contour lines every 10 m (IGN has every 5 m)                                                                                                                                                      |
+| OCS GE, the ground's cover             | bare ground                                                                                                                                                                                       |
+| Plan IGN's vector tiles (one zoom, 13) | spot heights: they are in none of the databases as points                                                                                                                                         |
+
+Only what the data holds is drawn; nothing is traced from a picture or worked out:
+
+- **Rock and scree look the same.** IGN's data says "bare ground" for both. The rock drawing is in SCAN 25 only, whose terms
+  rule it out here.
+- **Summit heights stand by themselves**, not under the summit's name. Names and measured heights are some 30 m apart (77 m at
+  Aiguille du Midi), so pairing them would be a guess.
+
+### Against Plan IGN (Chamonix, the Aiguilles, the valley)
+
+Ours has contour lines every 10 m (Plan IGN's are 40 m, faint), bare ground, the signed routes, sharper lines and names at
+every zoom. Plan IGN has a few more small names at the same zoom, where ours leaves out what doesn't fit.
+
+### Why not straight from IGN's own vector tiles
+
+`PLAN.IGN` (`https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf`) could be drawn with nothing to build or host, and IGN's
+[limits page](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/limites-d-usage/)
+gives no request limit for it. But it has contour lines every 40 m and no bare ground, its layers follow IGN's own drawing and
+can change under us, and every map view would lean on IGN's servers.
+
+### All of France or nothing
+
+The app shows Plan IGN under ours only where our set doesn't answer, and asks that once, by the set's coarsest tile. With
+only Haute-Savoie in the set, the rest of the French Alps is white (seen in the browser). So:
+
+- the set goes to the remote bucket only when it holds all of France;
+- until then nothing changes for users: the set answers 404 and Plan IGN shows, as before;
+- if only the Alps are wanted, the map file needs the Alps' own outline.
+
+### What it takes
+
+- **Haute-Savoie:** 0.67 GB downloaded, 3 minutes in all, 64 MB of tiles, the largest 148 kB (zoom 10).
+- **All of France:** about 56 GB to download (41 GB of BD TOPO and contour lines, from IGN's own lists; the ground's cover
+  reckoned from 18 departments), one file at a time as IGN's limit asks, and some hours of building. By Haute-Savoie's
+  measure 5 to 7 GB of tiles; more than Austria's largest set.
+- **The French Alps only** (Haute-Savoie and 04, 05, 06, 26, 38, 73): 5.0 GB more to download, about half a GB of tiles.
+- After the build: `pnpm tilesets:upload ign-topo` (local), `--remote` for everyone, run or approved by the maintainer. The
+  set is new, so the app works before and after it.
+
+### Decisions
+
+- J. **Draw France from IGN's databases** (the user, 2026-12-21: try it). The trial is done.
+- K. **How much to build:** all of France (proposed), or the French Alps first with their own outline. Not decided.
