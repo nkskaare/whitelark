@@ -20,8 +20,15 @@ drawn from. From it we can make our own vector tiles, with a style made for read
   lines, all of kind `93`, half of them 4 m long or less (Sondrio: 12,500, kinds 01 and 02). Drawn dark for a test,
   they lie thickest on low farmed slopes: road banks, the edges of terraces and fields, gully banks. Monte Emilius, all
   rock, has none. So they are slope edges like other provinces', mapped more finely from the region's 1:10,000 map,
-  **not a drawing of rock**. They stay thin and grey. Aosta Valley's rock is missing from IGMI's data, not hidden in it;
-  IGMI's sheet there draws its rock some other way, which we haven't found.
+  **not a drawing of rock**. They stay thin and grey.
+- 2026-12-22, **where Aosta Valley's rock is:** in its ground table (`f_nter`) the region coded rock and scree together
+  as `05` (913 km², with `06` 467 km²) and used no `01`. Monte Emilius, Grivola, the Matterhorn and the Grandes
+  Jorasses all sit on `05`; in Sondrio such summits are `01` (204 km²) with `05` round them. So we draw Aosta's rock
+  as scree dots. The data can't tell the two apart, and splitting them by slope would be guessing, so it stays so.
+- 2026-12-22, **IGMI's legend for its automatic 1:25,000 sheets** (`legenda_dbsn_auto_25k.jpg` on IGMI's site; the
+  sheets are drawn from the DBSN alone): _scarpata_ is a brown line with teeth on its low side, like an embankment;
+  rock (`roccia`) is black hachures over an area; moraine black dots; sand finer dots; glacier blue contours. Use it
+  when Italy's map is styled nearer its paper map (to do): ours draws scarps grey and rock as grey ticks.
 
 ## The source
 
