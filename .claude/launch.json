@@ -1,6 +1,12 @@
 {
   "version": "0.0.1",
   "configurations": [
+    {
+      "name": "compare-igmi",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--project", "pipeline/packs", "pipeline/packs/compare_igmi.py"],
+      "port": 5310
+    },
     { "name": "app", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitelark/app", "dev"], "port": 5199 },
     {
       "name": "app-try",

@@ -3,7 +3,18 @@ name = "whitelark-packs"
 version = "0.1.0"
 description = "Builds the map tile sets Whitelark hosts (PMTiles)"
 requires-python = ">=3.12"
-dependencies = ["rasterio", "numpy", "pillow", "pmtiles", "mercantile", "pyproj", "requests"]
+dependencies = [
+    "rasterio",
+    "numpy",
+    "pillow",
+    "pmtiles",
+    "mercantile",
+    "pyproj",
+    "requests",
+    "mapbox-vector-tile>=2.3.0",
+    "pyogrio>=0.13.0",
+    "shapely>=2.2.0",
+]
 
 [tool.ruff]
 line-length = 120

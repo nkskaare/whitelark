@@ -245,7 +245,11 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
       through our service so the key stays on the server.
     - Trafikverket road weather stations (Sweden): free API key.
     - SLF IMIS snow and weather stations (Switzerland): turned out open (`measurement-api.slf.ch`), done.
-    - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): no open feed found; ask them for one.
+    - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): **found 2026-12-21** in EAWS's daily files
+      (`static.avalanche.report/eaws_bulletins/<day>/<day>-SE.json`), the source `docs/PLAN-france.md` plans for
+      France. To check: the licence, as for the other countries there.
+    - **To do next for Sweden** (asked 2026-12-21), in this order: the topo map from Lantmäteriet (check first whether
+      it still needs a key and what it covers), the avalanche forecasts, then Trafikverket's stations.
 
 12. **Austria** (asked 2026-12-11; plan and live checks in `docs/PLAN-austria.md`), as a region like Switzerland: an
     entry in the source registry, adapters per source, a box for the builder. The first candidates:
