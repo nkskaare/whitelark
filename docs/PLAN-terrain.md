@@ -50,6 +50,8 @@ ground steeper than 30° went from 30–55 % to 35–62 %.
 
 - **Central and southern Italy** have only TINITALY's 10 m behind Mapterhorn: poor in the Apuan Alps and at Gran Sasso,
   where seams between its map sheets show as thin lines in the slope layer.
+  At Corno Grande's rock walls neither side is right: at 63 surveyed heights where the terrain and IGMI's contours are
+  more than 40 m apart, both are off by 50–60 m (half of them more). No better open data was found there.
 - **Slovenia** still has EU-DEM; Mapterhorn has fine terrain there. It needs an outline.
 - **The wind model** (`services/wind`) still reads AWS's tiles: it needs a WebP decoder in Node, and its cells are
   coarser than the difference matters for.

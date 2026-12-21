@@ -242,9 +242,12 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     each port, in which order, per region, with "Auto: the best model here" and a manual choice), then the open
     sources: SMHI stations, MeteoSwiss ICON-CH1/CH2, the SLF bulletin, swisstopo, finer weather tiles where the model
     is finer. **Later, they need a key, an account or a mailing list:**
-    - Lantmäteriet topowebb (Sweden's topo map): **closes 2026-12-31** (checked 2026-12-21). Instead: Topografi 50 as
-      vector data (CC0, free; GeoPackage, contour lines every 10 m in the mountains, 5 m elsewhere), drawn by us like Italy's (`docs/PLAN-italy-map.md`), or its ready-made raster cache to
-      download (free). Both are ordered in Geotorget with a free account. The live tiles that stay cost money.
+    - Lantmäteriet topowebb (Sweden's topo map): **closes 2026-12-31** (checked 2026-12-21). Instead: **Topografi 10
+      Nedladdning, vektor** (CC BY 4.0, free, 1:10,000, GeoPackage per county or for the whole country), drawn by us as
+      vector tiles, as Italy's (`docs/PLAN-italy-map.md`). Checked in its documentation 2026-12-21: contour lines every
+      5 m over the whole country, spot heights, glaciers, bogs, marked mountain trails, place names. It is ordered with
+      a (free) Geotorget account. The same map as pictures, Karta 1:10 000 Nedladdning, raster, is on an open FTP server
+      without an account: 21,896 squares at 1 m a pixel, 92.5 GB, too much for us to host at full detail.
     - Trafikverket road weather stations (Sweden): free API key.
     - SLF IMIS snow and weather stations (Switzerland): turned out open (`measurement-api.slf.ch`), done.
     - Sweden's avalanche forecasts (Naturvårdsverket, lavinprognoser.se): **found 2026-12-21** in EAWS's daily files
