@@ -173,21 +173,43 @@ and drawn; the rest of France is not.**
 
 ### What it is made from
 
-All under Etalab's Licence Ouverte 2.0 (credit IGN), no key, one set of archives per department:
+IGN's data is under Etalab's Licence Ouverte 2.0 (credit IGN), no key, one set of archives per department.
+OpenStreetMap's is under the ODbL (credit its contributors), from Geofabrik's extracts. As a part of OpenStreetMap's
+database is in the tiles, **the whole set is under the ODbL**, as Italy's is.
 
-| Data                                   | What we take                                                                                                                                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BD TOPO                                | roads, paths, signed walking routes, lifts, water (dry part of the year or not), glaciers, woods by type, buildings, huts and shelters, springs, waterfalls, crosses, avalanche fences, all names |
-| COURBE                                 | contour lines every 10 m (IGN has every 5 m)                                                                                                                                                      |
-| OCS GE, the ground's cover             | bare ground                                                                                                                                                                                       |
-| Plan IGN's vector tiles (one zoom, 13) | spot heights: they are in none of the databases as points                                                                                                                                         |
+| Data                                      | What we take                                                                                                                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BD TOPO                                   | roads, paths, signed walking routes, lifts, water (dry part of the year or not), glaciers, woods by type, buildings, huts and shelters, springs, waterfalls, crosses, avalanche fences, names |
+| COURBE                                    | contour lines every 10 m (IGN has every 5 m)                                                                                                                                                  |
+| OCS GE, the ground's cover                | bare ground                                                                                                                                                                                   |
+| Plan IGN's vector tiles (zooms 13 and 14) | spot heights and crevasses: they are in none of the databases                                                                                                                                 |
+| OpenStreetMap                             | rock, scree, cliffs, and the heights that go with the names of summits and passes                                                                                                             |
 
-Only what the data holds is drawn; nothing is traced from a picture or worked out:
+Only what the data holds is drawn; nothing is traced from a picture or worked out. IGN sells its rock drawing (SCAN 25) under
+terms that rule it out here, and its open data says "bare ground" for rock and scree alike. So the rock is OpenStreetMap's:
 
-- **Rock and scree look the same.** IGN's data says "bare ground" for both. The rock drawing is in SCAN 25 only, whose terms
-  rule it out here.
-- **Summit heights stand by themselves**, not under the summit's name. Names and measured heights are some 30 m apart (77 m at
-  Aiguille du Midi), so pairing them would be a guess.
+- **Rock, scree and cliffs** are mapped by volunteers, from aerial photos. Good in the high mountains, with gaps elsewhere: in
+  Haute-Savoie 254 km² of rock and 81 km² of scree, against 291 km² of bare ground by IGN's measure. Where only IGN has bare
+  ground, it stays plain grey. IGN's glaciers and woods go before OpenStreetMap's rock.
+- **The rock strokes** are ticks on the contour lines inside rock, as in Italy: closer where it is steeper. They show the
+  slope, not each rib and gully as SCAN 25's drawing does.
+
+**Heights of summits and passes.** IGN's names stand beside the summit, 30 m off and more, so the nearest spot height would be
+a guess. OpenStreetMap has name and height together at the summit (944 of 969 summits in Haute-Savoie). A name of IGN's gets
+the height of the one with the same name within 250 m; then
+
+- IGN's own spot height within 40 m and 3 m is taken where there is one;
+- where they differ by 4 to 10 m, OpenStreetMap's stands (Grands Charmoz: 3445, as on SCAN 25; IGN's point says 3441);
+- where IGN's point on the very same spot (10 m) differs by more, one is wrong: the name goes without a height.
+
+Summits and passes only OpenStreetMap names are added from zoom 13.
+
+**Names over the hillshade.** On steep rock the app's hillshade made names grey and hard to read. France's names, heights and
+signs lie over it (`namesOver` in `papers.ts`), kept off the maps drawn above ours (swisstopo, to 2 km past the border). Seen
+in the browser at the Aiguilles, the Swiss border, Pointe Percée and La Tournette. The other countries' maps are as before.
+
+**What SCAN 25 still has and ours hasn't:** the drawn ribs and gullies, and ski routes.
+Rock areas in OpenStreetMap are coarse in places (Pointe Percée: one large area, with straight edges).
 
 ### Against Plan IGN (Chamonix, the Aiguilles, the valley)
 
@@ -212,9 +234,10 @@ only Haute-Savoie in the set, the rest of the French Alps is white (seen in the 
 
 ### What it takes
 
-- **Haute-Savoie:** 0.67 GB downloaded, 3 minutes in all, 64 MB of tiles, the largest 148 kB (zoom 10).
+- **Haute-Savoie:** 1.2 GB downloaded (0.54 GB of it OpenStreetMap's Rhône-Alpes, which serves 8 departments), 4 minutes to
+  build, 68 MB of tiles, the largest 164 kB (zoom 9).
 - **All of France:** about 56 GB to download (41 GB of BD TOPO and contour lines, from IGN's own lists; the ground's cover
-  reckoned from 18 departments), one file at a time as IGN's limit asks, and some hours of building. By Haute-Savoie's
+  reckoned from 18 departments; OpenStreetMap's extract of France adds 5 GB), one file at a time as IGN's limit asks, and some hours of building. By Haute-Savoie's
   measure 5 to 7 GB of tiles; more than Austria's largest set.
 - **The French Alps only** (Haute-Savoie and 04, 05, 06, 26, 38, 73): 5.0 GB more to download, about half a GB of tiles.
 - After the build: `pnpm tilesets:upload ign-topo` (local), `--remote` for everyone, run or approved by the maintainer. The
@@ -223,4 +246,6 @@ only Haute-Savoie in the set, the rest of the French Alps is white (seen in the 
 ### Decisions
 
 - J. **Draw France from IGN's databases** (the user, 2026-12-21: try it). The trial is done.
+- L. **Rock, scree, cliffs and summit heights from OpenStreetMap** (the user, 2026-12-21, asked for them; OpenStreetMap is the
+  only open source found). It makes the set ODbL.
 - K. **How much to build:** all of France (proposed), or the French Alps first with their own outline. Not decided.

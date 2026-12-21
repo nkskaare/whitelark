@@ -1,16 +1,18 @@
 // Vector base maps (docs/PLAN-italy-map.md): our own drawing of a tile set, as MapLibre layers. The map's settings that
 // MapLibre has only for pictures (opacity, brightness, saturation) are worked into the colours here.
 import type { LayerSpecification } from 'maplibre-gl';
-import { BEV, IGMI, IGN, LANTMATERIET } from './papers';
+import { BEV, IGMI, IGN, LANTMATERIET, type Paper } from './papers';
 import { topo } from './topo';
 
-/** The drawing of each vector tile set, by its name. */
-const STYLES: Record<string, (source: string) => LayerSpecification[]> = {
-  'bev-topo-14': (source) => topo(source, BEV),
-  'igmi-topo': (source) => topo(source, IGMI),
-  'ign-topo': (source) => topo(source, IGN),
-  'lantmateriet-topo': (source) => topo(source, LANTMATERIET),
+/** How each vector tile set is drawn, by its name. */
+const PAPERS: Record<string, Paper> = {
+  'bev-topo-14': BEV,
+  'igmi-topo': IGMI,
+  'ign-topo': IGN,
+  'lantmateriet-topo': LANTMATERIET,
 };
+
+const NAMES_OVER = new Set(Object.entries(PAPERS).flatMap(([id, paper]) => (paper.namesOver ? [id] : [])));
 
 /** As the raster paint properties: opacity 0–1, brightness 0–1, saturation −1 (grey) … 1. */
 export type Look = { opacity: number; brightness: number; saturation: number };
@@ -50,9 +52,9 @@ function faded(value: unknown, by: number): unknown {
 
 /** A tile set's layers over `source`, their ids starting with it, in the look the map's settings give. */
 export function vectorLayers(tileset: string, source: string, look: Look): LayerSpecification[] {
-  const style = STYLES[tileset];
-  if (!style) throw new Error(`No drawing for the vector tile set ${tileset}`);
-  return style(source).map((l) => {
+  const paper = PAPERS[tileset];
+  if (!paper) throw new Error(`No drawing for the vector tile set ${tileset}`);
+  return topo(source, paper).map((l) => {
     const paint = tinted(Object.entries(l.paint ?? {}).flat(), look) as unknown[],
       out: Record<string, unknown> = {};
     for (let i = 0; i < paint.length; i += 2) out[paint[i] as string] = paint[i + 1];
@@ -60,3 +62,6 @@ export function vectorLayers(tileset: string, source: string, look: Look): Layer
     return { ...l, id: `${source}:${l.id}`, paint: out } as LayerSpecification;
   });
 }
+
+/** Whether a drawing's names, heights and signs lie over the app's hillshade. */
+export const namesOver = (tileset: string) => NAMES_OVER.has(tileset);

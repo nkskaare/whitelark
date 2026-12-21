@@ -4,8 +4,11 @@ IGN gives them away per department, under the Licence Ouverte 2.0 (credit: IGN):
 
 - BD TOPO: roads, paths, lifts, water, glaciers, woods, buildings, place names.
 - COURBE: contour lines, every 5 m; we take every 10 m.
-- OCS GE, the ground's cover: bare ground, which is rock and scree together. IGN doesn't tell them apart.
-- Spot heights are in none of those. They are read from Plan IGN's vector tiles, which name each one's height.
+- OCS GE, the ground's cover: bare ground, which is rock and scree together.
+- Spot heights and crevasses are in none of those. They are read from Plan IGN's vector tiles.
+
+Rock, scree, cliffs and the heights of named summits and passes are OpenStreetMap's (ODbL, osm.py): IGN has none of
+them as open data. That puts the whole tile set under the ODbL.
 
 The archives go to cache/ign/ (kept, so a second run downloads nothing; about 0.7 GB for a department in the
 mountains), the tiles to cache/ign-topo.pmtiles: zooms 8 to 14, and 4 to 7 made from those (overview.py). Never in git.
@@ -38,6 +41,7 @@ import requests
 import shapely
 from pyproj import Transformer
 
+from osm import height, nature, summit_heights
 from overview import overview
 from regions import build_all, download, make_part, read
 from vector_tiles import About, Features, Layer, join
@@ -54,6 +58,7 @@ CACHE = HERE / "cache" / "ign"
 PARTS = HERE / "cache" / "ign-parts"
 OUT = HERE / "cache" / "ign-topo.pmtiles"
 SPOT_ZOOM = 13  # the first of Plan IGN's zooms with all the spot heights
+CREVASSE_ZOOM = 14  # and with the crevasses
 
 # The places that are a commune's main one: its people, and the zoom its name starts at when zoomed out, if at all.
 SEATS: dict[str, tuple[int, int | None]] = {}  # of the department being built
@@ -282,11 +287,28 @@ BARE = Layer(
     min_area=12,
 )
 SPOTS = Layer("spot", "", [], lambda: None)
+CREVASSES = Layer("crevasse", "", [], lambda: None)
+OSM_GROUND = [
+    Layer(
+        "ground",
+        "multipolygons",
+        ["natural"],
+        lambda k: (9, {"kind": "scree" if k == "scree" else "rock"}),
+        min_area=12,
+    )
+]
+OSM_CLIFFS = Layer("cliff", "lines", ["natural"], lambda _: (12, {}))
+OSM_SUMMITS = Layer(
+    "place",
+    "points",
+    ["natural", "name", "ele"],
+    lambda k, name, ele: (13, {"kind": "pass" if k == "saddle" else "peak", "name": name or "", "ele": height(ele)}),
+)
 ABOUT = About(
     "ign-topo",
-    "© IGN",
-    "etalab-2.0",
-    list(dict.fromkeys(x.name for x in (LAND, *TOPO, BARE, SPOTS))) + ["contour"],
+    "© IGN, © OpenStreetMap contributors",
+    "ODbL-1.0",  # holds a part of OpenStreetMap's database; IGN's is etalab-2.0
+    list(dict.fromkeys(x.name for x in (LAND, *TOPO, BARE, SPOTS, CREVASSES, OSM_CLIFFS))) + ["contour"],
 )
 
 asked = threading.Lock()
@@ -334,54 +356,104 @@ def archive(code: str, resource: str) -> Path | None:
     return max(CACHE.glob(f"{start}_*{ARCHIVES[resource]}*_D{code}_*.7z"), key=lambda p: p.stem[-10:], default=None)
 
 
+def plan_ign(kept: Path, areas: np.ndarray, zoom: int, layer: str, kinds: tuple[str, ...]) -> list[dict]:
+    """What Plan IGN's vector tiles over these areas (Web Mercator) hold of some kinds of thing: [{text, wkt}], kept."""
+    if kept.exists():
+        return json.loads(kept.read_text())
+    whole = shapely.union_all(areas)
+    shapely.prepare(whole)
+    box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*whole.bounds)
+    tiles = [t for t in mercantile.tiles(*box, zooms=[zoom]) if whole.intersects(shapely.box(*mercantile.xy_bounds(t)))]
+    session = requests.Session()
+
+    def found(t: mercantile.Tile) -> list[dict]:
+        for attempt in range(5):
+            try:
+                r = session.get(TILES.format(t.z, t.x, t.y), timeout=30)
+                if r.status_code in (204, 404):
+                    return []
+                r.raise_for_status()
+                break
+            except requests.RequestException:
+                if attempt == 4:
+                    raise
+                time.sleep(2 * (attempt + 1))
+        data = gzip.decompress(r.content) if r.content[:2] == b"\x1f\x8b" else r.content
+        table = mapbox_vector_tile.decode(data).get(layer)
+        if not table:
+            return []
+        b, size = mercantile.xy_bounds(t), table["extent"]
+        unit = (b.right - b.left) / size
+        out = []
+        for f in table["features"]:
+            if f["properties"].get("symbo") not in kinds:
+                continue
+            g = shapely.geometry.shape(f["geometry"])
+            # What lies past the tile's edge is in the next one too.
+            if g.geom_type == "Point":
+                if not (0 <= g.x < size and 0 <= g.y < size):
+                    continue
+            else:
+                g = shapely.clip_by_rect(g, 0, 0, size, size)
+            if not g.is_empty:
+                g = shapely.transform(g, lambda c: c * unit + [b.left, b.bottom])
+                out.append({"text": str(f["properties"].get("texte", "")).strip(), "wkt": g.wkt})
+        return out
+
+    with ThreadPoolExecutor(8) as pool:
+        all_found = [h for some in pool.map(found, tiles) for h in some]
+    kept.write_text(json.dumps(all_found))
+    return all_found
+
+
 def spot_heights(code: str, area: shapely.Geometry) -> Features:
-    """The heights Plan IGN writes on its map, in the area (Web Mercator)."""
-    kept = CACHE / f"spots-{code}.json"
-    if not kept.exists():
-        shapely.prepare(area)
-        box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*area.bounds)
-        tiles = [
-            t
-            for t in mercantile.tiles(*box, zooms=[SPOT_ZOOM])
-            if area.intersects(shapely.box(*mercantile.xy_bounds(t)))
-        ]
-        session = requests.Session()
-
-        def heights(t: mercantile.Tile) -> list[tuple[float, float, int]]:
-            for attempt in range(5):
-                try:
-                    r = session.get(TILES.format(t.z, t.x, t.y), timeout=30)
-                    if r.status_code in (204, 404):
-                        return []
-                    r.raise_for_status()
-                    break
-                except requests.RequestException:
-                    if attempt == 4:
-                        raise
-                    time.sleep(2 * (attempt + 1))
-            data = gzip.decompress(r.content) if r.content[:2] == b"\x1f\x8b" else r.content
-            layer = mapbox_vector_tile.decode(data).get("oro_ponc")
-            if not layer:
-                return []
-            b, size = mercantile.xy_bounds(t), layer["extent"]
-            unit = (b.right - b.left) / size
-            out = []
-            for f in layer["features"]:
-                p = f["properties"]
-                x, y = f["geometry"]["coordinates"]
-                # What lies past the tile's edge is in the next one too.
-                if p.get("symbo") in ("POINT_COTE", "POINT_COTE_TOPO") and 0 <= x < size and 0 <= y < size:
-                    if re.fullmatch(r"-?\d+", text := str(p.get("texte", "")).strip()):
-                        out.append((b.left + x * unit, b.bottom + y * unit, int(text)))
-            return out
-
-        with ThreadPoolExecutor(8) as pool:
-            found = [h for some in pool.map(heights, tiles) for h in some]
-        kept.write_text(json.dumps(found))
-    found = json.loads(kept.read_text())
-    points = shapely.points(np.array([h[:2] for h in found]).reshape(-1, 2))
+    """The heights Plan IGN writes on its map, in the area."""
+    kinds = ("POINT_COTE", "POINT_COTE_TOPO")
+    found = plan_ign(CACHE / f"heights-{code}.json", np.array([area]), SPOT_ZOOM, "oro_ponc", kinds)
+    found = [h for h in found if re.fullmatch(r"-?\d+", h["text"])]
+    points = shapely.from_wkt([h["wkt"] for h in found])
     inside = np.flatnonzero(shapely.contains(area, points))
-    return Features(SPOTS, points[inside], [{"ele": found[i][2]} for i in inside], np.full(len(inside), 13))
+    return Features(SPOTS, points[inside], [{"ele": int(found[i]["text"])} for i in inside], np.full(len(inside), 13))
+
+
+def crevasses(code: str, ice: Features) -> Features | None:
+    """The crevasses Plan IGN draws on the glaciers, one line each."""
+    found = plan_ign(CACHE / f"crevasses-{code}.json", ice.geoms, CREVASSE_ZOOM, "ocs_lin", ("CREVASSE",))
+    lines = shapely.from_wkt([h["wkt"] for h in found])
+    return Features(CREVASSES, lines, [{} for _ in found], np.full(len(found), 14)) if found else None
+
+
+def mountains(source: Path, area: shapely.Geometry, features: list[Features]) -> list[Features]:
+    """Rock, scree, cliffs and the summits' heights from OpenStreetMap, which IGN's open data doesn't have. IGN's glaciers
+    and woods go before OpenStreetMap's rock where the two overlap."""
+    box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*area.bounds)
+    over = [g for f in features if f.layer.name in ("ice", "wood") for g in f.geoms]
+    tree = shapely.STRtree(over)
+    out = []
+    for f in (read(source, x, 4326, box) for x in OSM_GROUND):
+        if not f:
+            continue
+        geoms = shapely.intersection(shapely.make_valid(f.geoms), area)
+        for i, g in enumerate(geoms):
+            hits = tree.query(g, "intersects")
+            if len(hits):
+                geoms[i] = g.difference(shapely.union_all(shapely.make_valid(np.array(over)[hits])))
+            geoms[i] = shapely.multipolygons([p for p in shapely.get_parts(geoms[i]) if p.geom_type == "Polygon"])
+        keep = np.flatnonzero(shapely.area(geoms) > 0)
+        out.append(Features(f.layer, geoms[keep], [f.props[i] for i in keep], f.zooms[keep]))
+    if cliffs := read(source, OSM_CLIFFS, 4326, box):
+        out.append(cut_to(cliffs, area))
+    known = read(source, OSM_SUMMITS, 4326, box)
+    if known:
+        inside = np.flatnonzero(shapely.contains(area, known.geoms))
+        known = Features(known.layer, known.geoms[inside], [known.props[i] for i in inside], known.zooms[inside])
+        places = next(
+            i for i, f in enumerate(features) if f.layer.table == "detail_orographique" and f.layer.name == "place"
+        )
+        spots = next(i for i, f in enumerate(features) if f.layer.name == "spot")
+        middle = np.radians((box[1] + box[3]) / 2)
+        features[places], features[spots] = summit_heights(features[places], known, features[spots], 1 / np.cos(middle))
+    return [*features, *(f for f in out if f)]
 
 
 def own(f: Features, area: shapely.Geometry, others: np.ndarray) -> Features | None:
@@ -424,6 +496,13 @@ def seats(topo: Path) -> dict[str, int]:
     return towns
 
 
+# Geofabrik's extract that holds a department: the Alps' two regions, else all of France (5 GB).
+EXTRACTS = {
+    **dict.fromkeys(("001", "007", "026", "038", "042", "069", "073", "074"), "europe/france/rhone-alpes"),
+    **dict.fromkeys(("004", "005", "006", "013", "083", "084"), "europe/france/provence-alpes-cote-d-azur"),
+}
+
+
 def build(code: str) -> str:
     """One department's tiles, in a process of its own: what it read is gone when it ends."""
     with tempfile.TemporaryDirectory(dir=CACHE, prefix=f"{code}-") as temp:
@@ -445,7 +524,11 @@ def build(code: str) -> str:
             if "ALTITUDE" in pyogrio.read_info(sheet)["fields"]:  # one is only the squares' outlines
                 f = read(sheet, Layer("contour", sheet.stem, ["ALTITUDE"], contour), LAMBERT)
                 features.append(cut_to(f, area) if f else None)
+    features = [f for f in features if f]
     features.append(spot_heights(code, area))
+    if ice := next((f for f in features if f.layer.name == "ice"), None):
+        features.append(crevasses(code, ice))
+    features = mountains(nature(EXTRACTS.get(code, "europe/france")), area, [f for f in features if f])
     PARTS.mkdir(parents=True, exist_ok=True)
     (PARTS / f"{code}.towns.json").write_text(json.dumps(towns))
     return make_part([land, *(f for f in features if f)], PARTS / f"{code}.pmtiles", ABOUT)

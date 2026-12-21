@@ -4,7 +4,7 @@ import { PackBoxEditor } from './packBox';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
-import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import type { GeoJSONSource, LayerSpecification, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
 import { Protocol } from 'pmtiles';
 // MapLibre 6 finds its worker next to its own module, but only for http(s) pages. In the iOS app the page is
@@ -42,7 +42,7 @@ import {
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { answers, fetchTile } from './tileFetch';
 import { clipTile } from './tileMask';
-import { vectorLayers, type Look } from './vector/look';
+import { namesOver, vectorLayers, type Look } from './vector/look';
 import { addPatterns } from './vector/patterns';
 import {
   dangerContext,
@@ -1234,6 +1234,21 @@ const overRelief = (id: string) => `${id}:relief`;
 /** Every raster layer the base map may have. */
 const BASE_PICTURES = BASE_LAYERS.flatMap((id) => [id, overRelief(id)]);
 
+/** Keeps names that lie over the hillshade off the picture maps above theirs, which have names of their own: a filter
+ *  for each country's outline with its margin. */
+const clearOf = (above: StackLayer[]) =>
+  above.flatMap(({ area, tiles }) =>
+    area && !(isTileset(tiles) && tiles.vector)
+      ? [
+          [
+            '>',
+            ['distance', { type: 'MultiPolygon', coordinates: area.shape.rings.map((ring) => [ring]) }],
+            area.growKm * 1000,
+          ],
+        ]
+      : [],
+  );
+
 /**
  * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
  * ones above are empty (Kartverket outside Norway, swisstopo outside its box). None in pack mode.
@@ -1252,7 +1267,8 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   vectors.clear();
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
-  for (const l of stackLayers(provider)) {
+  const stack = stackLayers(provider);
+  for (const l of stack) {
     const id =
       l.role === 'own' ? 'base' : 'under' in l.role ? `base-under-${l.role.under}` : `base-over-${l.role.over}`;
     // Tiles only where the map has data (Kartverket: Norway and Svalbard, not asked for over Switzerland).
@@ -1272,7 +1288,19 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
         ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
       });
       const parts = vectorLayers(l.tiles.tileset, id, { opacity: 1, brightness: 1, saturation: l.saturation });
-      for (const part of parts) m.addLayer({ ...part, ...(l.drawnTo && { maxzoom: l.drawnTo }) }, before);
+      const order = m.getLayersOrder(),
+        overShade = namesOver(l.tiles.tileset) && order[order.indexOf('hillshade') + 1],
+        clear = overShade ? clearOf(stack.slice(stack.indexOf(l) + 1)) : [];
+      for (const part of parts) {
+        // Names along lines stay under it: there are many, and the filter is slow on lines.
+        const point =
+          part.type === 'circle' || (part.type === 'symbol' && part.layout?.['symbol-placement'] !== 'line');
+        const placed = { ...part, ...(l.drawnTo && { maxzoom: l.drawnTo }) } as LayerSpecification;
+        if (overShade && point) {
+          const own = 'filter' in placed && placed.filter ? [placed.filter] : [];
+          m.addLayer({ ...placed, filter: ['all', ...own, ...clear] } as LayerSpecification, overShade);
+        } else m.addLayer(placed, before);
+      }
       vectors.set(id, { tileset: l.tiles.tileset, saturation: l.saturation, parts: parts.map((p) => p.id) });
       continue;
     }

@@ -18,6 +18,8 @@ export interface Paper {
   from: { peak: number; village: number; river: number; hut: number; lift: number };
   /** A dot on each summit and pass, with its name beside it: more names find room. Else the name stands on it. */
   summitDot?: true;
+  /** Names, heights and signs lie over the app's hillshade, not under it: readable on dark rock. */
+  namesOver?: true;
   /** The picture bogs are filled with (patterns.ts). */
   marsh: string;
   road: { motorway: string; main: string; other: string; edge: string; mainEdge: string };
@@ -96,6 +98,7 @@ export const IGN: Paper = {
   contourFrom: 13,
   from: { peak: 11, village: 10, river: 11, hut: 12, lift: 12 },
   summitDot: true,
+  namesOver: true,
   marsh: 'marsh',
   road: { motorway: '#d8432f', main: '#ee8f3f', other: '#ffe89a', edge: '#8a7f70', mainEdge: '#93452a' },
   trail: '#c2315f',

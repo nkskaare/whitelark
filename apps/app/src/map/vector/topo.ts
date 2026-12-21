@@ -70,7 +70,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'fill-color': kind(
         'rock',
         '#d9d6d1',
-        'mineral', // bare ground, rock and scree not told apart (France)
+        'mineral', // bare ground not said to be rock or scree (France)
         '#e0ddd8',
         'scree',
         '#e6e3dd',
@@ -86,8 +86,8 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     }),
     fill('marsh', { 'fill-pattern': paper.marsh }, { minzoom: 11.5 }),
     fill('ice', { 'fill-color': kind('snow', '#eef7fc', '#ddeff9') }),
-    // IGMI's own signs for its scree and moraine (dots) and its rock (ticks down the slope, on the contour lines: a
-    // wide line in short dashes). Nothing is worked out here: they stand only where IGMI's data says so.
+    // IGMI's own signs for scree and moraine (dots) and rock (ticks down the slope, on the contour lines: a wide line
+    // in short dashes). Nothing is worked out here: they stand only where the country's data says so.
     ...(['scree', 'moraine'] as const).map((k) => ({
       ...fill('ground', { 'fill-pattern': `dots-${k}` }, { minzoom: 12.5, filter: is(k) }),
       id: `dots-${k}`,
@@ -102,6 +102,12 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'line-dasharray': [0.13, 0.45],
       },
       { minzoom: 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
+    ),
+    line(
+      'crevasse',
+      'crevasse',
+      { 'line-color': '#4f8fb8', 'line-opacity': 0.8, 'line-width': by(14, 0.5, 17, 1.4) },
+      { minzoom: 13.5 },
     ),
     line('ice-edge', 'ice', { 'line-color': '#7db6d6', 'line-width': by(10, 0.3, 15, 1) }, { minzoom: 11 }),
     line(
@@ -134,6 +140,25 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'line-width': by(10, 0.3, 11, 0.4, 14, 1.1, 17, 2),
       },
       { minzoom: 10, filter: ['has', 'index'] },
+    ),
+    // A cliff: its edge, and short ticks on the low side, which is to the right of the line.
+    line(
+      'cliff-ticks',
+      'cliff',
+      {
+        'line-color': '#2f2b27',
+        'line-width': by(13, 2, 16, 7),
+        'line-offset': by(13, 1.2, 16, 4),
+        'line-dasharray': [0.18, 0.5],
+        'line-opacity': 0.85,
+      },
+      { minzoom: 13, layout: { 'line-cap': 'butt' } },
+    ),
+    line(
+      'cliff',
+      'cliff',
+      { 'line-color': '#2f2b27', 'line-opacity': by(12, 0.5, 14, 0.9), 'line-width': by(12, 0.5, 14, 0.9, 17, 1.8) },
+      { minzoom: 12 },
     ),
     line('scarp', 'scarp', { 'line-color': '#6f6a64', 'line-width': by(14, 0.35, 17, 1.2) }, { minzoom: 14 }),
     fill('water', { 'fill-color': paper.water, 'fill-outline-color': paper.waterLine }),

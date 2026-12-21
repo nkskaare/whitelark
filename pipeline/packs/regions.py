@@ -47,10 +47,10 @@ def download(url: str, out: Path, headers: dict[str, str] | None = None) -> Path
     raise RuntimeError(f"{out.name} could not be downloaded")
 
 
-def read(source: Path, layer: Layer, crs: int) -> Features | None:
-    """A table's shapes, those its layer picks."""
+def read(source: Path, layer: Layer, crs: int, box: tuple[float, ...] | None = None) -> Features | None:
+    """A table's shapes, those its layer picks; only those that touch the box, in the source's coordinates, if given."""
     to_merc = Transformer.from_crs(crs, 3857, always_xy=True)
-    meta, _, wkb, values = pyogrio.raw.read(source, layer=layer.table, columns=layer.columns, force_2d=True)
+    meta, _, wkb, values = pyogrio.raw.read(source, layer=layer.table, columns=layer.columns, force_2d=True, bbox=box)
     order = {n: i for i, n in enumerate(meta["fields"])}
     picked = [layer.pick(*row) for row in zip(*(values[order[c]].tolist() for c in layer.columns), strict=True)]
     keep = np.array([i for i, p in enumerate(picked) if p and wkb[i] is not None], dtype=int)
@@ -63,10 +63,30 @@ def read(source: Path, layer: Layer, crs: int) -> Features | None:
     return Features(layer, geoms, [picked[i][1] for i in keep], np.array([picked[i][0] for i in keep]))
 
 
+def pieces(areas: np.ndarray, corners: int = 200) -> np.ndarray:
+    """The same areas in pieces of at most so many corners, halved until they are: quick to measure lines against."""
+    done, areas = [], shapely.get_parts(shapely.make_valid(areas))
+    areas = areas[shapely.area(areas) > 0]
+    while len(areas):
+        small = shapely.get_num_coordinates(areas) <= corners
+        done.append(areas[small])
+        areas = areas[~small]
+        x0, y0, x1, y1 = shapely.bounds(areas).T
+        wide = x1 - x0 > y1 - y0
+        xm, ym = np.where(wide, (x0 + x1) / 2, x1), np.where(wide, y1, (y0 + y1) / 2)
+        halves = [
+            shapely.intersection(areas, shapely.box(x0, y0, xm, ym)),
+            shapely.intersection(areas, shapely.box(np.where(wide, xm, x0), np.where(wide, y0, ym), x1, y1)),
+        ]
+        areas = shapely.get_parts(np.concatenate(halves))
+        areas = areas[shapely.area(areas) > 0]
+    return np.concatenate(done) if done else areas
+
+
 def mark(contours: Features, areas: np.ndarray, name: str) -> Features:
     """Contour lines cut where they cross onto ice or rock, and those parts marked: drawn blue on ice, with
     rock ticks on rock."""
-    areas = shapely.make_valid(areas)
+    areas = pieces(areas)
     tree = shapely.STRtree(areas)
     line, area = tree.query(contours.geoms, predicate="intersects")
     if not len(line):  # flat country: none of them meet
@@ -129,7 +149,7 @@ def make_part(features: list[Features], out: Path, about: About) -> str:
         for f in features
         if f.layer.name == "ground"
         for g, p in zip(f.geoms, f.props, strict=True)
-        if p["kind"] == "rock"
+        if p.get("kind") == "rock"
     ]
     for i, f in enumerate(features):
         if f.layer.name == "contour":
