@@ -8,6 +8,7 @@ import {
   providerTileUrl,
   relayTileUrl,
   tilesetTileUrl,
+  type TilesetTiles,
   type TileSource,
 } from '@whitelark/core';
 import { PMTiles } from 'pmtiles';
@@ -32,6 +33,26 @@ async function ourApiTile(address: string, signal: AbortSignal): Promise<ArrayBu
     downUntil = performance.now() + DOWN_MS;
   }
   return undefined;
+}
+
+/** Each set's coarsest tiles asked for by `answers`, by address. */
+const asked = new Map<string, Promise<boolean>>();
+/**
+ * Does one of our sets answer over this tile's place? Asked once, with the set's coarsest tile there (some 10 KB), and
+ * again after our API was down. Pictures under a map we draw are only loaded when it doesn't.
+ */
+export async function answers(s: TilesetTiles, z: number, x: number, y: number): Promise<boolean> {
+  if (performance.now() < downUntil) return false;
+  const up = Math.max(0, z - (s.minzoom ?? 0)),
+    address = tilesetTileUrl(TILESETS_BASE, s.tileset, z - up, x >> up, y >> up);
+  let a = asked.get(address);
+  if (!a) {
+    a = ourApiTile(address, new AbortController().signal).then((t) => !!t);
+    asked.set(address, a);
+  }
+  if (await a) return true;
+  asked.delete(address);
+  return false;
 }
 
 /** One reader per archive: it keeps the archive's directories, so each later tile is one range request. */

@@ -40,7 +40,7 @@ import {
   type WeatherVariable,
 } from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { fetchTile } from './tileFetch';
+import { answers, fetchTile } from './tileFetch';
 import { clipTile } from './tileMask';
 import { vectorLayers, type Look } from './vector/look';
 import { addPatterns } from './vector/patterns';
@@ -1171,7 +1171,8 @@ function steadyCentre(m: MlMap) {
  * A map underneath only shows where the maps above it are empty, so its tiles that a map above fills wholly are
  * skipped: `whitelark-tile://<layer>/{z}/{x}/{y}` answers those with an empty tile at once, without a download, and
  * fetches the rest. On a first load in Norway this halves the base map's downloads. Which layer draws which tile is
- * core's (mapStack.ts), the same rule offline packs keep to.
+ * core's (mapStack.ts), the same rule offline packs keep to. Pictures under one of our own vector maps are skipped the
+ * same way while its tile set answers (`drawnBy`); packs keep those.
  */
 const rasters = new Map<string, StackLayer>();
 /** The base map's vector maps (vector/), by source: each is many layers, where a raster map is one. */
@@ -1213,7 +1214,9 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
     return {
       data: (place !== 'skip' && (await fetchTile(r.tiles, +z, +x, +y, abort.signal))) || new ArrayBuffer(0),
     };
-  if (place === 'skip') return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
+  const drawn = place === 'skip' ? [] : (r.drawnBy?.(mercatorBox(+z, +x, +y), +z) ?? []);
+  const hidden = place === 'skip' || (await Promise.all(drawn.map((s) => answers(s, +z, +x, +y)))).some(Boolean);
+  if (hidden) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
   const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
   return { data: place === 'clip' ? await clipTile(data, r.area!, mercatorBox(+z, +x, +y)) : data };
@@ -1253,7 +1256,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
       b = l.bounds;
     // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
     const url = directUrl(l.tiles),
-      own = !url || !!l.filled || !!l.area;
+      own = !url || !!l.filled || !!l.area || !!l.drawnBy;
     if (own) rasters.set(id, l);
     if (isTileset(l.tiles) && l.tiles.vector) {
       m.addSource(id, {
@@ -1265,8 +1268,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
         ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
       });
       const parts = vectorLayers(l.tiles.tileset, id, { opacity: 1, brightness: 1, saturation: l.saturation });
-      const { drawnTo } = l.tiles;
-      for (const part of parts) m.addLayer({ ...part, ...(drawnTo && { maxzoom: drawnTo }) }, before);
+      for (const part of parts) m.addLayer(part, before);
       vectors.set(id, { tileset: l.tiles.tileset, saturation: l.saturation, parts: parts.map((p) => p.id) });
       continue;
     }

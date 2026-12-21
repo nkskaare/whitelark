@@ -61,8 +61,8 @@ export const LANTMATERIET: Paper = {
   italic: true,
 };
 
-/** Near BEV's own map, so the step to its 1:50 000 is a small one: white ground, pale green forest, red motorways and
- *  yellow roads. Only drawn zoomed out, so names start earlier. */
+/** After BEV's own map: white ground, pale green forest, red motorways and yellow roads. Its 1:250 000 has names and
+ *  huts worth showing early. */
 export const BEV: Paper = {
   land: '#fdfdfb',
   wood: { far: ['#c5dcb4', '#cde1bd', '#d5e6c7'], near: ['#d5e6c6', '#dbead0', '#e2eed8'] },

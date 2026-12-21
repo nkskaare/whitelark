@@ -233,7 +233,26 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
 It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 is readable. A new set beside
 `bev-oek`, which is unchanged: installed apps keep working, and where `bev-topo` can't be reached the picture map shows.
 
-**Why not vector all the way in:** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets so far, none in the
-west. When it is complete, zooms 13 and up can be drawn as well.
+**Superseded the same day** by the section below: `drawnTo` is gone, and the set is `bev-topo-14`.
 
-**Not done:** offline packs keep pictures, so in a pack Austria zoomed out is still BEV's small text.
+## Vectors at every zoom (2026-12-21)
+
+**Decided** (asked by the maintainer): Austria is drawn from vectors all the way in, as Italy and Sweden.
+
+**Where the data comes from.** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets, but two other open BEV
+sets cover all of Austria: the landscape model (DLM, near 1:10 000: roads, paths, water, glaciers, lifts, huts, names) and
+the contour lines of the 1:50 000 (every 20 m). Zooms 13 and 14 are made from those. The rock and the towns' ground are
+still the 1:250 000's, so their edges are coarse up close. The DLM has no forest, and the 1:250 000's was off by hundreds
+of metres around Innsbruck, so the forest is ESA WorldCover's (10 m, from satellites, CC BY 4.0). Buildings (2.6 GB of
+downloads) are left out.
+
+**A new set name, `bev-topo-14`.** The first set, `bev-topo`, ends at zoom 12. Had the name stayed, an app meeting the old
+file would find a set that answers, skip the pictures and draw nothing new from zoom 13. Now it finds no set, and BEV's
+pictures show until the new file is uploaded.
+
+**No more double downloads.** Pictures under one of our own vector maps used to load as well, unseen. Now the app asks
+once whether the vector set answers there, and skips the pictures if it does (`drawnBy` in `mapStack.ts`, `answers` in
+`tileFetch.ts`). It holds for Italy and Sweden too.
+
+**What stays of the pictures:** `bev-oek`, as Italy's `igmi`: offline packs hold pictures only, and it shows where our set
+can't be reached. basemap.at alone would leave packs without contour lines.

@@ -1,19 +1,23 @@
-"""Austria's topo map for the zooms where the picture map's text is too small to read (`bev-topo`, docs/PLAN-austria.md):
-vector tiles for zooms 4 to 12, drawn by the app as Italy's and Sweden's. From zoom 12 or so the app shows BEV's own
-1:50 000 (`bev-oek`, build_bev_map.py).
+"""Austria's topo map as our own vector tiles (`bev-topo-14`, docs/PLAN-austria.md), drawn by the app as Italy's and Sweden's.
 
-BEV (Bundesamt für Eich- und Vermessungswesen) publishes the data behind its coarser maps as free data under CC BY 4.0
-(credit: BEV), each one zip of shapefiles in EPSG:3416:
+BEV (Bundesamt für Eich- und Vermessungswesen) publishes the data behind its maps as free data under CC BY 4.0
+(credit: BEV), as zips of shapefiles:
 
-  KM500-V   the 1:500 000, 59 MB: zooms 4 to 8
-  KM250-V   the 1:250 000, 241 MB: zooms 9 to 12
+  KM500-V        the 1:500 000, 59 MB: zooms 4 to 8
+  KM250-V        the 1:250 000, 241 MB: zooms 9 to 12, and the rock and towns' ground of 13 and 14
+  DLM            the landscape model, near 1:10 000, 730 MB: roads, paths, water, glaciers, lifts, huts and names, 13 and 14
+  KM50-V lines   the contour lines of the 1:50 000, every 20 m, 625 MB: 13 and 14
 
-Both reach past Austria; everything is cut at its border, where the neighbours' own maps go on. The zips are downloaded
-once to cache/bev-topo/ and the map goes to cache/bev-topo.pmtiles. When BEV publishes a new edition (data.bev.gv.at,
-search for "KM250-V"), change EDITION, and the names below if they changed.
+The model has no forest, and the 1:250 000's is too coarse up close. Zooms 13 and 14 take it from ESA WorldCover 2021,
+what satellites see at 10 m (CC BY 4.0), read at 20 m: about 150 MB.
+
+Everything is cut at Austria's border, where the neighbours' own maps go on. The zips are downloaded once to
+cache/bev-topo/ and the map goes to cache/bev-topo-14.pmtiles. Zooms 13 and 14 are built in blocks, one per zoom 8 tile,
+each in a process of its own. When BEV publishes a new edition (data.bev.gv.at, search for "KM250-V" or "Digitales
+Landschaftsmodell"), change its date in ZIPS, and the names below if they changed.
 
 Usage:
-  uv run build_bev_topo.py                                  # all of Austria: a minute or two
+  uv run build_bev_topo.py                                  # all of Austria
   uv run build_bev_topo.py --bbox 11.2 47.15 11.6 47.35     # a try: around Innsbruck
 """
 
@@ -22,34 +26,80 @@ from __future__ import annotations
 import argparse
 import multiprocessing
 import re
+import shutil
+import time
 import zipfile
-from concurrent.futures import ProcessPoolExecutor
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import replace
 from pathlib import Path
 
 import mercantile
 import numpy as np
 import pyogrio
+import rasterio
 import shapely
 from pyproj import Transformer
+from rasterio import windows
+from rasterio.features import shapes, sieve
+from rasterio.transform import from_bounds
+from rasterio.warp import Resampling, reproject, transform_bounds
+from shapely.geometry import shape
 
 from build_bev_map import download
-from vector_tiles import About, Features, Layer, cut, write
+from vector_tiles import MERC, About, Features, Layer, cut, join, joined, write
 
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "bev-topo"
-OUT = HERE / "cache" / "bev-topo.pmtiles"
-EDITION = "20260723"
+OUT = HERE / "cache" / "bev-topo-14.pmtiles"
+PARTS = CACHE / "parts"
+BEV = "https://data.bev.gv.at/download"
+# The folder each data set is unpacked to, and its zips.
+ZIPS = {
+    "KM500": [f"{BEV}/KM_V/KM500/20260723/KM500-V-SHAPE_20260723.zip"],
+    "KM250": [f"{BEV}/KM_V/KM250/20260723/KM250-V-SHAPE_20260723.zip"],
+    "DLM": [
+        f"{BEV}/DLM/DLM_20260323/DLM_{theme}_20260323.zip"
+        for theme in ("1000_VERKEHR", "2000_BAUTEN", "4000_GEWAESSER", "5000_BODENBEDECKUNG", "7000_NAMEN")
+    ],
+    "KM50": [f"{BEV}/KM_V/KM50/20210701/KM50-V_HOEHENSCHICHTLINIEN_SHP_20210701.zip"],
+}
+DETAIL_ZOOMS = (13, 14)
+BUILDS = 4  # blocks at once
+WORLDCOVER = (
+    "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{}_Map.tif"
+)
+WORLDCOVER_TILES = [f"N{lat}E{lon:03}" for lat in (45, 48) for lon in (9, 12, 15)]
+TREES = 10  # its class
+FOREST_PIXEL = 15  # Mercator metres (10 m on the ground): the grid the forest's edge is drawn on
+SPECK = 50  # pixels (half a hectare): smaller woods and clearings are left out
 AUSTRIA = (9.5, 46.3, 17.2, 49.1)
-LAMBERT, MERCATOR = 3416, 3857
-SAME_PLACE = 15_000  # metres: two areas of one name nearer than this are one thing
+LAMBERT, GAUSS_KRUEGER, MERCATOR = 3416, 31255, 3857  # the landscape model is in Gauss-Krüger, the maps in Lambert
+SAME_PLACE = 22_000  # Mercator metres (15 km): two areas of one name nearer than this are one thing
 TY = ["OBJEKTART"]
 # Austria's outline, in the 1:250 000: the ground under it all, and what everything is cut to.
-LAND = Layer("land", "VERWALTUNGSGRENZEN_F", TY, lambda _: (4, {}))
+LAND = Layer("land", "KM250/VERWALTUNGSGRENZEN_F", TY, lambda _: (4, {}))
 ABOUT = About(
-    "Austria's topo map, zoomed out",
-    "© BEV (CC BY 4.0)",
+    "Austria's topo map",
+    "© BEV (CC BY 4.0), forest: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) "
+    "processed by ESA WorldCover consortium (CC BY 4.0)",
     "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
-    ["land", "wood", "ground", "ice", "water", "stream", "contour", "road", "rail", "path", "lift", "stop", "place"],
+    [
+        "land",
+        "wood",
+        "ground",
+        "ice",
+        "water",
+        "stream",
+        "contour",
+        "road",
+        "rail",
+        "path",
+        "lift",
+        "power",
+        "stop",
+        "place",
+    ],
 )
 
 
@@ -132,8 +182,87 @@ def stream(zooms: dict[str, int], named: tuple[str, ...] = ()):
     return pick
 
 
+def road(ty: str, where: str):
+    """The model's ways: roads by their class, and the tracks and paths left to `way`."""
+    if where == "Tunnel" or ty not in ROADS:
+        return None
+    return ROADS[ty]
+
+
+def way(ty: str, where: str):
+    return None if where in ("Tunnel", "Fährverbindung") else WAYS.get(ty)
+
+
+def brook(ty: str, name: str, where: str):
+    """A wide river is an area of its own; what runs in a pipe or through a lake is not drawn."""
+    if where in ("Logische Verbindung", "Unterirdisch") or ty == "Fluss > 20 m Breite":
+        return None
+    return (14 if "zeitweise" in ty else 13), {"name": name} if name else {}
+
+
+def home(ty: str, name: str, people: str):
+    """Towns, villages, and the hamlets and farms between them."""
+    if not name or "aufgelassen" in ty:
+        return None
+    size = {"> 100.000": 100, "25.000-100.000": 40, "5.000-25.000": 10, "2.000-5.000": 3}.get(people, 0)
+    kind = {"Stadt": "town", "Markt": "village", "Dorf": "village"}.get(ty, "hamlet")
+    return (14 if ty == "Einzelhäuser" else 13), {"kind": kind, "name": name, "size": size + (ty == "Markt")}
+
+
+def landform(ty: str, name: str, height: int):
+    if not name:
+        return None
+    if ty in ("Berggipfel", "Übergang"):
+        known = {"ele": height, "rank": height} if 0 < height < 9999 else {}
+        return 13, {"kind": "peak" if ty == "Berggipfel" else "pass", "name": name} | known
+    zoom, size = {"Gebirge": (13, 20), "Tal": (13, 12)}.get(ty, (14, 10))
+    return zoom, {"kind": "terrain", "name": name, "size": size}
+
+
+def named(kind: str, sizes: dict[str, tuple[int, int]]):
+    """Names the model places, by their kind: (the first zoom, the size of the letters)."""
+
+    def pick(ty: str, name: str):
+        zoom, size = sizes.get(ty, (0, 0))
+        return (zoom, {"kind": kind, "name": name, "size": size}) if zoom and name else None
+
+    return pick
+
+
+def line_20m(ty: str, height: float):
+    """Every 20 m, the 100 m ones heavier, and the 10 m ones BEV adds where the ground is flat; not the ticks in hollows."""
+    if ty == "Vertiefung":
+        return None
+    index, fine = ty == "Haupt_HSL", ty == "Zwischen_HSL"
+    return (14 if fine else 13), {"ele": round(height)} | ({"index": 1} if index else {}) | (
+        {"fine": 1} if fine else {}
+    )
+
+
 ROCK, BUILT = {"kind": "rock"}, {"kind": "built"}
 MOTORWAY, MAIN, ROAD = {"kind": "motorway"}, {"kind": "main"}, {"kind": "road"}
+TRACK, PATH, PEOPLE = {"kind": "track"}, {"kind": "path"}, {"kind": "people"}
+# The landscape model's ways (its F_NAME).
+ROADS = {
+    "Bundesstraße A": (13, MOTORWAY),
+    "Bundesstraße S": (13, MOTORWAY),
+    "Bundesstraße R": (13, MOTORWAY),
+    "Landesstraße B": (13, MAIN),
+    "Landesstraße L": (13, ROAD),
+    "Regionalstraße": (13, ROAD),
+    "Ortsgasse": (13, ROAD),
+    "Betriebsstraße": (14, ROAD),
+    "Rastanlagezu- und abfahrt": (14, ROAD),
+}
+WAYS = {
+    "Fahrweg": (13, TRACK),
+    "Traktorweg": (13, TRACK),
+    "Fußweg breit": (13, PATH),
+    "Fußweg": (13, PATH),
+    "Fußspur": (13, PATH),
+}
+NAMED = ["F_NAME", "NAME"]
+HUTS = {"Schutzhütte": "hut", "Biwakschachtel": "shelter"}
 
 # Each data set: its zooms and its layers, with the zoom each thing starts at.
 SETS: dict[str, tuple[range, list[Layer]]] = {
@@ -298,21 +427,180 @@ SETS: dict[str, tuple[range, list[Layer]]] = {
     ),
 }
 
+FOREST = Layer("wood", "", [], lambda: None, min_area=20)
+# Zooms 13 and 14, over the forest: the landscape model, and the 1:250 000's rock and towns (the model has none).
+DETAIL = [
+    Layer("ground", "KM250/BODENBEDECKUNG_F", TY, only({"Fels": (13, ROCK)}), min_area=12),
+    Layer(
+        "ground",
+        "KM250/SIEDLUNG_F",
+        TY,
+        only({"Siedlungsflaeche": (13, BUILT), "Industrieflaeche": (13, BUILT)}),
+        min_area=12,
+    ),
+    Layer("ice", "DLM/BOD_5300_WASSER_F", ["F_NAME"], only({"Gletscher": (13, {"kind": "glacier"})}), min_area=8),
+    Layer(
+        "water",
+        "DLM/BOD_5300_WASSER_F",
+        ["F_NAME"],
+        only({k: (13, {}) for k in ("See, Teich", "Fluss 5-20 m Breite", "Fluss > 20 m Breite")}),
+        min_area=8,
+    ),
+    Layer("stream", "DLM/GEW_4100_FLIESSEND_L", ["F_NAME", "NAME", "LAGE"], brook),
+    Layer("contour", "KM50/KMV50_HOEHENSCHICHTLINIEN", ["HSL_KAT", "HOEHE"], line_20m),
+    Layer("path", "DLM/VER_1100_STRASSE_L", ["F_NAME", "LAGE"], way),
+    Layer("road", "DLM/VER_1100_STRASSE_L", ["F_NAME", "LAGE"], road),
+    Layer(
+        "rail",
+        "DLM/VER_1300_BAHN_L",
+        ["F_NAME", "LAGE"],
+        not_in_tunnel(
+            only(
+                {k: (13, {}) for k in ("Normalspurbahn", "Schmalspurbahn", "Zahnradbahn")}
+                | {k: (14, {}) for k in ("Anschlussbahn", "U-Bahn", "Straßenbahn")}
+            )
+        ),
+    ),
+    Layer(
+        "lift",
+        "DLM/VER_1400_LIFT_L",
+        ["F_NAME"],
+        only(
+            {k: (13, PEOPLE) for k in ("Kabinenumlaufseilbahn", "Personenseilbahn", "Sessellift", "Schrägaufzug")}
+            | {"Schlepplift": (13, PEOPLE)}
+        ),
+    ),
+    Layer("power", "DLM/BAU_2700_STROMLEITUNG_L", ["F_NAME"], lambda _: (13, {})),
+    Layer(
+        "stop",
+        "DLM/BAU_2200_BETRIEB_P",
+        NAMED,
+        lambda ty, name: (13, {"kind": HUTS[ty]} | ({"name": name} if name else {})) if ty in HUTS else None,
+    ),
+    Layer("place", "DLM/BAU_2200_BETRIEB_P", NAMED, named("facility", {"Ausflugsgasthof": (14, 10)})),
+    Layer("place", "DLM/NAM_7100_SIEDLUNG_P", ["F_NAME", "NAME", "EW_KLASSE"], home),
+    Layer(
+        "place",
+        "DLM/NAM_7200_GEBIET_P",
+        NAMED,
+        named(
+            "terrain",
+            {
+                "Gebiet > 10 km Länge": (13, 20),
+                "Gebiet 5-10 km Länge": (13, 16),
+                "Gebiet 2-5 km Länge": (13, 12),
+                "Gebiet < 2 km Länge": (14, 10),
+            },
+        ),
+    ),
+    Layer("place", "DLM/NAM_7300_GELAENDEFORM_P", ["F_NAME", "NAME", "HOEHE"], landform),
+    Layer(
+        "place",
+        "DLM/NAM_7400_GLETSCHER_P",
+        NAMED,
+        named(
+            "ice",
+            {
+                "Gletscher > 6 km Länge": (13, 16),
+                "Gletscher 2-6 km Länge": (13, 13),
+                "Gletscher < 2 km Länge": (13, 10),
+            },
+        ),
+    ),
+    Layer(
+        "place",
+        "DLM/NAM_7500_GEWAESSER_P",
+        NAMED,
+        named("lake", {"See > 5 km2": (13, 20), "See 2-5 km2": (13, 16), "See < 2 km2": (13, 10)}),
+    ),
+    Layer("place", "DLM/NAM_7500_GEWAESSER_P", NAMED, named("river", {"Fluss > 20 m Breite": (13, 13)})),
+]
+# Lines the model cuts at every crossing: joined again, so dashes run on and tiles are small.
+JOINED = {"path", "road", "rail", "stream", "power"}
+
 
 def fetch(name: str) -> None:
-    """A data set's shapefiles, side by side in a folder (the zip's own folders have names in another encoding)."""
+    """A data set's shapefiles, side by side in a folder (the zips' own folders have names in another encoding)."""
     folder = CACHE / name
     if folder.exists():
         return
-    url = f"https://data.bev.gv.at/download/KM_V/{name}/{EDITION}/{name}-V-SHAPE_{EDITION}.zip"
     part = CACHE / f"{name}.part"
     part.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(download(url, CACHE / url.rsplit("/", 1)[1])) as z:
-        for member in z.infolist():
-            file = Path(member.filename).name.removeprefix(f"{name}_")
-            if file.rsplit(".", 1)[-1] in ("shp", "shx", "dbf", "prj", "cpg"):
-                (part / file).write_bytes(z.read(member))
+    for url in ZIPS[name]:
+        with zipfile.ZipFile(download(url, CACHE / url.rsplit("/", 1)[1])) as z:
+            for member in z.infolist():
+                file = Path(member.filename).name.removeprefix(f"{name}_")
+                if file.rsplit(".", 1)[-1] in ("shp", "shx", "dbf", "prj", "cpg"):
+                    with z.open(member) as src, (part / file).open("wb") as dst:
+                        shutil.copyfileobj(src, dst, 1 << 24)
     part.rename(folder)
+
+
+def fetch_forest() -> None:
+    """Where there are trees, at 20 m: WorldCover's tiles read at half their size, so a quarter is downloaded."""
+    folder = CACHE / "forest"
+    folder.mkdir(parents=True, exist_ok=True)
+    for tile in WORLDCOVER_TILES:
+        out = folder / f"{tile}.tif"
+        if out.exists():
+            continue
+        with rasterio.open(f"/vsicurl/{WORLDCOVER.format(tile)}", overview_level=0) as src:
+            trees = (src.read(1) == TREES).astype("uint8")
+            profile = {"driver": "GTiff", "count": 1, "dtype": "uint8", "compress": "deflate", "tiled": True}
+            part = out.with_suffix(".part")
+            with rasterio.open(
+                part, "w", **profile, width=src.width, height=src.height, crs=src.crs, transform=src.transform
+            ) as dst:
+                dst.write(trees, 1)
+        part.rename(out)
+
+
+def forest(border, box: tuple[float, ...]) -> Features | None:
+    """The forest in a box (Mercator), its edge smoothed. In pieces of a zoom 10 tile that lap over each other a little,
+    so no shape is huge and no seam shows."""
+    side, lap = 2 * MERC / 2**10, 10 * FOREST_PIXEL
+    found = []
+    for west in np.arange(box[0], box[2], side):
+        for south in np.arange(box[1], box[3], side):
+            piece = (west - lap, south - lap, west + side + lap, south + side + lap)
+            if not shapely.intersects(border, shapely.box(*piece)):
+                continue
+            n = round((piece[2] - piece[0]) / FOREST_PIXEL)
+            grid = from_bounds(*piece, n, n)
+            trees = np.zeros((n, n), "float32")
+            for file in sorted((CACHE / "forest").glob("*.tif")):
+                with rasterio.open(file) as src:
+                    west4, south4, east4, north4 = transform_bounds(MERCATOR, src.crs, *piece)
+                    b = src.bounds
+                    if west4 > b.right or east4 < b.left or south4 > b.top or north4 < b.bottom:
+                        continue
+                    window = windows.from_bounds(west4, south4, east4, north4, src.transform)
+                    window = (
+                        window.round_offsets()
+                        .round_lengths(op="ceil")
+                        .intersection(windows.Window(0, 0, src.width, src.height))
+                    )
+                    part = np.zeros((n, n), "float32")
+                    reproject(
+                        src.read(1, window=window).astype("float32"),
+                        part,
+                        src_transform=src.window_transform(window),
+                        src_crs=src.crs,
+                        dst_transform=grid,
+                        dst_crs=f"EPSG:{MERCATOR}",
+                        resampling=Resampling.cubic_spline,  # smooths too
+                    )
+                    trees = np.maximum(trees, part)
+            mask = sieve((trees > 0.5).astype("uint8"), SPECK)
+            found += [shape(g) for g, _ in shapes(mask, mask=mask == 1, transform=grid)]
+    if not found:
+        return None
+    geoms = shapely.make_valid(shapely.simplify(np.array(found), FOREST_PIXEL))
+    edge = ~shapely.contains_properly(border, geoms)
+    geoms[edge] = shapely.intersection(geoms[edge], border)
+    geoms = shapely.get_parts(shapely.get_parts(geoms))
+    geoms = geoms[shapely.get_dimensions(geoms) == 2]
+    return Features(FOREST, geoms, [{"kind": "conifer"}] * len(geoms), np.full(len(geoms), 13))
 
 
 def one_each(geoms: np.ndarray, picked: list) -> list[int]:
@@ -325,8 +613,15 @@ def one_each(geoms: np.ndarray, picked: list) -> list[int]:
     return sorted(i for same in kept.values() for i in same)
 
 
-def read(name: str, layer: Layer, border, rivers: set[str]) -> Features | None:
-    meta, _, wkb, values = pyogrio.raw.read(CACHE / name / f"{layer.table}.shp", columns=layer.columns, force_2d=True)
+def read(layer: Layer, border, rivers: set[str], box: tuple[float, ...] | None = None) -> Features | None:
+    """A layer's shapes inside the border, in Web Mercator; `box` (also Mercator): only what meets it."""
+    crs = GAUSS_KRUEGER if layer.table.startswith("DLM/") else LAMBERT
+    meta, _, wkb, values = pyogrio.raw.read(
+        CACHE / f"{layer.table}.shp",
+        columns=layer.columns,
+        force_2d=True,
+        bbox=box and Transformer.from_crs(MERCATOR, crs, always_xy=True).transform_bounds(*box),
+    )
     order = {n: i for i, n in enumerate(meta["fields"])}
     picked = [layer.pick(*row) for row in zip(*(values[order[c]].tolist() for c in layer.columns), strict=True)]
     # A wide river's water has its name too: that stands along its line. (Towns keep theirs: Wien, Enns and Steyr are
@@ -338,7 +633,11 @@ def read(name: str, layer: Layer, border, rivers: set[str]) -> Features | None:
     ]
     if not keep:
         return None
-    geoms, picked = shapely.from_wkb(wkb[keep]), [picked[i] for i in keep]
+    to_merc = Transformer.from_crs(crs, MERCATOR, always_xy=True)
+    geoms = shapely.transform(
+        shapely.from_wkb(wkb[keep]), lambda c: np.column_stack(to_merc.transform(c[:, 0], c[:, 1]))
+    )
+    picked = [picked[i] for i in keep]
     dims = shapely.get_dimensions(geoms)
     geoms = np.where(dims == 2, shapely.make_valid(geoms), geoms)
     if layer.point:  # a range or a land that is mostly abroad has its name there
@@ -358,20 +657,54 @@ def read(name: str, layer: Layer, border, rivers: set[str]) -> Features | None:
     if layer.point:
         kept = one_each(geoms, picked)
         geoms, picked = shapely.point_on_surface(geoms[kept]), [picked[i] for i in kept]
-    to_merc = Transformer.from_crs(LAMBERT, MERCATOR, always_xy=True)
-    geoms = shapely.transform(geoms, lambda c: np.column_stack(to_merc.transform(c[:, 0], c[:, 1])))
     return Features(layer, geoms, [p for _, p in picked], np.array([z for z, _ in picked]))
 
 
+def country() -> Features:
+    """Austria, whole."""
+    f = read(LAND, shapely.box(-MERC, -MERC, MERC, MERC), set())
+    shapely.prepare(f.geoms)
+    return f
+
+
 def make(name: str, zoom: int, bounds: tuple[float, ...]) -> list[tuple[int, bytes, dict[str, int]]]:
-    """One zoom's tiles, in a process of its own."""
-    border = shapely.from_wkb(pyogrio.raw.read(CACHE / "KM250" / f"{LAND.table}.shp", columns=[], force_2d=True)[2][0])
+    """One of the zooms 4 to 12, in a process of its own."""
+    land = country()
+    border = shapely.multipolygons(land.geoms)
     shapely.prepare(border)
     lines = pyogrio.raw.read(CACHE / "KM250" / "WASSER_L.shp", columns=["NAME"], read_geometry=False)[3][0]
     rivers = {plain(n) for n in lines.tolist() if n}
-    layers = [x for x in SETS[name][1]]
-    features = [read("KM250", LAND, border, set()), *(read(name, x, border, rivers) for x in layers)]
+    layers = [replace(x, table=f"{name}/{x.table}") for x in SETS[name][1]]
+    features = [land, *(read(x, border, rivers) for x in layers)]
     return cut([f for f in features if f], mercantile.tiles(*bounds, zooms=[zoom]))
+
+
+def build(block: mercantile.Tile, bounds: tuple[float, ...]) -> str:
+    """One block's tiles of zooms 13 and 14, in a process of its own."""
+    start = time.time()
+    b = mercantile.xy_bounds(block)
+    pad = (b.right - b.left) / 50  # past the edge: a tile's own buffer is a sixty-fourth at most
+    edge = (b.left - pad, b.bottom - pad, b.right + pad, b.top + pad)
+    land = country()
+    border = shapely.intersection(shapely.multipolygons(land.geoms), shapely.box(*edge))
+    done = []
+    if not border.is_empty:
+        shapely.prepare(border)
+        features = [f for f in (forest(border, edge), *(read(x, border, set(), edge) for x in DETAIL)) if f]
+        features = [land, *(joined(f) if f.layer.name in JOINED else f for f in features)]
+        for z in DETAIL_ZOOMS:
+            wanted = set(mercantile.tiles(*bounds, zooms=[z]))
+            done += cut(features, [t for t in mercantile.children(block, zoom=z) if t in wanted])
+        done.sort(key=lambda d: d[0])
+    out = PARTS / f"{block.x}-{block.y}.pmtiles"
+    if not done:
+        return "nothing here"
+    write(out, ((tid, data) for tid, data, _ in done), mercantile.bounds(block), ABOUT, *DETAIL_ZOOMS)
+    sizes: Counter[str] = Counter()
+    for *_, layers in done:
+        sizes.update(layers)
+    heavy = ", ".join(f"{n} {s / 1e6:.0f}" for n, s in sizes.most_common(5))
+    return f"{len(done)} tiles, {out.stat().st_size / 1e6:.0f} MB in {time.time() - start:.0f} s (MB unzipped: {heavy})"
 
 
 def main() -> None:
@@ -379,19 +712,24 @@ def main() -> None:
     ap.add_argument("--bbox", nargs=4, type=float, metavar=("WEST", "SOUTH", "EAST", "NORTH"), default=AUSTRIA)
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
-    for name in SETS:
+    for name in ZIPS:
         fetch(name)
+    fetch_forest()
+    shutil.rmtree(PARTS, ignore_errors=True)
+    PARTS.mkdir(parents=True)
+    fresh = multiprocessing.get_context("spawn")
     tiles = []
-    with ProcessPoolExecutor(4, multiprocessing.get_context("spawn")) as pool:
+    with ProcessPoolExecutor(BUILDS, fresh, max_tasks_per_child=1) as pool:
         jobs = {z: pool.submit(make, name, z, args.bbox) for name, (zooms, _) in SETS.items() for z in reversed(zooms)}
+        blocks = {pool.submit(build, b, args.bbox): b for b in mercantile.tiles(*args.bbox, zooms=[8])}
         for z, job in sorted(jobs.items()):
             made = job.result()
             tiles += [t[:2] for t in made]
-            sizes = [len(t[1]) for t in made]
-            print(f"zoom {z}: {len(made)} tiles, {sum(sizes) / 1e6:.1f} MB, the biggest {max(sizes) / 1e3:.0f} kB")
-    zooms = [z for r, _ in SETS.values() for z in r]
-    write(args.out, sorted(tiles, key=lambda t: t[0]), args.bbox, ABOUT, min(zooms), max(zooms))
-    print(f"{args.out}: {len(tiles)} tiles, {args.out.stat().st_size / 1e6:.0f} MB")
+            print(f"zoom {z}: {len(made)} tiles, {sum(len(t[1]) for t in made) / 1e6:.1f} MB", flush=True)
+        for n, job in enumerate(as_completed(blocks), 1):
+            b = blocks[job]
+            print(f"block {n}/{len(blocks)} {b.x}-{b.y}: {job.result()}", flush=True)
+    join(sorted(PARTS.glob("*.pmtiles")), args.out, ABOUT, sorted(tiles, key=lambda t: t[0]))
 
 
 if __name__ == "__main__":

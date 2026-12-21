@@ -19,8 +19,8 @@ map makes (`MAX_UNDER`). Plan and decisions: `docs/PLAN-maps.md`.
    - `{ url }`: the provider's own server, read by MapLibre. Needs CORS.
    - `{ relay, upstream }`: through our Worker (`/api/relay/<relay>`), for a provider without CORS or behind a key.
    - `{ tileset }`: a tile set we build and host (`pipeline/packs`, `/api/tilesets/<tileset>`). With `vector: true` it
-     holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). `drawnTo` ends the
-     drawing at a zoom, where the map under it is better from there (`austria/bev-topo.ts`).
+     holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). Pictures under
+     it are only loaded where the set can't be reached; offline packs hold the pictures.
    - `{ pmtiles }`: the provider's PMTiles file, read by range (swisstopo's archives, for packs: `packTiles`).
 4. **Its place in Auto**: one line in `index.ts`. Above a neighbour where its map is the better one at the border, and
    `growKm` so that the two meet: grow the map that draws its neighbours well, shrink one that is blank past its border.

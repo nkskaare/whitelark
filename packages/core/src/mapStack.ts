@@ -5,7 +5,7 @@
 import { basemap, type BasemapProvider } from './basemaps';
 import type { BBox } from './domain';
 import { boxAgainstShape, boxInShape, shape, type Shape } from './shapes';
-import { fromOurApi, type TileSource } from './tileSources';
+import { fromOurApi, isTileset, type TilesetTiles, type TileSource } from './tileSources';
 
 /** A map kept to its footprint: drawn inside the shape grown by `growKm` (shrunk, when negative). */
 export type TileArea = { shape: Shape; growKm: number };
@@ -22,6 +22,8 @@ export type StackLayer = {
   area?: TileArea;
   /** Is a tile wholly covered by the maps above it (so it need not be fetched)? */
   filled?: (b: BBox, z: number) => boolean;
+  /** Our own vector maps above it that draw all of a tile: it need not be fetched where they can be reached. */
+  drawnBy?: (b: BBox, z: number) => TilesetTiles[];
   /** Where it is in the stack: underneath (its index in `under`), the map itself, or a layer on top. */
   role: { under: number } | 'own' | { over: number };
 };
@@ -101,6 +103,18 @@ function fillTest(above: BasemapProvider[]): ((b: BBox, z: number) => boolean) |
   return tests.length ? (b, z) => tests.some((t) => t(b, z)) : undefined;
 }
 
+/** Our own vector maps above a layer that hold a tile wholly inside their country. Not a fill: a pack has none of them,
+ *  and online they can be out of reach, so whoever fetches asks first whether they answer. */
+function drawnTest(above: BasemapProvider[]): StackLayer['drawnBy'] {
+  const ours = above.flatMap(({ tiles, footprint }) =>
+    tiles && isTileset(tiles) && tiles.vector && footprint ? [{ tiles, country: shape(footprint.shape) }] : [],
+  );
+  return ours.length
+    ? (b, z) =>
+        ours.filter((o) => z >= (o.tiles.minzoom ?? 0) && boxInShape(o.country, b, FILL_MARGIN_KM)).map((o) => o.tiles)
+    : undefined;
+}
+
 const stacks = new Map<string, StackLayer[]>();
 
 /**
@@ -123,6 +137,7 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
     bounds: p.bounds ?? coverageBox(p.coverage),
     area: typeof role === 'object' && 'under' in role ? tileArea(p) : undefined,
     filled: fillTest(above),
+    drawnBy: drawnTest(above),
     role,
   });
   const under = provider.under?.map((u) => ({ p: basemap(u.id), saturation: u.saturation ?? 0 })) ?? [];

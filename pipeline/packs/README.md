@@ -22,18 +22,19 @@ warped from KM50-R's 63 sheets (2.5 m), the zooms above from the ones below. Shr
 unreadable, hence the 1:250 000 there. WebP with transparency, so the map under it shows past BEV's sheets. The
 downloads and the file stay in `cache/` (git-ignored). Run it again when BEV publishes new sheets, then upload it.
 
-## Austria's topo map, zoomed out (`bev-topo`)
+## Austria's topo map (`bev-topo-14`)
 
 ```bash
-uv run build_bev_topo.py                                  # all of Austria: 300 MB downloaded once, then a minute
-uv run build_bev_topo.py --bbox 11.2 47.15 11.6 47.35     # a try around Innsbruck
+uv run build_bev_topo.py                                  # all of Austria: about 1.5 GB downloaded once
+uv run build_bev_topo.py --bbox 11.2 47.15 11.6 47.35     # a try around Innsbruck (downloads the same)
 ```
 
-Vector tiles from the data behind BEV's coarser maps (CC BY 4.0): the 1:500 000 (KM500-V) for zooms 4–8, the 1:250 000
-(KM250-V) for 9–12, in `cache/bev-topo.pmtiles` (29 MB). Drawn over `bev-oek` to zoom 12.3, because a picture's text
-shrinks with the map; from there BEV's 1:50 000 shows. The app draws it as Italy's; its map file is
-`packages/core/src/maps/austria/bev-topo.ts`, the reasons are in `docs/PLAN-austria.md`. For a new edition from BEV,
-change `EDITION` in the script. Upload it as any tile set.
+Vector tiles, zooms 4–14, in `cache/bev-topo-14.pmtiles`, from BEV's open data (CC BY 4.0): the 1:500 000 (KM500-V) for
+zooms 4–8, the 1:250 000 (KM250-V) for 9–12, and for 13–14 the landscape model (DLM: roads, paths, water, glaciers,
+lifts, huts, names) with the 1:50 000's contour lines (KM50-V). BEV's open data has no fine forest, so 13–14 take it from
+ESA WorldCover 2021 (CC BY 4.0). The app draws it as Italy's; its map file is `packages/core/src/maps/austria/bev-topo.ts`,
+the reasons are in `docs/PLAN-austria.md`. `bev-oek` is only for offline packs, and for when this set can't be reached.
+For a new edition from BEV, change its date in `ZIPS` in the script. Upload it as any tile set.
 
 ## Italy's topo map (`igmi-topo`)
 

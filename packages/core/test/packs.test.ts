@@ -57,6 +57,22 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
   );
 });
 
+test('under a map we draw ourselves, pictures wait until it does not answer; a pack still has them', () => {
+  const inside = mercatorBox(13, 4356, 2872); // Innsbruck
+  const names = (id: string, b = inside) =>
+    stackLayers(basemap('topo'))
+      .find((l) => l.map.id === id)!
+      .drawnBy?.(b, 13)
+      .map((t) => t.tileset);
+  assert.deepEqual(names('opentopomap'), ['bev-topo-14']);
+  assert.deepEqual(names('basemap-at'), ['bev-topo-14']);
+  assert.deepEqual(names('bev'), ['bev-topo-14']);
+  assert.deepEqual(names('igmi'), []);
+  assert.deepEqual(names('bev', OTZTAL), [], 'across the border they are needed');
+  assert.equal(names('kartverket'), undefined);
+  assert.ok(packTileLayers(basemap('topo'), 13, 4356, 2872).some((t) => t.layer.map.id === 'bev'));
+});
+
 test("in France: OpenTopoMap skipped under IGN, and IGN's contour lines drawn over it, never filling it", () => {
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(6.84, 45.92, 6.85, 45.93), 14)]; // Chamonix
   assert.deepEqual(

@@ -6,7 +6,7 @@ import { topo } from './topo';
 
 /** The drawing of each vector tile set, by its name. */
 const STYLES: Record<string, (source: string) => LayerSpecification[]> = {
-  'bev-topo': (source) => topo(source, BEV),
+  'bev-topo-14': (source) => topo(source, BEV),
   'igmi-topo': (source) => topo(source, IGMI),
   'lantmateriet-topo': (source) => topo(source, LANTMATERIET),
 };

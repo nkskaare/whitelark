@@ -1,6 +1,6 @@
 // Our drawing of a country's topo map from its vector tiles, bottom layer first: Italy's (`igmi-topo`,
-// pipeline/packs/build_igmi_map.py), Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py) and Austria's when zoomed
-// out (`bev-topo`, build_bev_topo.py). The tiles name the same things the same way; what a country's data doesn't have
+// pipeline/packs/build_igmi_map.py), Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py) and Austria's (`bev-topo-14`,
+// build_bev_topo.py). The tiles name the same things the same way; what a country's data doesn't have
 // is simply not drawn.
 // The colours, the lettering and the zooms names start at are the country's own (papers.ts).
 // Made for reading terrain: contour lines and rock first, a calm ground under them, colour only where it says something.

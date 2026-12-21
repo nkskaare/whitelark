@@ -76,6 +76,20 @@ class Features:
         return self.levels[z]
 
 
+def joined(f: Features) -> Features:
+    """The lines that say the same, end to end as one."""
+    groups: dict[tuple, list[int]] = {}
+    for i, p in enumerate(f.props):
+        groups.setdefault((f.zooms[i], *sorted(p.items())), []).append(i)
+    geoms, props, zooms = [], [], []
+    for (zoom, *_), at in groups.items():
+        lines = shapely.get_parts(shapely.line_merge(shapely.multilinestrings(shapely.get_parts(f.geoms[at]))))
+        geoms.append(lines)
+        props += [f.props[at[0]]] * len(lines)
+        zooms += [zoom] * len(lines)
+    return Features(f.layer, np.concatenate(geoms), props, np.array(zooms))
+
+
 def cut(features: list[Features], tiles: Iterable[mercantile.Tile]) -> list[tuple[int, bytes, dict[str, int]]]:
     """The tiles as (id, gzipped tile, each layer's size), those with nothing in them left out."""
     out = []
