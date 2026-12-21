@@ -16,6 +16,7 @@ import {
   type BuiltCountry,
   type LatLon,
 } from '@whitelark/core';
+import { parseMinHours } from './spacing';
 
 const num = (name: string, fallback: number) => {
   const v = Number(process.env[name]);
@@ -93,6 +94,11 @@ export const config = {
         })()
       : undefined,
     everyMin: num('BUILD_EVERY_MIN', 5),
+    /**
+     * Hours between a model's built runs, at least (BUILD_MIN_HOURS=met-nordic:3), by the runs' own times (spacing.ts).
+     * A model not listed: every new run. For a machine that can't build a model's runs as fast as they come.
+     */
+    minHours: parseMinHours(process.env.BUILD_MIN_HOURS),
     /**
      * Minutes to wait after the source has a new run before building it: our own Open-Meteo's sync checks for new
      * files every 10 minutes, so building at once would label the previous run's data as the new run.
