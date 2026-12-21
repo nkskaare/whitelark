@@ -13,8 +13,8 @@
 //
 //   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/austria.geojson at
 //
-// The French Alps' (`fr-alps`), which our own map of France stops at, is IGN's border of their departments, from our tiles
-// (`uv run build_ign_map.py 004 005 006 026 038 073 074 --border cache/fr-alps.geojson`).
+// The one our own map of France stops at (`fr-ign`) is IGN's border, from our tiles
+// (`uv run build_ign_map.py all --border cache/france.geojson`).
 //
 // Each country's outline is defined in the maps' country folder (src/maps/<country>/outline.ts, listed in
 // src/maps/outlines.ts): its Natural Earth codes, tolerance and the box to keep. To add a country, add its outline.ts

@@ -7,18 +7,19 @@ IGN gives them away per department, under the Licence Ouverte 2.0 (credit: IGN):
 - OCS GE, the ground's cover: bare ground, which is rock and scree together.
 - Spot heights and crevasses are in none of those. They are read from Plan IGN's vector tiles.
 
-Rock, scree, cliffs and the heights of named summits and passes are OpenStreetMap's (ODbL, osm.py): IGN has none of
-them as open data. That puts the whole tile set under the ODbL.
+IGN has no cliffs as open data, and doesn't tell rock from scree or say how high a named summit is: none of that is made up
+here, or taken from elsewhere.
 
-The archives go to cache/ign/ (kept, so a second run downloads nothing; about 0.7 GB for a department in the
-mountains), the tiles to cache/ign-topo.pmtiles: zooms 8 to 14, and 4 to 7 made from those (overview.py). Never in git.
+The archives go to cache/ign/ (about 0.5 GB for a department). They are kept, so a second run downloads nothing, or with
+--tidy each department's are deleted when its tiles are made. The tiles to cache/ign-topo.pmtiles: zooms 8 to 14, and 4 to 7 made from those (overview.py). Never in git.
 Each department becomes a file of tiles of its own (cache/ign-parts/<code>.pmtiles), as in build_igmi_map.py.
 
 Usage:
   uv run build_ign_map.py 074                  # Haute-Savoie
   uv run build_ign_map.py 074 073 --again      # their parts made anew, after a change here
-  uv run build_ign_map.py 004 005 006 026 038 073 074 --border cache/fr-alps.geojson
-                                               # and their outline, for packages/core/scripts/outlines.ts
+  uv run build_ign_map.py all --tidy           # all of France: 96 departments, 51 GB downloaded, some hours
+  uv run build_ign_map.py all --border cache/france.geojson
+                                               # and its outline, for packages/core/scripts/outlines.ts
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from html import unescape
 from pathlib import Path
 
@@ -44,9 +46,8 @@ import shapely
 from pmtiles.reader import MmapSource, all_tiles
 from pyproj import Transformer
 
-from osm import CLIFFS, height, nature, rock_and_cliffs, summit_heights
 from overview import overview
-from regions import build_all, cut_to, download, make_part, read
+from regions import build_all, download, make_part, read
 from vector_tiles import EXTENT, About, Features, Layer, join
 
 RESOURCES = "https://data.geopf.fr/telechargement/resource/"
@@ -54,8 +55,10 @@ TILES = "https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{}/{}/{}.pbf"
 # The archives of a department: IGN's name for the resource, and what its files are called.
 # (Two underscores: OCS GE also has files of only what changed, "_DIFF-2019-2022_GPKG_".)
 ARCHIVES = {"BDTOPO": "_TOUSTHEMES_GPKG_", "COURBES": "__SHP_", "OCSGE": "__GPKG_"}
+# The mainland and Corsica; the overseas departments have coordinates of their own.
+DEPARTMENTS = [f"{i:03d}" for i in range(1, 96) if i != 20] + ["02A", "02B"]
 LAMBERT = 2154  # Lambert-93, on RGF93: the same datum as WGS 84 to well under a metre
-DOWNLOADS, BUILDS = 1, 2  # at once: IGN shuts out who asks for more than 5 files in 5 s; a department takes some GB
+DOWNLOADS, BUILDS = 1, 3  # at once: IGN shuts out who asks for more than 5 files in 5 s; a department takes 3 GB
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "ign"
 PARTS = HERE / "cache" / "ign-parts"
@@ -291,17 +294,11 @@ BARE = Layer(
 )
 SPOTS = Layer("spot", "", [], lambda: None)
 CREVASSES = Layer("crevasse", "", [], lambda: None)
-OSM_SUMMITS = Layer(
-    "place",
-    "points",
-    ["natural", "name", "ele"],
-    lambda k, name, ele: (13, {"kind": "pass" if k == "saddle" else "peak", "name": name or "", "ele": height(ele)}),
-)
 ABOUT = About(
     "ign-topo",
-    "© IGN, © OpenStreetMap contributors",
-    "ODbL-1.0",  # holds a part of OpenStreetMap's database; IGN's is etalab-2.0
-    list(dict.fromkeys(x.name for x in (LAND, *TOPO, BARE, SPOTS, CREVASSES, CLIFFS))) + ["contour"],
+    "© IGN",
+    "etalab-2.0",
+    list(dict.fromkeys(x.name for x in (LAND, *TOPO, BARE, SPOTS, CREVASSES))) + ["contour"],
 )
 
 asked = threading.Lock()
@@ -318,7 +315,6 @@ def page(url: str) -> str:
 
 def fetch(code: str) -> None:
     """A department's archives, the newest of each. Large ones come in pieces, which follow on from each other."""
-    nature(extract(code))  # here, one at a time: departments built side by side share it
     for resource, kind in ARCHIVES.items():
         if archive(code, resource):
             continue
@@ -417,34 +413,22 @@ def crevasses(code: str, ice: Features) -> Features | None:
     return Features(CREVASSES, lines, [{} for _ in found], np.full(len(found), 14)) if found else None
 
 
-def mountains(source: Path, area: shapely.Geometry, features: list[Features]) -> list[Features]:
-    """Rock, scree, cliffs and the summits' heights from OpenStreetMap, which IGN's open data doesn't have. IGN's glaciers
-    and woods go before OpenStreetMap's rock where the two overlap."""
-    box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*area.bounds)
-    out = rock_and_cliffs(source, area, [g for f in features if f.layer.name in ("ice", "wood") for g in f.geoms])
-    known = read(source, OSM_SUMMITS, 4326, box)
-    if known:
-        inside = np.flatnonzero(shapely.contains(area, known.geoms))
-        known = Features(known.layer, known.geoms[inside], [known.props[i] for i in inside], known.zooms[inside])
-        places = next(
-            i for i, f in enumerate(features) if f.layer.table == "detail_orographique" and f.layer.name == "place"
-        )
-        spots = next(i for i, f in enumerate(features) if f.layer.name == "spot")
-        middle = np.radians((box[1] + box[3]) / 2)
-        features[places], features[spots] = summit_heights(features[places], known, features[spots], 1 / np.cos(middle))
-    return [*features, *out]
-
-
-def own(f: Features, area: shapely.Geometry, others: np.ndarray) -> Features | None:
+def own(f: Features, area: shapely.Geometry, others: np.ndarray, france: shapely.Geometry) -> Features | None:
     """What is this department's: IGN's files reach a little into the next one, which would draw it again. A shape
-    belongs where its middle lies, whole; abroad, to the department that has it."""
+    belongs where its middle lies, whole; abroad, to the department that has it. What lies past France's border is
+    cut off: the neighbour's own map shows there."""
     middle = shapely.point_on_surface(f.geoms)
     keep = np.flatnonzero(
         shapely.contains(area, middle) | ~np.any([shapely.contains(o, middle) for o in others], axis=0)
     )
+    geoms = f.geoms[keep]
+    out = ~shapely.covered_by(geoms, france)
+    geoms[out] = shapely.intersection(geoms[out], france)
+    some = ~shapely.is_empty(geoms)
+    keep, geoms = keep[some], geoms[some]
     if not len(keep):
         return None
-    return Features(f.layer, f.geoms[keep], [f.props[i] for i in keep], f.zooms[keep])
+    return Features(f.layer, geoms, [f.props[i] for i in keep], f.zooms[keep])
 
 
 def seats(topo: Path) -> dict[str, int]:
@@ -464,18 +448,18 @@ def seats(topo: Path) -> dict[str, int]:
     return towns
 
 
-# Geofabrik's extract that holds a department: the Alps' two regions, else all of France (5 GB).
-EXTRACTS = {
-    **dict.fromkeys(("001", "007", "026", "038", "042", "069", "073", "074"), "europe/france/rhone-alpes"),
-    **dict.fromkeys(("004", "005", "006", "013", "083", "084"), "europe/france/provence-alpes-cote-d-azur"),
-}
+def cut_to(f: Features, area: shapely.Geometry) -> Features | None:
+    """Lines cut at the department's border: the contour lines come in squares that reach far past it."""
+    near = np.flatnonzero(shapely.intersects(area, f.geoms))
+    geoms = f.geoms[near]
+    across = ~shapely.contains(area, geoms)
+    geoms[across] = shapely.intersection(geoms[across], area)
+    lines = shapely.length(geoms) > 0
+    near, geoms = near[lines], geoms[lines]
+    return Features(f.layer, geoms, [f.props[i] for i in near], f.zooms[near]) if len(near) else None
 
 
-def extract(code: str) -> str:
-    return EXTRACTS.get(code, "europe/france")
-
-
-def build(code: str) -> str:
+def build(code: str, tidy: bool = False) -> str:
     """One department's tiles, in a process of its own: what it read is gone when it ends."""
     with tempfile.TemporaryDirectory(dir=CACHE, prefix=f"{code}-") as temp:
         folder = Path(temp)
@@ -486,11 +470,16 @@ def build(code: str) -> str:
         land = read(topo, LAND, LAMBERT)
         mine = np.array([f"0{p['code']}"[-3:] == code for p in land.props])  # "74" is 074; Corsica's are 02A, 02B
         area, others = shapely.union_all(land.geoms[mine]), land.geoms[~mine]
-        for g in (area, *others):
+        france = shapely.union_all([area, *others])  # this department and those around it
+        for g in (area, france, *others):
             shapely.prepare(g)
         land = Features(LAND, np.array([area]), [{}], np.array([8]))
         towns = seats(topo)
-        features = [own(f, area, others) if len(others) else f for x in TOPO if (f := read(topo, x, LAMBERT))]
+        # A department leaves out the tables it has nothing for, such as cable cars in flat country.
+        there = {name for name, _ in pyogrio.list_layers(topo)}
+        without = sorted({x.table for x in TOPO} - there)
+        tables = [f for x in TOPO if x.table in there and (f := read(topo, x, LAMBERT))]
+        features = [own(f, area, others, france) for f in tables]
         features.append(read(next((folder / "OCSGE").rglob("OCCUPATION_SOL.gpkg")), BARE, LAMBERT))
         for sheet in sorted((folder / "COURBES").rglob("*.shp")):
             if "ALTITUDE" in pyogrio.read_info(sheet)["fields"]:  # one is only the squares' outlines
@@ -500,10 +489,13 @@ def build(code: str) -> str:
     features.append(spot_heights(code, area))
     if ice := next((f for f in features if f.layer.name == "ice"), None):
         features.append(crevasses(code, ice))
-    features = mountains(nature(extract(code)), area, [f for f in features if f])
     PARTS.mkdir(parents=True, exist_ok=True)
     (PARTS / f"{code}.towns.json").write_text(json.dumps(towns))
-    return make_part([land, *(f for f in features if f)], PARTS / f"{code}.pmtiles", ABOUT)
+    made = make_part([land, *(f for f in features if f)], PARTS / f"{code}.pmtiles", ABOUT)
+    if tidy:
+        for resource in ARCHIVES:
+            archive(code, resource).unlink()
+    return made + (f", without {', '.join(without)}" if without else "")
 
 
 def outline(files: list[Path], out: Path) -> None:
@@ -533,28 +525,30 @@ def outline(files: list[Path], out: Path) -> None:
     whole = shapely.multipolygons([p for p in shapely.get_parts(whole) if p.area > 4e6])
     to_degrees = Transformer.from_crs(3857, 4326, always_xy=True)
     whole = shapely.transform(whole, lambda c: np.column_stack(to_degrees.transform(c[:, 0], c[:, 1])))
-    feature = {"type": "Feature", "properties": {"ADM0_A3": "FR-ALPS"}, "geometry": shapely.geometry.mapping(whole)}
+    feature = {"type": "Feature", "properties": {"ADM0_A3": "FR-IGN"}, "geometry": shapely.geometry.mapping(whole)}
     out.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("departments", nargs="+", metavar="CODE", help="three signs, as IGN has them: 074, 02A")
+    ap.add_argument("departments", nargs="+", metavar="CODE", help="three signs, as IGN has them: 074, 02A; or all")
+    ap.add_argument("--tidy", action="store_true", help="delete a department's archives when its tiles are made")
     ap.add_argument("--again", action="store_true", help="make the departments' parts anew")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--border", type=Path, metavar="GEOJSON", help="only the departments' outline, from their parts")
     args = ap.parse_args()
+    departments = DEPARTMENTS if args.departments == ["all"] else args.departments
     CACHE.mkdir(parents=True, exist_ok=True)
     build_all(
-        [c for c in args.departments if args.again or not (PARTS / f"{c}.pmtiles").exists()],
+        [c for c in departments if args.again or not (PARTS / f"{c}.pmtiles").exists()],
         fetch,
-        build,
+        partial(build, tidy=args.tidy),
         DOWNLOADS,
         BUILDS,
     )
-    parts = [PARTS / f"{c}.pmtiles" for c in args.departments]
+    parts = [PARTS / f"{c}.pmtiles" for c in departments]
     towns: dict[str, int] = {}
-    for c in args.departments:
+    for c in departments:
         towns |= json.loads((PARTS / f"{c}.towns.json").read_text())
     if args.border:
         return outline(parts, args.border)

@@ -20,6 +20,8 @@ export interface Paper {
   summitDot?: true;
   /** Names, heights and signs lie over the app's hillshade, not under it: readable on dark rock. */
   namesOver?: true;
+  /** Springs, waterfalls and other small signs get their place before the spot heights: where the data is full of heights. */
+  signsFirst?: true;
   /** The picture bogs are filled with (patterns.ts). */
   marsh: string;
   road: { motorway: string; main: string; other: string; edge: string; mainEdge: string };
@@ -40,6 +42,7 @@ export const IGMI: Paper = {
   contourIndex: '#94602f',
   contourFrom: 13,
   from: { peak: 11.5, village: 11, river: 13, hut: 12, lift: 12 },
+  signsFirst: true,
   marsh: 'marsh',
   road: { motorway: '#e2894a', main: '#f3bd6b', other: '#ffffff', edge: '#7b7267', mainEdge: '#7b7267' },
   trail: '#c0342b',

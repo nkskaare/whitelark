@@ -55,6 +55,16 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     paint: { ...halo, ...paint },
     ...more,
   });
+  const spot = label('spot', 'spot', ['to-string', ['get', 'ele']], {
+    minzoom: 13,
+    layout: {
+      'text-size': by(13, 10.5, 16, 13),
+      'text-variable-anchor': ['left', 'right', 'top'],
+      'text-radial-offset': 0.4,
+      'text-padding': paper.summitDot ? 2 : 8, // beside a summit's own name
+    },
+    paint: { 'text-color': '#4a4540' },
+  });
   return [
     fill('land', { 'fill-color': paper.land }),
     fill('wood', {
@@ -140,25 +150,6 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'line-width': by(10, 0.3, 11, 0.4, 14, 1.1, 17, 2),
       },
       { minzoom: 10, filter: ['has', 'index'] },
-    ),
-    // A cliff: its edge, and short ticks on the low side, which is to the right of the line.
-    line(
-      'cliff-ticks',
-      'cliff',
-      {
-        'line-color': '#2f2b27',
-        'line-width': by(13, 2, 16, 7),
-        'line-offset': by(13, 1.2, 16, 4),
-        'line-dasharray': [0.18, 0.5],
-        'line-opacity': 0.85,
-      },
-      { minzoom: 13, layout: { 'line-cap': 'butt' } },
-    ),
-    line(
-      'cliff',
-      'cliff',
-      { 'line-color': '#2f2b27', 'line-opacity': by(12, 0.5, 14, 0.9), 'line-width': by(12, 0.5, 14, 0.9, 17, 1.8) },
-      { minzoom: 12 },
     ),
     line('scarp', 'scarp', { 'line-color': '#6f6a64', 'line-width': by(14, 0.35, 17, 1.2) }, { minzoom: 14 }),
     fill('water', { 'fill-color': paper.water, 'fill-outline-color': paper.waterLine }),
@@ -335,6 +326,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         }),
       ),
     ),
+    ...(paper.signsFirst ? [spot] : []), // drawn first, placed last
     // Chapels, springs, inns, car parks and the like: a small picture where there is room, the most useful first.
     {
       id: 'sign',
@@ -398,16 +390,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       minzoom: 13,
       paint: { 'circle-radius': 1.2, 'circle-color': '#4a4540' },
     },
-    label('spot', 'spot', ['to-string', ['get', 'ele']], {
-      minzoom: 13,
-      layout: {
-        'text-size': by(13, 10.5, 16, 13),
-        'text-variable-anchor': ['left', 'right', 'top'],
-        'text-radial-offset': 0.4,
-        'text-padding': paper.summitDot ? 2 : 8, // beside a summit's own name
-      },
-      paint: { 'text-color': '#4a4540' },
-    }),
+    ...(paper.signsFirst ? [] : [spot]),
     label('village', 'place', ['get', 'name'], {
       minzoom: paper.from.village,
       filter: is('village'),

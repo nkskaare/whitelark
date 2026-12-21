@@ -19,6 +19,9 @@ about ten other files. The aim: **adding a map is one new file and a release not
   Kartverket's bounds (now Norway's outline: Jan Mayen to Svalbard), and OpenTopoMap now under swisstopo picked by
   name. Not yet looked at in the browser. SCAN 25 waits for IGN's terms.
 
+- **To do** (the user, 2026-12-21): style our own drawings nearer each country's paper map, side by side with it, as for
+  Sweden. Each has its colours already (`apps/app/src/map/vector/papers.ts`); line weights, path and road signs, lettering
+  and symbols are still the same for all. Italy first: its colours are mostly our own. Only the style changes, no tiles.
 - 2026-12-21: Plan IGN is gone (`docs/PLAN-france.md`), and with it overlays drawn in Auto (`inAuto`, `layerOnly`), which only
   its contour lines used. An overlay (swisstopo's ski routes) now shows only with its map picked by name.
 

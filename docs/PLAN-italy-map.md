@@ -13,9 +13,16 @@ drawn from. From it we can make our own vector tiles, with a style made for read
 - 2026-12-21: **the whole of Italy built**, all 107 provinces. Only in the local bucket: nothing is uploaded for
   whitelark.app, which waits for the user.
 - **Nothing guessed** (the user, 2026-12-21): cliffs worked out from the contour lines were tried and taken out again.
-- 2026-12-21: **cliffs, and rock and scree where IGMI has none, from OpenStreetMap** (the user, as on France's map).
-  Built for five provinces in the north-west (Aosta, Turin, Cuneo, Verbano, Sondrio) as a trial. The whole of Italy
-  waits for the user: 1.7 GB more of OpenStreetMap, a new build and a new upload of `igmi-topo`.
+- 2026-12-21: **OpenStreetMap's cliffs and rock tried and taken out** (the user): some lay round flat ground by lakes. The map
+  holds only what IGMI has. Added from IGMI: springs and waterfalls. All of Italy is built again with them; the live
+  `igmi-topo` is without until it is uploaded.
+- 2026-12-21, **to look into:** Aosta Valley's _scarpata_ table holds 807,000 lines, all of kind `93`, from the region's
+  1:10,000 map, half of them 4 m long or less: they look like the strokes of a drawing of rock, not edges of slopes
+  (Sondrio has 12,500, of kinds 01 and 02). The user found none on the map in Aosta Valley (2026-12-22), and IGMI's sheet there shows its rock drawn. They are in
+  our tiles (837 in one view at zoom 15.5, near La Thuile), but drawn as 0.35 px grey lines from zoom 14
+  (`scarp` in `topo.ts`), too faint to see, and short ones may be dropped when the tiles are cut. Compare them with IGMI's
+  "Serie 25 DBSN automatica" sheet of the same place, then draw them like it if that is what they are. Also find out
+  what kinds 01, 02 and 93 mean in IGMI's specification (its PDF refused our fetch).
 
 ## The source
 
@@ -46,10 +53,10 @@ IGMI's DBSN (Database di Sintesi Nazionale):
 - **Rock depends on the province.** Aosta Valley's data has no _rocce_ at all: its bare ground is all scree and moraine.
   South Tyrol has it.
 - **No cliffs in IGMI's data.** The nearest, _scarpata_, is any sudden change of slope, a road's bank too. In the
-  north-west 0 to 3 % of OpenStreetMap's cliffs have one within 15 m. They stay as thin grey lines, close in.
-- **OpenStreetMap fills those gaps** (ODbL, the same licence): what people have mapped as cliff, rock and scree. IGMI's
-  own ground goes before it, but in a province without _rocce_ OpenStreetMap's rock goes before IGMI's scree and
-  moraine. It is uneven: a mountain nobody has mapped has no cliffs on our map either.
+  north-west 0 to 3 % of OpenStreetMap's cliffs have one within 15 m. They stay as thin grey lines, close in. So the map has
+  no cliffs. Avalanche barriers and summit crosses aren't in the data either.
+- **Springs and waterfalls** from zoom 14, as far as there is room. A spring is named only where IGMI's name says spring:
+  South Tyrol names many after the river they feed or their plot of land.
 - **Fonts:** none to host. Without `glyphs`, MapLibre draws labels with the device's own fonts, offline too. They look
   slightly different from device to device.
 - **Huts and bivouacs** have a sign and their name. IGMI codes 922 buildings as mountain huts (_rifugio montano_), 531 of

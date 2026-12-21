@@ -10,12 +10,12 @@ export const FRANCE = naturalEarth({
 });
 
 /**
- * The French Alps, as far as our own drawing of France goes (ign-data.ts): the departments 04, 05, 06, 26, 38, 73 and
- * 74. Their border by IGN, from our tiles (pipeline/packs, `build_ign_map.py --border`; scripts/outlines.ts).
+ * France as far as our own drawing of it goes (ign-data.ts): the mainland and Corsica, without Monaco. The border is
+ * IGN's, from our tiles (pipeline/packs, `build_ign_map.py --border`; scripts/outlines.ts).
  */
-export const FRENCH_ALPS = naturalEarth({
-  id: 'fr-alps',
-  name: 'The French Alps',
-  naturalEarth: ['FR-ALPS'],
+export const FRANCE_DRAWN = naturalEarth({
+  id: 'fr-ign',
+  name: 'France',
+  naturalEarth: ['FR-IGN'],
   tolerance: 0.005,
 });

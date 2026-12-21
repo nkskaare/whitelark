@@ -56,22 +56,16 @@ def read(source: Path, layer: Layer, crs: int, box: tuple[float, ...] | None = N
     keep = np.array([i for i, p in enumerate(picked) if p and wkb[i] is not None], dtype=int)
     if not len(keep):
         return None
-    geoms = shapely.from_wkb(wkb[keep])
+    geoms = shapely.from_wkb(wkb[keep], on_invalid="ignore")  # such as a line of a single point: nothing to draw
+    if len(broken := np.flatnonzero(shapely.is_missing(geoms))):
+        print(
+            f"  {source.name}, {layer.table}: {len(broken)} of {len(geoms)} shapes can't be read, left out", flush=True
+        )
+        keep, geoms = np.delete(keep, broken), np.delete(geoms, broken)
     geoms = shapely.transform(geoms, lambda c: np.column_stack(to_merc.transform(c[:, 0], c[:, 1])))
     if layer.point:
         geoms = shapely.point_on_surface(geoms)
     return Features(layer, geoms, [picked[i][1] for i in keep], np.array([picked[i][0] for i in keep]))
-
-
-def cut_to(f: Features, area: shapely.Geometry) -> Features | None:
-    """Lines cut at a region's border: some sources' reach past it."""
-    near = np.flatnonzero(shapely.intersects(area, f.geoms))
-    geoms = f.geoms[near]
-    across = ~shapely.contains(area, geoms)
-    geoms[across] = shapely.intersection(geoms[across], area)
-    lines = shapely.length(geoms) > 0
-    near, geoms = near[lines], geoms[lines]
-    return Features(f.layer, geoms, [f.props[i] for i in near], f.zooms[near]) if len(near) else None
 
 
 def pieces(areas: np.ndarray, corners: int = 200) -> np.ndarray:
@@ -110,8 +104,13 @@ def mark(contours: Features, areas: np.ndarray, name: str) -> Features:
     for i, g in enumerate(contours.geoms):
         parts = [(g, {})]
         if i in touched:
-            over = shapely.union_all(areas[touched[i]])
-            parts = [(g.difference(over), {}), (g.intersection(over), {name: 1})]
+            # On a 1 cm grid: without one, GEOS now and then puts a part of a line on the wrong side.
+            over = shapely.union_all(areas[touched[i]], grid_size=0.01)
+            on = shapely.intersection(g, over, grid_size=0.01)
+            off = shapely.difference(g, over, grid_size=0.01)
+            if abs(on.length + off.length - g.length) > 1 + g.length / 1000:
+                raise RuntimeError(f"a contour line of {g.length:.0f} m lost a part where it was cut")
+            parts = [(off, {}), (on, {name: 1})]
         for part, more in parts:
             lines = [p for p in shapely.get_parts(part) if p.geom_type == "LineString" and not p.is_empty]
             if lines:
@@ -123,16 +122,18 @@ def mark(contours: Features, areas: np.ndarray, name: str) -> Features:
 
 def one_each(huts: list[Features]) -> Features:
     """One sign for each hut: the data has a hut's houses one by one, and its name again among the places. Of those
-    within about 100 m the first with a name stays."""
+    within about 100 m the first with a name stays. So with other signs of one kind; two kinds stand side by side."""
     geoms = np.concatenate([f.geoms for f in huts])
     props = [p for f in huts for p in f.props]
     zooms = np.concatenate([f.zooms for f in huts])
     order = sorted(range(len(props)), key=lambda i: "name" not in props[i])
+    kinds = ["hut" if p["kind"] == "shelter" else p["kind"] for p in props]
     tree, gone, keep = shapely.STRtree(geoms), set(), []
     for i in order:
         if i not in gone:
             keep.append(i)
-            gone.update(tree.query(geoms[i], predicate="dwithin", distance=140).tolist())  # 100 m at 45° N
+            near = tree.query(geoms[i], predicate="dwithin", distance=140)  # 100 m at 45° N
+            gone.update(int(j) for j in near if kinds[j] == kinds[i])
     return Features(huts[0].layer, geoms[keep], [props[i] for i in keep], zooms[keep])
 
 

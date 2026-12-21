@@ -39,6 +39,12 @@ that touch the builder and the Open-Meteo syncs, so "What the box pays" is writt
   contour lines and the code only they used. IGN's aerial photos stay in Satellite. The rest of France shows OpenTopoMap.
   What this plan says of Plan IGN further down is how it was. Waits for the set's upload.
 
+- 2026-12-21: **OpenStreetMap out, and the whole of France** (the user): its cliffs weren't reliable enough. The map holds only
+  what IGN has, for the mainland and Corsica.
+- 2026-12-21: **all of France built** (96 departments) and in the local bucket only. Three faults found and left for
+  later by the user: shapes past the border, some unmarked contour lines on Haute-Savoie's glaciers, large zoomed-out
+  tiles ("To fix" below). The builder already has the border cut; the 22 border departments must be built again.
+
 ## What the sources turned out to be (checked live, 2026-12-20)
 
 | Port                | Source                                                                                                          | Found                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -171,14 +177,12 @@ Each step: tests, the browser at a place in France, `apps/app/README.md`, a rele
 ## Our own drawing of France (`ign-topo`)
 
 As for Italy and Sweden: vector tiles from open data, drawn by the app (`pipeline/packs/build_ign_map.py`,
-`packages/core/src/maps/france/ign-data.ts`). Asked for by the user 2026-12-21. **The French Alps are built and
-drawn; the rest of France is not.**
+`packages/core/src/maps/france/ign-data.ts`). Asked for by the user 2026-12-21. **All of France is built and drawn**: the
+mainland and Corsica.
 
 ### What it is made from
 
-IGN's data is under Etalab's Licence Ouverte 2.0 (credit IGN), no key, one set of archives per department.
-OpenStreetMap's is under the ODbL (credit its contributors), from Geofabrik's extracts. As a part of OpenStreetMap's
-database is in the tiles, **the whole set is under the ODbL**, as Italy's is.
+IGN's data, under Etalab's Licence Ouverte 2.0 (credit IGN), no key, one set of archives per department.
 
 | Data                                      | What we take                                                                                                                                                                                  |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,33 +190,19 @@ database is in the tiles, **the whole set is under the ODbL**, as Italy's is.
 | COURBE                                    | contour lines every 10 m (IGN has every 5 m)                                                                                                                                                  |
 | OCS GE, the ground's cover                | bare ground                                                                                                                                                                                   |
 | Plan IGN's vector tiles (zooms 13 and 14) | spot heights and crevasses: they are in none of the databases                                                                                                                                 |
-| OpenStreetMap                             | rock, scree, cliffs, and the heights that go with the names of summits and passes                                                                                                             |
 
-Only what the data holds is drawn; nothing is traced from a picture or worked out. IGN sells its rock drawing (SCAN 25) under
-terms that rule it out here, and its open data says "bare ground" for rock and scree alike. So the rock is OpenStreetMap's:
+Only what the data holds is drawn; nothing is traced from a picture or worked out. What IGN has no open data for:
 
-- **Rock, scree and cliffs** are mapped by volunteers, from aerial photos. Good in the high mountains, with gaps elsewhere: in
-  Haute-Savoie 254 km² of rock and 81 km² of scree, against 291 km² of bare ground by IGN's measure. Where only IGN has bare
-  ground, it stays plain grey. IGN's glaciers and woods go before OpenStreetMap's rock.
-- **The rock strokes** are ticks on the contour lines inside rock, as in Italy: closer where it is steeper. They show the
-  slope, not each rib and gully as SCAN 25's drawing does.
-
-**Heights of summits and passes.** IGN's names stand beside the summit, 30 m off and more, so the nearest spot height would be
-a guess. OpenStreetMap has name and height together at the summit (944 of 969 summits in Haute-Savoie). A name of IGN's gets
-the height of the one with the same name within 250 m; then
-
-- IGN's own spot height within 40 m and 3 m is taken where there is one;
-- where they differ by 4 to 10 m, OpenStreetMap's stands (Grands Charmoz: 3445, as on SCAN 25; IGN's point says 3441);
-- where IGN's point on the very same spot (10 m) differs by more, one is wrong: the name goes without a height.
-
-Summits and passes only OpenStreetMap names are added from zoom 13.
+- **Rock and cliffs.** IGN sells its rock drawing (SCAN 25) under terms that rule it out here. Its open data says "bare ground"
+  for rock and scree alike: plain grey. OpenStreetMap's rock and cliffs were tried, and taken out again (decision L).
+- **Heights with the names of summits.** The names stand beside the summit, 30 m off and more, so the nearest spot height would
+  be a guess. The spot heights are drawn on their own.
 
 **Names over the hillshade.** On steep rock the app's hillshade made names grey and hard to read. France's names, heights and
 signs lie over it (`namesOver` in `papers.ts`), kept off the maps drawn above ours (swisstopo, to 2 km past the border). Seen
 in the browser at the Aiguilles, the Swiss border, Pointe Percée and La Tournette. The other countries' maps are as before.
 
-**What SCAN 25 still has and ours hasn't:** the drawn ribs and gullies, and ski routes.
-Rock areas in OpenStreetMap are coarse in places (Pointe Percée: one large area, with straight edges).
+**What SCAN 25 still has and ours hasn't:** the drawn rock, and ski routes.
 
 ### Why not straight from IGN's own vector tiles
 
@@ -224,45 +214,38 @@ can change under us, and every map view would lean on IGN's servers.
 ### The set and its outline go together
 
 The app shows another map under ours only outside our outline or where the set doesn't answer, and asks that once, by the
-set's coarsest tile. So the set must hold all of its outline (`FRENCH_ALPS`, `maps/france/outline.ts`), or the rest is white.
+set's coarsest tile. So the set must hold all of its outline (`FRANCE_DRAWN`, `maps/france/outline.ts`), or the rest is white.
 The outline is cut from the tiles themselves:
 
 ```bash
-uv run build_ign_map.py 004 005 006 026 038 073 074 --border cache/fr-alps.geojson
-npx tsx scripts/outlines.ts ../../pipeline/packs/cache/fr-alps.geojson fr-alps   # in packages/core
+uv run build_ign_map.py all --border cache/france.geojson
+npx tsx scripts/outlines.ts ../../pipeline/packs/cache/france.geojson fr-ign   # in packages/core
 ```
-
-Vaucluse's piece inside the Drôme (around Valréas) is left out of it, by a cut to the department's edge: our outlines have no
-holes. For more of France: build the departments, make the outline again, and upload.
-
-### The rest of France
-
-OpenTopoMap, as in every country without a map of its own. Its server gives each user a limited number of tiles: after two
-or three new places in a minute, tiles come back empty and the map has holes until a pause (seen in the browser in the
-Pyrenees, 2026-12-21). Plan IGN had no such limit. More departments of our own are the way out.
-
-### How far the rock and cliffs can be trusted
-
-Measured over a random third of Haute-Savoie's sheets against IGN's 5 m terrain and ground cover: 95 % of the cliff lines have
-ground steeper than 35° within 15 m (81 % steeper than 45°), 2 % have nothing over 25°; 4 % have their ticks on the uphill
-side. 70 % of the rock lies on what IGN calls bare ground, 19 % on grass.
 
 ### What it takes
 
-- **Haute-Savoie:** 1.2 GB downloaded (0.54 GB of it OpenStreetMap's Rhône-Alpes, which serves 8 departments), 4 minutes to
-  build, 68 MB of tiles, the largest 164 kB (zoom 9).
-- **All of France:** about 56 GB to download (41 GB of BD TOPO and contour lines, from IGN's own lists; the ground's cover
-  reckoned from 18 departments; OpenStreetMap's extract of France adds 5 GB), one file at a time as IGN's limit asks, and some hours of building. By Haute-Savoie's
-  measure 5 to 7 GB of tiles; more than Austria's largest set.
-- **The French Alps** (Haute-Savoie and 04, 05, 06, 26, 38, 73; built): 6.3 GB downloaded, 0.62 GB of tiles, 21,121 of them. The
-  largest is 583 kB, at zoom 9, where the woods are many small pieces.
+- **All of France:** 96 departments, 53.8 GB downloaded one file at a time as IGN's limit asks, about 4 hours
+  (2026-12-21). 270,921 tiles, 4.61 GB. The largest is 630 kB (zoom 8); zooms 4 to 7 up to 325 kB, see "To fix".
 - After the build: `pnpm tilesets:upload ign-topo` (local), `--remote` for everyone, run or approved by the maintainer. The
-  set is new, so the app works before and after it: before, the French Alps show OpenTopoMap.
+  set is new, so the app works before and after it: before, France shows OpenTopoMap.
+
+### To fix (found 2026-12-21, after the first build of all of France; left for later by the user)
+
+- **Shapes past France's border.** The builder kept a shape that crosses the border whole, so IGN's glaciers (132 km² in
+  Italy and Switzerland from Haute-Savoie and Savoie), all of Lake Geneva, woods and streams lie over the neighbours' maps.
+  `own()` in `build_ign_map.py` now cuts them at the border. The 22 border departments must be built again with it: their
+  downloads are gone, 12.1 GB from IGN (059 002 008 055 054 057 067 068 090 025 039 001 074 073 005 004 006 066 009 031
+  065 064), about an hour. Then join again and check with a zoom 11 count of what lies outside the land layer.
+- **Contour lines on ice not marked, in Haute-Savoie:** about 32 km of 47,600 km, round the Bionnassay glacier and the
+  Dôme du Goûter, drawn brown instead of blue. The marking gets them right when run on the finished tiles, so the cause
+  is in the shapes before tiling. Rebuild 074 (it is among the border ones) and look at the shapes there.
+- **Zoomed-out tiles** were up to 325 kB (zoom 6), four times Italy's: the small woods of farmland. `overview.py` now keeps
+  woods from about 3 by 3 pixels (it was one). Look at Italy's and France's zooms 4 to 7 after the next join.
 
 ### Decisions
 
 - J. **Draw France from IGN's databases** (the user, 2026-12-21: try it). The trial is done.
-- L. **Rock, scree, cliffs and summit heights from OpenStreetMap** (the user, 2026-12-21, asked for them; OpenStreetMap is the
-  only open source found). It makes the set ODbL.
-- K. **How much to build:** the French Alps first, with their own outline (the user, 2026-12-21). All of France is not decided.
+- L. **Only IGN's data** (the user, 2026-12-21). OpenStreetMap's rock, cliffs and summit heights were in it for a day; cliffs lay
+  round flat ground by lakes. An agency's own data can be trusted, and is used wherever there is some.
+- K. **How much to build:** all of France (the user, 2026-12-21; the Alps came first).
 - M. **Plan IGN goes** (the user, 2026-12-21). A saved view with it opens our drawing (`RENAMED_BASEMAPS`).

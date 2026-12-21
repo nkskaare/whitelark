@@ -77,7 +77,7 @@ test('under a map we draw ourselves, pictures wait until it does not answer; a p
   assert.ok(packTileLayers(basemap('topo'), 13, 4356, 2872).some((t) => t.layer.map.id === 'bev'));
 });
 
-test('in the French Alps: our drawing over OpenTopoMap, which a pack takes', () => {
+test('in France: our drawing over OpenTopoMap, which a pack takes', () => {
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(6.84, 45.92, 6.85, 45.93), 14)]; // Chamonix
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
