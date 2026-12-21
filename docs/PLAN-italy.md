@@ -34,6 +34,8 @@ Friuli Venezia Giulia. This plan takes the ones that are open and checked, and l
 - 2026-12-20: **step 2 built** (weather): the `alps` build area's drawn shape (`packages/core/src/drawn.ts`) takes in
   Italy's Alps along their foot, from the Ligurian coast to Friuli (Turin, Milan and Venice left out). ICON-CH is built
   there, read back at Aosta and Cortina from a real build. Next: stations (step 3).
+- 2026-12-21: a trial of our own vector map from IGMI's database: `docs/PLAN-italy-map.md`. (The logo on IGMI's tiles,
+  called faint below, is dark.)
 
 ## What the sources turned out to be (checked live, 2026-12-20)
 

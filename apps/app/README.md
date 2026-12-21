@@ -186,7 +186,8 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   country, grown or shrunk by its `growKm` (`map/tileMask.ts` clips the tiles across the border and never fetches those
   outside); `test/maps.test.ts` walks every border between two of them. Tiles a map above fills are never downloaded.
   How tiles are reached is the map's `tiles`: the provider's own server, our Worker (`/api/relay`, for IGMI, which
-  sends no CORS header), a tile set we host (BEV's, `/api/tilesets`, `docs/PLAN-tilesets.md`), or a provider's PMTiles
+  sends no CORS header), a tile set we host (BEV's, `/api/tilesets`, `docs/PLAN-tilesets.md`; vector tiles, for Italy, are drawn by
+  `map/vector/`, a list of MapLibre layers per tile set), or a provider's PMTiles
   archive (swisstopo's, for packs); only `map/tileFetch.ts` and the Worker know how each is fetched. Each map's terms,
   licence and credit are in its file, and the settings list them.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
@@ -244,6 +245,9 @@ plugin. `index.html` shows uncaught errors on screen, since a phone has no conso
 
 - The danger layer picks one forecast region per 8 × 8 pixel block, so slopes right at a region border can show the
   neighbour's forecast.
-- Online terrain is ~30 m (Mapzen Terrarium); packs have Kartverket's 10 m or swissALTI3D. Slopes are smoother online.
+- Online terrain comes from more than one source, by area (`docs/PLAN-terrain.md`): Mapterhorn in Italy, Switzerland,
+  France and Sweden (national models, mostly 0.5–5 m; 10 m in much of central and southern Italy), Mapzen's Terrarium tiles elsewhere
+  (10 m in Norway and Austria, else about 25–30 m). Offline areas made on the device keep the same terrain to zoom 12, so
+  slopes are smoother there.
 - Changing a pack's detail level means delete and download again. Pack mode shows nothing outside the pack.
 - In the browser the app shell still needs the dev server; the iOS app bundles it.

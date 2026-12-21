@@ -1,0 +1,78 @@
+# Plan: our own topo map of Italy, from IGMI's data
+
+Today Italy's Topo map is IGMI's own tiles, passed on by our Worker (`packages/core/src/maps/italy/igmi.ts`). They carry
+a dark IGM logo about once per tile, stop at zoom 16 and blur past it. IGMI also gives away the database that map is
+drawn from. From it we can make our own vector tiles, with a style made for reading terrain.
+
+## Status
+
+- 2026-12-21: sources checked, a trial built for Aosta Valley. The user said yes to putting it in the app, and wants
+  **the whole of Italy** in the end.
+- 2026-12-21: **in the app** (steps 1 and 2): the vector tiles are a base map of their own, on top of IGMI's in Topo and
+  Topo grey, for Aosta Valley and South Tyrol first.
+- 2026-12-21: **the whole of Italy built**, all 107 provinces. Only in the local bucket: nothing is uploaded for
+  whitelark.app, which waits for the user.
+- **Only what IGMI's data holds** (the user, 2026-12-21): cliffs worked out from the contour lines were tried and taken
+  out again.
+
+## The source
+
+IGMI's DBSN (Database di Sintesi Nazionale):
+
+- **Licence:** ODbL 1.0. We credit IGMI, and our tiles, being a database made from theirs, are under the ODbL too.
+- **Form:** one zipped file geodatabase per province, no sign-up, all provinces, files of 2025-07-28 (Lazio's of
+  2025-09-02). All of Italy is 18 GB zipped.
+- **Contents:** contour lines every 25 m, spot heights, paths, roads, lifts, glaciers, scree and moraine, scarps,
+  woods, water, buildings, place names. Paths come from the regions or from OpenStreetMap and are uneven: a sample at
+  the Presanella had four.
+- **Not live.** The same data is a live service (WFS), but it can't feed a map: one small zoom 14 tile was 8.5 MB of
+  XML, because contour lines come whole, and it sends no CORS header. IGMI publishes no vector tiles of it that we found.
+
+## The map
+
+`pipeline/packs/build_igmi_map.py all` makes `igmi-topo.pmtiles` (zooms 4–14). `apps/app/src/map/vector/` draws it.
+
+- The whole of Italy: 131,250 tiles, 2.67 GB, built in about 50 minutes with the download. Each province is built by
+  itself, then joined; the 17,953 tiles on province borders hold the features of all their provinces.
+- Weight: a zoom 8 tile is 71 kB at the median, the heaviest (Calabria) 631 kB, nearly all of it forest outlines. Leaving
+  out the smallest woods saves only a fifth, so they stay. If phones struggle, coarser outlines at zooms 8–9 are next.
+- Better than IGMI's tiles: no logo, sharp at every zoom, readable heights and names, blue contours on glaciers.
+- Not better: the terrain itself. Contours are the same 25 m lines, and IGMI's map draws them from a lower zoom.
+- **Rock and scree** follow IGMI's own 1:25,000 sheets ("Serie 25 DBSN automatica"), which are drawn by a program from
+  this same database: ticks down the slope on the contour lines inside its _rocce_ areas, dots on _morena_ and
+  _pietraie e ghiaioni_. The sheets themselves are not used: they are sold, and we found no open licence for them.
+- **Rock depends on the province.** Aosta Valley's data has no _rocce_ at all: its bare ground is all scree and moraine.
+  South Tyrol has it.
+- **Fonts:** none to host. Without `glyphs`, MapLibre draws labels with the device's own fonts, offline too. They look
+  slightly different from device to device.
+- **Huts and bivouacs** have a sign and their name. IGMI codes 922 buildings as mountain huts (_rifugio montano_), 531 of
+  them with a name; hundreds more only say so in their name ("Rifugio Bezzi"), on a building or as a place. Both are
+  taken, one sign per hut. Names are only IGMI's own, so many huts in the Dolomites stand without one.
+- **Zoomed out**, zooms 4–7 are made from our own zoom 8 (`overview.py`): forest joined into larger areas, the largest
+  lakes and rivers, main roads, the capitals of the regions and then of the provinces. IGMI has no coarser data. Its own
+  tiles, with the logo, no longer show there.
+- **Summit names:** the highest first, by IGMI's highest contour line or spot height nearby.
+- Still missing, though in the data: springs, waterfalls, churches, power lines, campsites, dams, borders and nature
+  reserves, pasture and fields; names of ridges as such; abbreviations written out ("Pil.ne").
+
+## Decisions
+
+A to D are done as written. E and F wait for the user.
+
+- A. **Our own vector tiles from the DBSN**, built ahead and hosted like BEV's (`docs/PLAN-tilesets.md`), replace IGMI's
+  tiles in Topo. IGMI's own stay pickable by name.
+- B. **The whole of Italy** (the user, 2026-12-21), done; IGMI's own tiles show where ours can't be reached.
+- C. **Vector base maps in the app**: a new kind of map source with a style of its own. Today every base map is one
+  raster layer. This is the largest piece: the footprint cut, the grey edition, packs and the pack size all assume
+  pictures.
+- D. **The style is ours**, shared by later countries whose data is open but whose map is not.
+- E. **Offline packs** take the vector tiles, zooms 8–14, instead of IGMI's pictures to zoom 16. Until then packs keep
+  IGMI's pictures (`packable: false` on ours).
+- F. **Rebuilt by hand** when IGMI publishes new files.
+
+## Steps
+
+1. The style: summit ranking, the missing parts above, checked in a second region with other source data.
+2. Vector base maps in the app (C), with Aosta Valley as the first.
+3. The whole of Italy built (done) and uploaded (waits for the user).
+4. Packs (E), release note, IGMI's row in the settings.

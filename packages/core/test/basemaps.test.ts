@@ -55,12 +55,12 @@ test('Auto: around Mont Blanc and along the Swiss–Italian border, each country
       ['Verbier', { lat: 46.1, lon: 7.23 }, 'swisstopo'],
       ['Zermatt', { lat: 46.02, lon: 7.75 }, 'swisstopo'],
       ['Val Müstair', { lat: 46.63, lon: 10.43 }, 'swisstopo'],
-      ['Courmayeur', { lat: 45.79, lon: 6.97 }, 'igmi'],
-      ['Aosta', { lat: 45.74, lon: 7.32 }, 'igmi'],
-      ['Cervinia', { lat: 45.93, lon: 7.63 }, 'igmi'],
-      ['Livigno', { lat: 46.54, lon: 10.13 }, 'igmi'],
-      ['Bormio', { lat: 46.47, lon: 10.37 }, 'igmi'],
-      ['Cortina', { lat: 46.54, lon: 12.14 }, 'igmi'],
+      ['Courmayeur', { lat: 45.79, lon: 6.97 }, 'igmi-topo'],
+      ['Aosta', { lat: 45.74, lon: 7.32 }, 'igmi-topo'],
+      ['Cervinia', { lat: 45.93, lon: 7.63 }, 'igmi-topo'],
+      ['Livigno', { lat: 46.54, lon: 10.13 }, 'igmi-topo'],
+      ['Bormio', { lat: 46.47, lon: 10.37 }, 'igmi-topo'],
+      ['Cortina', { lat: 46.54, lon: 12.14 }, 'igmi-topo'],
     ] as const)
       assert.equal(topAt(stack, p)?.replace('-grey', ''), want, `${stack.id}: ${name}`);
   }

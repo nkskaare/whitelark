@@ -1,0 +1,1 @@
+- Italy, Switzerland, France and Sweden: finer terrain. The 3D view, relief shading and slope angles fit the map's contour lines better, and steep walls are less smoothed out.

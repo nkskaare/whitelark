@@ -25,7 +25,7 @@ export class Igmi implements MapSource {
         relay: 'igmi',
         upstream: 'https://igmi.esercito.difesa.it/porta-magna/wmts/xyz/?iz={z}&ix={x}&iy={y}&key=4243',
         tileSize: 256,
-        minzoom: 2,
+        minzoom: 5, // further out the logo is all there is to see; our own map (igmi-data.ts) covers those zooms
         maxzoom: 16,
       },
       packKb: [105, 110, 100, 75],

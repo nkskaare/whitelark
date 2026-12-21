@@ -23,7 +23,8 @@ import {
   type TileGroup,
   type TileId,
 } from './tiles';
-import { TERRAIN_TILES, type TileSource } from './tileSources';
+import { terrainSourcesIn } from './terrains/index';
+import type { TileSource } from './tileSources';
 
 export type PackDetail = 'overview' | 'standard' | 'detailed';
 
@@ -32,9 +33,9 @@ export const PACK_MAP_ZOOM: Record<PackDetail, number> = { overview: 13, standar
 /** The coarsest zoom a pack keeps: the map zoomed out over the whole box. */
 export const PACK_MIN_ZOOM = 8;
 /**
- * The terrain's finest zoom in a pack: the global terrain is about 30 m, which z12 (about 20 m a pixel at 61° N) holds;
- * finer zooms only blow it up, at about 100 KB a tile. The map overzooms it. Finer terrain comes with our own terrain
- * tile sets (docs/ROADMAP.md, "Our own terrain tiles").
+ * The terrain's finest zoom in a pack, about 20 m a pixel at 61° N and 26 m in the Alps: chosen for the global terrain
+ * (about 30 m), at about 100 KB a tile. The map overzooms it. Where the terrain is finer (Mapterhorn's), a pack holds
+ * less than the map online (docs/PLAN-terrain.md, "Not done").
  */
 export const PACK_TERRAIN_ZOOM = 12;
 /** The largest pack, as estimated before download (decision I): a start, to tune from real packs. */
@@ -172,7 +173,7 @@ export function planPack(box: BBox, o: PackOptions): PackPlan {
   const weather = packWeather(box, o.model);
   let terrainTiles = 0,
     terrainBytes = 0;
-  for (const t of packTiles(box, Math.min(PACK_TERRAIN_ZOOM, TERRAIN_TILES.maxzoom))) {
+  for (const t of packTiles(box, PACK_TERRAIN_ZOOM)) {
     terrainTiles++;
     terrainBytes += tileBytes('terrain', t.z);
   }
@@ -204,7 +205,13 @@ export function planPack(box: BBox, o: PackOptions): PackPlan {
     box,
     detail: o.detail,
     map: { tiles, bytes, maps: [...maps], credits, blank: finest ? blank / finest : 0, blankIn: [...blankIn] },
-    terrain: { tiles: terrainTiles, bytes: terrainBytes, credit: TERRAIN_TILES.attribution },
+    terrain: {
+      tiles: terrainTiles,
+      bytes: terrainBytes,
+      credit: terrainSourcesIn(box, PACK_TERRAIN_ZOOM)
+        .map((s) => s.attribution)
+        .join(' · '),
+    },
     weather,
     bytes: total,
     fits: total <= PACK_MAX_BYTES,

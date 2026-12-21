@@ -1,7 +1,12 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "app", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitelark/app", "dev"], "port": 5199 },
+    {
+      "name": "app",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@whitelark/app", "dev"],
+      "port": 5199
+    },
     {
       "name": "app-try",
       "runtimeExecutable": "env",
@@ -15,6 +20,29 @@
         "5299"
       ],
       "port": 5299
+    },
+    {
+      "name": "worker-try",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "S3_ENDPOINT=http://localhost:8333",
+        "S3_REGION=us-east-1",
+        "S3_BUCKET=whitelark",
+        "S3_ACCESS_KEY_ID=whitelark",
+        "S3_SECRET_ACCESS_KEY=whitelark-local-only",
+        "CLOUDFLARE_INCLUDE_PROCESS_ENV=true",
+        "WRANGLER_SEND_METRICS=false",
+        "pnpm",
+        "--filter",
+        "@whitelark/edge",
+        "exec",
+        "wrangler",
+        "dev",
+        "--port",
+        "8797",
+        "--show-interactive-dev-session=false"
+      ],
+      "port": 8797
     }
   ]
 }

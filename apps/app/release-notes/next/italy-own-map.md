@@ -1,0 +1,1 @@
+- Italy: a sharper topo map, drawn by us from IGMI's open data, without the logos. Mountain huts and bivouacs have a sign and their name.

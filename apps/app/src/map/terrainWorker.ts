@@ -4,6 +4,7 @@
 // Elevation is asked of the main thread, which holds the offline pack and the one download of each online tile (shared
 // with the map's 3D terrain and relief shading).
 import { phaseEstimator, type Scale, type ScaleId } from '@whitelark/core';
+import type { HeightTile } from './terrainFetch';
 import {
   dangerContext,
   fieldContext,
@@ -19,7 +20,7 @@ export type ToWorker =
   | { type: 'tile'; id: number; kind: TileKind; url: string }
   | { type: 'abort'; id: number }
   | { type: 'dem'; id: string; maxZoom: number }
-  | { type: 'demBytes'; rid: number; bytes?: ArrayBuffer; error?: string }
+  | { type: 'demBytes'; rid: number; bytes?: HeightTile; error?: string }
   | { type: 'scales'; scales: Record<ScaleId, Scale> }
   | { type: 'filter'; ctx: typeof filterContext }
   | { type: 'danger'; ctx: typeof dangerContext }
@@ -41,7 +42,7 @@ const post = (m: FromWorker, transfer: Transferable[] = []) =>
   (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(m, transfer);
 
 const running = new Map<number, AbortController>();
-const demAsks = new Map<number, { resolve: (b: ArrayBuffer | undefined) => void; reject: (e: Error) => void }>();
+const demAsks = new Map<number, { resolve: (b: HeightTile | undefined) => void; reject: (e: Error) => void }>();
 let nextAsk = 0;
 
 self.addEventListener('message', async (e: MessageEvent<ToWorker>) => {

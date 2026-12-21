@@ -20,12 +20,12 @@ import {
   PmCompression,
   PmTileType,
   planPack,
-  TERRAIN_TILES,
   type BBox,
   type PackDetail,
   type StackLayer,
 } from '@whitelark/core';
 import { clipTile } from '../map/tileMask';
+import { terrainTile } from '../map/terrainFetch';
 import { fetchTile } from '../map/tileFetch';
 import type { PackKind, PackManifest, Progress } from './packStore';
 import { fetchPackConditions } from './packWeather';
@@ -155,10 +155,15 @@ async function withRetries<T>(f: () => Promise<T>, signal: AbortSignal): Promise
     }
 }
 
-/** A terrain tile as its server sends it. */
+/** A terrain tile: as its server sends it, or as a PNG (lossless, or the heights break) when it is put together here. */
 async function demTile(z: number, x: number, y: number, signal: AbortSignal) {
-  const d = await fetchTile(TERRAIN_TILES, z, x, y, signal);
-  return d && new Uint8Array(d);
+  const t = await terrainTile(z, x, y, signal);
+  if (!t) return undefined;
+  if (!(t instanceof ImageBitmap)) return new Uint8Array(t);
+  const c = new OffscreenCanvas(t.width, t.height);
+  c.getContext('2d')!.drawImage(t, 0, 0);
+  t.close();
+  return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
 }
 
 /** The tiles one archive of the pack holds, in fetch order, with how to make each. */
