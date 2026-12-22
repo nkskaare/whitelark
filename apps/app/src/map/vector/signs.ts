@@ -57,11 +57,26 @@ export const SIGNS: Record<string, Sign> = {
   },
   liftstation: { label: 'Lift station', color: BLACK, path: 'M5 5 H13 V13 H5 Z' },
   station: { label: 'Railway station', color: RED, path: 'M3 5 H15 V13 H3 Z M5 7 V11 H13 V7 Z' },
+  airport: {
+    label: 'Airport',
+    color: BLACK,
+    path: 'M8 2 H10 V7 L16 11 V12.6 L10 10.6 V13.6 L12 15 V16 L9 15.2 L6 16 V15 L8 13.6 V10.6 L2 12.6 V11 L8 7 Z',
+  },
+  heliport: {
+    label: 'Helipad',
+    color: BLACK,
+    path: 'M3 3 H15 V15 H3 Z M6 5 V13 H7.8 V9.9 H10.2 V13 H12 V5 H10.2 V8.1 H7.8 V5 Z',
+  },
   parking: { label: 'Car park', color: BLUE, path: 'M3 3 H15 V15 H3 Z M7 5 V13 H8.6 V10 H9.5 A2.5 2.5 0 0 0 9.5 5 Z' },
   mast: {
     label: 'Radio mast',
     color: BLACK,
     path: 'M8.4 3 H9.6 L12 16 H10.4 L9 8 L7.6 16 H6 Z M4 2 H5.4 V7 H4 Z M12.6 2 H14 V7 H12.6 Z',
+  },
+  turbine: {
+    label: 'Wind turbine',
+    color: BLACK,
+    path: 'M7.8 6.4 L9 0.5 L10.2 6.4 L16.5 10.8 L9 8.8 L1.5 10.8 Z M8.2 9.6 H9.8 L10.4 17 H7.6 Z',
   },
   phone: {
     label: 'Emergency phone',

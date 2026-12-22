@@ -64,11 +64,30 @@ is ordered by hand with a free account (the script's header says how) and put in
 `packages/core/src/maps/sweden/lantmateriet.ts`, the plan `docs/PLAN-sweden-map.md`. What the vector builders share is in
 `vector_tiles.py`, and what those that build region by region (Italy, France) share in `regions.py`.
 
+## Norway's topo map (`kartverket-n50`)
+
+```bash
+uv run kartverket_overview.py                              # zooms 4 to 10 of all of Norway: 0.4 GB downloaded, some minutes
+uv run build_kartverket_map.py                             # all of it: 4 GB downloaded, 79 GB of terrain read, some hours (over an hour from kept lines)
+uv run build_kartverket_map.py --bbox 8.2 61.5 8.6 61.7    # a try: only the blocks that touch a box
+```
+
+Vector tiles from Kartverket's open data (CC BY 4.0), in `cache/kartverket-n50.pmtiles`: zooms 4–10 from N1000, N500 and
+N250, and zooms 11–14 from N50, contour lines every 5 m made from the 1 m terrain model (DTM1, read at 4 m, which its
+files hold too), and marked winter routes. The app draws it as Italy's; its map file is
+`packages/core/src/maps/norway/kartverket-data.ts`. Picked by name only, not in Auto.
+
+The terrain is never on disk: each square is
+read into memory and made into contour lines, kept in `cache/kartverket/lines/` (3.2 GB). The map is made in blocks, kept in
+`cache/kartverket/blocks/`: a run that stopped goes on where it was. For new N50 data, delete the blocks and
+`cache/kartverket/national/`, and keep the lines. How and why: `docs/PLAN-norway-map.md`.
+
 ## The border of a set (`border.py`)
 
 ```bash
 uv run border.py igmi-topo IT-IGMI cache/italy.geojson            # half a minute each, from the local Worker's tiles
 uv run border.py lantmateriet-topo SE-LM cache/sweden.geojson
+uv run border.py kartverket-n50 NO-KV cache/norway.geojson
 ```
 
 The app shows no other map inside a set's outline, so the outline is cut from the set's own ground. Run it again when a

@@ -1,7 +1,7 @@
 // Vector base maps (docs/PLAN-italy-map.md): our own drawing of a tile set, as MapLibre layers. The map's settings that
 // MapLibre has only for pictures (opacity, brightness, saturation) are worked into the colours here.
 import type { LayerSpecification } from 'maplibre-gl';
-import { BEV, IGMI, IGN, LANTMATERIET, type Paper } from './papers';
+import { BEV, IGMI, IGN, KARTVERKET, LANTMATERIET, type Paper } from './papers';
 import { topo } from './topo';
 
 /** How each vector tile set is drawn, by its name. */
@@ -9,6 +9,7 @@ const PAPERS: Record<string, Paper> = {
   'bev-topo-14': BEV,
   'igmi-topo': IGMI,
   'ign-topo': IGN,
+  'kartverket-n50': KARTVERKET,
   'lantmateriet-topo': LANTMATERIET,
 };
 
@@ -69,8 +70,9 @@ export function vectorLayers(tileset: string, source: string, look: Look): Layer
   });
 }
 
-/** Text of a drawing that belongs to lines not drawn over imagery: contour heights, the crosses of winter trails. */
-const OF_LINES = new Set(['contour-label', 'winter-cross']);
+/** Text of a drawing that belongs to lines not drawn over imagery: contour heights, road numbers, the crosses
+ *  of winter trails. */
+const OF_LINES = new Set(['contour-label', 'winter-cross', 'road-number']);
 const ON_IMAGERY = { text: '#ffffff', water: '#bfe6ff', edge: '#14181c' };
 
 /** Only a tile set's names, heights and signs, to lie over imagery: white with a dark edge, water in light blue. The

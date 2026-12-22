@@ -3,13 +3,14 @@
 import { AUSTRIA } from './austria/outline';
 import { FRANCE, FRANCE_DRAWN } from './france/outline';
 import { ITALY, ITALY_DRAWN } from './italy/outline';
-import { NORWAY } from './norway/outline';
+import { NORWAY, NORWAY_DRAWN } from './norway/outline';
 import type { Outline } from './outline';
 import { SWEDEN, SWEDEN_DRAWN } from './sweden/outline';
 import { SWITZERLAND, SWITZERLAND_EXACT } from './switzerland/outline';
 
 export const COUNTRY_OUTLINES: Outline[] = [
   NORWAY,
+  NORWAY_DRAWN,
   SWEDEN,
   SWEDEN_DRAWN,
   SWITZERLAND,

@@ -11,3 +11,15 @@ export const NORWAY = naturalEarth({
   tolerance: 0.015,
   keep: [-10, 57, 35, 82],
 });
+
+/**
+ * Norway as far as our own drawing of it goes (kartverket-data.ts), with its sea and without Svalbard and Jan Mayen. The
+ * border is Kartverket's, from our tiles (pipeline/packs, `border.py`; scripts/outlines.ts).
+ */
+export const NORWAY_DRAWN = naturalEarth({
+  id: 'no-kv',
+  name: 'Norway',
+  naturalEarth: ['NO-KV'],
+  tolerance: 0.005,
+  fromMapData: true,
+});

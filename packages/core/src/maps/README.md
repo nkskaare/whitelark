@@ -13,15 +13,16 @@ How to choose a country's map is in AGENTS.md ("Choosing a country's base map"):
 where its licence lets us host it and keep it on a device, our own drawing of the agency's open vector data elsewhere,
 OpenTopoMap where a country has neither.
 
-| Country     | Up close                                      | Zoomed out                | The paper map                                                                                                                                        |
-| ----------- | --------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Norway      | Kartverket's topo map (CC BY 4.0)             | the same                  | Is what we show.                                                                                                                                     |
-| Switzerland | swisstopo's national map (open, with credit)  | the same                  | Is what we show, with the winter map.                                                                                                                |
-| Austria     | BEV's 1:50 000 (KM50-R, CC BY 4.0), from 12.3 | our drawing of BEV's data | The printed ÖK 50 is sold; its digital twin KM50-R is open. It holds the rock and scree BEV's vector data lacks.                                     |
-| Sweden      | our drawing of Lantmäteriet's Topografi 10    | Topografi 250 and 1M      | The 1:50 000 raster is CC0 but made for print, and was not the map wanted; Min karta's map is the same data as ours, drawn differently.              |
-| Italy       | our drawing of IGMI's DBSN (ODbL)             | made from the same        | The 1:25 000 sheets ("Serie 25 DBSN automatica") are drawn by a program from the DBSN and sold; no open licence found. IGMI's web map is under ours. |
-| France      | our drawing of IGN's BD TOPO (Etalab 2.0)     | made from the same        | SCAN 25: a public app, free or paid, needs a signed licence, and the tiles sit behind a key. Plan IGN was dropped for our drawing.                   |
-| Elsewhere   | OpenTopoMap (CC BY-SA)                        | the same                  | —                                                                                                                                                    |
+| Country         | Up close                                      | Zoomed out                | The paper map                                                                                                                                        |
+| --------------- | --------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Norway          | Kartverket's topo map (CC BY 4.0)             | the same                  | Is what we show.                                                                                                                                     |
+| Norway, by name | our drawing of Kartverket's N50 (not in Auto) | N250, N500 and N1000      | See `docs/PLAN-norway-map.md`.                                                                                                                       |
+| Switzerland     | swisstopo's national map (open, with credit)  | the same                  | Is what we show, with the winter map.                                                                                                                |
+| Austria         | BEV's 1:50 000 (KM50-R, CC BY 4.0), from 12.3 | our drawing of BEV's data | The printed ÖK 50 is sold; its digital twin KM50-R is open. It holds the rock and scree BEV's vector data lacks.                                     |
+| Sweden          | our drawing of Lantmäteriet's Topografi 10    | Topografi 250 and 1M      | The 1:50 000 raster is CC0 but made for print, and was not the map wanted; Min karta's map is the same data as ours, drawn differently.              |
+| Italy           | our drawing of IGMI's DBSN (ODbL)             | made from the same        | The 1:25 000 sheets ("Serie 25 DBSN automatica") are drawn by a program from the DBSN and sold; no open licence found. IGMI's web map is under ours. |
+| France          | our drawing of IGN's BD TOPO (Etalab 2.0)     | made from the same        | SCAN 25: a public app, free or paid, needs a signed licence, and the tiles sit behind a key. Plan IGN was dropped for our drawing.                   |
+| Elsewhere       | OpenTopoMap (CC BY-SA)                        | the same                  | —                                                                                                                                                    |
 
 What we learned making them:
 
@@ -64,6 +65,7 @@ What we learned making them:
 6. **Test**: `pnpm --filter @whitelark/core test`. `test/maps.test.ts` checks every map (terms, tiles, outline) and
    walks the border between every two national maps that meet in Auto; it needs no new code. Then look at the border in
    the app.
+   A map that isn't ready for that says `auto = false`: picked by name only (`norway/kartverket-data.ts`).
 7. **A release note** in `apps/app/release-notes/next/`.
 
 ## What shows under our own maps
