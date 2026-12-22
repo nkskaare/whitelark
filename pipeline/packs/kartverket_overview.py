@@ -20,12 +20,12 @@ import pyogrio
 import shapely
 from pyproj import Transformer
 
+from blocks import reach, tiles_under
 from build_kartverket_map import (
     ABOUT,
     CACHE,
     HEIGHT,
     JOINED,
-    MERCATOR,
     OVERVIEW,
     PLACE,
     SITE,
@@ -39,7 +39,7 @@ from build_kartverket_map import (
     to_mercator,
     whole,
 )
-from regions import download, read
+from inputs import download, read
 from vector_tiles import Features, Layer, clip, cut, joined, write
 
 BUILT = {"Tettbebyggelse", "BymessigBebyggelse", "Industriområde"}
@@ -207,9 +207,7 @@ def shaped(source: Path, layer: Layer) -> Features | None:
 def within(f: Features, block: mercantile.Tile) -> Features | None:
     """The shapes' parts in a block and a little round it. There the pieces that lakes, sea, forests and land come in are
     put together, so that no seams show: for all of Norway at once that takes many minutes."""
-    b = mercantile.xy_bounds(block)
-    pad = (b.right - b.left) / 50
-    box = (b.left - pad, b.bottom - pad, b.right + pad, b.top + pad)
+    box = reach(block)
     at = np.flatnonzero(shapely.intersects(shapely.envelope(f.geoms), shapely.box(*box)))
     geoms = clip(f.geoms[at], box)
     full = ~shapely.is_empty(geoms)
@@ -229,12 +227,12 @@ def make(n: str) -> tuple[list[tuple[int, bytes, dict]], tuple[float, ...], str]
     features += [*tints(source, n, zooms[0]), places(source, n, sizes, letters)]
     print(f"{n}: read in {time.time() - start:.0f} s", flush=True)
     land = next(f for f in features if f.layer.name == "land")
-    box = Transformer.from_crs(MERCATOR, 4326, always_xy=True).transform_bounds(*shapely.total_bounds(land.geoms))
+    box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*shapely.total_bounds(land.geoms))
     done = []
     for block in mercantile.tiles(*box, zooms=[max(4, zooms[0] - 3)]):
         near = [f for x in features if (f := within(x, block))]
         for z in zooms:
-            done += cut(near, [block] if z == block.z else mercantile.children(block, zoom=z))
+            done += cut(near, tiles_under(block, z))
     big = max(len(data) for _, data, _ in done) / 1e3
     said = f"{n}: {len(done)} tiles, the largest {big:.0f} kB, {time.time() - start:.0f} s"
     return done, box, said

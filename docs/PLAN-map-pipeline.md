@@ -6,8 +6,11 @@ data such as drawn rock, is one small file.
 
 ## Status
 
+- 2026-12-22: **checked against the code** by the session that carries it out: the notes on Aosta Valley's rock, on Austria's
+  reader and on what lies on this computer are from that.
 - 2026-12-22: written, after the rock builder got its data through one interface (`docs/PLAN-rock.md`, decision G). The user
-  asked for it. **Nothing is built; the decisions below wait for the user.**
+  asked for it. The user decided the same day (below).
+- 2026-12-22: **built, all steps but Kartverket's downloads** (below, "What was built").
 
 ## Why
 
@@ -73,47 +76,70 @@ files are compared: first byte for byte, and where that fails, tile by tile and 
 
 What an area needs, as far as it is known:
 
-| Country | Try                           | Needs                                                                                      |
-| ------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| Italy   | Aosta Valley (`AO`)           | a 0.2 GB download                                                                          |
-| France  | Belfort (`090`)               | a small download; 2 minutes in all on 2026-12-22                                           |
-| Norway  | the blocks round Galdhøpiggen | N50 for the whole country, 4.1 GB: **ask first**; or let the builder read one municipality |
-| Austria | the box round Innsbruck       | the whole country's zips, 4.6 GB by the README: **ask first**                              |
-| Sweden  | Kebnekaise and Abisko         | the order of 11 GB, no longer on disk: **the user has to download it again**               |
+| Country | Try                           | Needs                                                                                                           |
+| ------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Italy   | Aosta Valley (`AO`)           | nothing: its zip is on this computer, as are the other 106 provinces' (17 GB)                                   |
+| France  | Belfort (`090`)               | a small download; 2 minutes in all on 2026-12-22                                                                |
+| Norway  | the blocks round Galdhøpiggen | N50 for the whole country, 4.1 GB, fetched for this. The terrain's lines and zooms 4 to 10 are on this computer |
+| Austria | the box round Innsbruck       | the whole country's zips, 4.6 GB by the README, fetched for this                                                |
+| Sweden  | Kebnekaise and Abisko         | the order of 11 GB, no longer on disk: changed without a comparison (decision D)                                |
 
 No country is built again or uploaded for this. The files in the live bucket stay as they are.
 
 ## The steps
 
-Each is a pull request of its own that leaves every builder working.
+In this order, in one pull request (decision A).
 
 1. **`compare.py`**, and the areas above built with today's code, as far as their data is there.
 2. **Italy:** `sources/igmi.py` with IGMI's downloads and codes, used by its map builder, and answering bare ground, glaciers and
-   outlines by province. Rock (`01`) and scree (`03`, `05`) come apart in its data, unlike France's: whether drawn rock then
-   lies on rock alone is for `docs/PLAN-rock.md`.
-3. **One `read` and one `download`.** Austria's reader also cuts at the border: that becomes a step after reading.
+   outlines by province. Rock (`01`) and scree (`05`) have codes of their own, but **not everywhere**: Aosta Valley put both
+   under `05` and used no `01` (`docs/PLAN-italy-map.md`). So bare ground takes them together, as France's does.
+3. **One `read` and one `download`.** Four more read tables themselves: Sweden's two scripts, Austria's, and Norway's names.
+   Austria's reader cuts at the border **before** it picks where a name stands, and gives a name in parts once: the shared
+   one must leave room for a step between reading and the point, not only after.
 4. **`blocks.py`**, first for Norway, which does the most, then Sweden and Austria.
 5. **The other agencies' files:** Lantmäteriet's and BEV's addresses, unpacking and codes to `sources/`. Kartverket's too,
    where the try of drawn rock in Jotunheimen (a session of its own, 2026-12-22) adds the first part.
 6. **The docs:** `pipeline/packs/README.md` gets "Adding a country", and AGENTS.md a line on `sources/`.
 
-Steps 1 and 2 stand on their own: Italy's drawn rock needs no more than those. If it stops there, nothing is half done.
+Italy's drawn rock needs no more than steps 1 and 2.
 
 ## Decisions
 
-All proposed, for the user to confirm:
+The user, 2026-12-22:
 
-- A. **In steps, each its own pull request,** not all at once.
-- B. **Italy first,** as drawn rock will want it.
+- A. **All at once, in one pull request.** Proposed was a pull request for each step. The steps above stay as the order of work.
+- B. **Italy first,** as drawn rock will want it (not objected to; with A it is only the order).
 - C. **The layer tables stay per country,** and there is no single `build_map.py <country>`: the commands stay as they are.
-- D. **A step whose country can't be compared waits.** Sweden's needs the order downloaded again, by the user. Until then its
-  builder stays as it is.
-- E. **4.1 GB for Norway and 4.6 GB for Austria** may be downloaded for the comparisons, and are deleted afterwards. Or: Norway's
-  builder learns to read one municipality's file (6 to 28 MB), which also makes a try of it quicker. The second is proposed for
-  Norway.
+- D. **Sweden is changed too, without a comparison.** Its order is no longer on disk. Proposed was to wait for it. So its next
+  build must be looked at with care: a fault would show only then.
+- E. **Norway's 4.1 GB and Austria's 4.6 GB are downloaded** for the comparisons, and deleted afterwards. Norway's builder does
+  not learn to read one municipality.
+
+## What was built
+
+- `compare.py`, `inputs.py` (`download`, `read`), `blocks.py`, and `sources/igmi.py`, `bev.py` and `lantmateriet.py`.
+- **Left:** Kartverket's addresses and downloads are still in `build_kartverket_map.py` and `kartverket_overview.py`, as the try
+  in Jotunheimen works on `sources/kartverket.py` at the same time. To move once that is merged.
+- Two readers of names and heights stay in Norway's scripts: they put a name's lines together, which isn't a layer's table.
+- Austria's try of a box now builds whole blocks, as they are kept. Its finished map is the same.
+- **Found on the way:** GDAL finds nothing in a geodatabase when rows are picked with `where` and no column is asked for, and
+  says nothing about it. `sources/igmi.py` reads the column instead.
+
+| Country | Compared, old code and new                         | Result                                                      |
+| ------- | -------------------------------------------------- | ----------------------------------------------------------- |
+| Italy   | Aosta Valley, 45.8 MB                              | the same, byte for byte                                     |
+| France  | Belfort, 6.3 MB                                    | the same, byte for byte                                     |
+| Norway  | four blocks round Galdhøpiggen, 55.7 MB            | the same, byte for byte                                     |
+| Austria | two whole blocks round Innsbruck, 98.9 MB          | the same, byte for byte                                     |
+| Sweden  | **made-up data** with its tables and codes, 3.3 MB | the same, byte for byte. Its real data was not there to try |
+
+Norway's zooms 4 to 10 for the whole country (`kartverket_overview.py`, 34.9 MB) came out byte for byte the same too. Not run
+again: `build_bev_map.py`, where only the shared `download` is new. The downloads are deleted.
 
 ## Not known yet
 
-- Whether Italy has open 1 m heights for the Alps. Without them there is no drawn rock there, whatever this plan does.
-- How long the steps take: only the code has been read, nothing tried.
-- Whether the builders give the same bytes twice from the same data. If not, `compare.py` has to compare tile by tile from the start.
+- Whether Sweden's next real build is right: look at it with care.
+
+Answered: the builders give the same bytes twice from the same data (Italy and France, 2026-12-22). Italy's heights:
+`docs/PLAN-rock.md`, "Later".

@@ -8,13 +8,13 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-from . import ign, kartverket
+from . import igmi, ign, kartverket
 from .base import Areas, AreaSource, Feature, Heights
 
 __all__ = ["Areas", "Feature", "Heights", "areas", "heights"]
 
 # By the country a region's code starts with.
-AREAS: dict[str, AreaSource] = {"FR": ign.IgnAreas()}
+AREAS: dict[str, AreaSource] = {"FR": ign.IgnAreas(), "IT": igmi.IgmiAreas()}
 HEIGHTS: dict[str, Heights] = {"FR": ign.HEIGHTS, "NO": kartverket.HEIGHTS}
 
 

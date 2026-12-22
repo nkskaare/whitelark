@@ -20,33 +20,24 @@ from __future__ import annotations
 
 import argparse
 import math
-import multiprocessing
-import time
-import zipfile
-from collections import Counter
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 import mercantile
 import numpy as np
-import pyogrio
 import shapely
 from pyproj import Transformer
 
+from blocks import Tiles, build_blocks, reach, tiles_under
+from inputs import read
 from lantmateriet_overview import overview
-from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, Layer, cut, join, joined, write
+from sources.lantmateriet import CACHE, MAP, SWEREF, source, unpack
+from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, Layer, cut, join, joined
 
 HERE = Path(__file__).parent
-CACHE = HERE / "cache" / "lantmateriet"
-DATA = CACHE / "gpkg"
 PARTS = CACHE / "parts"
 OUT = HERE / "cache" / "lantmateriet-topo.pmtiles"
 SWEDEN = (10.5, 55.2, 24.3, 69.1)
 BUILDS = 5  # blocks at once: a block of steep mountains takes a few GB
-SWEREF, MERCATOR = 3006, 3857
-# The themes we read; the others (military areas, protected nature, airfields) are not on our map.
-THEMES = ["mark", "hydro", "hojd", "kommunikation", "byggnadsverk", "ledningar", "text"]
-
 WATER = {"Sjö", "Vattendragsyta", "Hav", "Anlagt vatten"}
 WOOD = {"Barr- och blandskog": "conifer", "Lövskog": "broadleaf", "Fjällbjörkskog": "birch"}
 GROUND = {
@@ -188,77 +179,31 @@ ABOUT = About(
 )
 
 
-def unpack() -> None:
-    """The order's zip holds a zip per theme, each with one GeoPackage."""
-    todo = [t for t in THEMES if not (DATA / f"{t}_sverige.gpkg").exists()]
-    if not todo:
-        return
-    orders = [z for z in CACHE.glob("*.zip") if f"{todo[0]}_sverige.zip" in zipfile.ZipFile(z).namelist()]
-    if not orders:
-        raise SystemExit(f"No order of Topografi 10 for Sweden in {CACHE}: the top of this file says how to get it.")
-    DATA.mkdir(exist_ok=True)
-    with zipfile.ZipFile(orders[0]) as order:
-        for t in todo:
-            print(f"unpacking {t}", flush=True)
-            with order.open(f"{t}_sverige.zip") as inner, zipfile.ZipFile(inner) as z:
-                part = DATA / f"{t}.part"
-                with z.open(f"{t}_sverige.gpkg") as src, part.open("wb") as dst:
-                    while block := src.read(1 << 24):
-                        dst.write(block)
-                part.rename(DATA / f"{t}_sverige.gpkg")
+def shaped(layer: Layer, box: tuple[float, ...]) -> Features | None:
+    """What a table holds in a box (in Sweden's grid)."""
+    f = read(source(MAP, layer.table), layer, SWEREF, box, layer.table.split("/")[1])
+    return joined(f) if f and layer.name in JOINED else f
 
 
-def read(layer: Layer, box: tuple[float, ...]) -> Features | None:
-    """What a table holds in a box (in SWEREF 99 TM: the same datum as WGS 84 to well under a metre)."""
-    theme, table = layer.table.split("/")
-    meta, _, wkb, values = pyogrio.raw.read(
-        DATA / f"{theme}_sverige.gpkg", layer=table, columns=layer.columns, bbox=box, force_2d=True
-    )
-    order = {n: i for i, n in enumerate(meta["fields"])}
-    picked = [layer.pick(*row) for row in zip(*(values[order[c]].tolist() for c in layer.columns), strict=True)]
-    keep = np.array([i for i, p in enumerate(picked) if p and wkb[i] is not None], dtype=int)
-    if not len(keep):
-        return None
-    to_merc = Transformer.from_crs(SWEREF, MERCATOR, always_xy=True)
-    geoms = shapely.transform(
-        shapely.from_wkb(wkb[keep]), lambda c: np.column_stack(to_merc.transform(c[:, 0], c[:, 1]))
-    )
-    f = Features(layer, geoms, [picked[i][1] for i in keep], np.array([picked[i][0] for i in keep]))
-    return joined(f) if layer.name in JOINED else f
-
-
-def build(block: mercantile.Tile) -> str:
+def build(block: mercantile.Tile) -> Tiles:
     """One block's tiles, in a process of its own: what it read is gone when it ends."""
-    start = time.time()
-    b = mercantile.xy_bounds(block)
-    pad = (b.right - b.left) / 50  # past the edge: a tile's own buffer is a sixty-fourth at most
-    edge = (b.left - pad, b.bottom - pad, b.right + pad, b.top + pad)
-    box = Transformer.from_crs(MERCATOR, SWEREF, always_xy=True).transform_bounds(*edge)
-    out = PARTS / f"{block.x}-{block.y}.pmtiles"
-    land = read(LAND, box)
+    around = reach(block)
+    box = Transformer.from_crs(3857, SWEREF, always_xy=True).transform_bounds(*around)
+    land = shaped(LAND, box)
+    if not land:
+        return []
+    # One solid ground as far as the data goes: neighbouring areas simplified apart would leave gaps between them.
+    clipped = shapely.make_valid(shapely.clip_by_rect(land.geoms, *around))
+    whole = shapely.get_parts(shapely.union_all(clipped, grid_size=1))
+    whole = whole[shapely.get_type_id(whole) == 3]
+    land = Features(LAND, whole, [{}] * len(whole), np.full(len(whole), 8))
+    features = [land, *(f for x in LAYERS if (f := shaped(x, box)))]
     done = []
-    if land:
-        # One solid ground as far as the data goes: neighbouring areas simplified apart would leave gaps between them.
-        clipped = shapely.make_valid(shapely.clip_by_rect(land.geoms, *edge))
-        whole = shapely.get_parts(shapely.union_all(clipped, grid_size=1))
-        whole = whole[shapely.get_type_id(whole) == 3]
-        land = Features(LAND, whole, [{}] * len(whole), np.full(len(whole), 8))
-        features = [land, *(f for x in LAYERS if (f := read(x, box)))]
-        for z in range(MIN_ZOOM, MAX_ZOOM + 1):
-            done += cut(features, [block] if z == block.z else mercantile.children(block, zoom=z))
-            for f in features:
-                f.levels.pop(z, None)
-        done.sort(key=lambda d: d[0])
-    # A block with nothing in it (sea, Norway) is kept too, as an empty file, so a run doesn't try it again.
-    if not done:
-        out.write_bytes(b"")
-        return "nothing here"
-    write(out, ((tid, data) for tid, data, _ in done), mercantile.bounds(block), ABOUT)
-    sizes: Counter[str] = Counter()
-    for *_, layers in done:
-        sizes.update(layers)
-    heavy = ", ".join(f"{n} {s / 1e6:.0f}" for n, s in sizes.most_common(4))
-    return f"{len(done)} tiles, {out.stat().st_size / 1e6:.0f} MB in {time.time() - start:.0f} s (MB unzipped: {heavy})"
+    for z in range(MIN_ZOOM, MAX_ZOOM + 1):
+        done += cut(features, tiles_under(block, z))
+        for f in features:
+            f.levels.pop(z, None)
+    return done
 
 
 def main() -> None:
@@ -267,25 +212,10 @@ def main() -> None:
     ap.add_argument("--again", action="store_true", help="make the blocks anew")
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
-    unpack()
-    PARTS.mkdir(parents=True, exist_ok=True)
-    blocks = list(mercantile.tiles(*args.bbox, zooms=[MIN_ZOOM]))
-    files = {b: PARTS / f"{b.x}-{b.y}.pmtiles" for b in blocks}
-    todo = [b for b in blocks if args.again or not files[b].exists()]
-    start = time.time()
-    failed = []
-    fresh = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(BUILDS, fresh, max_tasks_per_child=1) as pool:
-        builds = {pool.submit(build, b): b for b in todo}
-        for n, f in enumerate(as_completed(builds), 1):
-            b = builds[f]
-            if f.exception():
-                failed.append(f"{b.x}-{b.y}")
-            what = f"FAILED, {f.exception()!r}" if f.exception() else f.result()
-            print(f"{n}/{len(todo)} {b.x}-{b.y}: {what}, {(time.time() - start) / 60:.0f} min in", flush=True)
-    if failed:
-        raise SystemExit(f"Not joined: {' '.join(failed)} failed. Run it again to go on with those.")
-    join([p for p in files.values() if p.stat().st_size], args.out, ABOUT, overview(args.bbox))
+    unpack(MAP)
+    blocks = mercantile.tiles(*args.bbox, zooms=[MIN_ZOOM])
+    parts = build_blocks(blocks, build, PARTS, ABOUT, range(MIN_ZOOM, MAX_ZOOM + 1), BUILDS, again=args.again)
+    join(parts, args.out, ABOUT, overview(args.bbox))
 
 
 if __name__ == "__main__":

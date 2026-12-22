@@ -11,8 +11,9 @@ BEV (Bundesamt für Eich- und Vermessungswesen) publishes the data behind its ma
 
 Everything is cut at Austria's border, where the neighbours' own maps go on. The zips are downloaded once to
 cache/bev-topo/ and the map goes to cache/bev-topo-14.pmtiles. Zooms 13 and 14 are built in blocks, one per zoom 8 tile,
-each in a process of its own. When BEV publishes a new edition (data.bev.gv.at, search for "KM250-V" or "Digitales
-Landschaftsmodell"), change its date in ZIPS, and the names below if they changed.
+each in a process of its own and kept in cache/bev-topo/blocks/, so a run that stopped goes on where it was. When BEV
+publishes a new edition (data.bev.gv.at, search for "KM250-V" or "Digitales Landschaftsmodell"), change its date in
+sources/bev.py, and the names below if they changed, and build with --again.
 
 Usage:
   uv run build_bev_topo.py                                  # all of Austria
@@ -26,11 +27,7 @@ import argparse
 import json
 import multiprocessing
 import re
-import shutil
-import time
-import zipfile
-from collections import Counter
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -40,29 +37,17 @@ import pyogrio
 import shapely
 from pyproj import Transformer
 
-from build_bev_map import download
-from vector_tiles import MERC, About, Features, Layer, cut, join, joined, write
+from blocks import Tiles, build_blocks, reach, tiles_under
+from inputs import as_features, mercator, rows
+from sources.bev import BUILDINGS, CACHE, ZIPS, fetch, grid, source
+from vector_tiles import MERC, About, Features, Layer, cut, join, joined
 
 HERE = Path(__file__).parent
-CACHE = HERE / "cache" / "bev-topo"
 OUT = HERE / "cache" / "bev-topo-14.pmtiles"
-PARTS = CACHE / "parts"
-BEV = "https://data.bev.gv.at/download"
-# The folder each data set is unpacked to, and its zips.
-ZIPS = {
-    "KM500": [f"{BEV}/KM_V/KM500/20260723/KM500-V-SHAPE_20260723.zip"],
-    "KM250": [f"{BEV}/KM_V/KM250/20260723/KM250-V-SHAPE_20260723.zip"],
-    "DLM": [
-        f"{BEV}/DLM/DLM_20260323/DLM_{theme}_20260323.zip"
-        for theme in ("1000_VERKEHR", "2000_BAUTEN", "4000_GEWAESSER", "5000_BODENBEDECKUNG", "7000_NAMEN")
-    ],
-    "KM50": [f"{BEV}/KM_V/KM50/20210701/KM50-V_{x}_SHP_20210701.zip" for x in ("HOEHENSCHICHTLINIEN", "WALD")],
-}
-BUILDINGS = "DLM_8000_BAUWERK_20260323.gpkg"  # 2.6 GB, read as it is
-DETAIL_ZOOMS = (13, 14)
+PARTS = CACHE / "blocks"
+DETAIL_ZOOMS = range(13, 15)
 BUILDS = 4  # blocks at once
 AUSTRIA = (9.5, 46.3, 17.2, 49.1)
-LAMBERT, GAUSS_KRUEGER, MERCATOR = 3416, 31255, 3857  # the landscape model is in Gauss-Krüger, the maps in Lambert
 UNKNOWN = 9999  # the model's height where it has none
 SAME_PLACE = 22_000  # Mercator metres (15 km): two areas of one name nearer than this are one thing
 TY = ["OBJEKTART"]
@@ -570,23 +555,6 @@ DETAIL = [
 JOINED = {"path", "road", "rail", "stream", "power"}
 
 
-def fetch(name: str) -> None:
-    """A data set's shapefiles, side by side in a folder (the zips' own folders have names in another encoding)."""
-    folder = CACHE / name
-    if folder.exists():
-        return
-    part = CACHE / f"{name}.part"
-    part.mkdir(parents=True, exist_ok=True)
-    for url in ZIPS[name]:
-        with zipfile.ZipFile(download(url, CACHE / url.rsplit("/", 1)[1])) as z:
-            for member in z.infolist():
-                file = Path(member.filename).name.removeprefix(f"{name}_")
-                if file.rsplit(".", 1)[-1] in ("shp", "shx", "dbf", "prj", "cpg"):
-                    with z.open(member) as src, (part / file).open("wb") as dst:
-                        shutil.copyfileobj(src, dst, 1 << 24)
-    part.rename(folder)
-
-
 def one_each(geoms: np.ndarray, picked: list) -> list[int]:
     """Of areas with the same name near each other (a lake or a town in parts), the largest: its name is said once."""
     kept: dict[str, list[int]] = {}
@@ -597,33 +565,17 @@ def one_each(geoms: np.ndarray, picked: list) -> list[int]:
     return sorted(i for same in kept.values() for i in same)
 
 
-def read(layer: Layer, border, rivers: set[str], box: tuple[float, ...] | None = None) -> Features | None:
+def shaped(layer: Layer, border, rivers: set[str], box: tuple[float, ...] | None = None) -> Features | None:
     """A layer's shapes inside the border, in Web Mercator; `box` (also Mercator): only what meets it."""
-    crs = GAUSS_KRUEGER if layer.table.startswith("DLM") else LAMBERT
-    folder, table = layer.table.split("/")
-    meta, _, wkb, values = pyogrio.raw.read(
-        CACHE / folder if folder == BUILDINGS else CACHE / folder / f"{table}.shp",
-        layer=table,
-        columns=layer.columns,
-        force_2d=True,
-        bbox=box and Transformer.from_crs(MERCATOR, crs, always_xy=True).transform_bounds(*box),
-    )
-    order = {n: i for i, n in enumerate(meta["fields"])}
-    picked = [layer.pick(*row) for row in zip(*(values[order[c]].tolist() for c in layer.columns), strict=True)]
+    crs = grid(layer.table)
+    box = box and Transformer.from_crs(3857, crs, always_xy=True).transform_bounds(*box)
+    geoms, picked = rows(source(layer.table), layer, box, layer.table.split("/")[1])
     # A wide river's water has its name too: that stands along its line. (Towns keep theirs: Wien, Enns and Steyr are
     # rivers as well.)
-    keep = [
-        i
-        for i, p in enumerate(picked)
-        if p and wkb[i] is not None and not (p[1].get("kind") == "lake" and p[1]["name"] in rivers)
-    ]
+    keep = [i for i, (_, p) in enumerate(picked) if not (p.get("kind") == "lake" and p["name"] in rivers)]
     if not keep:
         return None
-    to_merc = Transformer.from_crs(crs, MERCATOR, always_xy=True)
-    geoms = shapely.transform(
-        shapely.from_wkb(wkb[keep]), lambda c: np.column_stack(to_merc.transform(c[:, 0], c[:, 1]))
-    )
-    picked = [picked[i] for i in keep]
+    geoms, picked = mercator(geoms[keep], crs), [picked[i] for i in keep]
     dims = shapely.get_dimensions(geoms)
     geoms = np.where(dims == 2, shapely.make_valid(geoms), geoms)
     if layer.point:  # a range or a land that is mostly abroad has its name there
@@ -638,24 +590,22 @@ def read(layer: Layer, border, rivers: set[str], box: tuple[float, ...] | None =
     of = of[at]
     ok = (shapely.get_dimensions(sub) == dims[of]) & ~shapely.is_empty(sub)
     geoms, picked = sub[ok], [picked[i] for i in of[ok]]
-    if not len(geoms):
-        return None
-    if layer.point:
+    if layer.point and len(geoms):
         kept = one_each(geoms, picked)
-        geoms, picked = shapely.point_on_surface(geoms[kept]), [picked[i] for i in kept]
-    return Features(layer, geoms, [p for _, p in picked], np.array([z for z, _ in picked]))
+        geoms, picked = geoms[kept], [picked[i] for i in kept]
+    return as_features(layer, geoms, picked)
 
 
 def country() -> Features:
     """Austria, whole."""
-    f = read(LAND, shapely.box(-MERC, -MERC, MERC, MERC), set())
+    f = shaped(LAND, shapely.box(-MERC, -MERC, MERC, MERC), set())
     shapely.prepare(f.geoms)
     return f
 
 
 def border(out: Path) -> None:
     """Austria's border as GeoJSON, in the form of Natural Earth's countries, which the app's outline script reads."""
-    path = CACHE / f"{LAND.table}.shp"
+    path = source(LAND.table)
     to_degrees = Transformer.from_crs(pyogrio.read_info(path)["crs"], 4326, always_xy=True)
     whole = shapely.union_all(shapely.from_wkb(pyogrio.raw.read(path)[2]))
     degrees = shapely.transform(whole, lambda p: np.column_stack(to_degrees.transform(*p.T)))
@@ -668,44 +618,30 @@ def make(name: str, zoom: int, bounds: tuple[float, ...]) -> list[tuple[int, byt
     land = country()
     border = shapely.multipolygons(land.geoms)
     shapely.prepare(border)
-    lines = pyogrio.raw.read(CACHE / "KM250" / "WASSER_L.shp", columns=["NAME"], read_geometry=False)[3][0]
+    lines = pyogrio.raw.read(source("KM250/WASSER_L"), columns=["NAME"], read_geometry=False)[3][0]
     rivers = {plain(n) for n in lines.tolist() if n}
     layers = [replace(x, table=f"{name}/{x.table}") for x in SETS[name][1]]
-    features = [land, *(read(x, border, rivers) for x in layers)]
+    features = [land, *(shaped(x, border, rivers) for x in layers)]
     return cut([f for f in features if f], mercantile.tiles(*bounds, zooms=[zoom]))
 
 
-def build(block: mercantile.Tile, bounds: tuple[float, ...]) -> str:
+def build(block: mercantile.Tile) -> Tiles:
     """One block's tiles of zooms 13 and 14, in a process of its own."""
-    start = time.time()
-    b = mercantile.xy_bounds(block)
-    pad = (b.right - b.left) / 50  # past the edge: a tile's own buffer is a sixty-fourth at most
-    edge = (b.left - pad, b.bottom - pad, b.right + pad, b.top + pad)
+    around = reach(block)
     land = country()
-    border = shapely.intersection(shapely.multipolygons(land.geoms), shapely.box(*edge))
-    done = []
-    if not border.is_empty:
-        shapely.prepare(border)
-        features = [f for f in (read(x, border, set(), edge) for x in DETAIL) if f]
-        features = [land, *(joined(f) if f.layer.name in JOINED else f for f in features)]
-        for z in DETAIL_ZOOMS:
-            wanted = set(mercantile.tiles(*bounds, zooms=[z]))
-            done += cut(features, [t for t in mercantile.children(block, zoom=z) if t in wanted])
-        done.sort(key=lambda d: d[0])
-    out = PARTS / f"{block.x}-{block.y}.pmtiles"
-    if not done:
-        return "nothing here"
-    write(out, ((tid, data) for tid, data, _ in done), mercantile.bounds(block), ABOUT, *DETAIL_ZOOMS)
-    sizes: Counter[str] = Counter()
-    for *_, layers in done:
-        sizes.update(layers)
-    heavy = ", ".join(f"{n} {s / 1e6:.0f}" for n, s in sizes.most_common(5))
-    return f"{len(done)} tiles, {out.stat().st_size / 1e6:.0f} MB in {time.time() - start:.0f} s (MB unzipped: {heavy})"
+    border = shapely.intersection(shapely.multipolygons(land.geoms), shapely.box(*around))
+    if border.is_empty:
+        return []
+    shapely.prepare(border)
+    features = [f for f in (shaped(x, border, set(), around) for x in DETAIL) if f]
+    features = [land, *(joined(f) if f.layer.name in JOINED else f for f in features)]
+    return [t for z in DETAIL_ZOOMS for t in cut(features, tiles_under(block, z))]
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bbox", nargs=4, type=float, metavar=("WEST", "SOUTH", "EAST", "NORTH"), default=AUSTRIA)
+    ap.add_argument("--again", action="store_true", help="make the blocks anew")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--border", type=Path, metavar="GEOJSON", help="write only Austria's border, and build no tiles")
     args = ap.parse_args()
@@ -713,24 +649,17 @@ def main() -> None:
         fetch("KM250")
         border(args.border)
         return
-    for name in ZIPS:
-        fetch(name)
-    download(f"{BEV}/DLM/DLM_20260323/{BUILDINGS}", CACHE / BUILDINGS)
-    shutil.rmtree(PARTS, ignore_errors=True)
-    PARTS.mkdir(parents=True)
-    fresh = multiprocessing.get_context("spawn")
+    fetch(*ZIPS, BUILDINGS)
+    blocks = mercantile.tiles(*args.bbox, zooms=[8])
+    parts = build_blocks(blocks, build, PARTS, ABOUT, DETAIL_ZOOMS, BUILDS, again=args.again)
     tiles = []
-    with ProcessPoolExecutor(BUILDS, fresh, max_tasks_per_child=1) as pool:
+    with ProcessPoolExecutor(BUILDS, multiprocessing.get_context("spawn"), max_tasks_per_child=1) as pool:
         jobs = {z: pool.submit(make, name, z, args.bbox) for name, (zooms, _) in SETS.items() for z in reversed(zooms)}
-        blocks = {pool.submit(build, b, args.bbox): b for b in mercantile.tiles(*args.bbox, zooms=[8])}
         for z, job in sorted(jobs.items()):
             made = job.result()
             tiles += [t[:2] for t in made]
             print(f"zoom {z}: {len(made)} tiles, {sum(len(t[1]) for t in made) / 1e6:.1f} MB", flush=True)
-        for n, job in enumerate(as_completed(blocks), 1):
-            b = blocks[job]
-            print(f"block {n}/{len(blocks)} {b.x}-{b.y}: {job.result()}", flush=True)
-    join(sorted(PARTS.glob("*.pmtiles")), args.out, ABOUT, sorted(tiles, key=lambda t: t[0]))
+    join(parts, args.out, ABOUT, sorted(tiles, key=lambda t: t[0]))
 
 
 if __name__ == "__main__":

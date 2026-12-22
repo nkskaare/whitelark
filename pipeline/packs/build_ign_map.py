@@ -45,8 +45,9 @@ from pmtiles.reader import MmapSource, all_tiles
 from pyproj import Transformer
 
 import border
+from inputs import read
 from overview import overview
-from regions import build_all, make_part, read
+from regions import build_all, make_part
 from sources.ign import ARCHIVES, BARE_GROUND, CACHE, GLACIER, LAMBERT, archive, fetch
 from vector_tiles import About, Features, Layer, join
 
