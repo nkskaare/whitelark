@@ -30,7 +30,7 @@ drawn from. From it we can make our own vector tiles, with a style made for read
   rock (`roccia`) is black hachures over an area; moraine black dots; sand finer dots; glacier blue contours. A copy
   is in [docs/maps/igmi-dbsn-25k-legend.jpg](maps/igmi-dbsn-25k-legend.jpg).
 - 2026-12-22, **styled after that legend:** scarps brown (`papers.ts`, `scarp`), with teeth on the low side where the
-  data says which side that is, and the rock strokes darker (`rockInk`). Which side is low: kind `93` lines run with it
+  data says which side that is, and rock drawn as the legend's black hachures (`rockStrokes`): rows of short round strokes along the rock's contour lines, three to a line (on it and set off each side) so the rock fills in between lines 25 m apart. Strokes along the lines, not ticks across them, as the legend has it; still only where the data has rock. Which side is low: kind `93` lines run with it
   on their right (93 % of 2,100 sampled in Aosta Valley, 38 of 42 in Sondrio, judged by the contour lines 40 m to each
   side); kinds `01` and `02` point either way (Sondrio: 147 / 205 and 392 / 213), so they get no teeth rather than
   wrong ones. The builder marks kind `93` with `side` (`build_igmi_map.py`). The style works on the live tiles too,
