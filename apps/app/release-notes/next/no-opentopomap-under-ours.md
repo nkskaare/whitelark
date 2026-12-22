@@ -1,0 +1,1 @@
+- France, Italy, Sweden and Austria: OpenTopoMap no longer flashes up under our own maps while they load. If our server fails for a moment, the map fills in by itself once it is back.

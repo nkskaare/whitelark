@@ -1,7 +1,7 @@
 // France's topo map drawn by us from IGN's open databases (BD TOPO, contour lines, OCS GE), as vector tiles we build and
 // host (pipeline/packs/build_ign_map.py, docs/PLAN-france.md): contour lines every 10 m, bare ground, glaciers, paths,
-// signed walking routes, huts, lifts. The mainland and Corsica. Another map shows under it only where our tile set can't be
-// reached, which the app asks once, by the set's coarsest tile: so the set must hold all of its outline, or the rest is
+// signed walking routes, huts, lifts. The mainland and Corsica. Another map shows under it only where our tile set is
+// missing, which the app asks once, by one of its coarsest tiles: so the set must hold all of its outline, or the rest is
 // white. Offline packs keep pictures, so they don't take it.
 import type { MapSource } from '../types';
 import { FRANCE_DRAWN } from './outline';

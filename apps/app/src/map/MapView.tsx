@@ -20,6 +20,7 @@ import {
   isTileset,
   stackLayers,
   tilePlace,
+  tileUnder,
   type StackLayer,
   TERRAIN_MAX_ZOOM,
   TERRAINS,
@@ -40,8 +41,8 @@ import {
   type WeatherVariable,
 } from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { answers, fetchTile } from './tileFetch';
-import { clipTile } from './tileMask';
+import { ApiDown, isMissing, mapTile } from './tileFetch';
+import { clipTile, cutOut } from './tileMask';
 import { namesOver, vectorLayers, type Look } from './vector/look';
 import { addPatterns } from './vector/patterns';
 import {
@@ -1137,10 +1138,12 @@ function applyRadar(m: MlMap, f?: RadarFrame) {
  */
 const STEADY_NEAR = 0.5,
   STEADY_FAR = 2;
+/** With whole levels rounded, a source's first zoom shows from half a zoom before it. */
+const DRAWN_EARLY = 0.5;
 type TileZoomFn = (centreZoom: number, d2: number, dz: number, dCentre: number, fov: number) => number;
 function steadyCentre(m: MlMap) {
   const ids = [
-    ...BASE_LAYERS,
+    ...BASE_LAYERS.flatMap((id) => [id, farOut(id)]),
     'topo-pack',
     'dem-pack',
     'hillshadeDem',
@@ -1154,7 +1157,7 @@ function steadyCentre(m: MlMap) {
   for (const id of ids) {
     if (!m.getSource(id)) continue;
     m.setSourceTileLodParams(9.314, 3, id); // MapLibre's default rule, to fall back on away from the middle
-    const src = m.getSource(id) as unknown as { calculateTileZoom: TileZoomFn };
+    const src = m.getSource(id) as unknown as { type: string; minzoom: number; calculateTileZoom: TileZoomFn };
     const own = src.calculateTileZoom;
     src.calculateTileZoom = (zc, d2, dz, dCentre, fov) => {
       const z = own(zc, d2, dz, dCentre, fov),
@@ -1162,7 +1165,10 @@ function steadyCentre(m: MlMap) {
       // MapLibre's own level at the screen's centre (a little coarser than flat when tilted, to save tiles), as a
       // whole level whether MapLibre then floors or rounds it.
       const centre = Math.round(own(zc, Math.sqrt(Math.max(0, dCentre * dCentre - dz * dz)), dz, dCentre, fov)) + 0.25;
-      return r < STEADY_NEAR ? Math.max(z, centre) : r > STEADY_FAR ? Math.min(z, centre) : centre;
+      const level = r < STEADY_NEAR ? Math.max(z, centre) : r > STEADY_FAR ? Math.min(z, centre) : centre;
+      // Our own drawings show from where a flat map first asks for them, and to the horizon: no map is under them.
+      const first = src.type === 'vector' ? src.minzoom : Infinity; // read here: it is set a moment after the source
+      return zc >= first - DRAWN_EARLY ? Math.max(level, first + 0.25) : level;
     };
   }
 }
@@ -1171,8 +1177,9 @@ function steadyCentre(m: MlMap) {
  * A map underneath only shows where the maps above it are empty, so its tiles that a map above fills wholly are
  * skipped: `whitelark-tile://<layer>/{z}/{x}/{y}` answers those with an empty tile at once, without a download, and
  * fetches the rest. On a first load in Norway this halves the base map's downloads. Which layer draws which tile is
- * core's (mapStack.ts), the same rule offline packs keep to. Pictures under one of our own vector maps are skipped the
- * same way while its tile set answers (`drawnBy`); packs keep those.
+ * core's (mapStack.ts), the same rule offline packs keep to. Where one of our own tile sets covers a country, the maps
+ * under it are skipped the same way and cut out of the tiles across its border, so they don't show while ours loads
+ * (`tileUnder`), unless the set is known to be missing; packs keep them.
  */
 const rasters = new Map<string, StackLayer>();
 /** The base map's vector maps (vector/), by source: each is many layers, where a raster map is one. */
@@ -1201,26 +1208,59 @@ maplibregl.addProtocol('whitelark-dem', async (params, abort) => {
   return { data };
 });
 /**
+ * Tiles our API failed to give, by source: asked for again after its pause. With nothing under them, they would stay
+ * empty until the map is moved away and back.
+ */
+const failed = new Map<string, { z: number; x: number; y: number }[]>();
+let onBaseMap: MlMap | undefined;
+let retry: number | undefined;
+function askAgain(source: string, tile: { z: number; x: number; y: number }, at: number) {
+  failed.set(source, [...(failed.get(source) ?? []), tile]);
+  retry ??= window.setTimeout(
+    () => {
+      retry = undefined;
+      const all = [...failed];
+      failed.clear();
+      for (const [id, tiles] of all) if (onBaseMap?.getSource(id)) onBaseMap.refreshTiles(id, tiles);
+    },
+    Math.max(0, at - performance.now()) + 50,
+  );
+}
+
+/**
  * Base map tiles that come from our prebuilt sets (tileFetch.ts), are skipped under a map that fills them, or are kept
  * to their country in Auto (tileMask.ts: none outside it, clipped across its border).
  */
 maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
-  const [id, z, x, y] = params.url.slice('whitelark-tile://'.length).split('/');
+  const [source, ...zxy] = params.url.slice('whitelark-tile://'.length).split('/');
+  const [z, x, y] = zxy.map(Number);
+  try {
+    return await baseTile(source, z, x, y, abort.signal);
+  } catch (e) {
+    if (e instanceof ApiDown) askAgain(source, { z, x, y }, e.retryAt);
+    throw e;
+  }
+});
+async function baseTile(id: string, z: number, x: number, y: number, signal: AbortSignal) {
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
-  const place = tilePlace(r, +z, +x, +y, false);
+  const place = tilePlace(r, z, x, y, false);
   // A vector tile isn't cut at the border: its ground ends where its data does. None there: an empty one.
   if (isTileset(r.tiles) && r.tiles.vector)
     return {
-      data: (place !== 'skip' && (await fetchTile(r.tiles, +z, +x, +y, abort.signal))) || new ArrayBuffer(0),
+      data: (place !== 'skip' && (await mapTile(r.tiles, z, x, y, signal))) || new ArrayBuffer(0),
     };
-  const drawn = place === 'skip' ? [] : (r.drawnBy?.(mercatorBox(+z, +x, +y), +z) ?? []);
-  const hidden = place === 'skip' || (await Promise.all(drawn.map((s) => answers(s, +z, +x, +y)))).some(Boolean);
-  if (hidden) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
-  const data = await fetchTile(r.tiles, +z, +x, +y, abort.signal);
+  const box = mercatorBox(z, x, y),
+    drawn = place === 'skip' ? [] : (r.drawnBy?.(box, z) ?? []),
+    gone = await Promise.all(drawn.map(isMissing)),
+    { skip, cut } = tileUnder(r, box, z, (s) => drawn.some((d, i) => d.tiles === s && gone[i]));
+  if (place === 'skip' || skip) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
+  const data = await mapTile(r.tiles, z, x, y, signal);
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
-  return { data: place === 'clip' ? await clipTile(data, r.area!, mercatorBox(+z, +x, +y)) : data };
-});
+  const own = place === 'clip' ? await clipTile(data, r.area!, box) : data;
+  if (!cut.length) return { data: own };
+  return { data: cutOut(own instanceof ImageBitmap ? own : await createImageBitmap(new Blob([own])), cut, box) };
+}
 
 /** The base map's layers: the maps underneath (`under`, bottom first), the provider's own, then its overlays: as many
  * as the base maps with the most need (core's MAX_UNDER, MAX_OVER). */
@@ -1231,8 +1271,11 @@ const BASE_LAYERS = [
 ];
 /** The part of a base map's layer that lies over our hillshade (core's `ownReliefFrom`), from the same source. */
 const overRelief = (id: string) => `${id}:relief`;
+/** The world map further out than our own drawings start (core's `drawnFrom`), whole: a source of its own, as from there
+ *  in (half a zoom before, DRAWN_EARLY) its tiles have our countries cut out. */
+const farOut = (id: string) => `${id}:far`;
 /** Every raster layer the base map may have. */
-const BASE_PICTURES = BASE_LAYERS.flatMap((id) => [id, overRelief(id)]);
+const BASE_PICTURES = BASE_LAYERS.flatMap((id) => [id, overRelief(id), farOut(id)]);
 
 /** Keeps names that lie over the hillshade off the picture maps above theirs, which have names of their own: a filter
  *  for each country's outline with its margin. */
@@ -1260,9 +1303,11 @@ const clearOf = (above: StackLayer[]) =>
 function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1 | 2 = 1) {
   for (const id of BASE_LAYERS) {
     for (const part of vectors.get(id)?.parts ?? []) if (m.getLayer(part)) m.removeLayer(part);
-    for (const layer of [id, overRelief(id)]) if (m.getLayer(layer)) m.removeLayer(layer);
-    if (m.getSource(id)) m.removeSource(id);
+    for (const layer of [id, overRelief(id), farOut(id)]) if (m.getLayer(layer)) m.removeLayer(layer);
+    for (const source of [id, farOut(id)]) if (m.getSource(source)) m.removeSource(source);
   }
+  onBaseMap = m;
+  failed.clear();
   rasters.clear();
   vectors.clear();
   if (!provider) return;
@@ -1304,18 +1349,29 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
       vectors.set(id, { tileset: l.tiles.tileset, saturation: l.saturation, parts: parts.map((p) => p.id) });
       continue;
     }
-    m.addSource(id, {
-      type: 'raster',
-      tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!],
-      tileSize: tileSize / detail,
-      minzoom,
-      maxzoom,
-      attribution: l.map.attribution,
-      ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
-    });
+    const addSource = (id: string) =>
+      m.addSource(id, {
+        type: 'raster',
+        tiles: [own ? `whitelark-tile://${id}/{z}/{x}/{y}` : url!],
+        tileSize: tileSize / detail,
+        minzoom,
+        maxzoom,
+        attribution: l.map.attribution,
+        ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
+      });
+    addSource(id);
+    const drawnFrom = l.drawnFrom && l.drawnFrom - DRAWN_EARLY;
+    if (drawnFrom) {
+      rasters.set(farOut(id), { ...l, drawnBy: undefined });
+      addSource(farOut(id));
+      m.addLayer({ id: farOut(id), type: 'raster', source: farOut(id), maxzoom: drawnFrom }, before);
+    }
     // A map with its own relief that takes over from our drawing: from there it lies over our hillshade.
     const from = l.ownReliefFrom;
-    m.addLayer({ id, type: 'raster', source: id, ...(from && { maxzoom: from }) }, before);
+    m.addLayer(
+      { id, type: 'raster', source: id, ...(drawnFrom && { minzoom: drawnFrom }), ...(from && { maxzoom: from }) },
+      before,
+    );
     if (from) {
       const order = m.getLayersOrder();
       m.addLayer(

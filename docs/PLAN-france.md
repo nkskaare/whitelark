@@ -213,7 +213,7 @@ can change under us, and every map view would lean on IGN's servers.
 
 ### The set and its outline go together
 
-The app shows another map under ours only outside our outline or where the set doesn't answer, and asks that once, by the
+The app shows another map under ours only outside our outline or where the set is missing, and asks that once, by the
 set's coarsest tile. So the set must hold all of its outline (`FRANCE_DRAWN`, `maps/france/outline.ts`), or the rest is white.
 The outline is cut from the tiles themselves:
 

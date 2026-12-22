@@ -4,7 +4,7 @@
 // code that fetches tiles (apps/app/src/map/tileFetch.ts) knows where each kind comes from.
 import { basemap, type BasemapProvider } from './basemaps';
 import type { BBox } from './domain';
-import { boxAgainstShape, boxInShape, shape, type Shape } from './shapes';
+import { boxAgainstShape, boxInShape, shape, shapeBox, type Shape } from './shapes';
 import { fromOurApi, isTileset, type TilesetTiles, type TileSource } from './tileSources';
 
 /** A map kept to its footprint: drawn inside the shape grown by `growKm` (shrunk, when negative). */
@@ -27,11 +27,17 @@ export type StackLayer = {
   /** The map zoom it takes over at from our drawing above it, if it has relief of its own: from there it goes over our
    *  hillshade, which would darken it twice, and over its neighbours, so its outline must be exact. */
   ownReliefFrom?: number;
-  /** Our own vector maps above it that draw all of a tile: it need not be fetched where they can be reached. */
-  drawnBy?: (b: BBox, z: number) => TilesetTiles[];
+  /** Our own tile sets above it that cover a tile's ground, or part of it: it isn't shown there (`tileUnder`). */
+  drawnBy?: (b: BBox, z: number) => Drawn[];
+  /** The world map only: the map zoom our drawings above it start at. Further out it is all there is, and shows whole. */
+  drawnFrom?: number;
   /** Where it is in the stack: underneath (its index in `under`), the map itself, or a layer on top. */
   role: { under: number } | 'own' | { over: number };
 };
+
+/** One of our tile sets over a tile: its country, shrunk so that no gap shows along the border, and whether that holds
+ *  the whole tile. */
+export type Drawn = { tiles: TilesetTiles; area: TileArea; whole: boolean };
 
 /** A tile's place in a layer: not drawn (outside, filled by a map above, or off its zooms), drawn whole, or clipped. */
 export type TilePlace = 'skip' | 'whole' | 'clip';
@@ -41,6 +47,8 @@ export type TilePlace = 'skip' | 'whole' | 'clip';
  * outline's coarseness. Shrink a footprint less than this, or a map underneath is skipped where the one above isn't.
  */
 export const FILL_MARGIN_KM = 3;
+/** Where two maps are cut at the same line: a little of the lower one goes under the upper, so no light line shows. */
+const OVERLAP_KM = 0.1;
 
 /** A web map tile's box in degrees. */
 export function mercatorBox(z: number, x: number, y: number): BBox {
@@ -107,24 +115,88 @@ function fillTest(above: BasemapProvider[]): ((b: BBox, z: number) => boolean) |
   return tests.length ? (b, z) => tests.some((t) => t(b, z)) : undefined;
 }
 
-/** Our own vector maps above a layer that hold a tile wholly inside their country. Not a fill: a pack has none of them,
- *  and online they can be out of reach, so whoever fetches asks first whether they answer. `size`: the layer's tiles in
- *  pixels, which says at what map zoom they show. */
-function drawnTest(above: BasemapProvider[], picked: BasemapProvider, size: number): StackLayer['drawnBy'] {
-  const ours = above.flatMap((p) => {
+/** How far inside a country's outline the maps under our set `p` still show: as far as our ground may end short of the
+ *  outline. (IGMI's map, between ours and OpenTopoMap, is no help there: it is see-through past the true border.) */
+function gapKm(p: BasemapProvider): number {
+  const o = p.map?.outline;
+  return o?.fromMapData ? Math.max(OVERLAP_KM, o.tolerance * 111 * 1.1) : FILL_MARGIN_KM;
+}
+
+/**
+ * Our own tile sets above a layer, over the tiles that meet their countries. Not a fill: a pack has no vector tiles, and
+ * a self-hosted stack may not have the set, so whoever fetches asks for that first (`tileUnder`). The world map gives way
+ * to every set of ours; another map of a country only to our drawing of that country (outlines of two countries overlap
+ * by up to 3 km), and not to our pictures, as it is what shows if they fail.
+ */
+function drawnTest(
+  layer: BasemapProvider,
+  above: BasemapProvider[],
+  picked: BasemapProvider,
+  size: number,
+): Pick<StackLayer, 'drawnBy' | 'drawnFrom'> {
+  const world = !layer.footprint;
+  const sets = above.flatMap((p) => {
     const { tiles, footprint } = p;
-    if (!tiles || !isTileset(tiles) || !tiles.vector || !footprint) return [];
-    // A picture's tiles of zoom z show from half a zoom before their own size: the last ones only shown under the drawing.
-    const to = p === picked ? undefined : tiles.drawnTo;
-    const last = to === undefined ? Infinity : Math.round(to + Math.log2(512 / size)) - 1;
-    return [{ tiles, country: shape(footprint.shape), last }];
+    if (!tiles || !isTileset(tiles) || !footprint) return [];
+    if (!world && !(tiles.vector && footprint.shape === layer.footprint!.shape)) return [];
+    return [{ p, tiles, shape: shape(footprint.shape) }];
   });
-  return ours.length
-    ? (b, z) =>
-        ours
-          .filter((o) => z >= (o.tiles.minzoom ?? 0) && z <= o.last && boxInShape(o.country, b, FILL_MARGIN_KM))
-          .map((o) => o.tiles)
-    : undefined;
+  if (!sets.length) return {};
+  const starts = sets.flatMap(({ tiles }) => (tiles.vector ? [tiles.minzoom ?? 0] : [])),
+    from = world && starts.length ? Math.min(...starts) : undefined;
+  const ours = sets.map(({ p, tiles, shape }) => {
+    // The layer's tile zooms that show with the set's: its first (all of them from `drawnFrom`), and the last ones only
+    // shown under the drawing. A picture's tiles of zoom z show from half a zoom before their own size.
+    const minzoom = tiles.minzoom ?? 0,
+      to = p === picked ? undefined : tiles.drawnTo;
+    return {
+      tiles,
+      area: { shape, growKm: -gapKm(p) },
+      first: minzoom === from ? 0 : minzoom + Math.log2(tiles.tileSize / size),
+      last: to === undefined ? Infinity : Math.round(to + Math.log2(512 / size)) - 1,
+    };
+  });
+  return {
+    drawnFrom: from,
+    drawnBy: (b, z) =>
+      ours.flatMap(({ tiles, area, first, last }): Drawn[] => {
+        if (z < first || z > last) return [];
+        // Not boxAgainstShape with the gap: a small tile inside the outline but wholly in the gap is no "inside" here.
+        if (boxInShape(area.shape, b, -area.growKm)) return [{ tiles, area, whole: true }];
+        return boxAgainstShape(area.shape, b, 0) === 'outside' ? [] : [{ tiles, area, whole: false }];
+      }),
+  };
+}
+
+/** Our tile sets the app asks about once each, before a layer under them is left out: the coarsest tile over the middle
+ *  of the country's largest part. A set holds all of its country, so without that tile there is no set. */
+export function probeTile({ tiles, area }: Drawn): { z: number; x: number; y: number } {
+  const ring = area.shape.rings.reduce((a, b) => (b.length > a.length ? b : a)),
+    b = shapeBox({ ...area.shape, rings: [ring] }),
+    lon = (b.west + b.east) / 2,
+    lat = (b.south + b.north) / 2,
+    z = tiles.minzoom ?? 0;
+  const { x0: x, y0: y } = mercatorRange({ west: lon, east: lon + 1e-6, south: lat - 1e-6, north: lat }, z);
+  return { z, x, y };
+}
+
+/**
+ * What is left of a layer's tile under our own tile sets: nothing (`skip`: not fetched), or all but the countries they
+ * draw (`cut`). Only a set known to be missing (`missing`: never uploaded, on a self-hosted stack) leaves its country
+ * to the layer; one that is still loading, or failed for a moment, does not.
+ */
+export function tileUnder(
+  l: StackLayer,
+  b: BBox,
+  z: number,
+  missing: (s: TilesetTiles) => boolean,
+): { skip: boolean; cut: TileArea[] } {
+  const drawn = (l.drawnBy?.(b, z) ?? []).filter((d) => !missing(d.tiles));
+  if (drawn.some((d) => d.whole)) return { skip: true, cut: [] };
+  // Austria has two sets, cut at the same line: once is enough.
+  const same = (a: TileArea, b: TileArea) => a.shape === b.shape && a.growKm === b.growKm;
+  const areas = drawn.map((d) => d.area);
+  return { skip: false, cut: areas.filter((a, i) => areas.findIndex((o) => same(o, a)) === i) };
 }
 
 /** Where a map with its own relief shows in place of our drawing of the same country above it. */
@@ -162,7 +234,7 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
       p,
       above.filter((a) => a !== provider),
     ),
-    drawnBy: drawnTest(above, provider, tiles.tileSize),
+    ...drawnTest(p, above, provider, tiles.tileSize),
     role,
   });
   const under = provider.under?.map((u) => ({ p: basemap(u.id), saturation: u.saturation ?? 0 })) ?? [];

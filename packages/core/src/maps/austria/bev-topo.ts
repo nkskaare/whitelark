@@ -3,7 +3,7 @@
 // zoomed out. Sharp and readable at every zoom, and much smaller than pictures.
 // In Auto it is drawn to zoom 12.3 (`drawnTo`): from there BEV's own 1:50 000 (bev.ts), under it, shows, whose rock, scree
 // and marked trails no open vector data has. Picked by name, it is drawn at every zoom. BEV's map also shows where our
-// tile set can't be reached, and is what offline packs hold: they keep pictures.
+// tile set is missing, and is what offline packs hold: they keep pictures.
 // The set is named for its finest zoom: the first one, `bev-topo`, ended at 12, and must not pass for this one.
 import type { MapSource } from '../types';
 import { AUSTRIA } from './outline';

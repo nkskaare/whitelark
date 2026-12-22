@@ -50,8 +50,8 @@ What we learned making them:
    - `{ url }`: the provider's own server, read by MapLibre. Needs CORS.
    - `{ relay, upstream }`: through our Worker (`/api/relay/<relay>`), for a provider without CORS or behind a key.
    - `{ tileset }`: a tile set we build and host (`pipeline/packs`, `/api/tilesets/<tileset>`). With `vector: true` it
-     holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). Pictures under
-     it are only loaded where the set can't be reached; offline packs hold the pictures.
+     holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). Inside its
+     country no other map is loaded or shown, also while it loads (see below); offline packs hold the pictures.
      `drawnTo` ends the drawing at a zoom in Auto, where the map under it is better from there (`austria/bev-topo.ts`). If that map has
      relief of its own (`hillshade: false`), it then lies over our hillshade and the neighbours' maps: its outline must be exact.
    - `{ pmtiles }`: the provider's PMTiles file, read by range (swisstopo's archives, for packs: `packTiles`).
@@ -64,6 +64,21 @@ What we learned making them:
    walks the border between every two national maps that meet in Auto; it needs no new code. Then look at the border in
    the app.
 7. **A release note** in `apps/app/release-notes/next/`.
+
+## What shows under our own maps
+
+Inside a country we have a tile set for, OpenTopoMap is neither fetched nor shown (`tileUnder` in `../mapStack.ts`):
+until our tiles come, the plain background shows.
+
+- **A tile wholly inside** isn't fetched. **A tile across the border** has the country cut out (`cutOut` in
+  `apps/app/src/map/tileMask.ts`). Another map of the same country (IGMI's, BEV's) gives way to our drawing the same way.
+- **Along the border** the map underneath still shows a little way in, as our ground may end short of the outline: the
+  outline's tolerance where the outline is made from the map's own data (`fromMapData`: France about 600 m, Austria
+  100 m), 3 km where it is Natural Earth's (Italy, Sweden).
+- **Only a set known to be missing** (a 404 for its `probeTile`, asked once) gives its country back to the maps under
+  it, for a self-hosted stack without our sets. When our API fails for a moment, the background shows and the
+  tiles are asked for again after a pause (`ApiDown` in `apps/app/src/map/tileFetch.ts`).
+- **Further out than our drawings start** (zoom 4, on screen from 3.5), the world map shows whole (`drawnFrom`), from a source of its own.
 
 ## A map behind a key
 

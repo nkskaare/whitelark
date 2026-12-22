@@ -5,10 +5,11 @@ import {
   isArchive,
   isRelay,
   isTileset,
+  probeTile,
   providerTileUrl,
   relayTileUrl,
   tilesetTileUrl,
-  type TilesetTiles,
+  type Drawn,
   type TileSource,
 } from '@whitelark/core';
 import { PMTiles } from 'pmtiles';
@@ -17,42 +18,64 @@ import { DATA_BASE } from '../data/base';
 const TILESETS_BASE = `${DATA_BASE}/api/tilesets`,
   RELAY_BASE = `${DATA_BASE}/api/relay`;
 
-/** After our API fails (not reachable, or the dev server's proxy can't reach it), a minute without it. */
-const DOWN_MS = 60_000;
-let downUntil = 0;
-
-/** A tile from our API (a set of ours, a relayed provider); undefined for none (a 404, or our API down): the map under it shows. */
-async function ourApiTile(address: string, signal: AbortSignal): Promise<ArrayBuffer | undefined> {
-  if (performance.now() < downUntil) return undefined;
-  try {
-    const res = await fetch(address, { signal });
-    if (res.ok) return await res.arrayBuffer();
-    if (res.status !== 404) downUntil = performance.now() + DOWN_MS;
-  } catch (e) {
-    if (signal.aborted) throw e;
-    downUntil = performance.now() + DOWN_MS;
+/** Our API failed for a moment (not reachable, or an error that isn't a 404): `retryAt` (performance.now()) says when to
+ *  ask again. */
+export class ApiDown extends Error {
+  constructor(readonly retryAt: number) {
+    super('Our API does not answer');
   }
-  return undefined;
 }
 
-/** Each set's coarsest tiles asked for by `answers`, by address. */
+/** After a failure, a pause without asking: 2 s, then twice as long each time it still fails, up to a minute. Our tile
+ *  sets and the relayed providers each have their own: a provider's failure must not take our own maps down. */
+const FIRST_PAUSE_MS = 2_000,
+  LAST_PAUSE_MS = 60_000;
+type Health = { downUntil: number; pause: number };
+const setsHealth: Health = { downUntil: 0, pause: 0 },
+  relayHealth: Health = { downUntil: 0, pause: 0 };
+
+/** A tile from our API (a set of ours, a relayed provider); undefined for none (a 404). Throws ApiDown when it fails. */
+async function ourApiTile(address: string, h: Health, signal?: AbortSignal): Promise<ArrayBuffer | undefined> {
+  if (performance.now() < h.downUntil) throw new ApiDown(h.downUntil);
+  try {
+    const res = await fetch(address, { signal });
+    if (!res.ok && res.status !== 404) throw new Error(`${res.status} for ${address}`);
+    const data = res.ok ? await res.arrayBuffer() : undefined;
+    h.pause = 0;
+    return data;
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    // Tiles asked for together fail together: that is one failure.
+    if (performance.now() >= h.downUntil) {
+      h.pause = Math.min(LAST_PAUSE_MS, h.pause * 2 || FIRST_PAUSE_MS);
+      h.downUntil = performance.now() + h.pause;
+    }
+    throw new ApiDown(h.downUntil);
+  }
+}
+
+/** Is each set missing, asked once: by name. A failure is no answer, and is forgotten. */
 const asked = new Map<string, Promise<boolean>>();
 /**
- * Does one of our sets answer over this tile's place? Asked once, with the set's coarsest tile there (some 10 KB), and
- * again after our API was down. Pictures under a map we draw are only loaded when it doesn't.
+ * Is one of our sets known to be missing: never uploaded, as a self-hosted stack may have it? Only a 404 for its probe
+ * tile (some 10–100 KB, needed zoomed out anyway) says so. While our API fails the set counts as there: the maps
+ * under it would only flash up until ours is back.
  */
-export async function answers(s: TilesetTiles, z: number, x: number, y: number): Promise<boolean> {
-  if (performance.now() < downUntil) return false;
-  const up = Math.max(0, z - (s.minzoom ?? 0)),
-    address = tilesetTileUrl(TILESETS_BASE, s.tileset, z - up, x >> up, y >> up);
-  let a = asked.get(address);
+export function isMissing(d: Drawn): Promise<boolean> {
+  const { tileset } = d.tiles;
+  let a = asked.get(tileset);
   if (!a) {
-    a = ourApiTile(address, new AbortController().signal).then((t) => !!t);
-    asked.set(address, a);
+    const { z, x, y } = probeTile(d);
+    a = ourApiTile(tilesetTileUrl(TILESETS_BASE, tileset, z, x, y), setsHealth).then(
+      (t) => !t,
+      () => {
+        asked.delete(tileset);
+        return false;
+      },
+    );
+    asked.set(tileset, a);
   }
-  if (await a) return true;
-  asked.delete(address);
-  return false;
+  return a;
 }
 
 /** One reader per archive: it keeps the archive's directories, so each later tile is one range request. */
@@ -64,19 +87,27 @@ async function fromArchive(url: string, z: number, x: number, y: number, signal:
   return t?.data;
 }
 
-/** A tile's bytes; undefined where there is no tile (404). Throws when the provider fails, or on abort. */
-export async function fetchTile(
+/** A tile's bytes; undefined where there is no tile (404). Throws when the provider fails (ApiDown: our API), or on
+ *  abort. */
+export async function mapTile(
   s: TileSource,
   z: number,
   x: number,
   y: number,
   signal: AbortSignal,
 ): Promise<ArrayBuffer | undefined> {
-  if (isTileset(s)) return ourApiTile(tilesetTileUrl(TILESETS_BASE, s.tileset, z, x, y), signal);
-  if (isRelay(s)) return ourApiTile(relayTileUrl(RELAY_BASE, s.relay, z, x, y), signal);
+  if (isTileset(s)) return ourApiTile(tilesetTileUrl(TILESETS_BASE, s.tileset, z, x, y), setsHealth, signal);
+  if (isRelay(s)) return ourApiTile(relayTileUrl(RELAY_BASE, s.relay, z, x, y), relayHealth, signal);
   if (isArchive(s)) return fromArchive(s.pmtiles, z, x, y, signal);
   const res = await fetch(providerTileUrl(s, z, x, y), { signal });
   if (res.status === 404) return undefined;
   if (!res.ok) throw new Error(`${res.status} for ${s.url} ${z}/${x}/${y}`);
   return res.arrayBuffer();
 }
+
+/** As `mapTile`, with no tile where our API fails: for packs, which then keep the maps under it. */
+export const fetchTile: typeof mapTile = (...tile) =>
+  mapTile(...tile).catch((e) => {
+    if (e instanceof ApiDown) return undefined;
+    throw e;
+  });

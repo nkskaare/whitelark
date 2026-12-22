@@ -73,7 +73,18 @@ export default defineConfig(({ mode }) => ({
     cors: true,
     // The whole /api is the Worker (services/edge), in Docker Compose (infra/), as on whitelark.app. WORKER_URL: another
     // one (a second stack on its own port, to try a change beside the running one).
-    proxy: { '/api': { target: process.env.WORKER_URL ?? 'http://localhost:8787' } },
+    // Without a Worker running, our tile sets are answered as missing: the maps under them show, not a blank country.
+    proxy: {
+      '/api': {
+        target: process.env.WORKER_URL ?? 'http://localhost:8787',
+        configure: (proxy) => {
+          proxy.on('error', (_, req, res) => {
+            if (req.url?.startsWith('/api/tilesets/') && 'writeHead' in res && !res.headersSent)
+              res.writeHead(404, { 'Cache-Control': 'no-store' }).end();
+          });
+        },
+      },
+    },
   },
   // MapLibre 6 loads its worker relative to its own module; pre-bundling breaks that path.
   optimizeDeps: { exclude: ['maplibre-gl'] },

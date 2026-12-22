@@ -1,7 +1,7 @@
 // Sweden's topo map drawn by us from Lantmäteriet's 1:10,000 data (Topografi 10; zoomed out, its Topografi 250 and 1M),
 // as vector tiles we build and host (pipeline/packs/build_lantmateriet_map.py, docs/PLAN-sweden-map.md): contour lines
-// every 5 m, glaciers, bogs, summer and winter trails, huts. Lantmäteriet's own free tiles end with 2026. Where our tiles can't be reached, OpenTopoMap
-// shows. Offline packs keep pictures, so none of it is in them yet.
+// every 5 m, glaciers, bogs, summer and winter trails, huts. Lantmäteriet's own free tiles end with 2026. Where our tile set is missing,
+// OpenTopoMap shows. Offline packs keep pictures, so none of it is in them yet.
 import type { MapSource } from '../types';
 import { SWEDEN } from './outline';
 

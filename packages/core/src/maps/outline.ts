@@ -9,6 +9,9 @@ export type Outline = Shape & {
   /** Douglas–Peucker tolerance in degrees: 0.005 (about 500 m) where two national maps meet in Auto, else 0.015. Finer
    *  only for a source that is (Austria's). */
   tolerance: number;
+  /** Made from the data of our own map of the country (BEV's and IGN's borders), so the map's ground ends within the
+   *  tolerance of it. Natural Earth's borders are off by up to 3 km. */
+  fromMapData?: true;
   /** Only the rings inside this box [west, south, east, north]: France in Europe, not its overseas parts. */
   keep?: [number, number, number, number];
 };
