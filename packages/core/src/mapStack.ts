@@ -294,3 +294,11 @@ export const tileLayers = (provider: BasemapProvider, z: number, x: number, y: n
   stackLayers(provider)
     .map((layer) => ({ layer, place: tilePlace(layer, z, x, y) }))
     .filter((t): t is { layer: StackLayer; place: 'whole' | 'clip' } => t.place !== 'skip');
+
+/**
+ * Does the drawn rock (rock.ts) go with this map? Only with the topo maps we draw ourselves, alone or in Auto: the
+ * agencies' own maps have their rock, and over imagery the rock itself shows.
+ */
+export const takesRock = (map: BasemapProvider): boolean =>
+  (map.kind === 'topo' || map.kind === 'grey') &&
+  [map, ...(map.under ?? []).map((u) => basemap(u.id))].some((p) => p.tiles && isTileset(p.tiles) && p.tiles.vector);

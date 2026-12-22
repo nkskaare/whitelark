@@ -190,6 +190,12 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   `map/vector/`, a list of MapLibre layers per tile set), or a provider's PMTiles
   archive (swisstopo's, for packs); only `map/tileFetch.ts` and the Worker know how each is fetched. Each map's terms,
   licence and credit are in its file, and the settings list them.
+- **Drawn rock, a trial** (`rock` in the view, off by default, `docs/PLAN-rock.md`): rock in the Swiss manner,
+  worked out from laser-scanned terrain, from zoom 13 (`map/vector/rock.ts`; the areas in core's `rock.ts`). Only over the
+  topo maps we draw ourselves (`takesRock`), never over imagery, except
+  on the dev server, to check it against the photo (`offersRock`). The switch is under the base maps, only where there is
+  some in view; not in pack mode.
+- **Other terrain to try**, on the dev server only: `?terrain=direct` (`docs/PLAN-lidar.md`).
 - **Names and signs over imagery** (`names` in the view, off by default): the names, heights and signs of the maps we
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
   core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is under
@@ -251,9 +257,9 @@ plugin. `index.html` shows uncaught errors on screen, since a phone has no conso
 
 - The danger layer picks one forecast region per 8 × 8 pixel block, so slopes right at a region border can show the
   neighbour's forecast.
-- Online terrain comes from more than one source, by area (`docs/PLAN-terrain.md`): Mapterhorn in Italy, Switzerland,
-  France and Sweden (national models, mostly 0.5–5 m; 10 m in much of central and southern Italy), Mapzen's Terrarium tiles elsewhere
-  (10 m in Norway and Austria, else about 25–30 m). Offline areas made on the device keep the same terrain to zoom 12, so
+- Online terrain comes from more than one source, by area (`docs/PLAN-terrain.md`): Mapterhorn in Norway, Sweden,
+  Italy, Switzerland, France and Austria (national models, mostly 0.5–5 m; 10 m in much of central and southern Italy, coarser
+  on Svalbard and Jan Mayen), Mapzen's Terrarium tiles elsewhere (about 25–30 m). Offline areas made on the device keep the same terrain to zoom 12, so
   slopes are smoother there.
 - Changing a pack's detail level means delete and download again. Pack mode shows nothing outside the pack.
 - In the browser the app shell still needs the dev server; the iOS app bundles it.

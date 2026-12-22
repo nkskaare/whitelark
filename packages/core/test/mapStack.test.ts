@@ -17,6 +17,7 @@ import {
   shape,
   stackLayers,
   tilePlace,
+  takesRock,
   tileUnder,
   type Drawn,
   type TilesetTiles,
@@ -152,4 +153,11 @@ test('names over imagery: every map we draw, offered and fetched only in its cou
   assert.equal(place(6.3, 44.9), 'whole');
   assert.equal(place(8.0, 46.5), 'skip');
   assert.equal(ign.drawnTo, undefined, 'names stay at every zoom');
+});
+
+test('the drawn rock goes with the topo maps we draw ourselves, not with pictures or imagery', () => {
+  const of = (id: string) => takesRock(basemap(id));
+  for (const id of ['topo', 'grey', 'ign-topo', 'ign-topo-grey']) assert.equal(of(id), true, id);
+  assert.ok(BASEMAPS.filter((p) => p.kind === 'satellite' || p.kind === 'winter').every((p) => !takesRock(p)));
+  assert.equal(of('opentopomap'), false);
 });

@@ -128,6 +128,7 @@ export async function terrainTile(
   y: number,
   signal: AbortSignal,
   get: FetchSourceTile = fetchOwn,
+  sources: TerrainSource[] = TERRAINS,
 ): Promise<HeightTile | undefined> {
   let failed: unknown;
   const cut = async (p: TerrainPart) => {
@@ -139,12 +140,12 @@ export async function terrainTile(
       return undefined;
     }
   };
-  const parts = terrainParts(z, x, y);
+  const parts = terrainParts(z, x, y, sources);
   let got = (await Promise.all(parts.map(async (p) => ({ ...p, cut: await cut(p) })))).filter((p) => p.cut);
   // What should have filled the rest is missing (no tile, or no answer): the sources past it.
   if (!got.some((p) => !p.weights)) {
     const last = parts.at(-1)!.source;
-    for (const p of terrainParts(z, x, y, TERRAINS.slice(TERRAINS.indexOf(last) + 1))) {
+    for (const p of terrainParts(z, x, y, sources.slice(sources.indexOf(last) + 1))) {
       const c = await cut(p);
       if (c) got.push({ ...p, cut: c });
       if (c && !p.weights) break;

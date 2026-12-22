@@ -1,0 +1,90 @@
+# Plan: drawn rock from LiDAR
+
+Paper maps draw rock by hand: faces, ridges, gullies. Our own vector maps have none, because no agency gives that drawing
+away. This tries to make one from laser-scanned terrain, in the Swiss manner, as a layer of its own over our topo maps.
+
+## Status
+
+- 2026-12-22: **a trial built** (the user): 8 × 10 km round Pointe Percée in the Aravis. On this computer only: the tile
+  set is in the local bucket, not the live one. Off by default; the switch "Drawn rock (trial)" is under the base maps
+  where there is some in view.
+- 2026-12-22: **redrawn after the ETH thesis**. The first version had strokes down the slope, after Kyncl & Lysák (2024).
+
+## How it works
+
+`pipeline/packs/build_rock.py`: our own code from the text of Roman Geisthövel's thesis, "Automatic Swiss style rock
+depiction" (ETH Zürich 2017, https://doi.org/10.3929/ethz-b-000201368).
+
+1. **Generalise:** heights smoothed along the fall line, which straightens faces and sharpens ridges and gullies.
+2. **Skeleton:** the edges between light and shade, in two hillshades, one from the north-west and one from the side. Of
+   two edges that lie together, the straighter stays.
+3. **Tones:** each skeleton line gets a light side and a dark side, agreed with its neighbours; the faces between are
+   filled in smoothly from them.
+4. **Strokes:** evenly spaced lines across the slope, thick in the shade and thin in the light, that stop at gullies. Steep
+   walls are ledges with short strokes down between them. A gully is one broad stroke on its dark side with a blank strip on
+   its lit side; a ridge is a thin line.
+
+The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under the relief shading; the areas are in
+`packages/core/src/rock.ts`. Not in offline packs.
+
+### Where it differs from the thesis
+
+- **Rock mask:** the thesis is given one. Ours is steepness alone: ground over 42° that holds some over 52°.
+- **Walls** start at 58°, not 35°: nearly all of our mask is over 35°. Their strokes are drawn down from each ledge, not
+  between matched points of two ledges, and ledges lie further apart than other strokes.
+- **Even tones within a face** come from plain spreading that stops at skeleton lines, not from "rotational LIC".
+- **Vectors:** each zoom from 13 to 16 is a drawing of its own, and a stroke that swells is cut into pieces of one
+  thickness, as MapLibre can't draw a line of changing width.
+
+## What was measured (2026-12-22)
+
+- **Size:** 10.2 MB for the area. The largest tile is 78 kB (zoom 16), the typical one 10 to 13 kB. About 21 of the
+  140 km² read are drawn.
+- **Time:** about 4 minutes to fetch the heights (0.5 GB, kept in `cache/rock/`), under 4 minutes to draw.
+- **Steep grass and woods are drawn as rock**, as the mask is steepness alone. On six sheets round the summit about 15 % of
+  the faces had plants on them (25 % between 42° and 47°, 5 % over 65°), by IGN's infrared photo; lower down, more.
+- **Laid over the orthophoto** at Pointe Percée (by eye): gullies, ridges and cliff edges lie where the photo has them. The
+  clearest fault is the flank below the ridge from Pointe Percée to Col des Verts, on its south-east side: steep grass drawn as densely as the walls.
+
+## What it is not
+
+It says "steep here, lying this way". Nobody looked at the rock, and it is not a judgement of a slope. Overhangs are lost,
+as in any height model.
+
+## Decisions
+
+- A. The rule in AGENTS.md is that nothing is traced from pictures or worked out from the terrain. This is a **trial of an
+  exception** (the user, 2026-12-22): from measured 1 m heights, in a layer of its own, never mixed into an agency's map.
+- B. **Only over the topo maps we draw ourselves** (the user, 2026-12-22), not over imagery or the agencies' own maps.
+  On a development server it can be laid over imagery too, to check it against the photo.
+- C. **LiDAR only for now**, no infrared photo (the user, 2026-12-22): follow the thesis first.
+- D. **Kept as a trial, improved later** (the user, 2026-12-22): the thesis's method on LiDAR came first; infrared,
+  satellite images or other ways may come in for the next round.
+- E. To decide after that round: whether it goes live, and for which areas.
+
+## Next: a better rock mask
+
+The drawing works; the weak part is knowing where there is rock. None of the steps below is built or tested, except that
+infrared was used once to measure the fault. In this order, stopping when the result is good enough:
+
+1. **Something to measure against.** Mark rock, grass, woods and loose ground by hand on IGN's orthophoto, on a few sheets:
+   the summit walls, the grassy flank by Col des Verts, the bare ground above Lanchéron, and some woods lower down. For each
+   step, count how much grass is drawn as rock and how much rock is lost. Losing a cliff is the worse fault.
+2. **Roughness, from the same LiDAR.** Rock should be broken at a few metres where grass is smooth. Costs no new data and
+   works wherever we have 1 m heights. May fail on smooth slabs and on tussocks or terraced grass.
+3. **Rock areas the agency has mapped,** where its open data holds them. Often coarse, so a hint more than an edge.
+4. **Infrared aerial photos** (IGN's for France): plants stand out clearly. Takes out grass and woods, but not bare loose
+   ground, and shade in steep faces misleads. Each country needs its own open source.
+5. **Satellite images** (Sentinel-2: open, the same everywhere, 10 m cells): too coarse for a cliff's edge, but could tell
+   a green flank from a bare one where there are no infrared photos. Pictures from several dates help with snow and shade.
+6. **A trained model** on photo and heights together, only if the simple rules fall short: it needs marked examples, more
+   computing and a check in each new country.
+
+Photos would only decide where rock may be drawn. The strokes themselves stay measured from the heights.
+
+## Later
+
+- Compare it with a place where the rock drawing is open: Switzerland's national map, with swissALTI3D as the input.
+- Scree, which the Swiss maps draw as dots: also the right sign for the bare loose ground now drawn as rock.
+- Norway: the builder can read Kartverket's 1 m heights; there is no area for it yet.
+- Before going live: build time and size for a whole massif, the upload to the live bucket, and offline packs.

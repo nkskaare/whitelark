@@ -24,11 +24,13 @@ import {
   basemap,
   basemapsFor,
   namesFor,
+  rockIn,
   type AvalancheProblem,
   type BBox,
   type BasemapKind,
 } from '@whitelark/core';
 import { TerrainFilterEditor } from './TerrainFilter';
+import { offersRock } from '../map/vector/rock';
 import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
@@ -114,6 +116,7 @@ export function LayerPanel({
   };
   // Names over imagery: offered only where one of our own maps has them.
   const nameMaps = basemap(state.basemap).kind === 'satellite' ? namesFor(area) : [],
+    rock = offersRock(basemap(state.basemap)) ? rockIn(area) : [],
     namesOn = nameMaps.length > 0 && state.names && !packMode;
   const Fold = adv ? TbChevronDown : TbChevronRight;
   return (
@@ -167,16 +170,28 @@ export function LayerPanel({
                 ))}
               </div>
             )}
-            {nameMaps.length > 0 && (
+            {(nameMaps.length > 0 || rock.length > 0) && (
               <div className="chips">
-                <Chip
-                  on={state.names}
-                  disabled={packMode}
-                  title={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
-                  onClick={() => onChange({ names: !state.names })}
-                >
-                  Names and signs
-                </Chip>
+                {nameMaps.length > 0 && (
+                  <Chip
+                    on={state.names}
+                    disabled={packMode}
+                    title={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
+                    onClick={() => onChange({ names: !state.names })}
+                  >
+                    Names and signs
+                  </Chip>
+                )}
+                {rock.length > 0 && (
+                  <Chip
+                    on={state.rock}
+                    disabled={packMode}
+                    title={`Rock faces, ridges and gullies in the Swiss manner, worked out from laser-scanned terrain: not a surveyed rock drawing, and not a judgement of a slope. From zoom 13\nHere: ${rock.map((r) => r.name).join(', ')}`}
+                    onClick={() => onChange({ rock: !state.rock })}
+                  >
+                    Drawn rock (trial)
+                  </Chip>
+                )}
               </div>
             )}
           </div>

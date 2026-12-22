@@ -5,6 +5,7 @@
 // server, read by range (swisstopo's maps, for offline packs). Where each kind is fetched from is known by the code
 // that fetches it (apps/app/src/map/tileFetch.ts), not here.
 import { MAPS } from './maps/index';
+import { ROCK } from './rock';
 import type { MapSource } from './maps/types';
 
 type TileGrid = {
@@ -14,8 +15,13 @@ type TileGrid = {
 };
 
 export type ProviderTiles = TileGrid & {
-  /** The provider's tiles: {z}, {x}, {y} in its own order. */
+  /**
+   * The provider's tiles: {z}, {x}, {y} in its own order, or {bbox} for a service asked by box (Web Mercator metres:
+   * west,south,east,north).
+   */
   url: string;
+  /** Terrain only: the tile is heights in metres as plain little-endian 32-bit floats, north first, not a picture. */
+  heights?: 'float32';
 };
 
 export type TilesetTiles = TileGrid & {
@@ -78,7 +84,7 @@ function* sourcesOf(maps: MapSource[]): Generator<TileSource> {
     }
 }
 
-/** The prebuilt tile sets the maps use, by name. */
+/** The prebuilt tile sets the maps use, by name; with all maps, the drawn rock too. */
 export function tilesets(maps: MapSource[] = MAPS): Map<string, TilesetTiles> {
   const out = new Map<string, TilesetTiles>();
   for (const t of sourcesOf(maps)) {
@@ -86,6 +92,7 @@ export function tilesets(maps: MapSource[] = MAPS): Map<string, TilesetTiles> {
     if (!/^[a-z0-9-]+$/.test(t.tileset)) throw new Error(`Bad tile set name ${t.tileset}`);
     out.set(t.tileset, t);
   }
+  if (maps === MAPS) for (const r of ROCK) out.set(r.tiles.tileset, r.tiles);
   return out;
 }
 
@@ -113,8 +120,19 @@ export const relayTileUrl = tilesetTileUrl;
 const fill = (url: string, z: number, x: number, y: number) =>
   url.replace('{z}', `${z}`).replace('{x}', `${x}`).replace('{y}', `${y}`);
 
+/** Half the width of the Web Mercator world, metres. */
+const HALF_WORLD = 20037508.342789244;
+/** A tile's box in Web Mercator metres: west,south,east,north. */
+function metres(z: number, x: number, y: number): string {
+  const side = (2 * HALF_WORLD) / 2 ** z;
+  return [x * side - HALF_WORLD, HALF_WORLD - (y + 1) * side, (x + 1) * side - HALF_WORLD, HALF_WORLD - y * side].join(
+    ',',
+  );
+}
+
 /** A tile's address at the provider. */
-export const providerTileUrl = (t: ProviderTiles, z: number, x: number, y: number) => fill(t.url, z, x, y);
+export const providerTileUrl = (t: ProviderTiles, z: number, x: number, y: number) =>
+  fill(t.url, z, x, y).replace('{bbox}', () => metres(z, x, y));
 
 /** A relayed tile's address at the provider (the Worker's side). */
 export const upstreamTileUrl = (t: RelayTiles, z: number, x: number, y: number) => fill(t.upstream, z, x, y);

@@ -74,6 +74,16 @@ uv run border.py lantmateriet-topo SE-LM cache/sweden.geojson
 The app shows no other map inside a set's outline, so the outline is cut from the set's own ground. Run it again when a
 new build moves the border, then `packages/core/scripts/outlines.ts` (its header has the commands).
 
+## Drawn rock, a trial (`rock-aravis`)
+
+```bash
+uv run build_rock.py aravis           # 0.5 GB kept in cache/ the first time, 8 minutes; then 4
+```
+
+Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-aravis.pmtiles`. How and why:
+`docs/PLAN-rock.md`. The local Worker keeps old tiles, also after a restart when run with `wrangler dev`: move
+`services/edge/.wrangler/state/v3/cache` away to see a new build.
+
 ## France's topo map (`ign-topo`)
 
 ```bash
