@@ -1,0 +1,168 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "Points.6061866",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.5448,
+     46.5091
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "ID": 6061866,
+    "SOURCE": "SDI_P_BZ_CARTOGRAPHY.CART_PEAK",
+    "NAME_DE": "Ortler",
+    "NAME_IT": "Ortles",
+    "NAME_LLD": null,
+    "ISTAT_CODE": 21095,
+    "MUNIC_DE": "Stilfs",
+    "MUNIC_IT": "Stelvio",
+    "MUNIC_LLD": null,
+    "ELEVATION": 3905,
+    "NOTATION": null,
+    "NOTATION_A": null,
+    "MAINCAT_ID": 1,
+    "MAINCAT_DE": "Orografie",
+    "MAINCAT_IT": "Orografia",
+    "SUBCAT_ID": 104,
+    "SUBCAT_DE": "Gipfel von höherer Relevanz",
+    "SUBCAT_IT": "Cima di grande importanza",
+    "CAT_ID": 53,
+    "CAT_DE": "Gipfel",
+    "CAT_IT": "cima",
+    "CAT_LLD_GR": "piza",
+    "CAT_LLD_BD": "piza",
+    "RANKING": 25,
+    "MAP_LABEL": "Ortler\nOrtles",
+    "MAP_ELEVT": "3905 m",
+    "PRIORITY": 9750163905,
+    "GS_RULE": "S-104",
+    "IS_PUBLIC": 1
+   },
+   "bbox": [
+    10.5448,
+    46.5091,
+    10.5448,
+    46.5091
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "Points.6060228",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.5424,
+     46.5047
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "ID": 6060228,
+    "SOURCE": "SDI_P_BZ_CARTOGRAPHY.CART_PEAK",
+    "NAME_DE": "Ortler Vordgipfel",
+    "NAME_IT": "Anticima",
+    "NAME_LLD": null,
+    "ISTAT_CODE": 21095,
+    "MUNIC_DE": "Stilfs",
+    "MUNIC_IT": "Stelvio",
+    "MUNIC_LLD": null,
+    "ELEVATION": 3845,
+    "NOTATION": null,
+    "NOTATION_A": null,
+    "MAINCAT_ID": 1,
+    "MAINCAT_DE": "Orografie",
+    "MAINCAT_IT": "Orografia",
+    "SUBCAT_ID": 106,
+    "SUBCAT_DE": "Gipfel von geringer Relevanz",
+    "SUBCAT_IT": "Cima di scarsa importanza",
+    "CAT_ID": 53,
+    "CAT_DE": "Gipfel",
+    "CAT_IT": "cima",
+    "CAT_LLD_GR": "piza",
+    "CAT_LLD_BD": "piza",
+    "RANKING": 25,
+    "MAP_LABEL": "Ortler Vordgipfel\nAnticima",
+    "MAP_ELEVT": "3845 m",
+    "PRIORITY": 9750140000,
+    "GS_RULE": "M1",
+    "IS_PUBLIC": 1
+   },
+   "bbox": [
+    10.5424,
+    46.5047,
+    10.5424,
+    46.5047
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "Points.5974783",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.5367,
+     46.4978
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "ID": 5974783,
+    "SOURCE": "SDI_P_BZ_CARTOGRAPHY.CART_PASS",
+    "NAME_DE": "Ortlerpass",
+    "NAME_IT": "P.so dell´Ortles",
+    "NAME_LLD": null,
+    "ISTAT_CODE": 21095,
+    "MUNIC_DE": "Stilfs",
+    "MUNIC_IT": "Stelvio",
+    "MUNIC_LLD": null,
+    "ELEVATION": 3353,
+    "NOTATION": null,
+    "NOTATION_A": null,
+    "MAINCAT_ID": 3,
+    "MAINCAT_DE": "Räumliche Einheiten",
+    "MAINCAT_IT": "Unità territoriali",
+    "SUBCAT_ID": 304,
+    "SUBCAT_DE": "Kleines Gebiet",
+    "SUBCAT_IT": "Territorio piccolo",
+    "CAT_ID": 66,
+    "CAT_DE": "Joch, Scharte, Pass",
+    "CAT_IT": "giogo, passo di montagna, forcella",
+    "CAT_LLD_GR": "jëuf, furcela",
+    "CAT_LLD_BD": "ju, furcela",
+    "RANKING": 20,
+    "MAP_LABEL": "Ortlerpass\nP.so dell´Ortles",
+    "MAP_ELEVT": "3353 m",
+    "PRIORITY": 9800163353,
+    "GS_RULE": "C66-S304",
+    "IS_PUBLIC": 1
+   },
+   "bbox": [
+    10.5367,
+    46.4978,
+    10.5367,
+    46.4978
+   ]
+  }
+ ],
+ "totalFeatures": 3,
+ "numberMatched": 3,
+ "numberReturned": 3,
+ "timeStamp": "2026-12-22T11:01:16.103Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ },
+ "bbox": [
+  10.5367,
+  46.4978,
+  10.5448,
+  46.5091
+ ]
+}

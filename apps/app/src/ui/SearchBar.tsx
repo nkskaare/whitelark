@@ -8,7 +8,6 @@
 import { useQueries } from '@tanstack/react-query';
 import {
   PLACE_KIND_NAMES,
-  COUNTRIES as COUNTRY_SHAPES,
   formatLatLon,
   parseCoordinate,
   rankPlaces,
@@ -43,7 +42,9 @@ import {
   SearchFailed,
   addRecent,
   clearRecent,
+  countryName,
   loadRecent,
+  searchCountries,
   searchKey,
   searchQuery,
   searchRegions,
@@ -96,12 +97,7 @@ const DEBOUNCE_MS = 250;
 const MIN_LETTERS = 2;
 const SHOWN = 30;
 
-const REGION_NAME = Object.fromEntries(COUNTRY_SHAPES.map((c) => [c.id, c.name]));
-const placeCountries = searchRegions().map((id) => REGION_NAME[id]);
-const COUNTRIES =
-  placeCountries.length > 1
-    ? `${placeCountries.slice(0, -1).join(', ')} or ${placeCountries.at(-1)}`
-    : (placeCountries[0] ?? '');
+const COUNTRIES = searchCountries('or');
 
 const distance = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${Math.round(m / 1000)} km`);
 
@@ -247,7 +243,7 @@ export function SearchBar({
     ? regions.flatMap((r, i) => {
         const e = answers[i].error;
         return e
-          ? [`${REGION_NAME[r]}'s names ${e instanceof SearchFailed && e.busy ? 'are busy' : 'did not load'}`]
+          ? [`${countryName(r)}'s names ${e instanceof SearchFailed && e.busy ? 'are busy' : 'did not load'}`]
           : [];
       })
     : [];

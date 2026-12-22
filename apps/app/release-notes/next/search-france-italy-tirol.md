@@ -1,0 +1,2 @@
+- Search finds places in France, Italy and Tirol: summits, huts, passes, lakes, glaciers, villages and towns. In South Tyrol by their German, Italian or Ladin name. The rest of Austria has no open search service yet.
+- Search no longer minds hyphens: "val d'isere" finds Val-d'Isère.

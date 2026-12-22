@@ -198,7 +198,9 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   (`releaseNotes.ts`: one file per release in `release-notes/`, read at build time; the newest is the version shown, and a
   release not yet seen puts a dot on the gear. Notes for the next release go in `release-notes/next/`, see its README).
 - **Search** (`ui/SearchBar.tsx`, `data/search.ts`, `docs/PLAN-search.md`): the magnifier at the top of the right
-  rail, `/` or Ctrl/⌘ K. Place names in Norway (Kartverket) and Switzerland (swisstopo), asked live through the
+  rail, `/` or Ctrl/⌘ K. Place names in Norway (Kartverket), Switzerland (swisstopo), Italy
+  (IGMI, and South Tyrol's own in German, Italian and Ladin), France (IGN) and Tirol (Land Tirol; not the rest of
+  Austria), asked live through the
   Worker's `/api/search/<region>/<text>`, one query per country, ranked in the app by `rankPlaces` in core (how well
   the name matches, the kind, the distance from the map's centre); and coordinates in decimal degrees or degrees and
   minutes (`parseCoordinate`). Picking one flies the map there (closer for a peak than for an area) and opens the

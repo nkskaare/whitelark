@@ -5,7 +5,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BBox, LatLon } from '../src/domain';
 import { countryAt, inShape, shape } from '../src/shapes';
-import { BUILD_AREAS, ORDER, areaModels, countriesFor, ranked, sourceInfo, sourcesIn, type Port } from '../src/sources';
+import {
+  BUILD_AREAS,
+  ORDER,
+  areaModels,
+  countriesFor,
+  placeCountries,
+  placeParts,
+  placeSources,
+  ranked,
+  sourceInfo,
+  sourcesIn,
+  type Port,
+} from '../src/sources';
 
 const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
@@ -126,6 +138,9 @@ function* places(): Generator<LatLon> {
   for (let lat = 45.5; lat <= 49.3; lat += 0.08) for (let lon = 5.5; lon <= 17.3; lon += 0.08) yield { lat, lon };
 }
 
+/** Sources that came after the profiles: place names in France and Italy (docs/PLAN-search.md). */
+const LATER = new Set(['tirol-names', 'southtyrol-names', 'igmi-names', 'ign-names']);
+
 const PORT_LIST = Object.keys(ORDER) as Port[];
 const AVAILABILITY: [string, (id: string) => boolean][] = [
   ['everything', () => true],
@@ -145,6 +160,7 @@ test('footprints pick what the country profiles picked, everywhere on the grid',
         : AVAILABILITY.slice(0, 1)) {
         const now = ranked(port, p, available)
             .map((s) => s.id)
+            .filter((id) => !LATER.has(id))
             .join(),
           before = oldRanked(port, p, country, available).join();
         // The message only on a difference: building it for every check took most of the test's time.
@@ -153,6 +169,13 @@ test('footprints pick what the country profiles picked, everywhere on the grid',
       }
   }
   assert.ok(n > 15_000, `${n} places`);
+});
+
+test('every country with place names has a name to show', () => {
+  for (const id of placeCountries()) assert.ok(shape(id).name, id);
+  assert.deepEqual(placeSources('it'), ['southtyrol-names', 'igmi-names']);
+  assert.deepEqual(placeParts('at'), ['Tirol']);
+  assert.deepEqual(placeParts('it'), [], 'IGMI has the whole country');
 });
 
 test('the builder builds what it built for each country (step 2)', () => {

@@ -1,9 +1,9 @@
 // Place search (docs/PLAN-search.md): each country's place names from our Worker (`/api/search/<region>/<text>`, which
-// asks Kartverket or geo.admin.ch), one query per country, and the recent picks on this device. Ranking is in core
+// asks the country's own sources), one query per country, and the recent picks on this device. Ranking is in core
 // (`rankPlaces`). Answers live only in the query's memory: search keeps nothing offline (decision 6).
 import { queryOptions } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
-import { countryAt, placeCountries, type LatLon, type Place, type PlaceKind } from '@whitelark/core';
+import { countryAt, placeCountries, placeParts, shape, type LatLon, type Place, type PlaceKind } from '@whitelark/core';
 import { DATA_BASE } from './base';
 
 export const SEARCH_API = `${DATA_BASE}/api/search`;
@@ -16,6 +16,18 @@ export function searchRegions(near?: LatLon): string[] {
   const ids = placeCountries();
   const here = near && countryAt(near);
   return here && ids.includes(here) ? [here, ...ids.filter((id) => id !== here)] : ids;
+}
+
+/** A country's name, from its outline: Italy has one, though it is not a country places are put in (shapes.ts). */
+export const countryName = (id: string) => shape(id).name;
+
+/** The countries with place names, in words: "Norway, Switzerland, Austria (Tirol), Italy or France". */
+export function searchCountries(last: 'and' | 'or'): string {
+  const names = placeCountries().map((id) => {
+    const parts = placeParts(id);
+    return countryName(id) + (parts.length ? ` (${parts.join(', ')})` : '');
+  });
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}` : (names[0] ?? '');
 }
 
 /** The text as the Worker's cache sees it (`searchText` in services/edge): one answer for "Galdh" and "galdh ". */

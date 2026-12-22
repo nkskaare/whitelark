@@ -173,6 +173,20 @@ For the vector maps:
 - **Try one region first**, look at it in the browser beside the paper map, then build the country. Ask the maintainer
   before downloads over 1 GB and before any upload to the live bucket. Don't keep the downloads.
 
+## Adding place names to the search
+
+The maintainer's rule (2026-12-22, `docs/PLAN-search.md`): **only official, live search services**, asked through the
+Worker. No index of our own built from a download: it would have to be kept up to date. A country without such a service
+is left out, and coordinates still work there.
+
+- **Look past the national agency.** A state or province may have its own (Tirol, South Tyrol). Say in the source's
+  `part` (`packages/core/src/sources.ts`) when it covers only a part of the country, so that the app says so.
+- **Try real searches first:** it must answer well within the Worker's 3 seconds, and its licence must be open.
+- **Left for later: the rest of Austria.** Checked 2026-12-22: BEV has the names only as a download, and basemap.at has
+  no search; Austria's INSPIRE catalogue lists a live names service for Tirol only (the other states' own servers were
+  not searched one by one). Look again when BEV, geoland.at or another state (Salzburg, Vorarlberg, Styria, Carinthia) opens one. Then it
+  is one more adapter next to `packages/adapters/src/austria/tirol.ts`.
+
 ## Tests
 
 `node:test` with `assert/strict`, run by tsx (`packages/*/test/*.test.ts`). Adapter tests use saved real responses in

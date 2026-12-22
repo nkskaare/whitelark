@@ -74,7 +74,7 @@ export const PLACE_KIND_NAMES: Record<PlaceKind, string> = {
 
 /**
  * The same text for comparing: lower case, accents folded, and the Nordic and German letters written out the way
- * people type them without them (ø → o, æ → ae, ß → ss). `map[i]` is the index in the original of normalized char i.
+ * people type them without them (ø → o, æ → ae, ß → ss), a hyphen as a space (Val-d'Isère). `map[i]` is the index in the original of normalized char i.
  */
 export function normalizeWithMap(text: string): { text: string; map: number[] } {
   let out = '';
@@ -95,7 +95,18 @@ export function normalizeWithMap(text: string): { text: string; map: number[] } 
   return { text: out, map };
 }
 
-const FOLD: Record<string, string> = { ø: 'o', æ: 'ae', ß: 'ss', đ: 'd', ŋ: 'n', ł: 'l', œ: 'oe', ŧ: 't' };
+const FOLD: Record<string, string> = {
+  '-': ' ',
+  '’': "'",
+  ø: 'o',
+  æ: 'ae',
+  ß: 'ss',
+  đ: 'd',
+  ŋ: 'n',
+  ł: 'l',
+  œ: 'oe',
+  ŧ: 't',
+};
 
 export const normalize = (text: string) => normalizeWithMap(text.trim().replace(/\s+/g, ' ')).text;
 
@@ -217,7 +228,8 @@ const GROUP: Record<PlaceKind, [string, number]> = {
   peak: ['terrain', 500],
   ridge: ['terrain', 1000],
   pass: ['terrain', 1000],
-  glacier: ['terrain', 2000],
+  // Not terrain: a peak and the glacier on it often share a name (Gran Paradiso), and are two places.
+  glacier: ['ice', 2000],
   valley: ['terrain', 5000],
   area: ['terrain', 5000],
   lake: ['water', 2000],
@@ -232,25 +244,26 @@ const GROUP: Record<PlaceKind, [string, number]> = {
 
 /**
  * One list from several answers: the same id once, and the same place told twice (an equal name, a kind of the same
- * group, close enough) once, the first kept. Order is kept.
+ * group, close enough) once, the first kept. Any of their spellings may be the equal one ("Ortler, Ortles" and
+ * "Ortles"). Order is kept.
  */
 export function mergePlaces(lists: Place[][]): Place[] {
-  const out: Place[] = [],
+  const out: { place: Place; names: Set<string> }[] = [],
     ids = new Set<string>();
   for (const p of lists.flat()) {
     if (ids.has(p.id)) continue;
     ids.add(p.id);
     const [group, within] = GROUP[p.kind],
-      name = normalize(p.name);
+      names = new Set([p.name, ...(p.alt ?? [])].map(normalize));
     const twin = out.find(
-      (q) =>
+      ({ place: q, names: known }) =>
         GROUP[q.kind][0] === group &&
-        normalize(q.name) === name &&
+        [...names].some((n) => known.has(n)) &&
         distanceM(p.at, q.at) <= Math.max(within, GROUP[q.kind][1]),
     );
-    if (!twin) out.push(p);
+    if (!twin) out.push({ place: p, names });
   }
-  return out;
+  return out.map((o) => o.place);
 }
 
 /** Merged and ranked, best first; places whose name is nothing like the query (the APIs' loose guesses) left out. */

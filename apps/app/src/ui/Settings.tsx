@@ -26,6 +26,7 @@ import { MAPS, SOURCES, TERRAINS, type Scale, type ScaleId } from '@whitelark/co
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
+import { searchCountries } from '../data/search';
 import { autoSunModel, setPrefs, usePrefs, type MapDetailPref, type SunModelPref } from '../prefs';
 import { COMMIT, markNotesSeen, RELEASES, SOURCE_URL, VERSION } from '../releaseNotes';
 import { isEdited, resetScale, useScales } from '../scales';
@@ -179,8 +180,8 @@ function SearchSwitch() {
     <label className="check">
       <input type="checkbox" checked={prefs.search} onChange={(e) => setPrefs({ search: e.target.checked })} />
       <span>
-        Search for place names (Norway and Switzerland) and coordinates: the magnifier at the top of the right bar, or /
-        and Ctrl K. Kept on this device, not in saved views.
+        Search for place names ({searchCountries('and')}) and coordinates: the magnifier at the top of the right bar, or
+        / and Ctrl K. Kept on this device, not in saved views.
       </span>
     </label>
   );

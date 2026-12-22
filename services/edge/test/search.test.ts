@@ -68,7 +68,7 @@ test('Switzerland asks geo.admin.ch; regions without a source, and too short a t
     assert.equal(new URL(u.seen[0].url).host, 'api3.geo.admin.ch');
     assert.equal(u.seen[0].headers.get('User-Agent'), 'Whitelark (https://whitelark.app)');
     for (const [path, status] of [
-      ['/api/search/at/grossglockner', 404],
+      ['/api/search/de/watzmann', 404],
       ['/api/search/se/kebnekaise', 404],
       ['/api/search/xx/a', 404],
       ['/api/search/no/g', 400],
@@ -105,5 +105,37 @@ test('busy, slow and broken upstreams: 503 with Retry-After, 504, 502; none kept
     } finally {
       u.done();
     }
+  }
+});
+
+test('Italy has two sources: one that fails leaves the other, kept only a minute; both failing is a failure', async () => {
+  const ortler = {
+    features: [
+      {
+        geometry: { type: 'Point', coordinates: [10.5448, 46.5091] },
+        properties: { ID: 1, NAME_DE: 'Ortler', NAME_IT: 'Ortles', CAT_DE: 'Gipfel', ELEVATION: 3905 },
+      },
+    ],
+  };
+  const igmiDown = upstream((r) =>
+    new URL(r.url).host.startsWith('igmi') ? new Response('', { status: 500 }) : Response.json(ortler),
+  );
+  try {
+    const res = await makeApp(noBucket).request('/api/search/it/ortler', {}, {});
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=60');
+    const { places } = (await res.json()) as { places: { name: string }[] };
+    assert.deepEqual(
+      places.map((p) => p.name),
+      ['Ortler'],
+    );
+  } finally {
+    igmiDown.done();
+  }
+  const down = upstream(() => new Response('', { status: 500 }));
+  try {
+    assert.equal((await makeApp(noBucket).request('/api/search/it/ortler', {}, {})).status, 502);
+  } finally {
+    down.done();
   }
 });

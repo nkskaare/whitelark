@@ -111,6 +111,23 @@ test('merge: the same id once; the same place from two sources once; different k
   );
 });
 
+test('merge: a place told in two languages is one; a peak and the glacier of the same name are two', () => {
+  const at = { lat: 46.5091, lon: 10.5448 };
+  const both = place({ id: 'bz:1', name: 'Ortler', alt: ['Ortles'], at }),
+    italian = place({ id: 'igmi:1', name: 'Ortles', at: { lat: 46.5095, lon: 10.545 } }),
+    ice = place({ id: 'igmi:2', name: 'Ortles', kind: 'glacier', at: { lat: 46.513, lon: 10.5367 } });
+  assert.deepEqual(
+    mergePlaces([[both], [italian, ice]]).map((p) => p.id),
+    ['bz:1', 'igmi:2'],
+  );
+});
+
+test('matchName: a hyphen is a space, either way', () => {
+  assert.equal(matchName("val d'isere", "Val-d'Isère").quality, 'exact');
+  assert.equal(matchName('mont-blanc', 'Mont Blanc').quality, 'exact');
+  assert.equal(matchName('mont blanc', 'Chamonix-Mont-Blanc').quality, 'word');
+});
+
 test('coordinates: decimal degrees, with a comma or a point, letters before or after', () => {
   const g = { lat: 61.6364, lon: 8.3125 };
   for (const t of [
