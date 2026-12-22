@@ -65,27 +65,28 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     },
     paint: { 'text-color': '#4a4540' },
   });
-  // Rock on the contour lines that cross it. Ticks down the slope (a wide line in short dashes), or IGMI's hachures:
-  // rows of short black strokes along the lines, three to a line (on it and set off each side, the dashes out of
-  // step) so the rock fills in between lines 25 m apart. Drawn over the contour lines.
-  const strokes = (id: string, offset: number, dashes: number[]) =>
+  // Rock on the contour lines that cross it, where the data says rock: ticks down the slope (a wide line in short
+  // dashes), or IGMI's hachures, tapered strokes down the slope drawn as a picture along the line (patterns.ts), over
+  // the contour lines.
+  // Three rows to a line: on it, and set off half a stroke uphill and downhill, each its own scatter, so the rock
+  // fills in between the lines and is densest where they crowd, on the steepest rock.
+  const hachures = (id: string, picture: string, side: number) =>
     line(
       id,
       'contour',
       {
-        'line-color': '#1f1c1a',
-        'line-opacity': by(12.5, 0.35, 14, offset ? 0.75 : 0.9),
-        'line-width': by(13, 0.9, 14, 1.2, 16, 2.2, 17, 3),
-        'line-offset': by(13, 1.6 * offset, 14, 2.4 * offset, 16, 6 * offset, 17, 10 * offset),
-        'line-dasharray': dashes,
+        'line-pattern': picture,
+        'line-opacity': by(12.5, 0.35, 14, side ? 0.6 : 0.85),
+        'line-width': by(13, 6, 14, 10, 15, 16, 16, 26, 17, 40),
+        'line-offset': by(13, 3 * side, 14, 5 * side, 15, 8 * side, 16, 13 * side, 17, 20 * side),
       },
-      { minzoom: offset ? 13.5 : 13, filter: ['has', 'rock'], layout: { 'line-cap': 'round' } },
+      { minzoom: side ? 13.5 : 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
     );
   const rock = paper.rockStrokes
     ? [
-        strokes('rock', 0, [2.4, 1.8, 1.4, 2]),
-        strokes('rock-up', 1, [1.6, 2.6, 2.6, 1.6]),
-        strokes('rock-down', -1, [2, 2.2, 1.2, 2.6]),
+        hachures('rock', 'rock-hachure', 0),
+        hachures('rock-up', 'rock-hachure-2', 1),
+        hachures('rock-down', 'rock-hachure-3', -1),
       ]
     : [
         line(
