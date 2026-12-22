@@ -22,6 +22,12 @@
 //   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/italy.geojson it-igmi
 //   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/sweden.geojson se-lm
 //
+// Switzerland's aerial photos are cut at swisstopo's border (`ch-swisstopo`; swissBOUNDARIES3D, open with credit), from its
+// API: the features CH and LI of
+// https://api3.geo.admin.ch/rest/services/api/MapServer/ch.swisstopo.swissboundaries3d-land-flaeche.fill/CH?geometryFormat=geojson&sr=4326
+// put in one file as `{ features: [{ properties: { ADM0_A3: 'CH-SWISSTOPO' }, geometry }, …] }`, outer rings only (the
+// photos cover Büsingen and Campione).
+//
 // IGMI's own picture map keeps Natural Earth's `it`, so offline packs hold the same tiles.
 //
 // Each country's outline is defined in the maps' country folder (src/maps/<country>/outline.ts, listed in

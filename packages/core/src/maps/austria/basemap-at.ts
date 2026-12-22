@@ -1,6 +1,6 @@
 // Austria's open web map: streets, paths, names, rock and glacier, no contour lines; under BEV, which has only zooms 8
-// to 15. The sharp version (512 px tiles drawn at 256). White past Austria: kept 100 m inside it. Its
-// orthophoto (30 cm) is 404 past Austria, so it is drawn wherever it has tiles.
+// to 15. The sharp version (512 px tiles drawn at 256). White past Austria, its
+// orthophoto (30 cm) too: kept 100 m inside it.
 import type { MapSource } from '../types';
 import { AUSTRIA } from './outline';
 
@@ -34,7 +34,6 @@ export class BasemapAt implements MapSource {
     satellite: {
       tiles: { url: wmts('bmaporthofoto30cm', 'jpeg'), tileSize: 256, maxzoom: 19 },
       attribution: 'Imagery: basemap.at',
-      cut: false,
       note: "Austria's aerial photos, 30 cm",
     },
   };
