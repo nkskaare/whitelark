@@ -26,6 +26,7 @@ test('tilesets: BEV is a prebuilt tile set', () => {
     'bev-topo-14',
     'igmi-topo',
     'ign-topo',
+    'kartverket-n50',
     'lantmateriet-topo',
     'rock-haute-savoie',
   ]);

@@ -121,7 +121,7 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
   const autos: BasemapProvider[] = [];
   for (const k of KINDS) {
     const base = baseOf(k);
-    const national = maps.filter((m) => m.outline && layerOf(m, k).length);
+    const national = maps.filter((m) => m.outline && m.auto !== false && layerOf(m, k).length);
     if (!base || national.length < 2) continue;
     const imagery = k === 'satellite';
     const countries = new Map<string, string[]>();

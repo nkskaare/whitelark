@@ -88,6 +88,8 @@ export interface MapSource {
     satellite?: Variant;
     winter?: Variant;
   };
+  /** false: a trial, picked by name only: not in Auto, and its names not over imagery. */
+  readonly auto?: false;
   /** Other maps of its country drawn under it where it has no tiles (BEV: basemap.at, which has every zoom). */
   readonly under?: string[];
   /** What it is, in a line: the picker's tooltip. */

@@ -261,7 +261,7 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
  * to its country, at every zoom it has. Nothing is under them that they fill or cut.
  */
 export const NAME_LAYERS: TileLayer[] = BASEMAPS.flatMap((map) =>
-  map.tiles && isTileset(map.tiles) && map.tiles.vector ? [{ map, tiles: map.tiles }] : [],
+  map.tiles && isTileset(map.tiles) && map.tiles.vector && map.map?.auto !== false ? [{ map, tiles: map.tiles }] : [],
 ).map(({ map, tiles }) => ({
   map,
   tiles,

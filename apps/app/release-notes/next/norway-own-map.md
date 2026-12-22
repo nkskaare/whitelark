@@ -1,0 +1,1 @@
+- A new map of Norway, drawn by us from Kartverket's open data: pick "Kartverket, drawn by us" in the map layers. It is sharp at every zoom, has contour lines every 5 m up close, made from laser scans, and shows ski slopes, marked winter routes and ski tracks. Kartverket's own map is still the one you get in Auto and offline.

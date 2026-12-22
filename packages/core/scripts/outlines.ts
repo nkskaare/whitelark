@@ -14,13 +14,15 @@
 //   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/austria.geojson at
 //
 // The one our own map of France stops at (`fr-ign`) is IGN's border, from our tiles
-// (`uv run build_ign_map.py all --border cache/france.geojson`). So are Italy's (`it-igmi`) and Sweden's (`se-lm`), from
+// (`uv run build_ign_map.py all --border cache/france.geojson`). So are Italy's (`it-igmi`), Sweden's (`se-lm`) and Norway's (`no-kv`), from
 // the tile sets the local Worker serves:
 //
 //   uv run border.py igmi-topo IT-IGMI cache/italy.geojson              # in pipeline/packs
 //   uv run border.py lantmateriet-topo SE-LM cache/sweden.geojson
+//   uv run border.py kartverket-n50 NO-KV cache/norway.geojson
 //   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/italy.geojson it-igmi
 //   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/sweden.geojson se-lm
+//   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/norway.geojson no-kv
 //
 // Switzerland's aerial photos are cut at swisstopo's border (`ch-swisstopo`; swissBOUNDARIES3D, open with credit), from its
 // API: the features CH and LI of

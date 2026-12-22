@@ -18,6 +18,7 @@ dependencies = [
     "scipy>=1.18.1",
     "scikit-image>=0.26.0",
     "zopfli>=0.4.3",
+    "contourpy>=1.4.0",
 ]
 
 [tool.ruff]

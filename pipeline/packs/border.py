@@ -1,12 +1,13 @@
 """A country's border as GeoJSON from the ground (`land`) of our own vector tiles of it, for
 packages/core/scripts/outlines.ts: the app shows no other map inside that outline, so it must be the set's own.
 
-Read from a set the local Worker serves (Italy, Sweden), at zoom 10, to about 40 m; France's comes from its parts
+Read from a set the local Worker serves (Italy, Sweden, Norway), at zoom 10, to about 40 m; France's comes from its parts
 (build_ign_map.py --border).
 
 Usage:
   uv run border.py igmi-topo IT-IGMI cache/italy.geojson
   uv run border.py lantmateriet-topo SE-LM cache/sweden.geojson
+  uv run border.py kartverket-n50 NO-KV cache/norway.geojson
 """
 
 from __future__ import annotations

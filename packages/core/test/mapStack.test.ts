@@ -61,7 +61,10 @@ test('a set that is missing leaves its country to the world map, and only its ow
   assert.equal(left(13.5, 47.3, 11, missing('bev-topo-14')), 'none', "BEV's own map is still there");
 });
 
-const drawings = BASEMAPS.filter((p) => p.tiles && isTileset(p.tiles) && p.tiles.vector && p.footprint);
+// Those in Auto: a map picked by name only (`auto: false`) isn't in the world map's stack.
+const drawings = BASEMAPS.filter(
+  (p) => p.tiles && isTileset(p.tiles) && p.tiles.vector && p.footprint && p.map?.auto !== false,
+);
 
 test('every country we draw: no zoom of the world map shows inside, but for a gap along the border', () => {
   assert.ok(drawings.length >= 4);
