@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import {
   BASEMAPS,
   FILL_MARGIN_KM,
+  NAME_LAYERS,
   basemap,
   boxAgainstShape,
   inShapeGrown,
   isTileset,
   mercatorBox,
   mercatorRange,
+  namesFor,
   probeTile,
   shape,
   stackLayers,
@@ -132,4 +134,22 @@ test("the tile that says whether a set is there lies over its country, and in th
 test('packs are not touched: which layers draw a tile says nothing of our drawings', () => {
   const r = mercatorRange({ west: 6, east: 6.001, south: 45.2, north: 45.201 }, 13);
   assert.equal(tilePlace(world(), 13, r.x0, r.y0), 'whole');
+});
+
+test('names over imagery: every map we draw, offered and fetched only in its country', () => {
+  assert.deepEqual(NAME_LAYERS.map((l) => l.map.id).sort(), drawings.map((p) => p.id).sort());
+  const at = (lon: number, lat: number) =>
+    namesFor({ west: lon, east: lon + 0.1, south: lat, north: lat + 0.1 }).map((p) => p.id);
+  assert.deepEqual(at(6.3, 44.9), ['ign-topo'], 'the Écrins');
+  assert.deepEqual(at(13.5, 47.3), ['bev-topo'], 'Austria');
+  assert.deepEqual(at(8.3, 61.6), [], 'Jotunheimen');
+  assert.deepEqual(at(8.0, 46.5), [], 'Switzerland, inside the box around Italy');
+  const ign = NAME_LAYERS.find((l) => l.map.id === 'ign-topo')!;
+  const place = (lon: number, lat: number) => {
+    const r = mercatorRange({ west: lon, east: lon + 1e-6, south: lat - 1e-6, north: lat }, 12);
+    return tilePlace(ign, 12, r.x0, r.y0);
+  };
+  assert.equal(place(6.3, 44.9), 'whole');
+  assert.equal(place(8.0, 46.5), 'skip');
+  assert.equal(ign.drawnTo, undefined, 'names stay at every zoom');
 });

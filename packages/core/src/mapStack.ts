@@ -2,7 +2,7 @@
 // the map online (apps/app/src/map/MapView.tsx asks it for each tile it loads) and for offline packs (packs.ts: the
 // tiles a pack keeps are the tiles the map shows). It knows nothing of providers: each layer is a TileSource, and the
 // code that fetches tiles (apps/app/src/map/tileFetch.ts) knows where each kind comes from.
-import { basemap, type BasemapProvider } from './basemaps';
+import { BASEMAPS, basemap, type BasemapProvider } from './basemaps';
 import type { BBox } from './domain';
 import { boxAgainstShape, boxInShape, shape, shapeBox, type Shape } from './shapes';
 import { fromOurApi, isTileset, type TilesetTiles, type TileSource } from './tileSources';
@@ -34,6 +34,9 @@ export type StackLayer = {
   /** Where it is in the stack: underneath (its index in `under`), the map itself, or a layer on top. */
   role: { under: number } | 'own' | { over: number };
 };
+
+/** A layer as its tiles are placed and fetched, whatever stack it is in. */
+export type TileLayer = Omit<StackLayer, 'role'>;
 
 /** One of our tile sets over a tile: its country, shrunk so that no gap shows along the border, and whether that holds
  *  the whole tile. */
@@ -190,7 +193,7 @@ export function probeTile({ tiles, area }: Drawn): { z: number; x: number; y: nu
  * to the layer; one that is still loading, or failed for a moment, does not.
  */
 export function tileUnder(
-  l: StackLayer,
+  l: TileLayer,
   b: BBox,
   z: number,
   missing: (s: TilesetTiles) => boolean,
@@ -253,6 +256,24 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
   return out;
 }
 
+/**
+ * The names, heights and signs of the maps we draw ourselves, to lie over imagery: one layer per vector tile set, kept
+ * to its country, at every zoom it has. Nothing is under them that they fill or cut.
+ */
+export const NAME_LAYERS: TileLayer[] = BASEMAPS.flatMap((map) =>
+  map.tiles && isTileset(map.tiles) && map.tiles.vector ? [{ map, tiles: map.tiles }] : [],
+).map(({ map, tiles }) => ({
+  map,
+  tiles,
+  saturation: 0,
+  bounds: map.bounds,
+  area: tileArea(map),
+}));
+
+/** The maps whose names can lie over imagery somewhere in an area. */
+export const namesFor = (area: BBox): BasemapProvider[] =>
+  NAME_LAYERS.filter((l) => !l.area || boxAgainstShape(l.area.shape, area, 0) !== 'outside').map((l) => l.map);
+
 const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
 
 /**
@@ -260,7 +281,7 @@ const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.sout
  * above fill the tile; clipped across its footprint's edge; whole otherwise. (Online, MapLibre already keeps to a
  * source's zooms and bounds, and overzooms past its maxzoom: `zooms: false` leaves those to it.)
  */
-export function tilePlace(l: StackLayer, z: number, x: number, y: number, zooms = true): TilePlace {
+export function tilePlace(l: TileLayer, z: number, x: number, y: number, zooms = true): TilePlace {
   const b = mercatorBox(z, x, y);
   if (zooms && (z < (l.tiles.minzoom ?? 0) || z > l.tiles.maxzoom || (l.bounds && !meets(l.bounds, b)))) return 'skip';
   const place = l.area ? boxAgainstShape(l.area.shape, b, l.area.growKm) : 'inside';

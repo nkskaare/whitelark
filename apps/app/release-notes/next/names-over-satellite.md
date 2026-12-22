@@ -1,0 +1,1 @@
+- Names over satellite: in Sweden, Austria, Italy and France, place names, heights and signs for huts, springs and the like can be shown on top of the imagery. Turn on “Names and signs” under the satellite maps in the map layers.

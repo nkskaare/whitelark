@@ -190,6 +190,10 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   `map/vector/`, a list of MapLibre layers per tile set), or a provider's PMTiles
   archive (swisstopo's, for packs); only `map/tileFetch.ts` and the Worker know how each is fetched. Each map's terms,
   licence and credit are in its file, and the settings list them.
+- **Names and signs over imagery** (`names` in the view, off by default): the names, heights and signs of the maps we
+  draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
+  core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is under
+  the satellite maps, only where such a map is in view (Sweden, Austria, Italy, France); not in pack mode.
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
   saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.

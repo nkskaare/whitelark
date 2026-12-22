@@ -52,6 +52,7 @@ What we learned making them:
    - `{ tileset }`: a tile set we build and host (`pipeline/packs`, `/api/tilesets/<tileset>`). With `vector: true` it
      holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). Inside its
      country no other map is loaded or shown, also while it loads (see below); offline packs hold the pictures.
+     Its names and signs can then also be shown over the satellite maps, with nothing more to do.
      `drawnTo` ends the drawing at a zoom in Auto, where the map under it is better from there (`austria/bev-topo.ts`). If that map has
      relief of its own (`hillshade: false`), it then lies over our hillshade and the neighbours' maps: its outline must be exact.
    - `{ pmtiles }`: the provider's PMTiles file, read by range (swisstopo's archives, for packs: `packTiles`).

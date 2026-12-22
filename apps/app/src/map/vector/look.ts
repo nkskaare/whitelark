@@ -24,15 +24,21 @@ function tint(rgb: number[], { brightness, saturation }: Look): number[] {
   return rgb.map((v) => Math.round(Math.max(0, Math.min(255, v + (mean - v) * k)) * brightness));
 }
 
-/** Every `#rrggbb` in a paint value, tinted (values are colours or expressions of them). */
-function tinted(value: unknown, look: Look): unknown {
-  if (Array.isArray(value)) return value.map((v) => tinted(v, look));
-  if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) return value;
-  return `rgb(${tint(
-    [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16)),
-    look,
-  ).join(',')})`;
+/** Every `#rrggbb` in a paint value changed (values are colours or expressions of them). */
+function recoloured(value: unknown, to: (hex: string) => string): unknown {
+  if (Array.isArray(value)) return value.map((v) => recoloured(v, to));
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? to(value) : value;
 }
+
+const tinted = (value: unknown, look: Look) =>
+  recoloured(
+    value,
+    (hex) =>
+      `rgb(${tint(
+        [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
+        look,
+      ).join(',')})`,
+  );
 
 const OPACITY: Partial<Record<LayerSpecification['type'], string[]>> = {
   fill: ['fill-opacity'],
@@ -60,6 +66,32 @@ export function vectorLayers(tileset: string, source: string, look: Look): Layer
     for (let i = 0; i < paint.length; i += 2) out[paint[i] as string] = paint[i + 1];
     for (const p of OPACITY[l.type] ?? []) out[p] = faded(out[p], look.opacity);
     return { ...l, id: `${source}:${l.id}`, paint: out } as LayerSpecification;
+  });
+}
+
+/** Text of a drawing that belongs to lines not drawn over imagery: contour heights, the crosses of winter trails. */
+const OF_LINES = new Set(['contour-label', 'winter-cross']);
+const ON_IMAGERY = { text: '#ffffff', water: '#bfe6ff', edge: '#14181c' };
+
+/** Only a tile set's names, heights and signs, to lie over imagery: white with a dark edge, water in light blue. The
+ *  signs keep their own white edge. */
+export function nameLayers(tileset: string, source: string): LayerSpecification[] {
+  const paper = PAPERS[tileset];
+  if (!paper) throw new Error(`No drawing for the vector tile set ${tileset}`);
+  const light = (value: unknown) =>
+    recoloured(value, (hex) => (hex === paper.waterName ? ON_IMAGERY.water : ON_IMAGERY.text));
+  return topo(source, paper).flatMap((l) => {
+    if ((l.type !== 'symbol' && l.type !== 'circle') || OF_LINES.has(l.id)) return [];
+    const paint =
+      l.type === 'symbol'
+        ? { ...l.paint, 'text-color': light(l.paint?.['text-color']), 'text-halo-color': ON_IMAGERY.edge }
+        : {
+            ...l.paint,
+            'circle-color': light(l.paint?.['circle-color']),
+            'circle-stroke-color': ON_IMAGERY.edge,
+            'circle-stroke-width': 1,
+          };
+    return [{ ...l, id: `${source}:${l.id}`, paint } as LayerSpecification];
   });
 }
 

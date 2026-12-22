@@ -17,11 +17,13 @@ import {
   MAX_OVER,
   MAX_UNDER,
   mercatorBox,
+  NAME_LAYERS,
   isTileset,
   stackLayers,
   tilePlace,
   tileUnder,
   type StackLayer,
+  type TileLayer,
   TERRAIN_MAX_ZOOM,
   TERRAINS,
   type TileSource,
@@ -43,7 +45,7 @@ import {
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { ApiDown, isMissing, mapTile } from './tileFetch';
 import { clipTile, cutOut } from './tileMask';
-import { namesOver, vectorLayers, type Look } from './vector/look';
+import { nameLayers, namesOver, vectorLayers, type Look } from './vector/look';
 import { addPatterns } from './vector/patterns';
 import {
   dangerContext,
@@ -180,6 +182,8 @@ type Props = {
   layers: LayerToggles;
   /** Base map provider id (see BASEMAPS in core). An offline pack replaces it with the pack's own map. */
   basemap: string;
+  /** Names from our own maps over imagery. */
+  names: boolean;
   opacity: LayerOpacity;
   /** Move the camera here when `key` changes (applying a saved view). */
   camera?: Camera & { key: string };
@@ -837,6 +841,8 @@ function sync(m: MlMap, p: Props, first: boolean) {
     applyBasemap(m, p.pack ? undefined : provider, detail);
     steadyCentre(m);
   }
+  const names = p.names && !p.pack && provider.kind === 'satellite';
+  if (changed('names', String(names))) applyNames(m, names);
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
@@ -1181,7 +1187,7 @@ function steadyCentre(m: MlMap) {
  * under it are skipped the same way and cut out of the tiles across its border, so they don't show while ours loads
  * (`tileUnder`), unless the set is known to be missing; packs keep them.
  */
-const rasters = new Map<string, StackLayer>();
+const rasters = new Map<string, TileLayer>();
 /** The base map's vector maps (vector/), by source: each is many layers, where a raster map is one. */
 const vectors = new Map<string, { tileset: string; saturation: number; parts: string[] }>();
 /** The map settings' opacity, brightness and saturation on the vector maps, each with its own calming in the stack. */
@@ -1304,11 +1310,13 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   for (const id of BASE_LAYERS) {
     for (const part of vectors.get(id)?.parts ?? []) if (m.getLayer(part)) m.removeLayer(part);
     for (const layer of [id, overRelief(id), farOut(id)]) if (m.getLayer(layer)) m.removeLayer(layer);
-    for (const source of [id, farOut(id)]) if (m.getSource(source)) m.removeSource(source);
+    for (const source of [id, farOut(id)]) {
+      if (m.getSource(source)) m.removeSource(source);
+      failed.delete(source);
+      rasters.delete(source);
+    }
   }
   onBaseMap = m;
-  failed.clear();
-  rasters.clear();
   vectors.clear();
   if (!provider) return;
   const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
@@ -1380,6 +1388,36 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
       );
     }
   }
+}
+
+/** The names, heights and signs of our own maps over imagery: from the same tiles as the maps, so nothing more is
+ *  hosted. Only the countries in view are fetched. They don't follow the base map's opacity and colour: they stay
+ *  readable over dimmed imagery. */
+function applyNames(m: MlMap, on: boolean) {
+  NAME_LAYERS.forEach((l, i) => {
+    const id = `names-${i}`,
+      { tiles, bounds: b } = l;
+    if (!isTileset(tiles)) return;
+    const parts = nameLayers(tiles.tileset, id);
+    for (const part of parts) if (m.getLayer(part.id)) m.removeLayer(part.id);
+    if (m.getSource(id)) m.removeSource(id);
+    failed.delete(id);
+    rasters.delete(id);
+    if (!on) return;
+    rasters.set(id, l);
+    m.addSource(id, {
+      type: 'vector',
+      tiles: [`whitelark-tile://${id}/{z}/{x}/{y}`],
+      minzoom: tiles.minzoom,
+      maxzoom: tiles.maxzoom,
+      attribution: l.map.attribution,
+      ...(b && { bounds: [b.west, b.south, b.east, b.north] }),
+    });
+    // Where the drawings' own names lie: over the base map, under the weather and the terrain layers.
+    const order = m.getLayersOrder(),
+      before = order[order.indexOf('hillshade') + 1];
+    for (const part of parts) m.addLayer(part, before);
+  });
 }
 
 /**
