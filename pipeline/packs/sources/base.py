@@ -16,11 +16,13 @@ class Feature(StrEnum):
     OUTLINE = "outline"  # the region itself
     BARE_GROUND = "bare ground"  # rock and loose stones without plants, in one: few agencies tell them apart everywhere
     GLACIER = "glacier"  # ice and lasting snow; rock that stands out of it is a hole
+    FOREST = "forest"
 
 
 @dataclass(frozen=True)
 class Areas:
-    """As the agency drew them, not widened or simplified. They may reach past the region's border."""
+    """As the agency drew them, not widened or simplified. They may reach past the region's border, and
+    neighbours may be left unjoined: joining a county's forest takes minutes."""
 
     crs: int  # EPSG, positions as (east, north) or (longitude, latitude): the source's own, so nothing is lost
     shape: shapely.Geometry
