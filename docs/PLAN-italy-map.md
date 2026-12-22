@@ -12,6 +12,10 @@ drawn from. From it we can make our own vector tiles, with a style made for read
   Topo grey, for Aosta Valley and South Tyrol first.
 - 2026-12-21: **the whole of Italy built**, all 107 provinces. Only in the local bucket: nothing is uploaded for
   whitelark.app, which waits for the user.
+- 2026-12-22: **all of Italy built again with the scarps' `side`** (`cache/igmi-topo-sides.pmtiles`, 2.67 GB, 27 min),
+  so the teeth show. Only kind `93` has a side, so they show almost only in Aosta Valley (every scarp there); elsewhere,
+  kinds 01 and 02, slope edges stay plain brown lines. Not uploaded: the live `igmi-topo` is without until it is. The
+  style works with either file.
 - **Nothing guessed** (the user, 2026-12-21): cliffs worked out from the contour lines were tried and taken out again.
 - 2026-12-21: **OpenStreetMap's cliffs and rock tried and taken out** (the user): some lay round flat ground by lakes. The map
   holds only what IGMI has. Added from IGMI: springs and waterfalls. All of Italy is built again with them; the live
