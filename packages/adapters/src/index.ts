@@ -17,6 +17,10 @@ export { MeteoSwissAdapter } from './switzerland/meteoswiss';
 export { ImisAdapter } from './switzerland/imis';
 export { KartverketPlaces, placesFromKartverket } from './norway/kartverket';
 export { GeoAdminPlaces, placesFromGeoAdmin } from './switzerland/geoadmin';
+export { TirolPlaces, placesFromTirol } from './austria/tirol';
+export { IgnPlaces, placesFromIgn } from './france/ign';
+export { IgmiPlaces, placesFromIgmi } from './italy/igmi';
+export { SouthTyrolPlaces, placesFromSouthTyrol } from './italy/southtyrol';
 export {
   avalancheSources,
   observationSources,

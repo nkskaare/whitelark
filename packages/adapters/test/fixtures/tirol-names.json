@@ -1,0 +1,149 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.693864277476585,
+     47.074529702883254
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{A35C588A-1788-4CF4-BAC1-A7F0C4461EF9}",
+    "NAME": "Großglockner",
+    "OBJEKT": "GNBG1",
+    "OBJEKTART": "Berg überregional",
+    "HOEHE": 3798,
+    "GEMNAM": "Kals am Großglockner"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.986288948785523,
+     47.421245050479065
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{9A051F08-3C9B-48E7-A461-092A599E2A95}",
+    "NAME": "Zugspitze",
+    "OBJEKT": "GNBG1A",
+    "OBJEKTART": "Berg überregional - außerhalb Tirol",
+    "HOEHE": 2961,
+    "GEMNAM": "außerhalb Tirol"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.658687867221776,
+     47.05326414645745
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{2CF817B7-DDA3-42FD-BC79-C3C7802DB0C7}",
+    "NAME": "Olperer",
+    "OBJEKT": "GNBG2",
+    "OBJEKTART": "Berg regional bedeutend",
+    "HOEHE": 3476,
+    "GEMNAM": "Tux"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.644641108286132,
+     47.00078148797942
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{95837E92-942A-4F24-96FB-1A5DFF0E8651}",
+    "NAME": "Gemeindeamt Kals am Großglockner",
+    "OBJEKT": "GNBW2O",
+    "OBJEKTART": "Bauwerk oder Gebäude regional bedeutsam - öffentliches Gebäude",
+    "HOEHE": null,
+    "GEMNAM": "Kals am Großglockner"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.688295408947324,
+     47.04209141290567
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{8D8AF1AB-AF19-4C0C-A976-D31F06191207}",
+    "NAME": "Olpererhütte",
+    "OBJEKT": "GNBW3",
+    "OBJEKTART": "Bauwerk oder Gebäude lokal bedeutsam",
+    "HOEHE": 2388,
+    "GEMNAM": "Finkenberg"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.984332363318991,
+     47.4212325763943
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{017AEB36-582B-42A5-92DA-2C5009798A13}",
+    "NAME": "Museum Faszination Zugspitze",
+    "OBJEKT": "GNBW3K",
+    "OBJEKTART": "Bauwerk oder Gebäude lokal bedeutsam - kulturelles Gebäude",
+    "HOEHE": null,
+    "GEMNAM": "Ehrwald"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.648780059088562,
+     47.05119561916483
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{340CDC2E-5923-4039-93CC-D7D4A288917A}",
+    "NAME": "Olpererferner",
+    "OBJEKT": "GNGL3",
+    "OBJEKTART": "Gletscher lokal bedeutend",
+    "HOEHE": null,
+    "GEMNAM": "Schmirn"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.645080363478874,
+     47.001140244578174
+    ]
+   },
+   "properties": {
+    "GLOBALID": "{6A9EB172-E981-4119-87E8-11AECC883E58}",
+    "NAME": "Kals am Großglockner",
+    "OBJEKT": "GNZO3",
+    "OBJEKTART": "Zentrale Orte lokal: restliche Gemeindezentren",
+    "HOEHE": 1330,
+    "GEMNAM": "Kals am Großglockner"
+   }
+  }
+ ]
+}

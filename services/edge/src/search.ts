@@ -8,6 +8,8 @@ import { Hono } from 'hono';
 import { error, type App } from './http';
 
 const DAY = 'public, max-age=86400';
+/** An answer that lacks one of the country's sources, which failed: asked again soon. */
+const PARTIAL = 'public, max-age=60';
 /** An upstream that hasn't answered by then is given up on: the app shows the other countries. */
 const TIMEOUT_MS = 3000;
 const MIN = 2,
@@ -27,8 +29,16 @@ export const search = new Hono<App>().get('/:region{[a-z]{2}}/:text', async (c) 
   const userAgent = `Whitelark (${c.env.SEARCH_CONTACT || 'https://whitelark.app'})`;
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   try {
-    const lists = await Promise.all(placeSearches({ userAgent }, ids).map((s) => s.search({ text, signal })));
-    return Response.json({ region, places: mergePlaces(lists) }, { headers: { 'Cache-Control': DAY } });
+    const answers = await Promise.allSettled(placeSearches({ userAgent }, ids).map((s) => s.search({ text, signal })));
+    // A country may have several sources (Italy, and South Tyrol's own): one that fails doesn't hide the others.
+    const lists = answers.flatMap((a) => (a.status === 'fulfilled' ? [a.value] : [])),
+      failed = answers.flatMap((a) => (a.status === 'rejected' ? [a.reason] : []));
+    if (!lists.length) throw failed[0];
+    for (const e of failed) console.error('search', region, 'one source failed', e);
+    return Response.json(
+      { region, places: mergePlaces(lists) },
+      { headers: { 'Cache-Control': failed.length ? PARTIAL : DAY } },
+    );
   } catch (e) {
     if (e instanceof PlaceSearchError && e.status === 429) {
       const busy = error(503, 'the place-name service is busy');

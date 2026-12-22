@@ -28,6 +28,10 @@ import { VarsomAdapter } from './norway/varsom';
 import { VegvesenAdapter } from './norway/vegvesen';
 import { KartverketPlaces } from './norway/kartverket';
 import { GeoAdminPlaces } from './switzerland/geoadmin';
+import { TirolPlaces } from './austria/tirol';
+import { IgnPlaces } from './france/ign';
+import { IgmiPlaces } from './italy/igmi';
+import { SouthTyrolPlaces } from './italy/southtyrol';
 
 /** The server's settings the adapters may need. Never in the app. */
 export type SourceKeys = {
@@ -64,6 +68,10 @@ const STATIONS: Record<string, (k: SourceKeys) => StationSource | undefined> = {
 const PLACES: Record<string, (k: SourceKeys) => PlaceSearch | undefined> = {
   'kartverket-names': (k) => new KartverketPlaces(k.userAgent),
   'geoadmin-names': (k) => new GeoAdminPlaces(k.userAgent),
+  'tirol-names': (k) => new TirolPlaces(k.userAgent),
+  'southtyrol-names': (k) => new SouthTyrolPlaces(k.userAgent),
+  'igmi-names': (k) => new IgmiPlaces(k.userAgent),
+  'ign-names': (k) => new IgnPlaces(k.userAgent),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),

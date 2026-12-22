@@ -1,0 +1,326 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     6.888288,
+     45.878491
+    ]
+   },
+   "properties": {
+    "name": [
+     "Aiguille du Midi"
+    ],
+    "toponym": "Aiguille du Midi",
+    "category": [
+     "pic",
+     "élément topographique ou forestier",
+     "détail orographique"
+    ],
+    "postcode": [
+     "74400"
+    ],
+    "citycode": [
+     "74056"
+    ],
+    "depcode": [
+     "74"
+    ],
+    "city": [
+     "Chamonix-Mont-Blanc"
+    ],
+    "extrafields": {
+     "cleabs": "PAIOROGR0000000067335971"
+    },
+    "classification": 3,
+    "territory": "METROPOLE",
+    "score": 0.8909090909090909,
+    "_type": "poi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     6.042228,
+     44.992754
+    ]
+   },
+   "properties": {
+    "name": [
+     "Aiguille du Midi"
+    ],
+    "toponym": "Aiguille du Midi",
+    "category": [
+     "sommet",
+     "élément topographique ou forestier",
+     "détail orographique"
+    ],
+    "postcode": [
+     "38520"
+    ],
+    "citycode": [
+     "38549"
+    ],
+    "depcode": [
+     "38"
+    ],
+    "city": [
+     "Villard-Notre-Dame"
+    ],
+    "extrafields": {
+     "cleabs": "PAIOROGR0000000007455949"
+    },
+    "classification": 4,
+    "territory": "METROPOLE",
+    "score": 0.8818181818181817,
+    "_type": "poi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.006347,
+     45.999486
+    ]
+   },
+   "properties": {
+    "name": [
+     "Aiguille du Midi des Grands"
+    ],
+    "toponym": "Aiguille du Midi des Grands",
+    "category": [
+     "sommet",
+     "élément topographique ou forestier",
+     "détail orographique"
+    ],
+    "postcode": [
+     "74400"
+    ],
+    "citycode": [
+     "74056"
+    ],
+    "depcode": [
+     "74"
+    ],
+    "city": [
+     "Chamonix-Mont-Blanc"
+    ],
+    "extrafields": {
+     "cleabs": "PAIOROGR0000000067335175"
+    },
+    "classification": 8,
+    "territory": "METROPOLE",
+    "score": 0.8454545454545455,
+    "_type": "poi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     6.870136,
+     45.918124
+    ]
+   },
+   "properties": {
+    "name": [
+     "Gare Téléphérique de l'Aiguille du Midi"
+    ],
+    "toponym": "Gare Téléphérique de l'Aiguille du Midi",
+    "category": [
+     "gare téléphérique",
+     "transport",
+     "équipement de transport"
+    ],
+    "postcode": [
+     "74400"
+    ],
+    "citycode": [
+     "74056"
+    ],
+    "depcode": [
+     "74"
+    ],
+    "city": [
+     "Chamonix-Mont-Blanc"
+    ],
+    "extrafields": {
+     "cleabs": "EQ_RESEA0000000357620343"
+    },
+    "classification": 7,
+    "territory": "METROPOLE",
+    "score": 0.6727272727272726,
+    "_type": "poi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     6.866699,
+     45.919836
+    ]
+   },
+   "properties": {
+    "name": [
+     "Arrêt Chamonix Aiguille du Midi"
+    ],
+    "toponym": "Arrêt Chamonix Aiguille du Midi",
+    "category": [
+     "arrêt voyageurs",
+     "transport",
+     "équipement de transport"
+    ],
+    "postcode": [
+     "74400"
+    ],
+    "citycode": [
+     "74056"
+    ],
+    "depcode": [
+     "74"
+    ],
+    "city": [
+     "Chamonix-Mont-Blanc"
+    ],
+    "extrafields": {
+     "cleabs": "EQ_RESEA0000000239115410"
+    },
+    "classification": 7,
+    "territory": "METROPOLE",
+    "score": 0.6727272727272726,
+    "_type": "poi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     6.882078,
+     45.901349
+    ]
+   },
+   "properties": {
+    "name": [
+     "Téléphérique de l'Aiguille du Midi"
+    ],
+    "toponym": "Téléphérique de l'Aiguille du Midi",
+    "category": [
+     "télécabine, téléphérique",
+     "transport",
+     "transport par câble"
+    ],
+    "postcode": [
+     "74400"
+    ],
+    "citycode": [
+     "74056"
+    ],
+    "depcode": [
+     "74"
+    ],
+    "city": [
+     "Chamonix-Mont-Blanc"
+    ],
+    "extrafields": {
+     "cleabs": "TRANCABL0000000067342673"
+    },
+    "classification": 7,
+    "territory": "METROPOLE",
+    "score": 0.6727272727272726,
+    "_type": "poi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     6.870369,
+     45.917831
+    ]
+   },
+   "properties": {
+    "name": [
+     "Parking de l'Aiguille du Midi"
+    ],
+    "toponym": "Parking de l'Aiguille du Midi",
+    "category": [
+     "parking",
+     "transport",
+     "équipement de transport"
+    ],
+    "postcode": [
+     "74400"
+    ],
+    "citycode": [
+     "74056"
+    ],
+    "depcode": [
+     "74"
+    ],
+    "city": [
+     "Chamonix-Mont-Blanc"
+    ],
+    "extrafields": {
+     "cleabs": "EQ_RESEA0000000130203469"
+    },
+    "classification": 7,
+    "territory": "METROPOLE",
+    "score": 0.6727272727272726,
+    "_type": "poi"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     6.04497,
+     44.996003
+    ]
+   },
+   "properties": {
+    "name": [
+     "Rochers de l'Aiguille du Midi"
+    ],
+    "toponym": "Rochers de l'Aiguille du Midi",
+    "category": [
+     "rochers",
+     "élément topographique ou forestier",
+     "détail orographique"
+    ],
+    "postcode": [
+     "38520"
+    ],
+    "citycode": [
+     "38549"
+    ],
+    "depcode": [
+     "38"
+    ],
+    "city": [
+     "Villard-Notre-Dame"
+    ],
+    "extrafields": {
+     "cleabs": "PAIOROGR0000000007455948"
+    },
+    "classification": 8,
+    "territory": "METROPOLE",
+    "score": 0.6636363636363636,
+    "_type": "poi"
+   }
+  }
+ ],
+ "query": "aiguille du midi"
+}

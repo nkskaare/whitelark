@@ -1,0 +1,155 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "Polygons.115354",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       11.9184,
+       46.7834
+      ],
+      [
+       11.9523,
+       46.7834
+      ],
+      [
+       11.9523,
+       46.8211
+      ],
+      [
+       11.9184,
+       46.8211
+      ],
+      [
+       11.9184,
+       46.7834
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "ID": 115354,
+    "SOURCE": "SDI_P_BZ_CARTOGRAPHY.CART_PLACE_CENSUS",
+    "NAME_DE": "Bruneck",
+    "NAME_IT": "Brunico",
+    "NAME_LLD": null,
+    "ISTAT_CODE": 21013,
+    "MUNIC_DE": "Bruneck",
+    "MUNIC_IT": "Brunico",
+    "MUNIC_LLD": " ",
+    "ELEVATION": null,
+    "MAINCAT_ID": 4,
+    "MAINCAT_DE": "Siedlungsgebiete",
+    "MAINCAT_IT": "Urbanizzato",
+    "SUBCAT_ID": 402,
+    "SUBCAT_DE": "Hauptort und/oder Gemeinde > 5.000 Einwohner",
+    "SUBCAT_IT": "Capoluogo e/o Comune con più di 5.000 abitanti",
+    "CAT_ID": 94,
+    "CAT_DE": "Stadt",
+    "CAT_IT": "città",
+    "CAT_LLD_GR": "zità",
+    "CAT_LLD_BD": "cité",
+    "RANKING": 1,
+    "MAP_LABEL": "Bruneck\nBrunico",
+    "MAP_ELEVT": null,
+    "PRIORITY": 9990180000,
+    "GS_RULE": "R1",
+    "IS_PUBLIC": 1
+   },
+   "bbox": [
+    11.9184,
+    46.7834,
+    11.9523,
+    46.8211
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "Polygons.114892",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       11.9405,
+       46.7881
+      ],
+      [
+       11.9423,
+       46.7881
+      ],
+      [
+       11.9423,
+       46.7907
+      ],
+      [
+       11.9405,
+       46.7907
+      ],
+      [
+       11.9405,
+       46.7881
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "ID": 114892,
+    "SOURCE": "SDI_P_BZ_CARTOGRAPHY.CART_PLACE_CENSUS",
+    "NAME_DE": "Bruneck-Süd",
+    "NAME_IT": "Brunico-Sud",
+    "NAME_LLD": null,
+    "ISTAT_CODE": 21013,
+    "MUNIC_DE": "Bruneck",
+    "MUNIC_IT": "Brunico",
+    "MUNIC_LLD": " ",
+    "ELEVATION": null,
+    "MAINCAT_ID": 4,
+    "MAINCAT_DE": "Siedlungsgebiete",
+    "MAINCAT_IT": "Urbanizzato",
+    "SUBCAT_ID": 409,
+    "SUBCAT_DE": "Weiler, Häusergruppe",
+    "SUBCAT_IT": "Borgo, gruppo di masi",
+    "CAT_ID": 112,
+    "CAT_DE": "Weiler, Höfegruppe",
+    "CAT_IT": "borgo, gruppo di masi",
+    "CAT_LLD_GR": "vila, -es",
+    "CAT_LLD_BD": "vila, -es",
+    "RANKING": 5,
+    "MAP_LABEL": "Bruneck-Süd\nBrunico-Sud",
+    "MAP_ELEVT": null,
+    "PRIORITY": 9950110000,
+    "GS_RULE": "R5-S405-409",
+    "IS_PUBLIC": 1
+   },
+   "bbox": [
+    11.9405,
+    46.7881,
+    11.9423,
+    46.7907
+   ]
+  }
+ ],
+ "totalFeatures": 2,
+ "numberMatched": 2,
+ "numberReturned": 2,
+ "timeStamp": "2026-12-22T11:01:16.109Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ },
+ "bbox": [
+  11.9184,
+  46.7834,
+  11.9523,
+  46.8211
+ ]
+}

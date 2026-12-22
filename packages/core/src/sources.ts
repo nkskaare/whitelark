@@ -35,6 +35,8 @@ export type SourceInfo = {
   provider: string;
   ports: Port[];
   footprint: Footprint;
+  /** The part of its country a place-name source covers, when not all of it: the search field says so. */
+  part?: string;
   /** Grid spacing in km, for gridded sources: says how fine its weather tiles may go. */
   resolutionKm?: number;
   /** Forecast length in hours, where it has one. */
@@ -50,6 +52,10 @@ const NORWAY: BBox = { south: 57.9, west: 4.5, north: 71.3, east: 31.3 };
 const SVALBARD: BBox = { south: 74.0, west: 10.0, north: 81.0, east: 34.0 };
 const SWEDEN: BBox = { south: 55.3, west: 10.9, north: 69.1, east: 24.2 };
 const SWITZERLAND: BBox = { south: 45.8, west: 5.9, north: 47.9, east: 10.6 };
+const ITALY: BBox = { south: 35.4, west: 6.6, north: 47.1, east: 18.6 };
+/** South Tyrol, for its own place names (German, Italian and Ladin). */
+const SOUTH_TYROL: BBox = { south: 46.2, west: 10.3, north: 47.1, east: 12.5 };
+const FRANCE: BBox = { south: 41.3, west: -5.2, north: 51.1, east: 9.6 };
 const AUSTRIA: BBox = { south: 46.3, west: 9.5, north: 49.1, east: 17.2 };
 /** Tirol (North and East Tyrol), for its avalanche service's stations. */
 const TIROL: BBox = { south: 46.6, west: 10.0, north: 47.8, east: 13.0 };
@@ -92,6 +98,51 @@ export const SOURCES: SourceInfo[] = [
     licence: 'swisstopo OGD',
     attribution: '© swisstopo',
     note: 'Fair use; the Worker sends a User-Agent with a contact.',
+  },
+  {
+    id: 'tirol-names',
+    name: 'Orts- und Flurnamen Tirol',
+    provider: 'Land Tirol',
+    ports: ['places'],
+    footprint: { boxes: [TIROL], countries: ['at'] },
+    part: 'Tirol',
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: '© Land Tirol',
+    note: 'Austria has no official live search for the whole country.',
+  },
+  {
+    id: 'southtyrol-names',
+    name: 'Geographical names of South Tyrol',
+    provider: 'Provincia autonoma di Bolzano – Alto Adige',
+    ports: ['places'],
+    footprint: { boxes: [SOUTH_TYROL], countries: ['it'] },
+    part: 'South Tyrol',
+    access: 'open',
+    licence: 'CC0',
+    attribution: 'Autonome Provinz Bozen – Südtirol',
+  },
+  {
+    id: 'igmi-names',
+    name: "Toponimi d'Italia",
+    provider: 'Istituto Geografico Militare',
+    ports: ['places'],
+    footprint: { boxes: [ITALY], countries: ['it'] },
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: '© Istituto Geografico Militare',
+    note: 'Italian names only: a search on the other languages is too slow there.',
+  },
+  {
+    id: 'ign-names',
+    name: 'BD TOPO (Géoplateforme geocoding)',
+    provider: 'IGN',
+    ports: ['places'],
+    footprint: { boxes: [FRANCE], countries: ['fr'] },
+    access: 'open',
+    licence: 'Licence Ouverte 2.0',
+    attribution: '© IGN',
+    note: 'At most 50 requests a second per address.',
   },
   // Weather models, all through Open-Meteo.
   {
@@ -376,7 +427,8 @@ export const ORDER: Record<Port, string[]> = {
   observations: ['regobs'],
   stations: ['frost', 'nve', 'vegvesen', 'smhi', 'meteoswiss', 'imis', 'tawes', 'lwd-tirol'],
   radar: ['rainviewer'],
-  places: ['kartverket-names', 'geoadmin-names'],
+  // South Tyrol's before Italy's: of a place in both, the one with all its names and its height is kept.
+  places: ['kartverket-names', 'geoadmin-names', 'tirol-names', 'southtyrol-names', 'igmi-names', 'ign-names'],
 };
 
 /**
@@ -529,3 +581,9 @@ export const placeCountries = (): string[] => [
     }),
   ),
 ];
+
+/** The parts of a country its place names cover, when no source has all of it (Austria: Tirol). */
+export function placeParts(country: string): string[] {
+  const parts = placeSources(country).map((id) => BY_ID.get(id)?.part);
+  return parts.every((p) => p !== undefined) ? parts : [];
+}

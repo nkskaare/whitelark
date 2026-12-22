@@ -63,12 +63,16 @@ implements core's `PlaceSearch` and maps the source's kinds to `PlaceKind` with 
 source's own word (`sourceKind`). `placeSearches` in the registry makes them; the source's footprint in core's `SOURCES`
 (`placeSources`) says which country uses it.
 
-| Source                   | Adapter                   | Notes                                                                                                                                                                                |
-| ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kartverket (place names) | `norway/kartverket.ts`    | `/stedsnavn/v1/navn`, a prefix search, and a typo search when that found fewer than five. Active names only; addresses and the sea left out. Ids `ssr:<stedsnummer>`. CC BY 4.0      |
-| swisstopo (geo.admin.ch) | `switzerland/geoadmin.ts` | SearchServer, `origins=gazetteer`. Kind and canton from the label; single buildings and streets left out; huts found by name. Wants a User-Agent with a contact. Ids `geoadmin:<id>` |
+| Source                   | Adapter                   | Notes                                                                                                                                                                                                                             |
+| ------------------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kartverket (place names) | `norway/kartverket.ts`    | `/stedsnavn/v1/navn`, a prefix search, and a typo search when that found fewer than five. Active names only; addresses and the sea left out. Ids `ssr:<stedsnummer>`. CC BY 4.0                                                   |
+| swisstopo (geo.admin.ch) | `switzerland/geoadmin.ts` | SearchServer, `origins=gazetteer`. Kind and canton from the label; single buildings and streets left out; huts found by name. Wants a User-Agent with a contact. Ids `geoadmin:<id>`                                              |
+| IGN (Géoplateforme)      | `france/ign.ts`           | `/geocodage/search`, `index=poi` (BD TOPO): one request for outdoor places, one for all. From three letters. Kind from the category; schools, car parks, town districts left out. Ids `ign:<cleabs>`. Licence Ouverte 2.0         |
+| IGMI                     | `italy/igmi.ts`           | WFS `toponimi-simplex`, a filter on the Italian name (other languages take 7–15 s there). Capitals put in mixed letters. Points about 100 m from the summit. No heights, no municipality. Ids `igmi:<localId>`. CC BY 4.0         |
+| South Tyrol              | `italy/southtyrol.ts`     | The province's WFS, `p_bz-GeographicalNames`: summits, passes, towns, hamlets and lakes in German, Italian and Ladin, with heights. Asked next to IGMI. Ids `p_bz:<ID>`. CC0                                                      |
+| Land Tirol               | `austria/tirol.ts`        | The state's ArcGIS layer "Orts- und Flurnamen Tirol", a filter on the name. Kind from the type's code (`OBJEKT`), huts by their name. Tirol only: Austria has no service for the whole country. Ids `tirol:<GLOBALID>`. CC BY 4.0 |
 
-Both answer `PlaceSearchError` (`common/http.ts`) with the upstream's status when it refuses.
+All answer `PlaceSearchError` (`common/http.ts`) with the upstream's status when it refuses.
 
 ## Avalanche forecasts and observations
 

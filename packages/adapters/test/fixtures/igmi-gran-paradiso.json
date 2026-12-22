@@ -1,0 +1,397 @@
+{
+ "type": "FeatureCollection",
+ "numberMatched": 8,
+ "name": "toponimi",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4258"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "B5D18C8F-D3A7-428A-BE0A-44150D7D1F7D",
+    "defaultspellingofname": "Parco Nazionale del Gran Paradiso",
+    "mostdetailedviewingresolution": "-1",
+    "eastdetailedviewingresolution": "2500000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/protectedSite",
+    "sourceofname": "db_regionnale",
+    "localtype": "Aree naturali protette: parco nazionale",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "Parco Nazionale del Gran Paradiso"
+     }
+    ],
+    "beginlifespanversion": "",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       7.098201339551983,
+       45.399502286864525
+      ],
+      [
+       7.577968099821931,
+       45.399502286864525
+      ],
+      [
+       7.577968099821931,
+       45.591446904772766
+      ],
+      [
+       7.098201339551983,
+       45.591446904772766
+      ],
+      [
+       7.098201339551983,
+       45.399502286864525
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "746C533D-3776-49B3-8E94-7C8EE6ACC9EF",
+    "defaultspellingofname": "CAMPEGGIO GRAN PARADISO",
+    "mostdetailedviewingresolution": "1000",
+    "eastdetailedviewingresolution": "25000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/other",
+    "sourceofname": "db_regionnale",
+    "localtype": "Unita' insediativa: campeggio",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "CAMPEGGIO GRAN PARADISO"
+     }
+    ],
+    "beginlifespanversion": "",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       7.339532819460705,
+       45.58203797395647
+      ],
+      [
+       7.342134625904296,
+       45.58203797395647
+      ],
+      [
+       7.342134625904296,
+       45.58434440740541
+      ],
+      [
+       7.339532819460705,
+       45.58434440740541
+      ],
+      [
+       7.339532819460705,
+       45.58203797395647
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "239F4EAC-E279-4233-96D7-A597F200A534",
+    "defaultspellingofname": "CAMPING GRAN PARADISO",
+    "mostdetailedviewingresolution": "1000",
+    "eastdetailedviewingresolution": "25000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/other",
+    "sourceofname": "db_regionnale",
+    "localtype": "Unita' insediativa: campeggio",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "CAMPING GRAN PARADISO"
+     }
+    ],
+    "beginlifespanversion": "",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       7.211994731280182,
+       45.54663398765415
+      ],
+      [
+       7.214432645166528,
+       45.54663398765415
+      ],
+      [
+       7.214432645166528,
+       45.55012775164493
+      ],
+      [
+       7.211994731280182,
+       45.55012775164493
+      ],
+      [
+       7.211994731280182,
+       45.54663398765415
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "C79325C4-750F-4C06-BC2C-560DD1976606",
+    "defaultspellingofname": "Parco Nazionale del Gran Paradiso",
+    "mostdetailedviewingresolution": "-1",
+    "eastdetailedviewingresolution": "2500000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/protectedSite",
+    "sourceofname": "db_regionnale",
+    "localtype": "Aree naturali protette: parco nazionale",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "Parco Nazionale del Gran Paradiso"
+     }
+    ],
+    "beginlifespanversion": "",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       7.069089971885896,
+       45.4662778515594
+      ],
+      [
+       7.508664179084052,
+       45.4662778515594
+      ],
+      [
+       7.508664179084052,
+       45.68176424106592
+      ],
+      [
+       7.069089971885896,
+       45.68176424106592
+      ],
+      [
+       7.069089971885896,
+       45.4662778515594
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "1F382F0F-20A9-476B-B8CD-DDCDE8332FAA",
+    "defaultspellingofname": "GRAN PARADISO",
+    "mostdetailedviewingresolution": "500",
+    "eastdetailedviewingresolution": "25000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/transportNetwork",
+    "sourceofname": "ortofoto agea",
+    "localtype": "Elemento di trasporto a fune: funivia",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "GRAN PARADISO"
+     }
+    ],
+    "beginlifespanversion": "",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       11.751031117289934,
+       46.51709628253409
+      ],
+      [
+       11.75949510988438,
+       46.51709628253409
+      ],
+      [
+       11.75949510988438,
+       46.52514200967198
+      ],
+      [
+       11.751031117289934,
+       46.52514200967198
+      ],
+      [
+       11.751031117289934,
+       46.51709628253409
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "48F8A075-67BA-4DE1-A8EC-DB857ADEC6E7",
+    "defaultspellingofname": "GRAN PARADISO",
+    "mostdetailedviewingresolution": "1000",
+    "eastdetailedviewingresolution": "150000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/landcover",
+    "sourceofname": "comitato glaciologico italiano",
+    "localtype": "Ghiacciaio-nevaio perenne",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "GRAN PARADISO"
+     }
+    ],
+    "beginlifespanversion": "",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       7.245560507672876,
+       45.51193146737412
+      ],
+      [
+       7.266023668513175,
+       45.51193146737412
+      ],
+      [
+       7.266023668513175,
+       45.51932644163757
+      ],
+      [
+       7.245560507672876,
+       45.51932644163757
+      ],
+      [
+       7.245560507672876,
+       45.51193146737412
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "3383B22C-026D-45D5-848B-75A1ECF41B63",
+    "defaultspellingofname": "GRAN PARADISO",
+    "mostdetailedviewingresolution": "-1",
+    "eastdetailedviewingresolution": "200000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/landform",
+    "sourceofname": "igm",
+    "localtype": "Localita' significative: monti, massicci, murge e vulcani, contrafforti",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "GRAN PARADISO"
+     }
+    ],
+    "beginlifespanversion": "1935-01-01 00:00:00",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       7.264547328199807,
+       45.518531032895886
+      ],
+      [
+       7.278694920842911,
+       45.518531032895886
+      ],
+      [
+       7.278694920842911,
+       45.520588615882055
+      ],
+      [
+       7.264547328199807,
+       45.520588615882055
+      ],
+      [
+       7.264547328199807,
+       45.518531032895886
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "localId": "18EDF2B2-AE06-4D7C-B80E-DBB57272C82E",
+    "defaultspellingofname": "COLLE DEL GRAN PARADISO",
+    "mostdetailedviewingresolution": "-1",
+    "eastdetailedviewingresolution": "150000",
+    "type": "http://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/landform",
+    "sourceofname": "igm",
+    "localtype": "Localita' significative: monti, massicci, murge e vulcani, contrafforti",
+    "names": [
+     {
+      "language": "ita",
+      "nativeness": "endonym",
+      "SpellingOfName": "COLLE DEL GRAN PARADISO"
+     }
+    ],
+    "beginlifespanversion": "1935-01-01 00:00:00",
+    "endlifespanversion": ""
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       7.26065054213812,
+       45.50437568440638
+      ],
+      [
+       7.272816237198916,
+       45.50437568440638
+      ],
+      [
+       7.272816237198916,
+       45.505729339499595
+      ],
+      [
+       7.26065054213812,
+       45.505729339499595
+      ],
+      [
+       7.26065054213812,
+       45.50437568440638
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

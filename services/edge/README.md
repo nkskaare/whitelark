@@ -13,8 +13,8 @@ and the browser (maps rarely change), so each tile is asked of the provider abou
 isn't kept. It needs no bucket. `/api/wind` is passed on to the wind service when
 `WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the
 wind model. `/api/search/<region>/<text>` (`src/search.ts`, `docs/PLAN-search.md`) asks that country's place-name
-API (Kartverket, geo.admin.ch; the adapters in `@whitelark/adapters`) and answers its places, kept a day in
-Cloudflare's cache; no bucket. geo.admin.ch asks for a contact in the User-Agent: set `SEARCH_CONTACT` (an e-mail
+APIs (Kartverket; geo.admin.ch; IGMI and South Tyrol; IGN; Tirol; the adapters in `@whitelark/adapters`) and answers its
+places, kept a day in Cloudflare's cache (a minute when one of a country's sources failed); no bucket. geo.admin.ch asks for a contact in the User-Agent: set `SEARCH_CONTACT` (an e-mail
 address or a URL, a variable or a secret) on a stack of your own; without it the Worker sends whitelark.app's. Cutting cells takes 50–230 ms of CPU, past the free plan's 10 ms: the Worker needs Workers Paid ($5 a
 month, 30M CPU-ms included, about 375 000 point cards). R2 is free up to 10 GB.
 

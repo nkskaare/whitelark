@@ -1,6 +1,7 @@
 # Plan: search
 
-Status: all decisions confirmed 2026-12-20. Built (steps 1–6), in review.
+Status: all decisions confirmed 2026-12-20. Built (steps 1–6). France, Italy and Tirol added 2026-12-22
+(below). The rest of Austria is left out (decision 13).
 
 A search field: type a mountain, hut, lake or town, or a coordinate, and the map goes there. Place-name resolution
 only, kept simple: no search over the app's own things for now. The roadmap sketched it as "Place search (later, online only)", with one adapter per country. That is
@@ -336,6 +337,11 @@ All confirmed 2026-12-20:
 12. **Only place names and coordinates:** the app's own things (stations, forecast regions, routes, views) are not
     searched for now. Start simple.
 
+13. **No index of our own; official live services only** (the user, 2026-12-22). BEV's names file (CC BY 4.0, 12 MB, over
+    130 000 names) would need one, so it is not used. Tirol has an official live service and is in (it replaces decision 5
+    there). The rest of Austria stays out until there is one: BEV's cadastre search knows only municipalities and survey
+    points and is undocumented, its WFS only hands out whole products, and basemap.at has no search.
+
 ## Steps
 
 Each one shippable and checked in the browser (dev server, the built-in browser, `window.whitelarkMap`), with its
@@ -361,12 +367,31 @@ release note.
    `services/edge/README.md` (the route, `SEARCH_CONTACT`), `infra/README.md` and the release note's
    `infra` front matter (the new environment values).
 
+## France, Italy and Tirol (2026-12-22)
+
+Live APIs through the Worker, as decision 1 says; each tried with real searches.
+
+- **France: IGN's Géoplateforme** (`france/ign.ts`), 0.1–0.8 s. It ignores accents and finds the start of a word. A common
+  word gives 50 hamlets before the first summit, so outdoor places are asked for on their own too.
+- **Italy: IGMI's names** (`italy/igmi.ts`), a WFS, CC BY 4.0, 0.2–1 s. `docs/PLAN-italy.md` had it as "none as an API":
+  the service is `porta-magna/wfs/toponimi-simplex`, linked from IGMI's high-value data page. It compares letters as
+  they are written: a vowel at the end is asked for with any accent, and few hits are asked for again with any vowels.
+- **South Tyrol's own names** (`italy/southtyrol.ts`), CC0, 0.2–0.7 s. IGMI holds the German names, but a search on them
+  takes 7 to 15 seconds. The province's service finds German, Italian and Ladin, and gives heights.
+- **Tirol: the state's names** (`austria/tirol.ts`), "Orts- und Flurnamen Tirol", CC BY 4.0, 0.1–0.5 s: 28 000 summits, passes,
+  glaciers, waters, huts and villages, many with heights. Found in Austria's INSPIRE catalogue. The app says "Austria
+  (Tirol)", from the source's `part`.
+- **Typed without special letters:** few hits are asked for again with `ss` for `ß` and any vowels (`loosely`).
+- **Two sources for one country:** both are asked at once. If one fails, the other's places show, kept for a minute only.
+- **Merging** compares every spelling now (Ortler and Ortles are one), and a peak and its glacier of the same name are two.
+- **Not found:** German valley names in South Tyrol (its service has none). Places from IGMI have no municipality.
+
 ## Later
 
 - Sweden, from Lantmäteriet's Ortnamn Direkt with a key in the Worker's secrets: `sweden/lantmateriet.ts`, SWEREF 99
   TM to WGS84, and merging at the Norwegian border (decision 8).
-- Austria, from BEV's open names (CC BY 4.0, a download only), and names in packs: both need an index built from
-  downloads.
+- The rest of Austria, when an official live search opens (decision 13).
+- Names in packs: they need an index built from downloads.
 - Saved points (a pin with a name), which search would then find.
 - OpenStreetMap's huts and trailheads (ODbL: a derived database must stay open; fine for us, but its own decision).
 - Search by what, not only by name: "huts near here", "peaks over 2000 m in view".
@@ -375,6 +400,8 @@ release note.
 - Per-view kind weights (paddling: lakes and rivers first).
 
 ## Status
+
+- 2026-12-22: France, Italy and Tirol built (four adapters, saved answers, tests). Decision 13: no index of our own.
 
 - 2026-12-20: built: core (`places.ts`, `coords.ts`), the two adapters with saved answers, the Worker's
   `/api/search`, the field, the setting, the docs. Checked in the browser on desktop and at 375 px: "galdhopiggen"
