@@ -124,7 +124,7 @@ function* along(a: MapSource, b: MapSource) {
 
 /**
  * The places where the two maps' rule holds, none if their countries don't meet: inside either country, or in a sliver
- * between the two outlines (within 1 km of both); not near a third country with a map of its own, where that pair's
+ * between the two outlines (within 1 km of both); not near a third country, where that pair's
  * rule holds (Austria and Italy, at the Reschen pass).
  */
 function placesBetween(a: MapSource, b: MapSource, others: Shape[]): LatLon[] | undefined {
@@ -161,9 +161,10 @@ test('Auto: where two national maps meet, every place gets one of them', () => {
         // and our own drawing of Italy, never cut, fills them online.
         const exact = (m: MapSource) => m.outline!.tolerance < 0.001;
         if (Math.max(a.growKm!, b.growKm!) <= 0 && exact(a) !== exact(b)) continue;
-        const others = maps
-          .map((m) => m.outline!)
-          .filter((o) => o.name !== a.outline!.name && o.name !== b.outline!.name);
+        // Also a country without a map in this stack (Italy has no photos): its border is not this pair's.
+        const others = MAPS.flatMap((m) => (m.outline && m.growKm !== undefined ? [m.outline] : [])).filter(
+          (o) => o.name !== a.outline!.name && o.name !== b.outline!.name,
+        );
         // The places depend on the outlines only, and several maps share one: worked out once.
         const key = [a.outline!.id, b.outline!.id, ...others.map((o) => o.id)].join();
         if (!walked.has(key)) walked.set(key, placesBetween(a, b, others));

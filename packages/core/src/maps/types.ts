@@ -56,8 +56,6 @@ export type Variant = {
   /** Pack bytes per tile, KB at zoom 12 and coarser, 13, 14, 15 and finer (packs.ts); default 30. */
   packKb?: [number, number, number, number];
   over?: Overlay[];
-  /** `false`: drawn wherever it has tiles, in Auto too (basemap.at's orthophoto, 404 past Austria). */
-  cut?: false;
 };
 
 /** A grey edition without tiles of its own: the topo map drawn at saturation −1 (BEV, IGN, IGMI). */

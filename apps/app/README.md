@@ -149,6 +149,9 @@ WebGL2 is required; there is no CPU fallback.
   the hour, the day's sun (`ui/SunDay.tsx`), the avalanche forecast for that slope, and observations and stations
   nearby. Its graphs (`ui/chart.ts`, d3) cover the slider's whole span: the past day by day, the forecast hour by hour.
   Weather values are at the model's ground height, not the point's.
+  A tap on a name or a sign of the maps we draw ourselves (`map/nameAt.ts`; also over imagery) opens the card for that
+  summit, hut or place, with its name, what it is and its height where the tiles have it. While drawing a route the
+  tapped spot itself counts.
 - **Weather stations** (`stations.ts`): each station shows what the weather layer shows, in the same colours. The
   station card has its latest values and what it measured hour by hour, carried on by the forecast at its spot
   (`ui/StationTimeline.tsx`). The networks are in [packages/adapters](../../packages/adapters/README.md#weather-stations).
@@ -180,7 +183,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 
 - **Base maps** (one file per map in `packages/core/src/maps/`, its README for adding one): **Topo**, **Topo grey** and
   **Satellite** stack each country's own map over a map for everywhere (OpenTopoMap, Esri's imagery), so there is no
-  choice to make; each map can still be picked by name, with its grey, imagery or winter edition. The stacks, the greys
+  choice to make (imagery: France, Switzerland and Austria have their own photos); each map can still be picked by name, with its grey, imagery or winter edition. The stacks, the greys
   of maps without one (the colour map at saturation −1) and each map's boxes are made from the maps' files, in the
   order of `maps/index.ts` (the first on top where two meet). In a stack each national map is drawn only in its own
   country, grown or shrunk by its `growKm` (`map/tileMask.ts` clips the tiles across the border and never fetches those

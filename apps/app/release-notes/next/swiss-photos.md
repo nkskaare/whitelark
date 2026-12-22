@@ -1,0 +1,2 @@
+- Satellite: Switzerland's own aerial photos from swisstopo, 10 to 25 cm, sharper than before. They can go in offline packs too.
+- Satellite: no more white patches in the neighbouring countries along Austria's and France's borders.

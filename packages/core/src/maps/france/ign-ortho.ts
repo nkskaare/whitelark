@@ -1,9 +1,9 @@
 // IGN's aerial photos of France (BD ORTHO), straight from IGN's open WMTS on the Géoplateforme: no key, CORS open, no
-// rate limit (cartes.gouv.fr). Past France, IGN serves coarser satellite images: kept to France, over Esri's. IGN's topo
-// map is our own drawing of its data (ign-data.ts). Not in packs until IGN's terms for tiles kept on a device are read
+// rate limit (cartes.gouv.fr). Zoomed in, its tiles are white a little past the border: cut at IGN's own border, over
+// Esri's. IGN's topo map is our own drawing of its data (ign-data.ts). Not in packs until IGN's terms for tiles kept on a device are read
 // (docs/PLAN-france.md, decision I).
 import type { MapSource } from '../types';
-import { FRANCE } from './outline';
+import { FRANCE_DRAWN } from './outline';
 
 export class IgnOrtho implements MapSource {
   readonly id = 'ign-ortho';
@@ -16,8 +16,8 @@ export class IgnOrtho implements MapSource {
     packable: false,
     note: "Tiles kept on a device: the Géoplateforme's terms not read yet",
   };
-  readonly outline = FRANCE;
-  readonly growKm = 1;
+  readonly outline = FRANCE_DRAWN;
+  readonly growKm = 0; // white past the border
   readonly hillshade = false;
   readonly variants: MapSource['variants'] = {
     satellite: {
