@@ -39,38 +39,6 @@ function picture(side: number, paint: (ctx: OffscreenCanvasRenderingContext2D) =
   return ctx.getImageData(0, 0, side * RATIO, side * RATIO);
 }
 
-/**
- * Rock as IGMI draws it: hachures down the slope. Repeated along the contour lines in rock (a `line-pattern`, whose
- * height is the line's width), so each stroke stands across the line, pointing downhill. Tapered strokes of their own
- * length and slant, so they don't line up like a comb.
- */
-const rockHachure = (start: number) => () => {
-  const w = 40,
-    h = 32,
-    ctx = new OffscreenCanvas(w * RATIO, h * RATIO).getContext('2d')!;
-  ctx.scale(RATIO, RATIO);
-  ctx.fillStyle = 'rgba(20,18,17,0.95)';
-  let seed = start;
-  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 5; i++) {
-    const x = 3 + (i + 0.6 * next()) * ((w - 6) / 5),
-      len = h * (0.55 + 0.45 * next()),
-      y0 = (h - len) * next(),
-      lean = (next() - 0.5) * 0.5 * len, // how far the foot is off the head: up to about 14 degrees
-      bow = (next() - 0.5) * 3, // a slight curve
-      thick = 1.1 + 0.9 * next();
-    const [x1, y1, x2, y2] = [x, y0, x + lean, y0 + len],
-      mx = x1 + 0.4 * (x2 - x1) + bow, // thickest above the middle, a wedge pointing downhill
-      my = y1 + 0.4 * (y2 - y1);
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.quadraticCurveTo(mx + thick, my, x2, y2);
-    ctx.quadraticCurveTo(mx - thick, my, x1, y1);
-    ctx.fill();
-  }
-  return ctx.getImageData(0, 0, w * RATIO, h * RATIO);
-};
-
 /** A bog: short level dashes in blue, every other row moved half a step. */
 const marsh = () =>
   picture(24, (ctx) => {
@@ -107,9 +75,6 @@ const PICTURES: Record<string, () => ImageData> = {
   ...Object.fromEntries(Object.entries(DOTS).map(([id, d]) => [id, () => draw(d)])),
   marsh,
   'marsh-brown': marshBrown,
-  'rock-hachure': rockHachure(11),
-  'rock-hachure-2': rockHachure(23),
-  'rock-hachure-3': rockHachure(37),
   ...Object.fromEntries(Object.entries(SIGNS).map(([kind, s]) => [`stop-${kind}`, sign(s.color, s.path)])),
 };
 

@@ -65,28 +65,27 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     },
     paint: { 'text-color': '#4a4540' },
   });
-  // Rock on the contour lines that cross it, where the data says rock: ticks down the slope (a wide line in short
-  // dashes), or IGMI's hachures, tapered strokes down the slope drawn as a picture along the line (patterns.ts), over
-  // the contour lines.
-  // Three rows to a line: on it, and set off half a stroke uphill and downhill, each its own scatter, so the rock
-  // fills in between the lines and is densest where they crowd, on the steepest rock.
-  const hachures = (id: string, picture: string, side: number) =>
+  // Rock on the contour lines that cross it, where the data says rock: ticks down the slope, the short dashes of a
+  // wide line. IGMI's way (`rockStrokes`): darker, and three rows to a line, on it and set off each side with shorter
+  // ticks, each in its own uneven rhythm, so the rock fills in between the lines without a comb's regularity.
+  const ticks = (id: string, side: number, dashes: number[]) =>
     line(
       id,
       'contour',
       {
-        'line-pattern': picture,
-        'line-opacity': by(12.5, 0.35, 14, side ? 0.6 : 0.85),
-        'line-width': by(13, 6, 14, 10, 15, 16, 16, 26, 17, 40),
-        'line-offset': by(13, 3 * side, 14, 5 * side, 15, 8 * side, 16, 13 * side, 17, 20 * side),
+        'line-color': '#2a2623',
+        'line-opacity': by(12.5, 0.3, 14, side ? 0.55 : 0.75),
+        'line-width': side ? by(13, 3, 14, 4, 16, 10) : by(13, 4, 14, 6, 16, 15),
+        'line-offset': by(13, 3 * side, 14, 4.5 * side, 16, 11 * side),
+        'line-dasharray': dashes,
       },
       { minzoom: side ? 13.5 : 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
     );
   const rock = paper.rockStrokes
     ? [
-        hachures('rock', 'rock-hachure', 0),
-        hachures('rock-up', 'rock-hachure-2', 1),
-        hachures('rock-down', 'rock-hachure-3', -1),
+        ticks('rock', 0, [0.13, 0.42, 0.18, 0.6, 0.11, 0.35, 0.15, 0.7]),
+        ticks('rock-up', 1, [0.16, 0.75, 0.12, 0.5, 0.2, 0.9]),
+        ticks('rock-down', -1, [0.14, 0.55, 0.19, 0.85, 0.12, 0.65, 0.17, 0.45]),
       ]
     : [
         line(

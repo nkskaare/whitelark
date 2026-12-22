@@ -1,2 +1,2 @@
 - Italy: a sharper topo map, drawn by us from IGMI's open data, without the logos. Mountain huts and bivouacs have a sign and their name. Springs and waterfalls are marked.
-- Italy's map draws slope edges in brown with teeth on the low side, rock as black strokes down the slope, and bigger scree dots, as on IGMI's own sheets.
+- Italy's map draws slope edges in brown with teeth on the low side, rock in denser, darker ticks down the slope, and bigger scree dots, as on IGMI's own sheets.

@@ -25,7 +25,8 @@ export interface Paper {
   /** Scarps (sudden steps in the slope) in this colour, with teeth on the low side where the tiles say which it is
    *  (`side`), as on IGMI's sheets. Else thin grey lines. */
   scarp?: string;
-  /** Rock as IGMI's hachures: tapered black strokes down the slope, over the contour lines. Else grey ticks. */
+  /** Rock as IGMI's hachures: darker ticks down the slope in three uneven rows, over the contour lines. Else grey
+   *  ticks on the lines. */
   rockStrokes?: true;
   /** The picture bogs are filled with (patterns.ts). */
   marsh: string;
