@@ -35,7 +35,8 @@ The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under
 - **Rock mask:** the thesis is given one. Ours is steep ground (over 42° that holds some over 52°) that lies on **bare ground
   in the mapping agency's own data**: IGN's OCS GE (CS1.2.1, rock and scree in one, the light grey on our France map),
   widened by 10 m, less its glaciers. The masks are a list in `pipeline/packs/rock_masks.py`, used only when the tiles are
-  cut: change one, run the builder again, and nothing is drawn or fetched anew.
+  cut: change one, run the builder again, and nothing is drawn anew. The list is the same for every country and names no
+  agency: the areas come from `pipeline/packs/sources/`, a file per agency (decision G).
 - **Walls** start at 58°, not 35°: nearly all of our mask is over 35°. Their strokes are drawn down from each ledge, not
   between matched points of two ledges, and ledges lie further apart than other strokes.
 - **Even tones within a face** come from plain spreading that stops at skeleton lines, not from "rotational LIC".
@@ -100,6 +101,10 @@ as in any height model.
 - E. **Only on the agency's bare ground, and not on its glaciers** (the user, 2026-12-22). Cliffs hidden among trees are lost;
   they matter less. A country without such data has steepness alone until we find some.
 - F. To decide after that round: whether it goes live, and for which areas.
+- G. **What an agency has mapped is asked for through one interface** (the user, 2026-12-22): a feature (outline, bare ground,
+  glacier) and a region (`FR-74`) in, areas out, in `pipeline/packs/sources/`. In Python beside the builders, not in
+  `packages/adapters`: the areas come as archives of GIS files that only a build reads, and the map builders read the same
+  ones.
 
 ## Next: a better rock mask
 
@@ -123,6 +128,8 @@ Photos would only decide where rock may be drawn. The strokes themselves stay me
 
 ## Later
 
+- Italy (the user, 2026-12-22): `sources/` needs a file for IGMI. Its database, which `build_igmi_map.py` reads, has rock,
+  scree and glaciers by province. Open 1 m heights are still to be found.
 - Compare it with a place where the rock drawing is open: Switzerland's national map, with swissALTI3D as the input.
 - Scree, which the Swiss maps draw as dots: also the right sign for the bare loose ground now drawn as rock.
 - Norway: the builder can read Kartverket's 1 m heights; there is no area for it yet.
