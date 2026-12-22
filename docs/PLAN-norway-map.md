@@ -12,8 +12,9 @@ the Alps, a drawing of our own from its open data need not lack anything its pap
   user said yes to 25 GB. They asked about 1, 4 or 8 m terrain, so it was tested against the 1 m: 4 m, which makes it 84 GB.
   The user chose 4 m, in batches.
 - 2026-12-22: the user said to **build all of Norway**. **It is built and checked** (steps 4 to 6): 4.72 GB, 611,658
-  tiles, the largest 131 kB, seen in the app at the places of step 7. Not in Auto, and not in the live bucket: both wait for
-  the user (decision G, step 7).
+  tiles, the largest 131 kB, seen in the app at the places of step 7. Not in Auto: that waits for the
+  user (decision G).
+- 2026-12-22: **in the live bucket** (the user said yes). The live Worker serves it once a version that knows the map is deployed.
 
 ## The sources
 
@@ -137,7 +138,7 @@ about 0.6 m.
 6. **In the app** (done 2026-12-22): zooms 4–14, the outline from our own tiles (`border.py`), "(trial)" out of the name,
    release note.
 7. **Compare with Kartverket's map**, side by side: Galdhøpiggen, Hemsedal, Lofoten, Lyngen, Hardangervidda, Oslo, Finnmarksvidda.
-   Then decision G, and the upload to the live bucket, asked for on its own.
+   Then decision G. (Uploaded to the live bucket 2026-12-22.)
 
 ### What building all of it showed
 
