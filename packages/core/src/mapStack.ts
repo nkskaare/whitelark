@@ -5,7 +5,7 @@
 import { basemap, type BasemapProvider } from './basemaps';
 import type { BBox } from './domain';
 import { boxAgainstShape, boxInShape, shape, type Shape } from './shapes';
-import { fromOurApi, type TileSource } from './tileSources';
+import { fromOurApi, isTileset, type TilesetTiles, type TileSource } from './tileSources';
 
 /** A map kept to its footprint: drawn inside the shape grown by `growKm` (shrunk, when negative). */
 export type TileArea = { shape: Shape; growKm: number };
@@ -22,6 +22,13 @@ export type StackLayer = {
   area?: TileArea;
   /** Is a tile wholly covered by the maps above it (so it need not be fetched)? */
   filled?: (b: BBox, z: number) => boolean;
+  /** The map zoom its drawing ends at, for the map under it (`TilesetTiles.drawnTo`). */
+  drawnTo?: number;
+  /** The map zoom it takes over at from our drawing above it, if it has relief of its own: from there it goes over our
+   *  hillshade, which would darken it twice, and over its neighbours, so its outline must be exact. */
+  ownReliefFrom?: number;
+  /** Our own vector maps above it that draw all of a tile: it need not be fetched where they can be reached. */
+  drawnBy?: (b: BBox, z: number) => TilesetTiles[];
   /** Where it is in the stack: underneath (its index in `under`), the map itself, or a layer on top. */
   role: { under: number } | 'own' | { over: number };
 };
@@ -74,12 +81,11 @@ export function tileArea(p: BasemapProvider): TileArea | undefined {
  * Is a tile wholly covered by these maps (the ones above a layer)? Kartverket's map fills Norway's land (its outline,
  * with a margin), swisstopo's Switzerland's; a map kept to its footprint fills nothing outside it. A map fills only from
  * its minzoom. Maps from our own API (prebuilt tile sets, relayed providers) never count: where it can't be reached, the
- * map under them must show. Nor do
- * transparent overlays (`layerOnly`: IGN's contour lines).
+ * map under them must show.
  */
 function fillTest(above: BasemapProvider[]): ((b: BBox, z: number) => boolean) | undefined {
   const tests = above
-    .filter((p) => p.tiles && !fromOurApi(p.tiles) && !p.layerOnly)
+    .filter((p) => p.tiles && !fromOurApi(p.tiles))
     .flatMap((p): ((b: BBox, z: number) => boolean)[] => {
       const minzoom = p.tiles!.minzoom ?? 0;
       const fills = p.fills ? shape(p.fills) : undefined;
@@ -99,6 +105,34 @@ function fillTest(above: BasemapProvider[]): ((b: BBox, z: number) => boolean) |
         : [];
     });
   return tests.length ? (b, z) => tests.some((t) => t(b, z)) : undefined;
+}
+
+/** Our own vector maps above a layer that hold a tile wholly inside their country. Not a fill: a pack has none of them,
+ *  and online they can be out of reach, so whoever fetches asks first whether they answer. `size`: the layer's tiles in
+ *  pixels, which says at what map zoom they show. */
+function drawnTest(above: BasemapProvider[], picked: BasemapProvider, size: number): StackLayer['drawnBy'] {
+  const ours = above.flatMap((p) => {
+    const { tiles, footprint } = p;
+    if (!tiles || !isTileset(tiles) || !tiles.vector || !footprint) return [];
+    // A picture's tiles of zoom z show from half a zoom before their own size: the last ones only shown under the drawing.
+    const to = p === picked ? undefined : tiles.drawnTo;
+    const last = to === undefined ? Infinity : Math.round(to + Math.log2(512 / size)) - 1;
+    return [{ tiles, country: shape(footprint.shape), last }];
+  });
+  return ours.length
+    ? (b, z) =>
+        ours
+          .filter((o) => z >= (o.tiles.minzoom ?? 0) && z <= o.last && boxInShape(o.country, b, FILL_MARGIN_KM))
+          .map((o) => o.tiles)
+    : undefined;
+}
+
+/** Where a map with its own relief shows in place of our drawing of the same country above it. */
+function reliefFrom(p: BasemapProvider, above: BasemapProvider[]): number | undefined {
+  if (p.hillshade || !p.footprint) return undefined;
+  for (const { tiles, footprint } of above)
+    if (tiles && isTileset(tiles) && tiles.drawnTo && footprint?.shape === p.footprint.shape) return tiles.drawnTo;
+  return undefined;
 }
 
 const stacks = new Map<string, StackLayer[]>();
@@ -123,6 +157,12 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
     bounds: p.bounds ?? coverageBox(p.coverage),
     area: typeof role === 'object' && 'under' in role ? tileArea(p) : undefined,
     filled: fillTest(above),
+    drawnTo: role !== 'own' && isTileset(tiles) ? tiles.drawnTo : undefined,
+    ownReliefFrom: reliefFrom(
+      p,
+      above.filter((a) => a !== provider),
+    ),
+    drawnBy: drawnTest(above, provider, tiles.tileSize),
     role,
   });
   const under = provider.under?.map((u) => ({ p: basemap(u.id), saturation: u.saturation ?? 0 })) ?? [];

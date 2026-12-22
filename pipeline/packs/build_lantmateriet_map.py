@@ -34,7 +34,7 @@ import shapely
 from pyproj import Transformer
 
 from lantmateriet_overview import overview
-from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, Layer, cut, join, write
+from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, Layer, cut, join, joined, write
 
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "lantmateriet"
@@ -206,20 +206,6 @@ def unpack() -> None:
                     while block := src.read(1 << 24):
                         dst.write(block)
                 part.rename(DATA / f"{t}_sverige.gpkg")
-
-
-def joined(f: Features) -> Features:
-    """The lines that say the same, end to end as one."""
-    groups: dict[tuple, list[int]] = {}
-    for i, p in enumerate(f.props):
-        groups.setdefault((f.zooms[i], *sorted(p.items())), []).append(i)
-    geoms, props, zooms = [], [], []
-    for (zoom, *_), at in groups.items():
-        lines = shapely.get_parts(shapely.line_merge(shapely.multilinestrings(shapely.get_parts(f.geoms[at]))))
-        geoms.append(lines)
-        props += [f.props[at[0]]] * len(lines)
-        zooms += [zoom] * len(lines)
-    return Features(f.layer, np.concatenate(geoms), props, np.array(zooms))
 
 
 def read(layer: Layer, box: tuple[float, ...]) -> Features | None:

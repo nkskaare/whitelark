@@ -1,11 +1,11 @@
 // The picker's entries (BasemapProvider, basemaps.ts) made from the maps (index.ts): each map's editions, a grey for a
-// national map without one, its overlays drawn in Auto, and an Auto stack per kind that two or more maps have. Coverage,
+// national map without one, and an Auto stack per kind that two or more maps have. Coverage,
 // bounds, footprints and `fills` come from the map's outline; the order of the stacks from the registry's.
 import type { BasemapKind, BasemapProvider } from '../basemaps';
 import type { BBox } from '../domain';
 import { growBox, shapeBox } from '../shapes';
 import { fromOurApi } from '../tileSources';
-import type { Desaturated, MapSource, Overlay, Variant } from './types';
+import type { Desaturated, MapSource, Variant } from './types';
 
 const WORLD: BBox = { south: -85, west: -180, north: 85, east: 180 };
 const KINDS: BasemapKind[] = ['topo', 'grey', 'satellite', 'winter'];
@@ -33,7 +33,6 @@ const desaturates = (m: MapSource): Desaturated | undefined =>
 const mainKind = (m: MapSource) => (['topo', 'satellite', 'grey', 'winter'] as const).find((k) => m.variants[k])!;
 
 export const variantId = (m: MapSource, k: BasemapKind) => (k === mainKind(m) ? m.id : `${m.id}${SUFFIX[k]}`);
-const overlayId = (m: MapSource, o: Overlay) => `${m.id}-${o.id}`;
 
 /** Where the map has data, and where its tiles are asked for: its outline's box (grown with the map). */
 function boxes(m: MapSource): { coverage: BBox[]; bounds?: BBox } {
@@ -41,9 +40,6 @@ function boxes(m: MapSource): { coverage: BBox[]; bounds?: BBox } {
   const box = growBox(shapeBox(m.outline), Math.max(0, m.growKm ?? 0));
   return { coverage: [box], bounds: box };
 }
-
-/** The overlays a map draws over its part of an Auto stack. */
-const autoOverlays = (m: MapSource): Overlay[] => (variant(m, 'topo')?.over ?? []).filter((o) => o.inAuto);
 
 /** A map as one layer of a stack of kind `k`: its own edition, or its topo greyed. */
 function layerOf(m: MapSource, k: BasemapKind): Under[] {
@@ -54,14 +50,6 @@ function layerOf(m: MapSource, k: BasemapKind): Under[] {
   if (base && m.variants.topo) return [{ id: m.id, saturation: BASE_SATURATION[k] }];
   if (k === 'grey' && desaturates(m) && m.variants.topo) return [{ id: m.id, saturation: -1 }];
   return [];
-}
-
-/** A map's layers in an Auto stack of kind `k`: itself, then its overlays over it. */
-function stackPart(m: MapSource, k: BasemapKind): Under[] {
-  const own = layerOf(m, k);
-  if (!own.length) return [];
-  const over = k === 'topo' || k === 'grey' ? autoOverlays(m) : (variant(m, k)?.over ?? []).filter((o) => o.inAuto);
-  return [...own, ...over.map((o) => ({ id: overlayId(m, o) }))];
 }
 
 export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
@@ -108,24 +96,6 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
           note: v.note ?? (k === mainKind(m) ? m.note : `${m.note}, ${k === 'grey' ? 'greyscale' : k}`),
           map: m,
         });
-        // Its overlays drawn in Auto: layers of their own there, kept to the map's footprint, never filling.
-        for (const o of v.over ?? [])
-          if (o.inAuto)
-            singles.push({
-              id: overlayId(m, o),
-              name: `${m.name} ${o.name.toLowerCase()}`,
-              label: m.name,
-              kind: k,
-              coverage,
-              ...(bounds && { bounds }),
-              tiles: o.tiles,
-              ...(footprint(m, v) && { footprint: footprint(m, v) }),
-              attribution: o.attribution ?? m.attribution,
-              hillshade: false,
-              packable: v.packable ?? m.terms.packable,
-              layerOnly: true,
-              map: m,
-            });
       } else if (k === 'grey' && desaturates(m)) {
         // A grey without tiles of its own: its topo at saturation −1, over the world map's grey.
         const d = desaturates(m)!;
@@ -138,7 +108,7 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
           attribution: m.attribution,
           hillshade: variant(m, 'topo')?.hillshade ?? m.hillshade,
           packable: variant(m, 'topo')?.packable ?? m.terms.packable,
-          under: [...(underByName(m, 'grey') ?? []), ...stackPart(m, 'grey')],
+          under: [...(underByName(m, 'grey') ?? []), ...layerOf(m, 'grey')],
           note: d.note ?? `${m.note}, greyscale`,
           map: m,
         });
@@ -151,7 +121,7 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
   const autos: BasemapProvider[] = [];
   for (const k of KINDS) {
     const base = baseOf(k);
-    const national = maps.filter((m) => m.outline && stackPart(m, k).length);
+    const national = maps.filter((m) => m.outline && layerOf(m, k).length);
     if (!base || national.length < 2) continue;
     const imagery = k === 'satellite';
     const countries = new Map<string, string[]>();
@@ -166,7 +136,7 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
       attribution: `Each country's own ${imagery ? 'imagery' : 'map'}, ${base.name} elsewhere`,
       hillshade: !imagery,
       packable: true,
-      under: [...layerOf(base, k), ...[...national].reverse().flatMap((m) => stackPart(m, k))],
+      under: [...layerOf(base, k), ...[...national].reverse().flatMap((m) => layerOf(m, k))],
       note: `${k === 'grey' ? 'Greyscale: weather colours stand out. ' : ''}The national ${imagery ? 'imagery' : 'map'} where there is one: ${which}; ${base.name} elsewhere`,
     });
   }

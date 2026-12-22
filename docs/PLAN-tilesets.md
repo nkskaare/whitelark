@@ -113,3 +113,5 @@ with basemap.at showing wherever BEV has no tile or the host can't be reached.
   points at. Decisions 4 and 5 above no longer hold.
 - 2026-12-21: a second set for Austria, `bev-topo` (vector, zooms 4–12, 29 MB), drawn over `bev-oek` when zoomed out
   (`docs/PLAN-austria.md`, "Readable zoomed out").
+- 2026-12-21: replaced by `bev-topo-14` (zooms 4–14, 0.57 GB). In Auto it is drawn to zoom 12.3 and `bev-oek` from there;
+  `bev-oek` is also for offline packs and for when the vector set can't be reached (`docs/PLAN-austria.md`, "Vectors at every zoom").

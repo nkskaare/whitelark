@@ -1,5 +1,5 @@
 // Austria's open web map: streets, paths, names, rock and glacier, no contour lines; under BEV, which has only zooms 8
-// to 15. The sharp version (512 px tiles drawn at 256). White past Austria: kept 1.5 km inside it, as BEV. Its
+// to 15. The sharp version (512 px tiles drawn at 256). White past Austria: kept 100 m inside it. Its
 // orthophoto (30 cm) is 404 past Austria, so it is drawn wherever it has tiles.
 import type { MapSource } from '../types';
 import { AUSTRIA } from './outline';
@@ -18,7 +18,7 @@ export class BasemapAt implements MapSource {
     packable: true,
   };
   readonly outline = AUSTRIA;
-  readonly growKm = -1.5;
+  readonly growKm = -0.1;
   readonly hillshade = true;
   readonly variants: MapSource['variants'] = {
     topo: {

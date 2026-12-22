@@ -1,1 +1,5 @@
-- Austria: the topo map is readable when zoomed out. Towns, mountains, lakes and valleys have names in a proper size, drawn by us from BEV's open data. Zoomed in, you still get BEV's own 1:50 000 map.
+- Austria's topo map is readable when you zoom out: we draw it there ourselves, from open data. Up close you get BEV's own map, now clearer: its shading is no longer drawn twice, and it reaches exactly to the border.
+- Prefer our drawing up close too? Pick "BEV redrawn" in the map layers: contour lines every 20 m, paths, lifts and buildings, and signs for summit crosses, avalanche barriers, springs, huts and more.
+- In Italy and Sweden, the topo map no longer loads other maps hidden under it.
+- The maps we draw ourselves have an explanation of their signs: the "i" at the base map in the map layers.
+- Austria's terrain (3D, slopes, hillshade) is finer and closer to the real heights.

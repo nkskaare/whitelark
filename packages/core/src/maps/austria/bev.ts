@@ -1,8 +1,9 @@
-// Austria's national map from BEV: the 1:250 000 (KM250-R) to zoom 12, the 1:50 000 (KM50-R, the ÖK 50) from 13,
-// where its text gets readable. Online, bev-topo.ts is drawn over it to zoom 12: a picture's text is too small there. Cut into one tile set by pipeline/packs/build_bev_map.py, hosted by us
+// Austria's national map from BEV as pictures: the 1:250 000 (KM250-R) to zoom 12, the 1:50 000 (KM50-R, the ÖK 50) from
+// 13, where its text gets readable. In Auto our own drawing (bev-topo.ts) lies over it to zoom 12, as a picture's text is too
+// small there. Offline packs hold this one at every zoom. Cut into one tile set by pipeline/packs/build_bev_map.py, hosted by us
 // (docs/PLAN-tilesets.md). Relief drawn in. basemap.at under it, where BEV has no tiles (below zoom 8, or where our
-// tile set can't be reached). Past the border BEV's sheets are empty, and Natural Earth's border is off by a kilometre
-// or more in places: kept 1.5 km inside Austria, where the map under it shows.
+// tile set can't be reached). Cut at the border: BEV's sheets go
+// on past it, where the neighbours' own maps are better.
 import type { MapSource } from '../types';
 import { AUSTRIA } from './outline';
 
@@ -17,7 +18,7 @@ export class Bev implements MapSource {
     packable: true,
   };
   readonly outline = AUSTRIA;
-  readonly growKm = -1.5;
+  readonly growKm = 0;
   readonly hillshade = false;
   readonly variants: MapSource['variants'] = {
     topo: {

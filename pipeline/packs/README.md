@@ -22,18 +22,20 @@ warped from KM50-R's 63 sheets (2.5 m), the zooms above from the ones below. Shr
 unreadable, hence the 1:250 000 there. WebP with transparency, so the map under it shows past BEV's sheets. The
 downloads and the file stay in `cache/` (git-ignored). Run it again when BEV publishes new sheets, then upload it.
 
-## Austria's topo map, zoomed out (`bev-topo`)
+## Austria's topo map (`bev-topo-14`)
 
 ```bash
-uv run build_bev_topo.py                                  # all of Austria: 300 MB downloaded once, then a minute
-uv run build_bev_topo.py --bbox 11.2 47.15 11.6 47.35     # a try around Innsbruck
+uv run build_bev_topo.py                                  # all of Austria: about 1.5 GB downloaded once
+uv run build_bev_topo.py --bbox 11.2 47.15 11.6 47.35     # a try around Innsbruck (downloads the same)
 ```
 
-Vector tiles from the data behind BEV's coarser maps (CC BY 4.0): the 1:500 000 (KM500-V) for zooms 4–8, the 1:250 000
-(KM250-V) for 9–12, in `cache/bev-topo.pmtiles` (29 MB). Drawn over `bev-oek` to zoom 12.3, because a picture's text
-shrinks with the map; from there BEV's 1:50 000 shows. The app draws it as Italy's; its map file is
-`packages/core/src/maps/austria/bev-topo.ts`, the reasons are in `docs/PLAN-austria.md`. For a new edition from BEV,
-change `EDITION` in the script. Upload it as any tile set.
+Vector tiles, zooms 4–14, in `cache/bev-topo-14.pmtiles`, from BEV's open data (CC BY 4.0): the 1:500 000 (KM500-V) for
+zooms 4–8, the 1:250 000 (KM250-V) for 9–12, and for 13–14 the landscape model (DLM: roads, paths, water, glaciers,
+lifts, huts, buildings, summit crosses, avalanche barriers, springs, names) with the 1:50 000's contour lines and
+forest (KM50-V). The downloads are about 4.6 GB. The app draws it as Italy's; its map file is `packages/core/src/maps/austria/bev-topo.ts`,
+the reasons are in `docs/PLAN-austria.md`. `bev-oek` is only for offline packs, and for when this set can't be reached.
+`--border cache/austria.geojson` writes only Austria's border, for the app's outline (`packages/core/scripts/outlines.ts`).
+For a new edition from BEV, change its date in `ZIPS` in the script. Upload it as any tile set.
 
 ## Italy's topo map (`igmi-topo`)
 
@@ -60,4 +62,38 @@ Vector tiles from Lantmäteriet's Topografi 10 (CC BY 4.0), zooms 11–14, and i
 is ordered by hand with a free account (the script's header says how) and put in `cache/lantmateriet/`, which needs about
 45 GB. Built in blocks that are kept (`--again` makes them anew). The app draws it as Italy's; its map file is
 `packages/core/src/maps/sweden/lantmateriet.ts`, the plan `docs/PLAN-sweden-map.md`. What the vector builders share is in
-`vector_tiles.py`.
+`vector_tiles.py`, and what those that build region by region (Italy, France) share in `regions.py`.
+
+## France's topo map (`ign-topo`)
+
+```bash
+uv run build_ign_map.py 074           # a try: Haute-Savoie, 0.7 GB downloaded, 4 minutes
+uv run build_ign_map.py all --tidy    # France: 96 departments, 53.8 GB downloaded, about 4 hours
+uv run build_ign_map.py all --border cache/france.geojson   # only its outline
+```
+
+Vector tiles from IGN's open databases (BD TOPO, contour lines, OCS GE; Licence Ouverte 2.0), zooms 8–14, and 4–7 made from
+those, in `cache/ign-topo.pmtiles`. Each department is built on its own (`cache/ign-parts/`) and then joined; `--tidy`
+deletes its downloads when it is built, and a run that stopped goes on with the departments that are left. The app
+draws it as Italy's; its map file is `packages/core/src/maps/france/ign-data.ts`, the plan `docs/PLAN-france.md`.
+**Upload it only with all of France in it:** the app shows no other map inside its outline (`FRANCE_DRAWN`,
+`packages/core/scripts/outlines.ts`), so the departments left out would be white.
+
+## Learned building them (2026-12-21)
+
+- **Try one region first** (Haute-Savoie, Aosta Valley), look at it in the browser beside the paper map, then build the
+  country. A country takes hours, so a fault found late costs a rebuild.
+- **Check the built tiles with a script, not by eye:** contour lines marked as ice or rock where there is none (or the
+  other way round), shapes past the border, the largest tile at each zoom. GEOS now and then put part of a cut line on
+  the wrong side: `mark()` in `regions.py` cuts on a 1 cm grid and stops the build if a line loses length.
+- **A region's data has its own faults:** a table it lacks (cable cars in flat country), shapes that can't be read,
+  contour lines of one point. The builder names them in its log and goes on; a region that fails keeps no part, and the
+  next run builds only those.
+- **Cut every shape at the country's border,** not only the contour lines: IGN's glaciers and lakes reach into Italy
+  and Switzerland (`docs/PLAN-france.md`, "To fix").
+- **Zoomed out, leave out the specks:** France's farmland woods made zoom 6 tiles of 325 kB. `overview.py` keeps woods
+  from about 3 by 3 pixels.
+- **Signs before spot heights** where the data is full of heights (Italy's `signsFirst`), or springs and waterfalls are
+  crowded out.
+- **Don't keep the downloads** (`--tidy`): they can be fetched again, and a country is tens of GB. Ask before a download
+  over 1 GB, and before any upload to the live bucket.

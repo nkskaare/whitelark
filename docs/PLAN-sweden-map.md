@@ -55,6 +55,44 @@ account:
 They are put in when the blocks are joined, in place of the blocks' own zooms 8–10. The 1:50,000 and 1:100,000 maps are
 not needed: Topografi 10 takes over at zoom 11.
 
+## Lantmäteriet's own map up close (looked into 2026-12-21, not built)
+
+Asked by the user, after Austria got its paper map back up close. **The user said no to the 1:50 000 (2026-12-21): not the
+map they are after.** Sweden keeps our own drawing. Lantmäteriet's own pages say:
+
+- **[Karta 1:50 000 Nedladdning, raster](https://geotorget.lantmateriet.se/geodataprodukter/karta-150k-nedladdning-raster):**
+  free, CC0, GeoTIFF or PNG, the whole country, new files every month, ordered with a Geotorget account. Made for print,
+  5 m a pixel, so sharp to about zoom 13 or 14 and soft past it. Contour lines every 10 m in the mountains, trails, spot
+  heights, bogs, and **bare rock and boulder ground**, which our map lacks.
+- **Karta 1:10 000, raster:** 1 m a pixel, 92.5 GB: too much to host.
+- **Fjällkartan** (the old mountain map) is no longer made.
+
+Topografi 50 as vectors is the data behind the 1:50 000, so its rock and boulder ground could instead be added to our own map.
+Not checked: how either looks in the mountains (no sample without an account), and the size of the files.
+
+### The map on Min karta (the one the user meant)
+
+**Decided 2026-12-21 (the user): no.** It is the same map as ours, drawn differently, so there is no point in hosting it.
+Sweden keeps our own drawing. What was found:
+
+[Topografisk webbkarta Nedladdning, raster](https://geotorget.lantmateriet.se/geodataprodukter/topografisk-webbkarta-nedladdning-raster-api):
+the same map as Min karta, as pictures. The free live service closes, this download stays.
+
+- **Licence:** CC BY 4.0, free ([its own terms](https://www.lantmateriet.se/globalassets/geodata/geodataprodukter/anvandningsvillkor-for-twk_nedladdning.pdf)).
+  Copying, changing and spreading it is allowed. It may hold personal data (address points, only at the finest zoom), and whoever
+  hosts it answers for that under GDPR: leave the finest zoom out.
+- **Form:** one GeoPackage of PNG tiles for all of Sweden, in Web Mercator, zooms 5–17 (256 px): 156 GB, and the grey one 139 GB.
+  New every three months. Needs a Geotorget order and login. Not tested: reading only the tiles we want out of it by byte range.
+- **Against our map at Kebnekaise:** no rock, scree or shading in it either. It is drawn from the same data (Topografi 10 and 50).
+  What makes it look different: contour lines every 10 m already at zoom 12.8 (ours every 25 m until 14.5), white glaciers with strong blue
+  lines, hut names earlier, Sami names next to the Swedish, and no hillshade.
+
+Two ways there, if it comes up again:
+
+1. **Draw ours more like it**: colours and names in the app. Contour lines every 10 m are in our tiles from
+   zoom 14, so zooms 12 and 13 must be built again for them.
+2. **Host the pictures:** works in offline packs too, but a very large download, and more to store.
+
 ## Terrain
 
 Sweden's 3D terrain, relief and slope angles come from Mapterhorn. AWS's tiles fitted the contour lines badly and had a

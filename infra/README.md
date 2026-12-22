@@ -33,7 +33,7 @@ User-Agent: put `SEARCH_CONTACT=` (your e-mail address or site) in `infra/.env`;
 `docs/PLAN-tilesets.md`. Maps we cut ahead ourselves, one PMTiles file each at `tilesets/<name>.pmtiles` in the bucket,
 which the Worker serves tile by tile at `/api/tilesets/<name>/{z}/{x}/{y}`. The largest is Austria's national map from
 BEV (`bev-oek`), built by `pipeline/packs/build_bev_map.py` (about 40 GB downloaded once from BEV, a 4–5 GB file, never
-in git); the smallest its zoomed-out map (`bev-topo`, 29 MB, `build_bev_topo.py`). All of them:
+in git): the app shows it up close and in offline packs, and `bev-topo-14` (`build_bev_topo.py`) zoomed out. All of them:
 `pipeline/packs/README.md`. Where the bucket has no tile, the Worker answers 404 and the app shows basemap.at there.
 
 A set is seen once it is in the bucket the Worker reads:

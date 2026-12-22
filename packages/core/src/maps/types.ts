@@ -33,15 +33,11 @@ export type Terms = {
   note?: string;
 };
 
-/** A transparent layer over one edition: IGN's contour lines, swisstopo's ski routes. */
+/** A transparent layer over one edition, drawn with the map picked by name: swisstopo's ski routes. */
 export type Overlay = {
-  /** Its part of the map's id (`ign` + `contours` → `ign-contours`); needed when drawn in Auto. */
-  id?: string;
   name: string;
   tiles: TileSource;
   attribution?: string;
-  /** Drawn in Auto too, right over its map and kept to the same footprint; else only with the map picked by name. */
-  inAuto?: boolean;
 };
 
 /** One edition of a map: its topo, grey, satellite or winter map. */

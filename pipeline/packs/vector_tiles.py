@@ -76,6 +76,43 @@ class Features:
         return self.levels[z]
 
 
+def joined(f: Features) -> Features:
+    """The lines that say the same, end to end as one."""
+    groups: dict[tuple, list[int]] = {}
+    for i, p in enumerate(f.props):
+        groups.setdefault((f.zooms[i], *sorted(p.items())), []).append(i)
+    geoms, props, zooms = [], [], []
+    for (zoom, *_), at in groups.items():
+        lines = shapely.get_parts(shapely.line_merge(shapely.multilinestrings(shapely.get_parts(f.geoms[at]))))
+        geoms.append(lines)
+        props += [f.props[at[0]]] * len(lines)
+        zooms += [zoom] * len(lines)
+    return Features(f.layer, np.concatenate(geoms), props, np.array(zooms))
+
+
+def clip(geoms: np.ndarray, box: tuple[float, float, float, float]) -> np.ndarray:
+    """The shapes' parts inside the box. The quick way fails on a rare shape that simplifying left broken: that one is
+    repaired and cut the slow way."""
+    try:
+        cut = shapely.clip_by_rect(geoms, *box)
+    except shapely.errors.GEOSException:
+        if len(geoms) == 1:
+            cut = shapely.intersection(shapely.make_valid(geoms), shapely.box(*box))
+        else:
+            half = len(geoms) // 2
+            return np.concatenate([clip(geoms[:half], box), clip(geoms[half:], box)])
+    # A cut or repaired area can come with stray lines and points: only the areas are kept, of a line the lines.
+    for i in np.flatnonzero(shapely.get_type_id(cut) == shapely.GeometryType.GEOMETRYCOLLECTION):
+        parts = shapely.get_parts(cut[i : i + 1])
+        while any(p.geom_type == "GeometryCollection" for p in parts):
+            parts = shapely.get_parts(parts)
+        size = shapely.get_dimensions(geoms[i])
+        parts = shapely.get_parts([p for p in parts if shapely.get_dimensions(p) == size])
+        whole = {0: shapely.multipoints, 1: shapely.multilinestrings, 2: shapely.multipolygons}[size]
+        cut[i] = whole(parts)
+    return cut
+
+
 def cut(features: list[Features], tiles: Iterable[mercantile.Tile]) -> list[tuple[int, bytes, dict[str, int]]]:
     """The tiles as (id, gzipped tile, each layer's size), those with nothing in them left out."""
     out = []
@@ -90,7 +127,7 @@ def cut(features: list[Features], tiles: Iterable[mercantile.Tile]) -> list[tupl
             hits = np.sort(tree.query(shapely.box(*box)))
             if not len(hits):
                 continue
-            clipped = shapely.clip_by_rect(geoms[hits], *box)
+            clipped = clip(geoms[hits], box)
             clipped = shapely.transform(clipped, lambda c, b=b, u=unit: np.round((c - [b.left, b.bottom]) / u))
             for g, i in zip(clipped, keep[hits], strict=True):
                 if g.is_empty:

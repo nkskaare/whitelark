@@ -233,7 +233,50 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
 It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 is readable. A new set beside
 `bev-oek`, which is unchanged: installed apps keep working, and where `bev-topo` can't be reached the picture map shows.
 
-**Why not vector all the way in:** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets so far, none in the
-west. When it is complete, zooms 13 and up can be drawn as well.
+**Changed the same day** (below): the set is now `bev-topo-14`, which also has zooms 13 and 14, for "BEV redrawn" picked by name.
 
-**Not done:** offline packs keep pictures, so in a pack Austria zoomed out is still BEV's small text.
+## Vectors at every zoom (2026-12-21)
+
+**Decided** (asked by the maintainer): Austria is drawn from vectors all the way in, as Italy and Sweden.
+
+**Changed after seeing it** (the maintainer): in Auto, BEV's own 1:50 000 is back up close, for its rock, scree and marked
+trails, which no open vector data has for the whole country. The vectors draw to zoom 12.3 (`drawnTo` in `bev-topo.ts`).
+Picked by name, "BEV redrawn" is drawn at every zoom. The finer terrain (Mapterhorn) stays.
+
+**BEV's map lies over our hillshade there** (`ownReliefFrom` in `mapStack.ts`). It has relief drawn in, and ours on top
+darkened it twice. Lying above everything, it also covers the neighbours' maps, so it must be cut exactly at the border.
+Natural Earth's outline was off by 740 m typically and 3.3 km at worst, so Austria's is now BEV's own border from the
+1:250 000 (`VERWALTUNGSGRENZEN_F`), kept to 50 m: 5,829 points, about 27 kB more to load.
+
+**Where the data comes from.** BEV's 1:50 000 as vector data (KM50-V) has only 10 of 63 sheets, but two other open BEV
+sets cover all of Austria: the landscape model (DLM, near 1:10 000: roads, paths, water, glaciers, lifts, huts, names) and
+the contour lines (every 20 m) and the forest of the 1:50 000. Zooms 13 and 14 are made from those. Towns are their buildings there
+(4.6 million, 2.6 GB of downloads): the 1:250 000's ground under towns cut straight through them, so it ends at zoom 12.
+
+The forest was first ESA WorldCover's (from satellites), as the DLM has none and the 1:250 000's was off by hundreds of
+metres around Innsbruck. BEV's own (`KM50-V_WALD`) replaced it: its edges are the paper map's. BEV doesn't say what its codes
+are, so they were held against the paper map at 415 places over the country: 1 and 3 are green there (97–98 %), 2 and 4
+are clearings.
+
+**Compared with the paper map** (Kalkkögel, Nordkette, Stubai). The first try lost much that the DLM does have. Added from
+it: summit crosses, avalanche and rockfall barriers, springs, waterfalls, caves, inns, hunting huts, chapels, churches,
+wayside crosses, castles, ruins, towers, monuments, lift and railway stations, car parks, radio masts, goods cableways, and
+the huts' heights. Summits and passes have a dot with the name beside it, so more names find room. The signs are explained
+behind the "i" at the base map (`ui/MapSigns.tsx`).
+
+**What the paper map has and ours hasn't,** as no open vector data covers it for all of Austria: the rock drawing, scree
+dots, the green marking of hiking trails and their numbers, spot heights, and fences. The 1:250 000's rock areas are used
+to zoom 12 only: up close they lie visibly wrong. BEV publishes KM50-V sheet by sheet, with rock, scree and marked trails:
+10 of 63 sheets so far, a source for later. **Not done, on purpose:** reading rock off the pictures. It was tried against
+such a sheet: about half of what it found was right. The map shows only what the data says.
+
+**A new set name, `bev-topo-14`.** The first set, `bev-topo`, ends at zoom 12. Had the name stayed, an app meeting the old
+file would find a set that answers, and "BEV redrawn" would have nothing finer from zoom 13. Now it finds no set, and BEV's
+pictures show until the new file is uploaded (done 2026-12-21; the live Worker serves it once this is released).
+
+**No more double downloads.** Pictures under one of our own vector maps used to load as well, unseen. Now the app asks
+once whether the vector set answers there, and skips the pictures if it does (`drawnBy` in `mapStack.ts`, `answers` in
+`tileFetch.ts`). It holds for Italy and Sweden too.
+
+**What the pictures are for:** `bev-oek` shows up close in Auto, offline packs hold it (pictures only), and it shows where
+our set can't be reached. basemap.at alone would leave packs without contour lines.

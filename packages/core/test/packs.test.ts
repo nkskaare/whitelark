@@ -44,8 +44,7 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'bev-topo',
     'igmi',
     'igmi-topo',
-    'ign',
-    'ign-contours',
+    'ign-topo',
     'swisstopo',
     'lantmateriet-topo',
     'kartverket',
@@ -57,14 +56,40 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
   );
 });
 
-test("in France: OpenTopoMap skipped under IGN, and IGN's contour lines drawn over it, never filling it", () => {
+test('under a map we draw ourselves, pictures wait until it does not answer; a pack still has them', () => {
+  const inside = mercatorBox(13, 4356, 2872); // Innsbruck
+  const names = (id: string, b = inside, z = 12, map = 'topo') =>
+    stackLayers(basemap(map))
+      .find((l) => l.map.id === id)!
+      .drawnBy?.(b, z)
+      .map((t) => t.tileset);
+  assert.deepEqual(names('opentopomap'), ['bev-topo-14']);
+  assert.deepEqual(names('basemap-at'), ['bev-topo-14']);
+  assert.deepEqual(names('bev'), ['bev-topo-14']);
+  assert.deepEqual(names('bev', inside, 13), [], 'the drawing ends at zoom 12.3: from there the pictures show');
+  assert.deepEqual(names('bev', inside, 15, 'bev-topo'), ['bev-topo-14'], 'picked by name, it is drawn at every zoom');
+  const relief = (map: string) => stackLayers(basemap(map)).find((l) => l.map.id === 'bev')!.ownReliefFrom;
+  assert.equal(relief('topo'), 12.3, 'from there it goes over our hillshade');
+  assert.equal(relief('bev-topo'), undefined);
+  assert.deepEqual(names('igmi'), []);
+  assert.deepEqual(names('bev', OTZTAL), [], 'across the border they are needed');
+  assert.equal(names('kartverket'), undefined);
+  assert.ok(packTileLayers(basemap('topo'), 13, 4356, 2872).some((t) => t.layer.map.id === 'bev'));
+});
+
+test('in France: our drawing over OpenTopoMap, which a pack takes', () => {
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(6.84, 45.92, 6.85, 45.93), 14)]; // Chamonix
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
     [
-      ['ign', 'whole'],
-      ['ign-contours', 'whole'],
+      ['opentopomap', 'whole'], // only for where our drawing doesn't answer
+      ['ign-topo', 'whole'],
     ],
+  );
+  assert.deepEqual(
+    packTileLayers(basemap('topo'), z, x, y).filter((t) => t.layer.map.id === 'ign-topo'),
+    [],
+    'vector tiles never go in a pack',
   );
 });
 

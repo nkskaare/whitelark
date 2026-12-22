@@ -57,8 +57,6 @@ export type BasemapProvider = {
    * is shrunk. Shrink less than MapView's FILL_MARGIN_KM (3 km), or a map underneath is skipped where this one isn't.
    */
   footprint?: { shape: string; growKm: number };
-  /** Only a layer of other maps (IGN's contour lines over Plan IGN): not offered on its own in the picker. */
-  layerOnly?: boolean;
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
   over?: { name: string; tiles: TileSource }[];
   note?: string;
@@ -76,12 +74,15 @@ export const DEFAULT_BASEMAP = 'topo';
 /**
  * Ids saved by older versions. Kartverket's map was "Topo" ("kartverket-topo"), now the national maps everywhere.
  * Kartverket's grey was "kartverket-greyscale" and basemap.at's orthophoto "basemap-ortho", before every edition's id
- * followed its map's (maps/derive.ts). The oldest "kartverket-grey" (then Topo grey) is Kartverket's grey again.
+ * followed its map's (maps/derive.ts). France's was Plan IGN ("ign"), now our own drawing. The oldest "kartverket-grey"
+ * (then Topo grey) is Kartverket's grey again.
  */
 export const RENAMED_BASEMAPS: Record<string, string> = {
   'kartverket-topo': 'topo',
   'kartverket-greyscale': 'kartverket-grey',
   'basemap-ortho': 'basemap-at-ortho',
+  ign: 'ign-topo',
+  'ign-grey': 'ign-topo-grey',
 };
 
 /** The most layers any base map draws under and over its own: MapView makes that many. */
@@ -91,8 +92,7 @@ export const MAX_OVER = Math.max(...BASEMAPS.map((p) => p.over?.length ?? 0));
 const meets = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
 
 /** Providers usable for an area: covering it, and not waiting for a key. */
-export const basemapsFor = (area: BBox) =>
-  BASEMAPS.filter((p) => !p.layerOnly && p.coverage.some((c) => meets(c, area)));
+export const basemapsFor = (area: BBox) => BASEMAPS.filter((p) => p.coverage.some((c) => meets(c, area)));
 
 export const basemap = (id: string) =>
   BASEMAPS.find((p) => p.id === (RENAMED_BASEMAPS[id] ?? id)) ?? BASEMAPS.find((p) => p.id === DEFAULT_BASEMAP)!;

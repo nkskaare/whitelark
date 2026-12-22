@@ -1,0 +1,17 @@
+/* The list of map signs (MapSigns.tsx), in two columns. */
+.map-signs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 8px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  & svg {
+    flex: none;
+  }
+}

@@ -1,12 +1,13 @@
 // The vector maps' small pictures, drawn here when MapLibre first asks for one, so there is no image file to host: the
 // dots of scree and moraine, after IGMI's signs (docs/PLAN-italy-map.md), the dashes of bogs, and the signs of huts,
-// shelters, emergency phones and fords.
+// summit crosses, springs and the like (signs.ts).
 import type { Map as MlMap } from 'maplibre-gl';
+import { SIGNS } from './signs';
 
 /** Each pattern: the picture's side in screen pixels, how many dots, and their radius from and to. */
 const DOTS: Record<string, { side: number; count: number; radius: [number, number] }> = {
-  'dots-scree': { side: 96, count: 81, radius: [0.35, 0.65] },
-  'dots-moraine': { side: 96, count: 64, radius: [0.5, 1] },
+  'dots-scree': { side: 96, count: 64, radius: [0.6, 1.1] },
+  'dots-moraine': { side: 96, count: 49, radius: [0.9, 1.7] },
 };
 const RATIO = 2;
 
@@ -74,18 +75,15 @@ const PICTURES: Record<string, () => ImageData> = {
   ...Object.fromEntries(Object.entries(DOTS).map(([id, d]) => [id, () => draw(d)])),
   marsh,
   'marsh-brown': marshBrown,
-  'stop-hut': sign('#1f1d1b', 'M9 2 L16 8 H14 V15 H4 V8 H2 Z'), // a house
-  'stop-shelter': sign('#1f1d1b', 'M3 15 V8 L15 3 V15 H13 V8 L5 10 V15 Z'), // a roof on posts, open in front
-  'stop-phone': sign('#c0342b', 'M3 3 H15 V15 H3 Z M8 5 V8 H5 V10 H8 V13 H10 V10 H13 V8 H10 V5 Z'), // a cross for help
-  'stop-ford': sign(
-    '#2f76a6',
-    'M2 6 Q5.5 3 9 6 T16 6 V8 Q12.5 11 9 8 T2 8 Z M2 11 Q5.5 8 9 11 T16 11 V13 Q12.5 16 9 13 T2 13 Z',
-  ),
+  ...Object.fromEntries(Object.entries(SIGNS).map(([kind, s]) => [`stop-${kind}`, sign(s.color, s.path)])),
 };
 
-/** Gives the map the pictures its vector maps ask for. */
+/**
+ * Gives the map the pictures its vector maps ask for. By the resolver, which the tile waits for: the "styleimagemissing"
+ * event comes after the tile has its answer, so the first tile with a hut would be drawn without its sign.
+ */
 export function addPatterns(m: MlMap) {
-  m.on('styleimagemissing', ({ id }) => {
+  m.setMissingStyleImageResolver(async (id) => {
     if (PICTURES[id] && !m.hasImage(id)) m.addImage(id, PICTURES[id](), { pixelRatio: RATIO });
   });
 }

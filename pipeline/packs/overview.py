@@ -21,7 +21,7 @@ OVERVIEW = range(4, 8)
 FROM = 8  # the tiles it is made of
 CLOSE = 400  # woods nearer than twice this (Web Mercator metres) become one
 # The areas: the smallest shown, in tile units².
-AREAS = {"land": 0, "wood": 60, "ice": 12, "water": 12}
+AREAS = {"land": 0, "wood": 500, "ice": 12, "water": 12}  # wood: about 3 by 3 pixels, or farmland fills the tiles
 # The lines: the first zoom of each kind (None: a river).
 LINES = {"stream": {None: 6}, "road": {"motorway": 5, "main": 7}}
 

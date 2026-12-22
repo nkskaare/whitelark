@@ -7,6 +7,37 @@ Auto stacks (`topo`, `grey`, `satellite`), the grey of a map without one, the ov
 bounds from the country's outline, the relays and tile sets the Worker serves, pack sizes, and how many layers the
 map makes (`MAX_UNDER`). Plan and decisions: `docs/PLAN-maps.md`.
 
+## The maps we have, and why (2026-12-22)
+
+How to choose a country's map is in AGENTS.md ("Choosing a country's base map"): the mapping agency's paper map up close
+where its licence lets us host it and keep it on a device, our own drawing of the agency's open vector data elsewhere,
+OpenTopoMap where a country has neither.
+
+| Country     | Up close                                      | Zoomed out                | The paper map                                                                                                                                        |
+| ----------- | --------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Norway      | Kartverket's topo map (CC BY 4.0)             | the same                  | Is what we show.                                                                                                                                     |
+| Switzerland | swisstopo's national map (open, with credit)  | the same                  | Is what we show, with the winter map.                                                                                                                |
+| Austria     | BEV's 1:50 000 (KM50-R, CC BY 4.0), from 12.3 | our drawing of BEV's data | The printed ÖK 50 is sold; its digital twin KM50-R is open. It holds the rock and scree BEV's vector data lacks.                                     |
+| Sweden      | our drawing of Lantmäteriet's Topografi 10    | Topografi 250 and 1M      | The 1:50 000 raster is CC0 but made for print, and was not the map wanted; Min karta's map is the same data as ours, drawn differently.              |
+| Italy       | our drawing of IGMI's DBSN (ODbL)             | made from the same        | The 1:25 000 sheets ("Serie 25 DBSN automatica") are drawn by a program from the DBSN and sold; no open licence found. IGMI's web map is under ours. |
+| France      | our drawing of IGN's BD TOPO (Etalab 2.0)     | made from the same        | SCAN 25: a public app, free or paid, needs a signed licence, and the tiles sit behind a key. Plan IGN was dropped for our drawing.                   |
+| Elsewhere   | OpenTopoMap (CC BY-SA)                        | the same                  | —                                                                                                                                                    |
+
+What we learned making them:
+
+- **A paper map holds what vector data lacks:** drawn rock, cliffs, gullies and small features of the ground. Our
+  drawings have only what the agency's data has: IGMI's rock areas (none in Aosta Valley), BEV's and IGN's bare ground,
+  IGN's crevasses (from Plan IGN's tiles). No agency's open data we found has cliffs as such: IGMI's _scarpata_ is any
+  step in the slope, a road's bank too.
+- **Only the agency's data.** Cliffs from OpenStreetMap lay round flat ground by lakes; cliffs worked out from the
+  contour lines and rock traced from pictures were wrong too. All were taken out. A gap is better than a wrong cliff.
+- **Vector tiles are small and sharp, and the look is ours:** one set gives the topo and grey maps, and a change of
+  style (`apps/app/src/map/vector/papers.ts`) needs no new tiles. A paper map is pictures: fixed, larger, and soft past
+  its scale.
+- **A drawing of a country must hold all of its outline,** cut at the border: the app shows no other map inside it, and
+  whatever lies past the border is drawn over the neighbour's map.
+- How the sets are built, and what went wrong building them: `pipeline/packs/README.md`.
+
 ## Adding a map
 
 1. **Read the terms.** The licence, whether tiles may be kept on a device (`terms.packable`), and whether the
@@ -19,8 +50,10 @@ map makes (`MAX_UNDER`). Plan and decisions: `docs/PLAN-maps.md`.
    - `{ url }`: the provider's own server, read by MapLibre. Needs CORS.
    - `{ relay, upstream }`: through our Worker (`/api/relay/<relay>`), for a provider without CORS or behind a key.
    - `{ tileset }`: a tile set we build and host (`pipeline/packs`, `/api/tilesets/<tileset>`). With `vector: true` it
-     holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). `drawnTo` ends the
-     drawing at a zoom, where the map under it is better from there (`austria/bev-topo.ts`).
+     holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). Pictures under
+     it are only loaded where the set can't be reached; offline packs hold the pictures.
+     `drawnTo` ends the drawing at a zoom in Auto, where the map under it is better from there (`austria/bev-topo.ts`). If that map has
+     relief of its own (`hillshade: false`), it then lies over our hillshade and the neighbours' maps: its outline must be exact.
    - `{ pmtiles }`: the provider's PMTiles file, read by range (swisstopo's archives, for packs: `packTiles`).
 4. **Its place in Auto**: one line in `index.ts`. Above a neighbour where its map is the better one at the border, and
    `growKm` so that the two meet: grow the map that draws its neighbours well, shrink one that is blank past its border.
