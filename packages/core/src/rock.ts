@@ -1,5 +1,5 @@
 // Rock drawn from LiDAR terrain (docs/PLAN-rock.md, pipeline/packs/build_rock.py): pen strokes in the Swiss
-// manner, as vector tiles to lie close in over the topo maps we draw ourselves (mapStack.ts `takesRock`). A trial over one massif.
+// manner, as vector tiles to lie close in over the topo maps we draw ourselves (mapStack.ts `takesRock`). A trial over one department.
 import type { BBox } from './domain';
 import type { TilesetTiles } from './tileSources';
 
@@ -13,11 +13,11 @@ export type RockArea = {
 
 export const ROCK: RockArea[] = [
   {
-    id: 'aravis',
-    name: 'Pointe Percée (Aravis)',
-    bounds: { south: 45.905, west: 6.505, north: 45.995, east: 6.605 },
+    id: 'haute-savoie',
+    name: 'Haute-Savoie',
+    bounds: { south: 45.68, west: 5.8, north: 46.41, east: 7.05 },
     attribution: 'Rock drawn by Whitelark from LiDAR HD © IGN',
-    tiles: { tileset: 'rock-aravis', vector: true, tileSize: 512, minzoom: 13, maxzoom: 16 },
+    tiles: { tileset: 'rock-haute-savoie', vector: true, tileSize: 512, minzoom: 13, maxzoom: 16 },
   },
 ];
 

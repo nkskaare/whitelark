@@ -17,7 +17,12 @@ is a drawing of its own, on a grid of its own (a stroke's distance is four cells
 The thesis is given a rock mask. We have none, so rock is steep ground here: steep grass and woods are drawn too.
 
 Usage:
-  uv run build_rock.py aravis            # heights to cache/rock/aravis/ (kept), tiles to cache/rock-aravis.pmtiles
+  uv run build_rock.py aravis                  # a try: 10 x 8 km, 0.5 GB of heights
+  uv run build_rock.py haute-savoie --tidy     # a department: 15 GB of heights, some hours
+
+Heights go to cache/rock/heights-<crs>/ and are kept, or with --tidy deleted once drawn. The strokes go to
+cache/rock/<area>/, a file per sheet, so a run that stopped goes on where it was (--again draws them anew); the tiles to
+cache/rock-<area>.pmtiles.
 """
 
 from __future__ import annotations
@@ -27,16 +32,19 @@ import math
 import os
 import time
 from collections import deque
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import partial
 from itertools import pairwise
 from pathlib import Path
 
+import mapbox_vector_tile
 import mercantile
 import numpy as np
 import requests
 import shapely
+import zopfli.gzip
+from pmtiles.tile import tileid_to_zxy, zxy_to_tileid
 from pyproj import Transformer
 from scipy import ndimage as ndi
 from scipy.fft import dctn, idctn
@@ -44,7 +52,7 @@ from scipy.spatial import Delaunay
 from skimage import morphology
 from skimage.feature import canny
 
-from vector_tiles import About, Features, Layer, cut, write
+from vector_tiles import MERC, About, write
 
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "rock"
@@ -88,18 +96,34 @@ KARTVERKET = Source(
     "Rock drawn from NHM DTM 1 m © Kartverket",
     "CC BY 4.0",
 )
-# west, south, east, north
-AREAS = {"aravis": (IGN, (6.505, 45.905, 6.605, 45.995))}
+OUTLINES = (  # France's departments, from the same agency
+    "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&OUTPUTFORMAT=application/json"
+    "&TYPENAMES=ADMINEXPRESS-COG-CARTO.LATEST:departement&SRSNAME=EPSG:4326&CQL_FILTER=code_insee='{}'"
+)
+# A box (west, south, east, north), or a French department's number.
+AREAS: dict[str, tuple[Source, tuple[float, ...] | str]] = {
+    "aravis": (IGN, (6.505, 45.905, 6.605, 45.995)),
+    "haute-savoie": (IGN, "74"),
+}
+# What keeps the tiles small (docs/PLAN-rock.md): well under half the size, for next to nothing to see.
+RUN = 5  # cells: a stroke's thickness holds at least this long, as each change costs a piece of its own
+RUN_WALL = 2  # the same for the strokes that hang down a wall: they are short, and their taper is what one sees
+SMOOTH = 0.25  # cells: bends smaller than this are left out
+GRID = 1024  # tile units: half a pixel
+BEND, SPECK = 0.3, 2.0  # pixels: bends smaller and strokes shorter than this are left out of the tiles
+EDGE = 16  # tile units kept past a tile's edge, so strokes join
+# Which sheets of a department are worth their heights: those with some steep ground in a coarse look first.
+LOOK, LOOK_STEEP, LOOK_LEAST = 25, 36, 8  # metres a cell, degrees, cells
 
 
 def ask(url: str) -> bytes:
-    for attempt in range(5):
+    for attempt in range(8):
         try:
-            r = requests.get(url, timeout=30)
+            r = requests.get(url, timeout=60)
             r.raise_for_status()
             return r.content
         except requests.RequestException:
-            if attempt == 4:
+            if attempt == 7:
                 raise
             time.sleep(2 * 2**attempt)
     raise AssertionError
@@ -390,12 +414,30 @@ def widths(tone: np.ndarray) -> np.ndarray:
     return 1 + 5 * np.clip((0.78 - tone) / 0.55, 0, 1)
 
 
-def pieces(line: np.ndarray, width: np.ndarray) -> list[tuple[int, np.ndarray]]:
-    """A stroke that swells and thins, as pieces of one thickness each: MapLibre can't draw it as one line."""
-    w = np.clip(np.round(ndi.uniform_filter1d(width, 3, mode="nearest")), 1, 8).astype(int)
-    w = w[:-1]  # by stretch
-    cuts = [0, *(np.flatnonzero(np.diff(w)) + 1).tolist(), len(w)]
-    return [(int(w[a]), line[a : b + 1]) for a, b in pairwise(cuts)]
+def pieces(line: np.ndarray, width: np.ndarray, run: float = RUN) -> list[tuple[int, np.ndarray]]:
+    """A stroke that swells and thins, as pieces of one thickness each: MapLibre can't draw it as one line. A piece
+    shorter than `run` goes with the neighbour nearest in thickness."""
+    w = np.clip(ndi.uniform_filter1d(width.astype("f8"), 3, mode="nearest"), 1, 8)[:-1]  # by stretch
+    long = np.hypot(*np.diff(line, axis=0).T)
+    cuts = [0, *(np.flatnonzero(np.diff(np.round(w))) + 1).tolist(), len(w)]
+    runs = [[a, b, float(long[a:b].sum()), float(w[a:b].mean())] for a, b in pairwise(cuts)]
+    while len(runs) > 1:
+        i = min(range(len(runs)), key=lambda k: runs[k][2])
+        if runs[i][2] >= run:
+            break
+        beside = [k for k in (i - 1, i + 1) if 0 <= k < len(runs)]
+        j = min(beside, key=lambda k: abs(runs[k][3] - runs[i][3]))
+        one, two = runs[min(i, j)], runs[max(i, j)]
+        both = one[2] + two[2]
+        mean = (one[3] * one[2] + two[3] * two[2]) / both if both else one[3]
+        runs[min(i, j) : max(i, j) + 1] = [[one[0], two[1], both, mean]]
+    out: list[tuple[int, np.ndarray]] = []
+    for a, b, _, mean in runs:
+        if out and out[-1][0] == round(mean):
+            out[-1] = (round(mean), np.concatenate([out[-1][1], line[a + 1 : b + 1]]))
+        else:
+            out.append((round(mean), line[a : b + 1]))
+    return out
 
 
 def jittered(line: np.ndarray, rng: np.random.Generator, size: float = 0.3) -> np.ndarray:
@@ -537,10 +579,15 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
             out += pieces(drawn[::2] if len(drawn) > 6 else drawn, w[::2] if len(drawn) > 6 else w)
             continue
         # A ledge: broken where it is lit, whole in the shade; strokes hang from it.
+        since = 0  # where the part being drawn began
         for a in range(0, len(line) - 1, 3):
             b = min(a + 3, len(line) - 1)
-            if not steep[a] or rng.random() < (0.92 if light[a] < 0.5 else 0.6):
-                out.append((int(np.clip(round(w[a]), 1, 5)), drawn[a : b + 1]))
+            whole = not steep[a] or rng.random() < (0.92 if light[a] < 0.5 else 0.6)
+            end = b if whole else a
+            if end > since and (not whole or b == len(line) - 1):
+                out += pieces(drawn[since : end + 1], np.minimum(w[since : end + 1], 5))
+            if not whole:
+                since = b
             if not steep[a]:
                 continue
             r, c = line[a]
@@ -560,15 +607,45 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
             t = np.linspace(0, 1, len(down))
             most = widths(light[a : a + 1])[0]
             # Tapers to the top in the light, to the foot in the shade.
-            out += pieces(down, 1 + most * 0.85 * (1 - t if light[a] < 0.5 else t))
+            out += pieces(down, 1 + most * 0.85 * (1 - t if light[a] < 0.5 else t), RUN_WALL)
     return out, face
 
 
-def sheet(folder: Path, crs: int, job: tuple[int, tuple[int, int]]):
-    """A sheet's strokes at one zoom, as (zoom, thickness, shape in Web Mercator), and its km² of rock."""
-    zoom, at = job
+def sheet(heights: Path, folder: Path, crs: int, at: tuple[int, int]) -> dict[int, float]:
+    """Draws a sheet at every zoom and keeps its strokes, in Web Mercator. Its km² of rock, by zoom."""
+    to = Transformer.from_crs(crs, 3857, always_xy=True)
+    got: dict[str, np.ndarray] = {}
+    km2 = {}
+    for zoom, cell in CELL.items():
+        lines, km2[zoom] = strokes(heights, at, zoom)
+        if not lines:
+            continue
+        ends = np.cumsum([len(q) for _, q in lines])
+        every = np.concatenate([q for _, q in lines])
+        x, y = at[0] + (every[:, 1] - MARGIN) * cell, at[1] + SHEET - (every[:, 0] - MARGIN) * cell
+        shapes = shapely.linestrings(
+            np.column_stack([x, y]), indices=np.repeat(np.arange(len(lines)), np.diff(ends, prepend=0))
+        )
+        shapes = shapely.simplify(shapes, SMOOTH * cell, preserve_topology=False)
+        # Cut at the sheet's edge: the next one draws on from there.
+        shapes = shapely.clip_by_rect(shapes, at[0], at[1], at[0] + SHEET, at[1] + SHEET)
+        parts, whose = shapely.get_parts(shapes, return_index=True)
+        kept = shapely.get_num_coordinates(parts) > 1
+        points = shapely.get_coordinates(parts[kept])
+        got[f"at{zoom}"] = np.column_stack(to.transform(points[:, 0], points[:, 1]))
+        got[f"n{zoom}"] = shapely.get_num_coordinates(parts[kept]).astype("i4")
+        got[f"w{zoom}"] = np.array([w for w, _ in lines], "u1")[whose[kept]]
+    out = folder / f"{at[0]}_{at[1]}.npz"
+    part = out.with_suffix(".part.npz")
+    np.savez(part, **got)
+    part.rename(out)
+    return km2
+
+
+def strokes(heights: Path, at: tuple[int, int], zoom: int) -> tuple[list[tuple[int, np.ndarray]], float]:
+    """A sheet's strokes at one zoom, as (thickness, cells), and its km² of rock."""
     cell = CELL[zoom]
-    raw = with_margin(folder, at, cell)
+    raw = with_margin(heights, at, cell)
     here = np.isfinite(raw)
     lo, hi = MARGIN, MARGIN + SHEET // cell
     if not here[lo:hi, lo:hi].any() or downhill(np.nan_to_num(raw), cell)[2].max() < FACE_CORE:
@@ -577,86 +654,178 @@ def sheet(folder: Path, crs: int, job: tuple[int, tuple[int, int]]):
         raw = raw[tuple(ndi.distance_transform_edt(~here, return_distances=False, return_indices=True))]
     solid = ndi.binary_erosion(here, iterations=3, border_value=1)
     lines, face = drawing(along_fall_line(raw), raw, solid, cell, np.random.default_rng([zoom, *at]))
-    if not lines:
-        return [], 0.0
-    to = Transformer.from_crs(crs, 3857, always_xy=True)
-    # Cut at the sheet's edge: the next one draws on from there.
-    ends = np.cumsum([len(q) for _, q in lines])
-    every = np.concatenate([q for _, q in lines])
-    x, y = at[0] + (every[:, 1] - MARGIN) * cell, at[1] + SHEET - (every[:, 0] - MARGIN) * cell
-    shapes = shapely.linestrings(
-        np.column_stack([x, y]), indices=np.repeat(np.arange(len(lines)), np.diff(ends, prepend=0))
-    )
-    shapes = shapely.clip_by_rect(shapes, at[0], at[1], at[0] + SHEET, at[1] + SHEET)
-    kept = ~shapely.is_empty(shapes)
-    shapes = shapely.transform(shapes[kept], lambda q: np.column_stack(to.transform(q[:, 0], q[:, 1])))
-    thick = np.array([w for w, _ in lines])[kept].tolist()
-    return list(zip([zoom] * len(thick), thick, shapes, strict=True)), float(face[lo:hi, lo:hi].sum()) * cell**2 / 1e6
+    return lines, float(face[lo:hi, lo:hi].sum()) * cell**2 / 1e6
 
 
-def bundled(rows: list, metres: float) -> Features:
-    """Strokes of one thickness that lie near each other as one shape: a stroke costs a few bytes, not a feature."""
-    groups: dict[tuple, list] = {}
-    for zoom, thick, g in rows:
-        for part in shapely.get_parts(g):
-            x, y = part.coords[0]
-            groups.setdefault((zoom, thick, int(x // metres), int(y // metres)), []).append(part)
-    return Features(
-        Layer("stroke", "", [], tuple),  # already picked: `pick` isn't asked
-        np.array([shapely.multilinestrings(g) for g in groups.values()]),
-        [{"w": k[1]} for k in groups],
-        np.array([k[0] for k in groups]),
-    )
+def in_reach(lines: np.ndarray) -> list[shapely.LineString]:
+    """The strokes in the order a hurried pen takes them, each from its nearer end: the steps between them are written
+    down too, and short ones take less."""
+    points = [shapely.get_coordinates(g) for g in lines]
+    ends = np.array([(p[0], p[-1]) for p in points])
+    out, at = [], np.zeros(2)
+    for _ in points:
+        far = np.abs(ends - at).max(2)
+        i, back = np.unravel_index(far.argmin(), far.shape)
+        out.append(points[i][::-1] if back else points[i])
+        ends[i], at = np.inf, out[-1][-1]
+    return [shapely.linestrings(p) for p in out]
+
+
+def cut(
+    folder: Path, sheets: dict[tuple[int, int], tuple[float, ...]], over: mercantile.Tile
+) -> list[tuple[int, bytes]]:
+    """The tiles under a coarser one, as (id, gzipped tile): the strokes of one thickness as one shape."""
+    b = mercantile.xy_bounds(over)
+    pad = 200
+    near_by = [
+        at
+        for at, q in sheets.items()
+        if q[0] < b.right + pad and q[2] > b.left - pad and q[1] < b.top + pad and q[3] > b.bottom - pad
+    ]
+    out = []
+    files = [np.load(folder / f"{x}_{y}.npz") for x, y in near_by]
+    for zoom in CELL:
+        mine = [f for f in files if f"n{zoom}" in f]
+        if not mine:
+            continue
+        n = np.concatenate([f[f"n{zoom}"] for f in mine])
+        thick = np.concatenate([f[f"w{zoom}"] for f in mine])
+        lines = shapely.linestrings(
+            np.concatenate([f[f"at{zoom}"] for f in mine]), indices=np.repeat(np.arange(len(n)), n)
+        )
+        tree = shapely.STRtree(lines)
+        for t in mercantile.children(over, zoom=zoom):
+            q = mercantile.xy_bounds(t)
+            unit = 2 * MERC / 2**zoom / GRID
+            box = (q.left - EDGE * unit, q.bottom - EDGE * unit, q.right + EDGE * unit, q.top + EDGE * unit)
+            hits = np.sort(tree.query(shapely.box(*box)))
+            parts, whose = shapely.get_parts(shapely.clip_by_rect(lines[hits], *box), return_index=True)
+            if not len(parts):
+                continue
+            big = shapely.length(parts) > SPECK * 2 * unit
+            parts, whose = shapely.simplify(parts[big], BEND * 2 * unit, preserve_topology=False), whose[big]
+            parts = shapely.transform(parts, lambda c, q=q, u=unit: np.round((c - [q.left, q.bottom]) / u))
+            parts = shapely.remove_repeated_points(parts)
+            long = shapely.length(parts) > 0
+            parts, w = parts[long], thick[hits][whose[long]]
+            shapes = [
+                {"geometry": shapely.multilinestrings(in_reach(parts[w == k])), "properties": {"w": int(k)}}
+                for k in np.unique(w)
+            ]
+            if shapes:
+                data = mapbox_vector_tile.encode(
+                    {"name": "stroke", "features": shapes}, default_options={"extents": GRID}
+                )
+                out.append((zxy_to_tileid(t.z, t.x, t.y), zopfli.gzip.compress(data)))
+    return out
+
+
+def worth_drawing(source: Source, outline: shapely.Geometry) -> list[tuple[int, int]]:
+    """The sheets that touch an outline and have steep ground in them, by a coarse look at the same heights."""
+    west, south, east, north = outline.bounds
+    of, n = SHEET // LOOK, 10  # cells along a sheet, sheets along a request
+    corners = [
+        (x, y)
+        for x in range(int(west // SHEET) * SHEET, math.ceil(east), n * SHEET)
+        for y in range(int(south // SHEET) * SHEET, math.ceil(north), n * SHEET)
+    ]
+
+    def look(corner: tuple[int, int]) -> list[tuple[int, int]]:
+        x, y = corner
+        data = ask(source.url.format(x, y, x + n * SHEET, y + n * SHEET, size=n * of))
+        if len(data) < (n * of) ** 2 * 4:
+            raise RuntimeError(f"no heights for {corner}: {data[:200]!r}")
+        z = np.frombuffer(data, "<f4", (n * of) ** 2).reshape(n * of, n * of)[::-1]
+        gy, gx = np.gradient(np.where(z < -500, np.nan, z), LOOK)
+        steep = np.hypot(gx, gy) > math.tan(math.radians(LOOK_STEEP))
+        many = steep.reshape(n, of, n, of).sum((1, 3)) >= LOOK_LEAST
+        return [(x + int(i) * SHEET, y + int(j) * SHEET) for j, i in np.argwhere(many)]
+
+    with ThreadPoolExecutor(3) as pool:
+        found = sorted(at for part in pool.map(look, corners) for at in part)
+    shapely.prepare(outline)
+    return [(x, y) for x, y in found if outline.intersects(shapely.box(x, y, x + SHEET, y + SHEET))]
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Drawn rock from LiDAR terrain")
     p.add_argument("area", choices=AREAS)
-    area = p.parse_args().area
-    source, box = AREAS[area]
-    folder = CACHE / area
-    folder.mkdir(parents=True, exist_ok=True)
-    west, south, east, north = Transformer.from_crs(4326, source.crs, always_xy=True).transform_bounds(*box)
-    sheets = [
-        (x, y)
-        for x in range(int(west // SHEET) * SHEET, math.ceil(east), SHEET)
-        for y in range(int(south // SHEET) * SHEET, math.ceil(north), SHEET)
-    ]
-    t = time.time()
-    with ThreadPoolExecutor(3) as pool:
-        list(pool.map(partial(fetch, source, folder), sheets))
-    print(f"{len(sheets)} sheets of heights, {time.time() - t:.0f} s")
-    t, tiles = time.time(), []
-    # Half the cores: a sheet takes up to 1 GB. The finest first, they take longest.
-    with ProcessPoolExecutor(max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
-        jobs = [(z, at) for z in sorted(CELL, reverse=True) for at in sheets]
-        done = list(pool.map(partial(sheet, folder, source.crs), jobs))
-        km2 = len(sheets) * (SHEET / 1000) ** 2
-        for z, cell in CELL.items():
-            mine = [got for job, got in zip(jobs, done, strict=True) if job[0] == z]
-            rows = [r for got, _ in mine for r in got]
-            some = list(mercantile.tiles(*box, [z]))
-            layers = [bundled(rows, 125.0 * cell)]
-            cut_ones = [
-                q for part in pool.map(partial(cut, layers), [some[i::6] for i in range(6) if some[i::6]]) for q in part
-            ]
-            sizes = sorted(len(d) for _, d, _ in cut_ones) or [0]
-            print(
-                f"zoom {z}: {len(rows)} strokes on {sum(k for _, k in mine):.1f} of {km2:.0f} km²; {len(sizes)} tiles, "
-                f"middle {sizes[len(sizes) // 2] / 1e3:.0f} kB, largest {sizes[-1] / 1e3:.0f} kB"
-            )
-            tiles += cut_ones
+    p.add_argument("--tidy", action="store_true", help="delete the heights once drawn")
+    p.add_argument("--again", action="store_true", help="draw sheets again that are drawn already")
+    args = p.parse_args()
+    source, where = AREAS[args.area]
+    heights, folder = CACHE / f"heights-{source.crs}", CACHE / args.area
+    for f in (heights, folder):
+        f.mkdir(parents=True, exist_ok=True)
+    to = Transformer.from_crs(4326, source.crs, always_xy=True)
+    if isinstance(where, str):
+        shape = shapely.from_geojson(ask(OUTLINES.format(where)))
+        box = shapely.bounds(shape)
+        sheets = worth_drawing(source, shapely.transform(shape, lambda c: np.column_stack(to.transform(*c.T))))
+    else:
+        box = where
+        west, south, east, north = to.transform_bounds(*box)
+        sheets = [
+            (x, y)
+            for x in range(int(west // SHEET) * SHEET, math.ceil(east), SHEET)
+            for y in range(int(south // SHEET) * SHEET, math.ceil(north), SHEET)
+        ]
+    left = [at for at in sheets if args.again or not (folder / f"{at[0]}_{at[1]}.npz").exists()]
+    print(f"{len(sheets)} sheets of {SHEET / 1000:.0f} x {SHEET / 1000:.0f} km, {len(left)} to draw", flush=True)
+
+    # Column by column from the west: a sheet needs its neighbours' heights, and those behind can go.
+    columns = sorted({x for x, _ in left})
+    rows = {x: {y for q, y in left if q == x} for x in columns}
+    known = set(sheets)
+
+    def needed(x: int) -> list[tuple[int, int]]:
+        around = {(x + i * SHEET, y + j * SHEET) for y in rows[x] for i in (-1, 0, 1) for j in (-1, 0, 1)}
+        return sorted(around & known)
+
+    t, drawn, rock = time.time(), 0, dict.fromkeys(CELL, 0.0)
+    # Half the cores: a sheet takes up to 1 GB. The heights come in meanwhile, three columns ahead.
+    with ThreadPoolExecutor(3) as web, ProcessPoolExecutor(max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
+        coming: dict[tuple[int, int], Future] = {}
+        for i, x in enumerate(columns):
+            for ahead in columns[i : i + 4]:
+                for at in needed(ahead):
+                    if at not in coming:
+                        coming[at] = web.submit(fetch, source, heights, at)
+            for at in needed(x):
+                coming[at].result()
+            for km2 in pool.map(partial(sheet, heights, folder, source.crs), [(x, y) for y in sorted(rows[x])]):
+                drawn += 1
+                for z, k in km2.items():
+                    rock[z] += k
+            if args.tidy:
+                after = columns[i + 1] if i + 1 < len(columns) else math.inf
+                for at in [q for q in coming if q[0] < after - SHEET and coming[q].done()]:
+                    (heights / f"{at[0]}_{at[1]}.npy").unlink(missing_ok=True)
+            print(f"  {drawn} of {len(left)} sheets, {time.time() - t:.0f} s", flush=True)
+        print("rock: " + ", ".join(f"zoom {z} {k:.0f} km²" for z, k in rock.items()))
+
+        t = time.time()
+        back = Transformer.from_crs(source.crs, 3857, always_xy=True)
+        bounds = {(x, y): back.transform_bounds(x, y, x + SHEET, y + SHEET) for x, y in sheets}
+        over = list(mercantile.tiles(*box, [LOW - 1]))
+        tiles = [q for part in pool.map(partial(cut, folder, bounds), over) for q in part]
+    if not isinstance(where, str):  # a box ends where it says, not with its last sheet
+        inside = {zxy_to_tileid(q.z, q.x, q.y) for q in mercantile.tiles(*box, list(CELL))}
+        tiles = [q for q in tiles if q[0] in inside]
     tiles.sort(key=lambda q: q[0])
-    out = HERE / "cache" / f"rock-{area}.pmtiles"
-    write(
-        out,
-        ((i, d) for i, d, _ in tiles),
-        box,
-        About(out.stem, source.credit, source.licence, ["stroke"]),
-        LOW,
-        HIGH,
-    )
-    print(f"{out}: {out.stat().st_size / 1e6:.1f} MB, drawn and cut in {time.time() - t:.0f} s")
+    by_zoom: dict[int, list[int]] = {z: [] for z in CELL}
+    for i, d in tiles:
+        by_zoom[tileid_to_zxy(i)[0]].append(len(d))
+    for z, sizes in by_zoom.items():
+        sizes.sort()
+        if sizes:
+            print(
+                f"zoom {z}: {len(sizes)} tiles, {sum(sizes) / 1e6:.1f} MB, middle {sizes[len(sizes) // 2] / 1e3:.0f} kB, "
+                f"largest {sizes[-1] / 1e3:.0f} kB"
+            )
+    out = HERE / "cache" / f"rock-{args.area}.pmtiles"
+    write(out, tiles, tuple(map(float, box)), About(out.stem, source.credit, source.licence, ["stroke"]), LOW, HIGH)
+    print(f"{out}: {out.stat().st_size / 1e6:.1f} MB, cut in {time.time() - t:.0f} s")
 
 
 if __name__ == "__main__":

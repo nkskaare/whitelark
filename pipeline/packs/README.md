@@ -74,13 +74,16 @@ uv run border.py lantmateriet-topo SE-LM cache/sweden.geojson
 The app shows no other map inside a set's outline, so the outline is cut from the set's own ground. Run it again when a
 new build moves the border, then `packages/core/scripts/outlines.ts` (its header has the commands).
 
-## Drawn rock, a trial (`rock-aravis`)
+## Drawn rock, a trial (`rock-<area>`)
 
 ```bash
-uv run build_rock.py aravis           # 0.5 GB kept in cache/ the first time, 8 minutes; then 4
+uv run build_rock.py aravis                # a try, 10 x 8 km: 0.5 GB of heights, 4 minutes to fetch and 4 to draw
+uv run build_rock.py haute-savoie --tidy   # a department: 15 GB of heights, some hours
 ```
 
-Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-aravis.pmtiles`. How and why:
+Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-<area>.pmtiles`.
+`--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/<area>/`, so a run that stopped goes on
+where it was; `--again` draws them anew. How and why:
 `docs/PLAN-rock.md`. The local Worker keeps old tiles, also after a restart when run with `wrangler dev`: move
 `services/edge/.wrangler/state/v3/cache` away to see a new build.
 

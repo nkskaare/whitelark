@@ -10,6 +10,7 @@ away. This tries to make one from laser-scanned terrain, in the Swiss manner, as
   where there is some in view.
 - 2026-12-22: **redrawn after the ETH thesis**. The first version had strokes down the slope, after Kyncl & Lysák (2024).
 - 2026-12-22: **the switch shows on a development server only** (the user), until the tiles are on the live bucket.
+- 2026-12-22: **half the size**, and the builder takes a whole department; Haute-Savoie is being built, on this computer only (the user).
 
 ## How it works
 
@@ -41,6 +42,16 @@ The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under
 
 - **Size:** 10.2 MB for the area, three quarters of it zoom 16 (7.5 MB; zoom 15 2.0, 14 0.6, 13 0.1). The largest tile is 78 kB (zoom 16), the typical one 10 to 13 kB. About 21 of the
   140 km² read are drawn.
+- **Made smaller the same day: about 4.7 MB**, 54 % less (4.2 MB measured before the taper below came back, which four
+  sheets put at 12 % more). Most of the bytes were strokes cut into tiny pieces, one for each change of thickness: 1.7
+  million, of little over two points each. What was done, and what it cost to look at:
+  - A thickness holds for at least 5 cells (about 6 pixels), and a tile's strokes of one thickness are one shape: about
+    half the size. The thin ends of strokes are blunter close up. The strokes that hang down a wall lost their taper
+    altogether, so they may change every 2 cells.
+  - Positions to half a pixel, bends under 0.3 pixel and strokes under 2 pixels left out, strokes written in an order with
+    short steps between them, and packed with zopfli: another fifth off, nothing to see at zoom 16 and hardly at 18.
+  - A pixel's precision would save about 12 points more, but strokes straighten and kink when zoomed in: not done.
+  - Leaving out zoom 16 would save three quarters, and the finest drawing with it: not done.
 - **Time:** about 4 minutes to fetch the heights (0.5 GB, kept in `cache/rock/`), under 4 minutes to draw.
 - **Steep grass and woods are drawn as rock**, as the mask is steepness alone. On six sheets round the summit about 15 % of
   the faces had plants on them (25 % between 42° and 47°, 5 % over 65°), by IGN's infrared photo; lower down, more.
