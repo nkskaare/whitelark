@@ -160,7 +160,7 @@ test('names over imagery: every map we draw, offered and fetched only in its cou
 
 test('the drawn rock goes with the topo maps we draw ourselves, not with pictures or imagery', () => {
   const of = (id: string) => takesRock(basemap(id));
-  for (const id of ['topo', 'grey', 'ign-topo', 'ign-topo-grey']) assert.equal(of(id), true, id);
+  for (const id of ['topo', 'grey', 'ign-topo', 'ign-topo-grey', 'kartverket-n50']) assert.equal(of(id), true, id);
   assert.ok(BASEMAPS.filter((p) => p.kind === 'satellite' || p.kind === 'winter').every((p) => !takesRock(p)));
   assert.equal(of('opentopomap'), false);
 });

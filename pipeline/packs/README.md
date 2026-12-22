@@ -98,11 +98,12 @@ new build moves the border, then `packages/core/scripts/outlines.ts` (its header
 ```bash
 uv run build_rock.py aravis                # a try, 10 x 8 km: 0.5 GB of heights, 4 minutes to fetch and 4 to draw
 uv run build_rock.py haute-savoie --tidy   # a department: 15 GB of heights, some hours
+uv run build_rock.py hurrungane            # Jotunheimen, 10 x 8 km; so is galdhopiggen
 ```
 
 Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-<area>.pmtiles`.
 `--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/<area>/`, so a run that stopped goes on
-where it was; `--again` draws them anew. **Where rock may lie** (bare ground, no glaciers) is a list in `rock_masks.py`, used when the tiles are
+where it was; `--again` draws them anew. **Where rock may lie** (bare ground, no glaciers, no forest) is a list in `rock_masks.py`, used when the tiles are
 cut: change it and run the builder again, which takes minutes. The areas and the heights come from `sources/` (below). How and why:
 `docs/PLAN-rock.md`. The local Worker keeps old tiles, also after a restart when run with `wrangler dev`: move
 `services/edge/.wrangler/state/v3/cache` away to see a new build.

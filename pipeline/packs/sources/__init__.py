@@ -14,7 +14,7 @@ from .base import Areas, AreaSource, Feature, Heights
 __all__ = ["Areas", "Feature", "Heights", "areas", "heights"]
 
 # By the country a region's code starts with.
-AREAS: dict[str, AreaSource] = {"FR": ign.IgnAreas()}
+AREAS: dict[str, AreaSource] = {"FR": ign.IgnAreas(), "NO": kartverket.KartverketAreas()}
 HEIGHTS: dict[str, Heights] = {"FR": ign.HEIGHTS, "NO": kartverket.HEIGHTS}
 
 

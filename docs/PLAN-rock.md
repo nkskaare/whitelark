@@ -12,6 +12,7 @@ away. This tries to make one from laser-scanned terrain, in the Swiss manner, as
 - 2026-12-22: **the switch shows on a development server only** (the user), until the tiles are on the live bucket.
 - 2026-12-22: **half the size**, and the builder takes a whole department (the user).
 - 2026-12-22: **Haute-Savoie built**, on this computer only, and rock kept to the agency's bare ground, off its glaciers.
+- 2026-12-22: **two small areas in Jotunheimen**, over our own map of Norway (the user), on this computer only.
 
 ## How it works
 
@@ -84,6 +85,27 @@ tiles takes 5 minutes, from strokes that took about 1.5 hours to fetch and draw 
 
 What the masks can't do: tell steep scree from rock, or show rock laid bare since IGN mapped the ice.
 
+### Jotunheimen (2026-12-22)
+
+Two boxes from Kartverket's 1 m heights, without N50's glaciers and forest.
+
+| Area         | About     | Tiles  | Fetched and drawn in |
+| ------------ | --------- | ------ | -------------------- |
+| Galdhøpiggen | 11 × 8 km | 2.8 MB | under 4 minutes      |
+| Hurrungane   | 10 × 8 km | 5.1 MB | under 4 minutes      |
+
+- **Hurrungane suits it best:** ridges, gullies and walls read as on a drawn map, at zooms 13 to 15.
+- **Galdhøpiggen is thinner:** its rock is in narrow bands along the ridges. Dark outcrops that aren't steep get nothing: rock is
+  only looked for over 42°, and Norway has much rounded rock below that.
+- **Ice stays clean**, and the rock between the glaciers is kept.
+- **Forest is left out** (decision H, N50's `Skog`): it takes 3 % of the strokes round Galdhøpiggen and 2 % in Hurrungane, all on
+  valley sides. Above the woods some strokes lie on heather and grass between crags. Lower mountains weren't tried.
+- **Not used yet: NIBIO's AR50** (open, NLOD, the whole country, for 1:20 000 to 1:100 000) grades the open mountain by plant
+  cover. Its barest class (`vegetasjonsdekke` 51) is bare rock and boulder fields together, so it can rule out green ground but not
+  tell rock from boulders. It and the next class (52) hold 97 % of the strokes round Galdhøpiggen and 93 % in Hurrungane.
+- NGU's map of loose ground (moraine, scree, bare rock) is only at 1:100 000 to 1:500 000 here: too coarse.
+- N50's glaciers are read out of the county's archive on the server, without downloading all of it (half a GB): 20 seconds.
+
 ## What it is not
 
 It says "steep here, lying this way". Nobody looked at the rock, and it is not a judgement of a slope. Overhangs are lost,
@@ -105,6 +127,8 @@ as in any height model.
   glacier) and a region (`FR-74`) in, areas out, in `pipeline/packs/sources/`. In Python beside the builders, not in
   `packages/adapters`: the areas come as archives of GIS files that only a build reads, and the map builders read the same
   ones.
+- H. **In Norway, on any steep ground that is not glacier or forest** (the user, 2026-12-22): above the woods that is mostly rock
+  and heather, with little grass, and Kartverket's maps don't mark rock at all. Forest is a mask in every country whose source has it.
 
 ## Next: a better rock mask
 
@@ -132,5 +156,6 @@ Photos would only decide where rock may be drawn. The strokes themselves stay me
   scree and glaciers by province. Open 1 m heights are still to be found.
 - Compare it with a place where the rock drawing is open: Switzerland's national map, with swissALTI3D as the input.
 - Scree, which the Swiss maps draw as dots: also the right sign for the bare loose ground now drawn as rock.
-- Norway: the builder can read Kartverket's 1 m heights; there is no area for it yet.
+- Norway: a lower limit than 42° where the ground is broken, for its rounded rock ("Next", step 2: roughness). A try in lower, greener
+  mountains.
 - Before going live: build time and size for a whole massif, the upload to the live bucket, and offline packs.

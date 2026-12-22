@@ -75,6 +75,8 @@ CONTRAST = 0.12  # the least step in tone over a skeleton line
 AREAS: dict[str, tuple[str, tuple[float, ...] | None]] = {
     "aravis": ("FR-74", (6.505, 45.905, 6.605, 45.995)),
     "haute-savoie": ("FR-74", None),
+    "galdhopiggen": ("NO-34", (8.2, 61.6, 8.4, 61.675)),
+    "hurrungane": ("NO-46", (7.78, 61.425, 7.96, 61.495)),
 }
 # What keeps the tiles small (docs/PLAN-rock.md): well under half the size, for next to nothing to see.
 RUN = 5  # cells: a stroke's thickness holds at least this long, as each change costs a piece of its own
