@@ -25,9 +25,6 @@ export interface Paper {
   /** Scarps (sudden steps in the slope) in this colour, with teeth on the low side where the tiles say which it is
    *  (`side`), as on IGMI's sheets. Else thin grey lines. */
   scarp?: string;
-  /** Rock as IGMI's hachures: darker ticks down the slope in three uneven rows, over the contour lines. Else grey
-   *  ticks on the lines. */
-  rockStrokes?: true;
   /** The picture bogs are filled with (patterns.ts). */
   marsh: string;
   road: { motorway: string; main: string; other: string; edge: string; mainEdge: string };
@@ -50,7 +47,6 @@ export const IGMI: Paper = {
   from: { peak: 11.5, village: 11, river: 13, hut: 12, lift: 12 },
   signsFirst: true,
   scarp: '#9a6a3c', // IGMI's legend: a brown line with teeth, like an embankment's
-  rockStrokes: true, // IGMI's legend: rock in black strokes
   marsh: 'marsh',
   road: { motorway: '#e2894a', main: '#f3bd6b', other: '#ffffff', edge: '#7b7267', mainEdge: '#7b7267' },
   trail: '#c0342b',

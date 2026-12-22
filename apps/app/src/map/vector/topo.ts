@@ -65,41 +65,6 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     },
     paint: { 'text-color': '#4a4540' },
   });
-  // Rock on the contour lines that cross it, where the data says rock: ticks down the slope, the short dashes of a
-  // wide line. IGMI's way (`rockStrokes`): darker, and three rows to a line, on it and set off each side with shorter
-  // ticks, each in its own uneven rhythm, so the rock fills in between the lines without a comb's regularity.
-  const ticks = (id: string, side: number, dashes: number[]) =>
-    line(
-      id,
-      'contour',
-      {
-        'line-color': '#2a2623',
-        'line-opacity': by(12.5, 0.3, 14, side ? 0.55 : 0.75),
-        'line-width': side ? by(13, 3, 14, 4, 16, 10) : by(13, 4, 14, 6, 16, 15),
-        'line-offset': by(13, 3 * side, 14, 4.5 * side, 16, 11 * side),
-        'line-dasharray': dashes,
-      },
-      { minzoom: side ? 13.5 : 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
-    );
-  const rock = paper.rockStrokes
-    ? [
-        ticks('rock', 0, [0.13, 0.42, 0.18, 0.6, 0.11, 0.35, 0.15, 0.7]),
-        ticks('rock-up', 1, [0.16, 0.75, 0.12, 0.5, 0.2, 0.9]),
-        ticks('rock-down', -1, [0.14, 0.55, 0.19, 0.85, 0.12, 0.65, 0.17, 0.45]),
-      ]
-    : [
-        line(
-          'rock',
-          'contour',
-          {
-            'line-color': '#3d3833',
-            'line-opacity': by(12.5, 0.3, 14, 0.6),
-            'line-width': by(13, 4, 14, 6, 16, 15),
-            'line-dasharray': [0.13, 0.45],
-          },
-          { minzoom: 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
-        ),
-      ];
   return [
     fill('land', { 'fill-color': paper.land }),
     fill('wood', {
@@ -131,13 +96,36 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     }),
     fill('marsh', { 'fill-pattern': paper.marsh }, { minzoom: 11.5 }),
     fill('ice', { 'fill-color': kind('snow', '#eef7fc', '#ddeff9') }),
-    // IGMI's own signs for scree and moraine (dots). Nothing is worked out here: they stand only where the country's
-    // data says so, as does rock below.
+    // IGMI's own signs for scree and moraine (dots) and rock (ticks down the slope, on the contour lines: a wide line
+    // in short dashes). Nothing is worked out here: they stand only where the country's data says so.
     ...(['scree', 'moraine'] as const).map((k) => ({
       ...fill('ground', { 'fill-pattern': `dots-${k}` }, { minzoom: 12.5, filter: is(k) }),
       id: `dots-${k}`,
     })),
-    ...(paper.rockStrokes ? [] : rock),
+    line(
+      'rock',
+      'contour',
+      {
+        'line-color': '#3d3833',
+        'line-opacity': by(12.5, 0.3, 14, 0.6),
+        // From zoom 14 the ticks grow as long as the space between the contour lines grows (twice each zoom), so close
+        // in the rock stays as filled as at zoom 14. The dashes are measured in the line's width, so they shrink as it
+        // grows: each tick stays about a pixel thick and a few pixels from the next.
+        'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, 4, 14, 6, 18, 96],
+        'line-dasharray': [
+          'step',
+          ['zoom'],
+          ['literal', [0.13, 0.45]],
+          14.5,
+          ['literal', [0.1, 0.32]],
+          15.5,
+          ['literal', [0.06, 0.18]],
+          16.5,
+          ['literal', [0.035, 0.1]],
+        ],
+      },
+      { minzoom: 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
+    ),
     line(
       'crevasse',
       'crevasse',
@@ -176,7 +164,6 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       },
       { minzoom: 10, filter: ['has', 'index'] },
     ),
-    ...(paper.rockStrokes ? rock : []),
     line(
       'scarp',
       'scarp',
