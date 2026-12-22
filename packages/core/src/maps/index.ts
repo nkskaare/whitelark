@@ -21,7 +21,7 @@ export const MAP_CLASSES: MapClass[] = [
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   IgnData, // our own drawing of France
   IgnOrtho, // the photos, of all of France
-  IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows where ours can't be reached
+  IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows along the border and where ours is missing
   Igmi,
   BevTopo, // our own drawing of BEV's data, over BEV's own map, which shows from zoom 12
   Bev,

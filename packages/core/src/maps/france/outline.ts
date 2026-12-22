@@ -18,4 +18,5 @@ export const FRANCE_DRAWN = naturalEarth({
   name: 'France',
   naturalEarth: ['FR-IGN'],
   tolerance: 0.005,
+  fromMapData: true,
 });

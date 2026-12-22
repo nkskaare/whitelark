@@ -275,8 +275,8 @@ file would find a set that answers, and "BEV redrawn" would have nothing finer f
 pictures show until the new file is uploaded (done 2026-12-21; the live Worker serves it once this is released).
 
 **No more double downloads.** Pictures under one of our own vector maps used to load as well, unseen. Now the app asks
-once whether the vector set answers there, and skips the pictures if it does (`drawnBy` in `mapStack.ts`, `answers` in
-`tileFetch.ts`). It holds for Italy and Sweden too.
+once whether we have the vector set, and skips the pictures if so (`tileUnder` in `mapStack.ts`, `isMissing` in
+`tileFetch.ts`; since 2026-12-22 also in tiles across the border and while our API fails for a moment). It holds for Italy and Sweden too.
 
 **What the pictures are for:** `bev-oek` shows up close in Auto, offline packs hold it (pictures only), and it shows where
 our set can't be reached. basemap.at alone would leave packs without contour lines.
