@@ -122,6 +122,10 @@ function gapKm(p: BasemapProvider): number {
   return o?.fromMapData ? Math.max(OVERLAP_KM, o.tolerance * 111 * 1.1) : FILL_MARGIN_KM;
 }
 
+/** Two maps of one country, whose outlines may differ (Italy's from Natural Earth and from our tiles). */
+const sameCountry = (a: BasemapProvider, b: BasemapProvider) =>
+  !!a.map?.outline && a.map.outline.name === b.map?.outline?.name;
+
 /**
  * Our own tile sets above a layer, over the tiles that meet their countries. Not a fill: a pack has no vector tiles, and
  * a self-hosted stack may not have the set, so whoever fetches asks for that first (`tileUnder`). The world map gives way
@@ -138,7 +142,7 @@ function drawnTest(
   const sets = above.flatMap((p) => {
     const { tiles, footprint } = p;
     if (!tiles || !isTileset(tiles) || !footprint) return [];
-    if (!world && !(tiles.vector && footprint.shape === layer.footprint!.shape)) return [];
+    if (!world && !(tiles.vector && sameCountry(p, layer))) return [];
     return [{ p, tiles, shape: shape(footprint.shape) }];
   });
   if (!sets.length) return {};
@@ -202,8 +206,8 @@ export function tileUnder(
 /** Where a map with its own relief shows in place of our drawing of the same country above it. */
 function reliefFrom(p: BasemapProvider, above: BasemapProvider[]): number | undefined {
   if (p.hillshade || !p.footprint) return undefined;
-  for (const { tiles, footprint } of above)
-    if (tiles && isTileset(tiles) && tiles.drawnTo && footprint?.shape === p.footprint.shape) return tiles.drawnTo;
+  for (const a of above)
+    if (a.tiles && isTileset(a.tiles) && a.tiles.drawnTo && sameCountry(a, p)) return a.tiles.drawnTo;
   return undefined;
 }
 

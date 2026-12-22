@@ -3,7 +3,7 @@
 // every 5 m, glaciers, bogs, summer and winter trails, huts. Lantmäteriet's own free tiles end with 2026. Where our tile set is missing,
 // OpenTopoMap shows. Offline packs keep pictures, so none of it is in them yet.
 import type { MapSource } from '../types';
-import { SWEDEN } from './outline';
+import { SWEDEN_DRAWN } from './outline';
 
 export class Lantmateriet implements MapSource {
   readonly id = 'lantmateriet-topo';
@@ -16,9 +16,9 @@ export class Lantmateriet implements MapSource {
     packable: false,
     note: 'The licence allows offline use; packs only hold pictures so far',
   };
-  readonly outline = SWEDEN;
-  // The outline is coarse (1.5 km): grown, so no tile along the border is left out. The map's ground ends with its data.
-  readonly growKm = 3;
+  readonly outline = SWEDEN_DRAWN;
+  // Takes the slivers between the outlines. It covers nothing of the neighbours': its ground ends at the exact border.
+  readonly growKm = 1;
   readonly hillshade = true;
   readonly variants: MapSource['variants'] = {
     topo: { tiles: { tileset: 'lantmateriet-topo', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },

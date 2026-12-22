@@ -1,0 +1,1 @@
+- Italy and Sweden: along the border, OpenTopoMap no longer flashes up in a 3 km strip while our own map loads.

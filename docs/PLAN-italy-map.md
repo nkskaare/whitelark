@@ -35,6 +35,10 @@ drawn from. From it we can make our own vector tiles, with a style made for read
   side); kinds `01` and `02` point either way (Sondrio: 147 / 205 and 392 / 213), so they get no teeth rather than
   wrong ones. The builder marks kind `93` with `side` (`build_igmi_map.py`). The style works on the live tiles too,
   without the teeth; they come with the next build of `igmi-topo`.
+- 2026-12-22: **an outline from our own tiles** (`ITALY_DRAWN`, `pipeline/packs/border.py`), in place of Natural Earth's, so
+  OpenTopoMap no longer shows 3 km inside the border while ours loads. Measured along all of it, leaving out slits under
+  120 m wide: at zoom 11 our ground never ends more than 610 m inside it, at zoom 7 651 m at worst, on the coast. IGMI's own map
+  keeps Natural Earth's outline, so offline packs hold the same tiles.
 
 ## The source
 

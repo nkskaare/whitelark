@@ -16,6 +16,7 @@ import {
   type BasemapProvider,
   type LatLon,
   type MapSource,
+  type Shape,
   type TileSource,
 } from '../src/index';
 
@@ -121,6 +122,24 @@ function* along(a: MapSource, b: MapSource) {
     }
 }
 
+/**
+ * The places where the two maps' rule holds, none if their countries don't meet: inside either country, or in a sliver
+ * between the two outlines (within 1 km of both); not near a third country with a map of its own, where that pair's
+ * rule holds (Austria and Italy, at the Reschen pass).
+ */
+function placesBetween(a: MapSource, b: MapSource, others: Shape[]): LatLon[] | undefined {
+  const [sa, sb] = [a.outline!, b.outline!],
+    places = [...along(a, b), ...along(b, a)];
+  if (!places.length) return undefined;
+  return places.filter(
+    (p) =>
+      (inShape(sa, p) || inShape(sb, p) || (inShapeGrown(sa, p, 1) && inShapeGrown(sb, p, 1))) &&
+      inShapeGrown(sa, p, 3) &&
+      inShapeGrown(sb, p, 3) &&
+      !others.some((o) => inShapeGrown(o, p, 3)),
+  );
+}
+
 test('Auto: where two national maps meet, every place gets one of them', () => {
   const autos = BASEMAPS.filter((p) => p.label === 'Auto');
   const national = (stack: BasemapProvider) =>
@@ -128,13 +147,12 @@ test('Auto: where two national maps meet, every place gets one of them', () => {
       (m) => m.growKm !== undefined,
     );
   let pairs = 0;
+  const walked = new Map<string, LatLon[] | undefined>();
   for (const stack of autos) {
     const maps = national(stack);
     for (const [i, a] of maps.entries())
       for (const b of maps.slice(i + 1)) {
-        if (a.outline!.id === b.outline!.id) continue;
-        const places = [...along(a, b), ...along(b, a)];
-        if (!places.length) continue; // they don't meet
+        if (a.outline!.name === b.outline!.name) continue; // Italy has two outlines, one from our tiles
         // Neither grows past its border and one stops short of it: the strip between them goes to the world map, by
         // design (basemap.at stops 100 m short of Austria, IGMI is white past Italy). Two maps that stop at
         // their borders must still cover the slivers between the outlines.
@@ -143,19 +161,15 @@ test('Auto: where two national maps meet, every place gets one of them', () => {
         // and our own drawing of Italy, never cut, fills them online.
         const exact = (m: MapSource) => m.outline!.tolerance < 0.001;
         if (Math.max(a.growKm!, b.growKm!) <= 0 && exact(a) !== exact(b)) continue;
+        const others = maps
+          .map((m) => m.outline!)
+          .filter((o) => o.name !== a.outline!.name && o.name !== b.outline!.name);
+        // The places depend on the outlines only, and several maps share one: worked out once.
+        const key = [a.outline!.id, b.outline!.id, ...others.map((o) => o.id)].join();
+        if (!walked.has(key)) walked.set(key, placesBetween(a, b, others));
+        const both = walked.get(key);
+        if (!both) continue; // they don't meet
         pairs++;
-        // Inside either country, or in a sliver between the two outlines (within 1 km of both); not near a third
-        // country with a map of its own, where that pair's rule holds (Austria and Italy, at the Reschen pass).
-        const others = maps.map((m) => m.outline!).filter((o) => o.id !== a.outline!.id && o.id !== b.outline!.id);
-        const both = places.filter(
-          (p) =>
-            (inShape(a.outline!, p) ||
-              inShape(b.outline!, p) ||
-              (inShapeGrown(a.outline!, p, 1) && inShapeGrown(b.outline!, p, 1))) &&
-            inShapeGrown(a.outline!, p, 3) &&
-            inShapeGrown(b.outline!, p, 3) &&
-            !others.some((o) => inShapeGrown(o, p, 3)),
-        );
         assert.ok(both.length > 50, `${stack.id}: ${both.length} places between ${a.id} and ${b.id}`);
         for (const p of both)
           assert.ok(

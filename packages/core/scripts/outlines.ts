@@ -14,7 +14,15 @@
 //   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/austria.geojson at
 //
 // The one our own map of France stops at (`fr-ign`) is IGN's border, from our tiles
-// (`uv run build_ign_map.py all --border cache/france.geojson`).
+// (`uv run build_ign_map.py all --border cache/france.geojson`). So are Italy's (`it-igmi`) and Sweden's (`se-lm`), from
+// the tile sets the local Worker serves:
+//
+//   uv run border.py igmi-topo IT-IGMI cache/italy.geojson              # in pipeline/packs
+//   uv run border.py lantmateriet-topo SE-LM cache/sweden.geojson
+//   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/italy.geojson it-igmi
+//   npx tsx scripts/outlines.ts ../../pipeline/packs/cache/sweden.geojson se-lm
+//
+// IGMI's own picture map keeps Natural Earth's `it`, so offline packs hold the same tiles.
 //
 // Each country's outline is defined in the maps' country folder (src/maps/<country>/outline.ts, listed in
 // src/maps/outlines.ts): its Natural Earth codes, tolerance and the box to keep. To add a country, add its outline.ts
