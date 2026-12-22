@@ -29,11 +29,9 @@ import gzip
 import json
 import re
 import tempfile
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
-from html import unescape
 from pathlib import Path
 
 import mapbox_vector_tile
@@ -48,20 +46,15 @@ from pyproj import Transformer
 
 import border
 from overview import overview
-from regions import build_all, download, make_part, read
+from regions import build_all, make_part, read
+from sources.ign import ARCHIVES, BARE_GROUND, CACHE, GLACIER, LAMBERT, archive, fetch
 from vector_tiles import About, Features, Layer, join
 
-RESOURCES = "https://data.geopf.fr/telechargement/resource/"
 TILES = "https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{}/{}/{}.pbf"
-# The archives of a department: IGN's name for the resource, and what its files are called.
-# (Two underscores: OCS GE also has files of only what changed, "_DIFF-2019-2022_GPKG_".)
-ARCHIVES = {"BDTOPO": "_TOUSTHEMES_GPKG_", "COURBES": "__SHP_", "OCSGE": "__GPKG_"}
 # The mainland and Corsica; the overseas departments have coordinates of their own.
 DEPARTMENTS = [f"{i:03d}" for i in range(1, 96) if i != 20] + ["02A", "02B"]
-LAMBERT = 2154  # Lambert-93, on RGF93: the same datum as WGS 84 to well under a metre
 DOWNLOADS, BUILDS = 1, 3  # at once: IGN shuts out who asks for more than 5 files in 5 s; a department takes 3 GB
 HERE = Path(__file__).parent
-CACHE = HERE / "cache" / "ign"
 PARTS = HERE / "cache" / "ign-parts"
 OUT = HERE / "cache" / "ign-topo.pmtiles"
 SPOT_ZOOM = 13  # the first of Plan IGN's zooms with all the spot heights
@@ -239,7 +232,7 @@ TOPO = [
         "ice",
         "surface_hydrographique",
         ["nature", "cpx_toponyme_de_plan_d_eau"],
-        lambda t, n: (8, named({"kind": "glacier"}, n)) if t == "Glacier, névé" else None,
+        lambda t, n: (8, named({"kind": "glacier"}, n)) if t == GLACIER else None,
         min_area=20,
     ),
     Layer("marsh", "surface_hydrographique", ["nature"], lambda t: (11, {}) if t == "Marais" else None, min_area=12),
@@ -290,7 +283,7 @@ BARE = Layer(
     "ground",
     "OCCUPATION_SOL",
     ["code_cs"],
-    lambda code: (9, {"kind": "mineral"}) if code == "CS1.2.1" else None,
+    lambda code: (9, {"kind": "mineral"}) if code == BARE_GROUND else None,
     min_area=12,
 )
 SPOTS = Layer("spot", "", [], lambda: None)
@@ -301,50 +294,6 @@ ABOUT = About(
     "etalab-2.0",
     list(dict.fromkeys(x.name for x in (LAND, *TOPO, BARE, SPOTS, CREVASSES))) + ["contour"],
 )
-
-asked = threading.Lock()
-
-
-def page(url: str) -> str:
-    """One of the download service's pages, not more than one a second."""
-    with asked:
-        time.sleep(1.1)
-        r = requests.get(url, timeout=60)
-    r.raise_for_status()
-    return unescape(r.text)
-
-
-def fetch(code: str) -> None:
-    """A department's archives, the newest of each. Large ones come in pieces, which follow on from each other."""
-    for resource, kind in ARCHIVES.items():
-        if archive(code, resource):
-            continue
-        found = set(
-            re.findall(rf"{RESOURCES}{resource}/([\w-]+)", page(f"{RESOURCES}{resource}?zone=D{code}&limit=50"))
-        )
-        names = [n for n in found if kind in n and f"_D{code}_" in n]
-        if not names:
-            raise LookupError(f"IGN has no {resource} of {code}")
-        name = max(names, key=lambda n: n[-10:])  # they end in their date
-        links = sorted(
-            set(re.findall(r'https://[^"<> ]+\.7z(?:\.\d+)?(?=["<])', page(f"{RESOURCES}{resource}/{name}")))
-        )
-        pieces = [download(link, CACHE / link.rsplit("/", 1)[1]) for link in links]
-        if len(pieces) > 1:
-            whole = CACHE / f"{name}.7z.whole"
-            with whole.open("wb") as out:
-                for piece in pieces:
-                    with piece.open("rb") as f:
-                        while block := f.read(1 << 24):
-                            out.write(block)
-            whole.rename(CACHE / f"{name}.7z")
-            for piece in pieces:
-                piece.unlink()
-
-
-def archive(code: str, resource: str) -> Path | None:
-    start = {"BDTOPO": "BDTOPO", "COURBES": "COURBE", "OCSGE": "OCS-GE"}[resource]
-    return max(CACHE.glob(f"{start}_*{ARCHIVES[resource]}*_D{code}_*.7z"), key=lambda p: p.stem[-10:], default=None)
 
 
 def plan_ign(kept: Path, areas: np.ndarray, zoom: int, layer: str, kinds: tuple[str, ...]) -> list[dict]:

@@ -102,9 +102,20 @@ uv run build_rock.py haute-savoie --tidy   # a department: 15 GB of heights, som
 
 Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-<area>.pmtiles`.
 `--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/<area>/`, so a run that stopped goes on
-where it was; `--again` draws them anew. How and why:
+where it was; `--again` draws them anew. **Where rock may lie** (bare ground, no glaciers) is a list in `rock_masks.py`, used when the tiles are
+cut: change it and run the builder again, which takes minutes. The areas and the heights come from `sources/` (below). How and why:
 `docs/PLAN-rock.md`. The local Worker keeps old tiles, also after a restart when run with `wrangler dev`: move
 `services/edge/.wrangler/state/v3/cache` away to see a new build.
+
+## The agencies' data (`sources/`)
+
+What a builder needs from a mapping agency, asked for without naming one: `areas(Feature.GLACIER, "FR-74", crs)` gives
+a region's glaciers, `heights("FR-74")` its height service. Regions go by their ISO 3166-2 code. `base.py` says what can be
+asked, and each agency answers in a file of its own (`ign.py`, `kartverket.py`), the only place for its addresses, files and
+codes. A feature an agency hasn't mapped gives `None`. Only `build_rock.py` asks this way so far; `build_ign_map.py` takes
+its downloads from `ign.py`.
+
+To add a country: a file beside those, and its lines in `__init__.py`.
 
 ## France's topo map (`ign-topo`)
 
