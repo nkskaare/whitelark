@@ -10,7 +10,7 @@ data such as drawn rock, is one small file.
   reader and on what lies on this computer are from that.
 - 2026-12-22: written, after the rock builder got its data through one interface (`docs/PLAN-rock.md`, decision G). The user
   asked for it. The user decided the same day (below).
-- 2026-12-22: **built, all steps but Kartverket's downloads** (below, "What was built").
+- 2026-12-22: **built, all steps** (below, "What was built").
 
 ## Why
 
@@ -119,8 +119,7 @@ The user, 2026-12-22:
 ## What was built
 
 - `compare.py`, `inputs.py` (`download`, `read`), `blocks.py`, and `sources/igmi.py`, `bev.py` and `lantmateriet.py`.
-- **Left:** Kartverket's addresses and downloads are still in `build_kartverket_map.py` and `kartverket_overview.py`, as the try
-  in Jotunheimen works on `sources/kartverket.py` at the same time. To move once that is merged.
+- Kartverket's addresses and downloads moved last, on 2026-12-23, when the try in Jotunheimen was merged (#57).
 - Two readers of names and heights stay in Norway's scripts: they put a name's lines together, which isn't a layer's table.
 - Austria's try of a box now builds whole blocks, as they are kept. Its finished map is the same.
 - **Found on the way:** GDAL finds nothing in a geodatabase when rows are picked with `where` and no column is asked for, and

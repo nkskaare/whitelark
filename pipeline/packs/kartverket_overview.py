@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import multiprocessing
 import time
-import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -23,15 +22,12 @@ from pyproj import Transformer
 from blocks import reach, tiles_under
 from build_kartverket_map import (
     ABOUT,
-    CACHE,
     HEIGHT,
     JOINED,
     OVERVIEW,
     PLACE,
-    SITE,
     TY,
     UNITED,
-    UTM33,
     WATER,
     names,
     only,
@@ -39,7 +35,8 @@ from build_kartverket_map import (
     to_mercator,
     whole,
 )
-from inputs import download, read
+from inputs import read
+from sources.kartverket import UTM33, coarser
 from vector_tiles import Features, Layer, clip, cut, joined, write
 
 BUILT = {"Tettbebyggelse", "BymessigBebyggelse", "Industriområde"}
@@ -164,18 +161,6 @@ SETS: dict[str, tuple[range, list[Layer], Sizes, tuple[float, float]]] = {
 }
 
 
-def fetch(n: str) -> Path:
-    """A data set's geodatabase for all of Norway, unpacked."""
-    folder = CACHE / "overview" / n
-    if not any(folder.glob("*.gdb")):
-        file = f"Basisdata_0000_Norge_25833_{n}Kartdata_FGDB.zip"
-        got = download(f"{SITE}/geonorge/Basisdata/{n}Kartdata/FGDB/{file}", folder.with_suffix(".zip"))
-        with zipfile.ZipFile(got) as z:
-            z.extractall(folder)
-        got.unlink()
-    return next(folder.glob("*.gdb"))
-
-
 def tints(source: Path, n: str, zoom: int) -> list[Features]:
     """The ground above each of the heights the data set has. Each holds the higher steps too, so that no gap shows
     between them."""
@@ -222,7 +207,7 @@ def within(f: Features, block: mercantile.Tile) -> Features | None:
 def make(n: str) -> tuple[list[tuple[int, bytes, dict]], tuple[float, ...], str]:
     """A data set's tiles, in a process of its own."""
     start = time.time()
-    source, (zooms, wanted, sizes, letters) = fetch(n), SETS[n]
+    source, (zooms, wanted, sizes, letters) = coarser(n), SETS[n]
     features = [f for x in wanted if (f := shaped(source, x))]
     features += [*tints(source, n, zooms[0]), places(source, n, sizes, letters)]
     print(f"{n}: read in {time.time() - start:.0f} s", flush=True)

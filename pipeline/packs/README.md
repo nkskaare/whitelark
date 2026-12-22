@@ -117,7 +117,7 @@ asked, and each agency answers in a file of its own (`ign.py` France, `igmi.py` 
 agency hasn't mapped gives `None`. Only `build_rock.py` asks this way so far.
 
 The same files hold what the map builders need of an agency: its addresses, downloads, files, grid and the codes both use.
-Sweden (`lantmateriet.py`) and Austria (`bev.py`) have only that part yet. Norway's map builder still has its own downloads.
+Sweden (`lantmateriet.py`) and Austria (`bev.py`) have only that part yet.
 
 ## What the map builders share
 

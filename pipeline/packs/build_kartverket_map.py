@@ -21,10 +21,8 @@ from __future__ import annotations
 
 import argparse
 import math
-import re
 import resource
 import time
-import zipfile
 from itertools import pairwise
 from pathlib import Path
 
@@ -33,28 +31,25 @@ import mercantile
 import numpy as np
 import pyogrio
 import rasterio
-import requests
 import shapely
 from pmtiles.reader import MmapSource, all_tiles
 from pmtiles.tile import tileid_to_zxy, zxy_to_tileid
 from pyproj import Transformer
 
 from blocks import Tiles, build_blocks, each, reach, tiles_under
-from inputs import download, mercator, read
+from inputs import mercator, read
 from regions import mark
+from sources.kartverket import CACHE, SQUARE, UTM33, all_squares, corner, n50, routes, terrain_file, under
 from vector_tiles import MAX_ZOOM, About, Features, Layer, cut, join, joined
 
 HERE = Path(__file__).parent
-CACHE = HERE / "cache" / "kartverket"
 OUT = HERE / "cache" / "kartverket-n50.pmtiles"
 OVERVIEW = CACHE / "overview.pmtiles"  # the coarser zooms (kartverket_overview.py)
-SITE = "https://nedlasting.geonorge.no"
-UTM33 = 25833
 LOW = 11  # the first zoom made here; the coarser ones come from OVERVIEW
 TERRAIN_FROM = 13  # the zoom our own contour lines take over from N50's at
 BUILDS = 4
 
-SQUARE, CELL = 15000, 5  # metres; the files reach 5 m past their square on each side
+CELL = 5  # metres
 SMOOTH = 0.7  # cells: takes out the scan's own noise and the smallest boulders; more would smear the cliffs
 READS = 3  # squares at a time, each about 0.5 GB of memory; with six the server slowed down
 
@@ -226,41 +221,13 @@ ABOUT = About(
 )
 
 
-def fetch(folder: str, start: str) -> Path:
-    """A data set for all of Norway: its geodatabase, unpacked."""
-    name = Path(folder).name
-    out = CACHE / "national" / name
-    if not any(out.glob("*.gdb")):
-        file = f"{start}_0000_Norge_25833_{name}_FGDB.zip"
-        got = download(f"{SITE}/geonorge/{folder}/FGDB/{file}", out.with_suffix(".zip"))
-        part = out.with_suffix(".part")
-        with zipfile.ZipFile(got) as z:
-            z.extractall(part)
-        part.rename(out)
-        got.unlink()
-    return next(out.glob("*.gdb"))
-
-
-def n50() -> Path:
-    return fetch("Basisdata/N50Kartdata", "Basisdata")
-
-
-def routes() -> Path:
-    return fetch("Friluftsliv/TurOgFriluftsruter", "Friluftsliv")
-
-
-def corner(square: tuple[int, int]) -> tuple[int, int]:
-    """A square's south-west corner in UTM 33: the file 33-116-128 starts at 140430, 6846000."""
-    return 140430 + (square[0] - 116) * SQUARE, 6846000 + (square[1] - 128) * SQUARE
-
-
 def terrain(square: tuple[int, int]) -> np.ndarray:
     """A square's heights every CELL metres from its south-west corner to its north-east one, both edges with it, y
     rising: from the 4 m copy inside its file. NaN where there are none."""
     x, y = corner(square)
     with (
         rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY=8, GDAL_HTTP_RETRY_DELAY=3),
-        rasterio.open(f"/vsicurl/{SITE}/hoydedata/DTM1/33-{square[0]}-{square[1]}.tif", overview_level=1) as d,
+        rasterio.open(f"/vsicurl/{terrain_file(square)}", overview_level=1) as d,
     ):
         if tuple(d.bounds) != (x - 5, y - 5, x + SQUARE + 5, y + SQUARE + 5):
             raise RuntimeError(f"square {square} lies at {d.bounds}, not where its number says")
@@ -364,13 +331,6 @@ def kept(square: tuple[int, int], kind: str) -> tuple[list[np.ndarray], np.ndarr
         return np.split(points, np.cumsum(f[f"{kind}_n"])[:-1]) if len(points) else [], f[f"{kind}_of"]
 
 
-def all_squares() -> list[tuple[int, int]]:
-    """Every square with heights in it: a file of 4 MB is an empty one, out at sea."""
-    page = requests.get(f"{SITE}/hoydedata/DTM1/", timeout=60).text
-    files = re.findall(r'href="33-(\d+)-(\d+)\.tif".*?(\d+)\s*$', page, re.MULTILINE)
-    return [(int(x), int(y)) for x, y, size in files if int(size) > 4_000_000]
-
-
 def lines(squares: list[tuple[int, int]]) -> None:
     """The contour lines of the squares that have none yet."""
     left = [s for s in squares if not lines_file(s).exists()]
@@ -383,12 +343,6 @@ def lines(squares: list[tuple[int, int]]) -> None:
 
 def to_mercator(geoms: np.ndarray) -> np.ndarray:
     return mercator(geoms, UTM33)
-
-
-def under(box: tuple[float, ...]) -> list[tuple[int, int]]:
-    """The squares a box (UTM 33) touches."""
-    (x0, y0), (x1, y1) = (((x - 140430) // SQUARE + 116, (y - 6846000) // SQUARE + 128) for x, y in (box[:2], box[2:]))
-    return [(x, y) for x in range(int(x0), int(x1) + 1) for y in range(int(y0), int(y1) + 1)]
 
 
 def on(box: tuple[float, ...]) -> list[tuple[int, int]]:
