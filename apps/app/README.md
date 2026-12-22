@@ -180,7 +180,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 
 - **Base maps** (one file per map in `packages/core/src/maps/`, its README for adding one): **Topo**, **Topo grey** and
   **Satellite** stack each country's own map over a map for everywhere (OpenTopoMap, Esri's imagery), so there is no
-  choice to make; each map can still be picked by name, with its grey, imagery or winter edition. The stacks, the greys
+  choice to make (imagery: France, Switzerland and Austria have their own photos); each map can still be picked by name, with its grey, imagery or winter edition. The stacks, the greys
   of maps without one (the colour map at saturation −1) and each map's boxes are made from the maps' files, in the
   order of `maps/index.ts` (the first on top where two meet). In a stack each national map is drawn only in its own
   country, grown or shrunk by its `growKm` (`map/tileMask.ts` clips the tiles across the border and never fetches those

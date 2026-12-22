@@ -67,8 +67,8 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
     const out = [...(base ? layerOf(base, k) : []), ...local];
     return out.length ? out : undefined;
   };
-  const footprint = (m: MapSource, v?: Variant) =>
-    m.outline && m.growKm !== undefined && v?.cut !== false ? { shape: m.outline.id, growKm: m.growKm } : undefined;
+  const footprint = (m: MapSource) =>
+    m.outline && m.growKm !== undefined ? { shape: m.outline.id, growKm: m.growKm } : undefined;
 
   const singles: BasemapProvider[] = [];
   for (const m of maps) {
@@ -90,7 +90,7 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
           packable: v.packable ?? m.terms.packable,
           ...(v.packKb && { packKb: v.packKb }),
           ...(m.outline && !fromOurApi(v.tiles) && { fills: m.outline.id }),
-          ...(footprint(m, v) && { footprint: footprint(m, v) }),
+          ...(footprint(m) && { footprint: footprint(m) }),
           ...(underByName(m, k) && { under: underByName(m, k) }),
           ...(v.over?.length && { over: v.over.map((o) => ({ name: o.name, tiles: o.tiles })) }),
           note: v.note ?? (k === mainKind(m) ? m.note : `${m.note}, ${k === 'grey' ? 'greyscale' : k}`),

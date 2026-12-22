@@ -71,6 +71,16 @@ test('Auto: around Mont Blanc and along the Swiss–Italian border, each country
   }
 });
 
+test('Satellite: the photos of each country end at its border', () => {
+  const at = (lat: number, lon: number) => topAt(basemap('satellite'), { lat, lon });
+  assert.equal(at(46.02, 7.75), 'swisstopo-ortho', 'Zermatt');
+  assert.equal(at(46.2, 6.15), 'swisstopo-ortho', 'Geneva');
+  assert.equal(at(45.92, 6.87), 'ign-ortho', 'Chamonix');
+  assert.equal(at(45.93, 7.63), undefined, 'Cervinia: Esri');
+  assert.equal(at(47.27, 11.4), 'basemap-at-ortho', 'Innsbruck');
+  assert.equal(at(46.34, 10.17), undefined, "east of Poschiavo: Esri, not basemap.at's white tiles");
+});
+
 test('boxAgainstShape: inside, outside, or across the outline', () => {
   const at = region('at');
   assert.equal(boxAgainstShape(at, { south: 47.2, north: 47.3, west: 11.3, east: 11.45 }, -1.5), 'inside', 'Innsbruck');
