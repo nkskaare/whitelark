@@ -190,7 +190,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   `map/vector/`, a list of MapLibre layers per tile set), or a provider's PMTiles
   archive (swisstopo's, for packs); only `map/tileFetch.ts` and the Worker know how each is fetched. Each map's terms,
   licence and credit are in its file, and the settings list them.
-- **Drawn rock, a trial** (`rock` in the view, off by default, `docs/PLAN-rock.md`): rock in the Swiss manner,
+- **Drawn rock, a trial** (development server only; `rock` in the view, off by default, `docs/PLAN-rock.md`): rock in the Swiss manner,
   worked out from laser-scanned terrain, from zoom 13 (`map/vector/rock.ts`; the areas in core's `rock.ts`). Only over the
   topo maps we draw ourselves (`takesRock`), never over imagery, except
   on the dev server, to check it against the photo (`offersRock`). The switch is under the base maps, only where there is

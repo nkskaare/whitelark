@@ -9,6 +9,7 @@ away. This tries to make one from laser-scanned terrain, in the Swiss manner, as
   set is in the local bucket, not the live one. Off by default; the switch "Drawn rock (trial)" is under the base maps
   where there is some in view.
 - 2026-12-22: **redrawn after the ETH thesis**. The first version had strokes down the slope, after Kyncl & Lysák (2024).
+- 2026-12-22: **the switch shows on a development server only** (the user), until the tiles are on the live bucket.
 
 ## How it works
 
@@ -38,7 +39,7 @@ The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under
 
 ## What was measured (2026-12-22)
 
-- **Size:** 10.2 MB for the area. The largest tile is 78 kB (zoom 16), the typical one 10 to 13 kB. About 21 of the
+- **Size:** 10.2 MB for the area, three quarters of it zoom 16 (7.5 MB; zoom 15 2.0, 14 0.6, 13 0.1). The largest tile is 78 kB (zoom 16), the typical one 10 to 13 kB. About 21 of the
   140 km² read are drawn.
 - **Time:** about 4 minutes to fetch the heights (0.5 GB, kept in `cache/rock/`), under 4 minutes to draw.
 - **Steep grass and woods are drawn as rock**, as the mask is steepness alone. On six sheets round the summit about 15 % of

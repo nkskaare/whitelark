@@ -4,8 +4,11 @@
 import { takesRock, type BasemapProvider } from '@whitelark/core';
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 
-/** Is the drawn rock offered over this map? On a development server over imagery too, to check it against the photo. */
-export const offersRock = (map: BasemapProvider) => takesRock(map) || (import.meta.env.DEV && map.kind === 'satellite');
+/**
+ * Is the drawn rock offered over this map? Only on a development server for now, as its tiles are not on the live
+ * bucket; there over imagery too, to check it against the photo.
+ */
+export const offersRock = (map: BasemapProvider) => import.meta.env.DEV && (takesRock(map) || map.kind === 'satellite');
 
 const INK = '#3d3833';
 /** The strokes' width in pixels, by thickness, as the tiles of a zoom come in. */
