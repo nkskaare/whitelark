@@ -83,7 +83,8 @@ uv run build_rock.py haute-savoie --tidy   # a department: 15 GB of heights, som
 
 Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-<area>.pmtiles`.
 `--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/<area>/`, so a run that stopped goes on
-where it was; `--again` draws them anew. How and why:
+where it was; `--again` draws them anew. **Where rock may lie** (bare ground, no glaciers) is a list in `rock_masks.py`, used when the tiles are
+cut: change it and run the builder again, which takes minutes. How and why:
 `docs/PLAN-rock.md`. The local Worker keeps old tiles, also after a restart when run with `wrangler dev`: move
 `services/edge/.wrangler/state/v3/cache` away to see a new build.
 

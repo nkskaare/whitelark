@@ -14,7 +14,9 @@ is a drawing of its own, on a grid of its own (a stroke's distance is four cells
    Steep walls are ledges with short strokes down between them. A gully is one broad stroke on its dark side with a
    blank strip on its lit side; a ridge is a thin line.
 
-The thesis is given a rock mask. We have none, so rock is steep ground here: steep grass and woods are drawn too.
+The thesis is given a rock mask. Ours is steep ground, and of that what the masks in rock_masks.py leave: in France the
+mapping agency's bare ground, less its glaciers. They are used last, when the tiles are cut: change them there and run
+this again, and nothing is drawn anew.
 
 Usage:
   uv run build_rock.py aravis                  # a try: 10 x 8 km, 0.5 GB of heights
@@ -52,6 +54,7 @@ from scipy.spatial import Delaunay
 from skimage import morphology
 from skimage.feature import canny
 
+from rock_masks import outline, where_rock_may_lie
 from vector_tiles import MERC, About, write
 
 HERE = Path(__file__).parent
@@ -96,14 +99,10 @@ KARTVERKET = Source(
     "Rock drawn from NHM DTM 1 m © Kartverket",
     "CC BY 4.0",
 )
-OUTLINES = (  # France's departments, from the same agency
-    "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&OUTPUTFORMAT=application/json"
-    "&TYPENAMES=ADMINEXPRESS-COG-CARTO.LATEST:departement&SRSNAME=EPSG:4326&CQL_FILTER=code_insee='{}'"
-)
-# A box (west, south, east, north), or a French department's number.
-AREAS: dict[str, tuple[Source, tuple[float, ...] | str]] = {
-    "aravis": (IGN, (6.505, 45.905, 6.605, 45.995)),
-    "haute-savoie": (IGN, "74"),
+# The heights, the French department (for its outline and masks), and a box in it (west, south, east, north) for a try.
+AREAS: dict[str, tuple[Source, str, tuple[float, ...] | None]] = {
+    "aravis": (IGN, "74", (6.505, 45.905, 6.605, 45.995)),
+    "haute-savoie": (IGN, "74", None),
 }
 # What keeps the tiles small (docs/PLAN-rock.md): well under half the size, for next to nothing to see.
 RUN = 5  # cells: a stroke's thickness holds at least this long, as each change costs a piece of its own
@@ -672,7 +671,7 @@ def in_reach(lines: np.ndarray) -> list[shapely.LineString]:
 
 
 def cut(
-    folder: Path, sheets: dict[tuple[int, int], tuple[float, ...]], over: mercantile.Tile
+    folder: Path, sheets: dict[tuple[int, int], tuple[float, ...]], may: shapely.Geometry | None, over: mercantile.Tile
 ) -> list[tuple[int, bytes]]:
     """The tiles under a coarser one, as (id, gzipped tile): the strokes of one thickness as one shape."""
     b = mercantile.xy_bounds(over)
@@ -682,6 +681,11 @@ def cut(
         for at, q in sheets.items()
         if q[0] < b.right + pad and q[2] > b.left - pad and q[1] < b.top + pad and q[3] > b.bottom - pad
     ]
+    if may is not None:
+        may = shapely.clip_by_rect(may, b.left - pad, b.bottom - pad, b.right + pad, b.top + pad)
+        if may.is_empty:
+            return []
+        shapely.prepare(may)
     out = []
     files = [np.load(folder / f"{x}_{y}.npz") for x, y in near_by]
     for zoom in CELL:
@@ -693,6 +697,12 @@ def cut(
         lines = shapely.linestrings(
             np.concatenate([f[f"at{zoom}"] for f in mine]), indices=np.repeat(np.arange(len(n)), n)
         )
+        if may is not None:
+            # Whole inside or outside is quick to tell. Only the few that cross an edge are cut, which is slow.
+            inside, touches = shapely.contains(may, lines), shapely.intersects(may, lines)
+            crosses = touches & ~inside
+            lines[crosses] = shapely.intersection(lines[crosses], may)
+            lines, thick = lines[touches], thick[touches]
         tree = shapely.STRtree(lines)
         for t in mercantile.children(over, zoom=zoom):
             q = mercantile.xy_bounds(t)
@@ -753,17 +763,17 @@ def main() -> None:
     p.add_argument("--tidy", action="store_true", help="delete the heights once drawn")
     p.add_argument("--again", action="store_true", help="draw sheets again that are drawn already")
     args = p.parse_args()
-    source, where = AREAS[args.area]
+    source, department, box = AREAS[args.area]
     heights, folder = CACHE / f"heights-{source.crs}", CACHE / args.area
     for f in (heights, folder):
         f.mkdir(parents=True, exist_ok=True)
     to = Transformer.from_crs(4326, source.crs, always_xy=True)
-    if isinstance(where, str):
-        shape = shapely.from_geojson(ask(OUTLINES.format(where)))
+    whole = box is None
+    if box is None:
+        shape = outline(department)
         box = shapely.bounds(shape)
         sheets = worth_drawing(source, shapely.transform(shape, lambda c: np.column_stack(to.transform(*c.T))))
     else:
-        box = where
         west, south, east, north = to.transform_bounds(*box)
         sheets = [
             (x, y)
@@ -802,14 +812,16 @@ def main() -> None:
                 for at in [q for q in coming if q[0] < after - SHEET and coming[q].done()]:
                     (heights / f"{at[0]}_{at[1]}.npy").unlink(missing_ok=True)
             print(f"  {drawn} of {len(left)} sheets, {time.time() - t:.0f} s", flush=True)
-        print("rock: " + ", ".join(f"zoom {z} {k:.0f} km²" for z, k in rock.items()))
+        if left:
+            print("steep: " + ", ".join(f"zoom {z} {k:.0f} km²" for z, k in rock.items()))
 
         t = time.time()
+        may = where_rock_may_lie(source.crs, department)
         back = Transformer.from_crs(source.crs, 3857, always_xy=True)
         bounds = {(x, y): back.transform_bounds(x, y, x + SHEET, y + SHEET) for x, y in sheets}
         over = list(mercantile.tiles(*box, [LOW - 1]))
-        tiles = [q for part in pool.map(partial(cut, folder, bounds), over) for q in part]
-    if not isinstance(where, str):  # a box ends where it says, not with its last sheet
+        tiles = [q for part in pool.map(partial(cut, folder, bounds, may), over) for q in part]
+    if not whole:  # a box ends where it says, not with its last sheet
         inside = {zxy_to_tileid(q.z, q.x, q.y) for q in mercantile.tiles(*box, list(CELL))}
         tiles = [q for q in tiles if q[0] in inside]
     tiles.sort(key=lambda q: q[0])

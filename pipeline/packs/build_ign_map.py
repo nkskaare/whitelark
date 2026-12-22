@@ -31,6 +31,7 @@ import re
 import tempfile
 import threading
 import time
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from html import unescape
@@ -314,9 +315,10 @@ def page(url: str) -> str:
     return unescape(r.text)
 
 
-def fetch(code: str) -> None:
+def fetch(code: str, resources: Iterable[str] = ARCHIVES) -> None:
     """A department's archives, the newest of each. Large ones come in pieces, which follow on from each other."""
-    for resource, kind in ARCHIVES.items():
+    for resource in resources:
+        kind = ARCHIVES[resource]
         if archive(code, resource):
             continue
         found = set(

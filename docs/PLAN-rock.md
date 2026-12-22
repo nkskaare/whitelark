@@ -10,7 +10,8 @@ away. This tries to make one from laser-scanned terrain, in the Swiss manner, as
   where there is some in view.
 - 2026-12-22: **redrawn after the ETH thesis**. The first version had strokes down the slope, after Kyncl & Lysák (2024).
 - 2026-12-22: **the switch shows on a development server only** (the user), until the tiles are on the live bucket.
-- 2026-12-22: **half the size**, and the builder takes a whole department; Haute-Savoie is being built, on this computer only (the user).
+- 2026-12-22: **half the size**, and the builder takes a whole department (the user).
+- 2026-12-22: **Haute-Savoie built**, on this computer only, and rock kept to the agency's bare ground, off its glaciers.
 
 ## How it works
 
@@ -31,7 +32,10 @@ The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under
 
 ### Where it differs from the thesis
 
-- **Rock mask:** the thesis is given one. Ours is steepness alone: ground over 42° that holds some over 52°.
+- **Rock mask:** the thesis is given one. Ours is steep ground (over 42° that holds some over 52°) that lies on **bare ground
+  in the mapping agency's own data**: IGN's OCS GE (CS1.2.1, rock and scree in one, the light grey on our France map),
+  widened by 10 m, less its glaciers. The masks are a list in `pipeline/packs/rock_masks.py`, used only when the tiles are
+  cut: change one, run the builder again, and nothing is drawn or fetched anew.
 - **Walls** start at 58°, not 35°: nearly all of our mask is over 35°. Their strokes are drawn down from each ledge, not
   between matched points of two ledges, and ledges lie further apart than other strokes.
 - **Even tones within a face** come from plain spreading that stops at skeleton lines, not from "rotational LIC".
@@ -53,10 +57,31 @@ The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under
   - A pixel's precision would save about 12 points more, but strokes straighten and kink when zoomed in: not done.
   - Leaving out zoom 16 would save three quarters, and the finest drawing with it: not done.
 - **Time:** about 4 minutes to fetch the heights (0.5 GB, kept in `cache/rock/`), under 4 minutes to draw.
-- **Steep grass and woods are drawn as rock**, as the mask is steepness alone. On six sheets round the summit about 15 % of
+- **With steepness as the only mask, steep grass and woods were drawn as rock** (before "The masks" below). On six sheets round the summit about 15 % of
   the faces had plants on them (25 % between 42° and 47°, 5 % over 65°), by IGN's infrared photo; lower down, more.
 - **Laid over the orthophoto** at Pointe Percée (by eye): gullies, ridges and cliff edges lie where the photo has them. The
   clearest fault is the flank below the ridge from Pointe Percée to Col des Verts, on its south-east side: steep grass drawn as densely as the walls.
+
+### The masks (2026-12-22)
+
+On the trial area, of the 20 km² that steepness alone calls rock:
+
+| Steepness | On bare ground | In woods | Other, mostly grass |
+| --------- | -------------- | -------- | ------------------- |
+| 42–47°    | 32 %           | 38 %     | 29 %                |
+| 47–52°    | 39 %           | 34 %     | 27 %                |
+| 52–58°    | 46 %           | 31 %     | 23 %                |
+| 58–65°    | 58 %           | 26 %     | 17 %                |
+| over 65°  | 74 %           | 15 %     | 11 %                |
+
+43 % in all, 54 % with the 10 m margin. Laid over the orthophoto in two places (by eye), what is left follows the rock one
+sees, thin bands too; what goes is grass and woods, and a few thin bands. Ground over 58° that isn't bare is mostly trees:
+taken in, it would add 1.7 km².
+
+**Haute-Savoie:** 44 MB with the masks, 142 without (zoom 16 33 MB, 15 8.4, 14 2.2, 13 0.6; the largest tile 47 kB). Making the
+tiles takes 5 minutes, from strokes that took about 1.5 hours to fetch and draw (956 sheets, 15 GB of heights, since deleted).
+
+What the masks can't do: tell steep scree from rock, or show rock laid bare since IGN mapped the ice.
 
 ## What it is not
 
@@ -72,19 +97,21 @@ as in any height model.
 - C. **LiDAR only for now**, no infrared photo (the user, 2026-12-22): follow the thesis first.
 - D. **Kept as a trial, improved later** (the user, 2026-12-22): the thesis's method on LiDAR came first; infrared,
   satellite images or other ways may come in for the next round.
-- E. To decide after that round: whether it goes live, and for which areas.
+- E. **Only on the agency's bare ground, and not on its glaciers** (the user, 2026-12-22). Cliffs hidden among trees are lost;
+  they matter less. A country without such data has steepness alone until we find some.
+- F. To decide after that round: whether it goes live, and for which areas.
 
 ## Next: a better rock mask
 
-The drawing works; the weak part is knowing where there is rock. None of the steps below is built or tested, except that
-infrared was used once to measure the fault. In this order, stopping when the result is good enough:
+The drawing works; the weak part is knowing where there is rock. Step 3 is done for France
+and took out most of the fault; the others are neither built nor tested, except that infrared was used once to measure it. In this order, stopping when the result is good enough:
 
 1. **Something to measure against.** Mark rock, grass, woods and loose ground by hand on IGN's orthophoto, on a few sheets:
    the summit walls, the grassy flank by Col des Verts, the bare ground above Lanchéron, and some woods lower down. For each
    step, count how much grass is drawn as rock and how much rock is lost. Losing a cliff is the worse fault.
 2. **Roughness, from the same LiDAR.** Rock should be broken at a few metres where grass is smooth. Costs no new data and
    works wherever we have 1 m heights. May fail on smooth slabs and on tussocks or terraced grass.
-3. **Rock areas the agency has mapped,** where its open data holds them. Often coarse, so a hint more than an edge.
+3. **Rock areas the agency has mapped:** done for France, see "The masks". Other countries: look for the like in their data.
 4. **Infrared aerial photos** (IGN's for France): plants stand out clearly. Takes out grass and woods, but not bare loose
    ground, and shade in steep faces misleads. Each country needs its own open source.
 5. **Satellite images** (Sentinel-2: open, the same everywhere, 10 m cells): too coarse for a cliff's edge, but could tell
