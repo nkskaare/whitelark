@@ -1,0 +1,1 @@
+- Tap a summit, hut, pass or any other name or sign, and the card says what it is, for the exact spot. Works on the topo maps of Austria (zoomed out, or with "BEV redrawn"), France, Italy and Sweden, and on satellite with "Names and signs" on.

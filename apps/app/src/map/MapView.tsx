@@ -45,6 +45,7 @@ import {
 import { OBSERVATION_KINDS } from '../ui/symbols';
 import { ApiDown, isMissing, mapTile } from './tileFetch';
 import { clipTile, cutOut } from './tileMask';
+import { nameAt, type MapPick } from './nameAt';
 import { nameLayers, namesOver, vectorLayers, type Look } from './vector/look';
 import { addPatterns } from './vector/patterns';
 import {
@@ -203,7 +204,8 @@ type Props = {
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
-  onPick: (p: { lat: number; lon: number }) => void;
+  /** A tap on the map: where, and the name or sign there if any, at its own spot. */
+  onPick: (p: LatLon, named?: MapPick) => void;
   /** A tap on the open route's line (within a finger's width), with the place tapped. */
   onRouteTap?: (p: { lat: number; lon: number }) => void;
   onObservation: (o: Observation) => void;
@@ -546,8 +548,6 @@ export function MapView(p: Props) {
         const o = props.current.bundle.observations.find((x) => x.id === id);
         if (o) props.current.onObservation(o);
       });
-      m.on('mouseenter', 'obs', () => (m.getCanvas().style.cursor = 'pointer'));
-      m.on('mouseleave', 'obs', () => (m.getCanvas().style.cursor = ''));
       // Stations: under the observations (a report beats a station when both sit at the same spot).
       m.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addLayer(
@@ -641,8 +641,14 @@ export function MapView(p: Props) {
         const id = e.features?.[0]?.properties?.id;
         if (id) props.current.onStation?.(String(id));
       });
-      m.on('mouseenter', 'stations', () => (m.getCanvas().style.cursor = 'pointer'));
-      m.on('mouseleave', 'stations', () => (m.getCanvas().style.cursor = ''));
+      // A hand over what a click opens: observations, stations, names and signs.
+      m.on('mousemove', (e) => {
+        if (e.originalEvent.buttons) return; // the map is being moved
+        const over =
+          m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length > 0 ||
+          !!nameAt(m, tappable(), e.point, { lat: e.lngLat.lat, lon: e.lngLat.lng }, 0);
+        m.getCanvas().style.cursor = over ? 'pointer' : '';
+      });
       m.on('click', (e) => {
         if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
         const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
@@ -662,7 +668,7 @@ export function MapView(p: Props) {
         ) {
           return props.current.onRouteTap(at);
         }
-        props.current.onPick(at);
+        props.current.onPick(at, nameAt(m, tappable(), e.point, at));
       });
 
       // Route: white casing, line coloured by slope class (black where gentler than the first class).
@@ -1190,6 +1196,11 @@ function steadyCentre(m: MlMap) {
 const rasters = new Map<string, TileLayer>();
 /** The base map's vector maps (vector/), by source: each is many layers, where a raster map is one. */
 const vectors = new Map<string, { tileset: string; saturation: number; parts: string[] }>();
+/** The layers of names and signs on the map now, by source: what a tap can find (nameAt.ts). */
+const named = new Map<string, string[]>();
+const tappable = () => [...named.values()].flat();
+const namesIn = (parts: LayerSpecification[]) =>
+  parts.filter((p) => p.type === 'symbol' || p.type === 'circle').map((p) => p.id);
 /** The map settings' opacity, brightness and saturation on the vector maps, each with its own calming in the stack. */
 function lookVectors(m: MlMap, { saturation, ...look }: Look) {
   for (const [id, v] of vectors) {
@@ -1315,6 +1326,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
       failed.delete(source);
       rasters.delete(source);
     }
+    named.delete(id);
   }
   onBaseMap = m;
   vectors.clear();
@@ -1355,6 +1367,7 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
         } else m.addLayer(placed, before);
       }
       vectors.set(id, { tileset: l.tiles.tileset, saturation: l.saturation, parts: parts.map((p) => p.id) });
+      named.set(id, namesIn(parts));
       continue;
     }
     const addSource = (id: string) =>
@@ -1403,8 +1416,10 @@ function applyNames(m: MlMap, on: boolean) {
     if (m.getSource(id)) m.removeSource(id);
     failed.delete(id);
     rasters.delete(id);
+    named.delete(id);
     if (!on) return;
     rasters.set(id, l);
+    named.set(id, namesIn(parts));
     m.addSource(id, {
       type: 'vector',
       tiles: [`whitelark-tile://${id}/{z}/{x}/{y}`],
