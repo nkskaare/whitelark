@@ -32,6 +32,7 @@ import { useSky } from './sunHours';
 import { SunDay } from './ui/SunDay';
 import { ValueCell } from './ui/ValueCell';
 import { InfoTip } from './ui/InfoTip';
+import type { MapPick } from './map/nameAt';
 import { terrainAt } from './map/analysisProtocol';
 import { TerrainRow } from './ui/TerrainRow';
 import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './ui/symbols';
@@ -48,7 +49,8 @@ const WINDOW_TEXT: Record<number, string> = { 24: '24 h', 72: '3 d', 168: '7 d',
 type Props = {
   bundle: AreaBundle;
   grid: WeatherGrid;
-  point: { lat: number; lon: number };
+  /** The point; tapped on a name or a sign, with what it is. */
+  point: MapPick;
   time: number;
   windowH: number;
   forecasts: AvalancheForecast[];
@@ -230,9 +232,18 @@ export function PointCard({
       <CardHead
         icon={TbMapPin}
         title={
-          <span className="coords">
-            {point.lat.toFixed(4)}, {point.lon.toFixed(4)}
-          </span>
+          <div className="point-title">
+            {point.place && <b>{point.place.name}</b>}
+            <span className="coords">
+              {[
+                point.place?.kind,
+                point.place?.heightM !== undefined && fmtM(point.place.heightM),
+                `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
         }
         back={onBack && { icon: TbRoute, label: 'Back to the route', onClick: onBack }}
         onClose={onClose}

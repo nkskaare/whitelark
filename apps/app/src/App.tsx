@@ -48,6 +48,7 @@ import {
 import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControls } from './map/MapView';
+import type { MapPick } from './map/nameAt';
 import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
 import { LayerPanel } from './ui/LayerPanel';
@@ -292,7 +293,7 @@ export function App() {
   // The time on the slider lives in a store (time.ts); the app follows it at most ~10 times a second, the map at once.
   const time = useTimeLagged();
   const [playing, setPlaying] = useState(false);
-  const [pick, setPick] = useState<{ lat: number; lon: number }>();
+  const [pick, setPick] = useState<MapPick>();
   const [routes, setRoutes] = useState<Route[]>(loadRoutes);
   const [routeId, setRouteId] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -353,7 +354,8 @@ export function App() {
     }
     return false;
   };
-  const onMapTap = (p: LatLon) => {
+  /** `named`: the name or sign tapped. The point card opens for it; a route or the wind gets the exact spot. */
+  const onMapTap = (p: LatLon, named?: MapPick) => {
     setDetails(false);
     if (sideOpen && sideTab === 'wind')
       return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
@@ -362,7 +364,7 @@ export function App() {
       return updateRoute({ ...route, points: [...route.points, p] });
     }
     if (closeOnTap()) return;
-    setPick(p);
+    setPick(named ?? p);
     setStationId(undefined);
     show('point');
   };
