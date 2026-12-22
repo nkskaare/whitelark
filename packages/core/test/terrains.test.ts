@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mercatorBox, mercatorRange, TERRAINS, terrainParts, terrainSourcesIn, WEIGHT_GRID } from '../src/index';
+import {
+  mercatorBox,
+  mercatorRange,
+  TERRAINS,
+  terrainParts,
+  terrainSourcesIn,
+  TRIAL_TERRAINS,
+  WEIGHT_GRID,
+} from '../src/index';
 
 /** The tile a place is in. */
 const at = (lat: number, lon: number, z: number) => {
@@ -14,7 +22,7 @@ test('the last terrain source covers the whole world', () => {
   assert.equal(new Set(TERRAINS.map((t) => t.id)).size, TERRAINS.length);
 });
 
-test('Mapterhorn in Italy, Switzerland, Austria, France and Sweden, across the borders between them too', () => {
+test('Mapterhorn in Italy, Switzerland, Austria, France, Sweden and Norway, across the borders between them too', () => {
   const places: [number, number][] = [
     [46.38, 12.05], // Civetta
     [42.47, 13.57], // Gran Sasso
@@ -26,14 +34,19 @@ test('Mapterhorn in Italy, Switzerland, Austria, France and Sweden, across the b
     [42.2, 9.05], // Corsica
     [67.9, 18.52], // Kebnekaise
     [57.4, 18.6], // Gotland
+    [61.64, 8.31], // Galdhøpiggen
+    [68.44, 17.43], // Narvik
+    [67.52, 12.1], // Røst, off Lofoten
+    [78.22, 15.63], // Longyearbyen
+    [71.08, -8.15], // Jan Mayen
   ];
   for (const [lat, lon] of places) assert.deepEqual(ids(lat, lon), ['mapterhorn'], `${lat}, ${lon}`);
 });
 
-test("elsewhere the worldwide set: Norway's 10 m data is in it", () => {
+test('elsewhere the worldwide set', () => {
   for (const [lat, lon] of [
-    [61.64, 8.31],
-    [68.44, 17.43], // Narvik, 30 km from Sweden
+    [55.68, 12.4], // Copenhagen
+    [66.5, 27.0], // Finland
     [-43.6, 170.14],
   ])
     assert.deepEqual(ids(lat, lon), ['aws']);
@@ -68,5 +81,14 @@ test('terrainSourcesIn: whose credit is due in a box', () => {
   const of = (lat: number, lon: number) => terrainSourcesIn(box(lat, lon), 12).map((s) => s.id);
   assert.deepEqual(of(46.4, 11.9), ['mapterhorn']);
   assert.deepEqual(of(48.62, 14.5), ['mapterhorn', 'aws']);
-  assert.deepEqual(of(60.86, 8.55), ['aws']);
+  assert.deepEqual(of(66.5, 27.0), ['aws']);
+});
+
+test("the terrain to try: each agency's own in its country only", () => {
+  const of = (name: string, lat: number, lon: number) =>
+    terrainParts(...at(lat, lon, 13), TRIAL_TERRAINS[name]).map((p) => p.source.id);
+  assert.deepEqual(of('direct', 61.64, 8.31), ['kartverket-lidar']);
+  assert.deepEqual(of('direct', 45.9556, 6.5558), ['ign-lidar']);
+  assert.deepEqual(of('direct', 46.0, 7.66), ['mapterhorn']);
+  assert.deepEqual(of('direct', -43.6, 170.14), ['aws']);
 });

@@ -4,6 +4,7 @@ import { mercatorBox } from '../mapStack';
 import type { BBox } from '../domain';
 import { boxAgainstShape, boxInShape, inShape, kmToNearest, segmentsNear, growBox } from '../shapes';
 import { AWS_TERRAIN } from './aws';
+import { IGN_LIDAR, KARTVERKET_LIDAR } from './direct';
 import { MAPTERHORN } from './mapterhorn';
 import type { TerrainArea, TerrainSource } from './types';
 
@@ -11,6 +12,14 @@ export type { TerrainArea, TerrainSource } from './types';
 
 /** Finest first; the last covers the whole world. */
 export const TERRAINS: TerrainSource[] = [MAPTERHORN, AWS_TERRAIN];
+
+/**
+ * Other terrain to try on a development server (`?terrain=direct`, docs/PLAN-lidar.md): Norway's and France's LiDAR
+ * straight from the agencies.
+ */
+export const TRIAL_TERRAINS: Record<string, TerrainSource[]> = {
+  direct: [KARTVERKET_LIDAR, IGN_LIDAR, ...TERRAINS],
+};
 
 /** The app's terrain tiles are 256 px: `z`/`x`/`y` below are theirs, whatever size a source's own tiles are. */
 export const TERRAIN_TILE = 256;

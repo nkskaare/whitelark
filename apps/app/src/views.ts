@@ -13,6 +13,8 @@ export type ViewState = {
   basemap: string;
   /** Names, heights and signs over imagery, where we draw the country's map ourselves. */
   names: boolean;
+  /** Rock drawn from LiDAR terrain, over the map close in, where we have it (docs/PLAN-rock.md). */
+  rock: boolean;
   /** The weather layer shown (one at a time). */
   field: WeatherLayerId | null;
   windowH: number;
@@ -49,6 +51,7 @@ export const avalancheSeason = (d = new Date()) => d.getMonth() >= 10 || d.getMo
 export const DEFAULT_STATE: ViewState = {
   basemap: DEFAULT_BASEMAP,
   names: false,
+  rock: false,
   field: 'wind',
   windowH: 72,
   coming: false,

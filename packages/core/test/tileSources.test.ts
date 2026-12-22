@@ -11,6 +11,12 @@ test('providerTileUrl: each provider keeps its own order of z, x and y', () => {
   assert.equal(providerTileUrl(k, 3, 4, 5), 'https://example.org/3/5/4.png');
 });
 
+test('providerTileUrl: a service asked by box gets the tile in Web Mercator metres', () => {
+  const t = { url: 'https://example.org/?bbox={bbox}', tileSize: 512, maxzoom: 16 };
+  const box = providerTileUrl(t, 1, 1, 0).split('=')[1].split(',').map(Number);
+  assert.deepEqual(box.map(Math.round), [0, 0, 20037508, 20037508]);
+});
+
 test('tilesets: BEV is a prebuilt tile set', () => {
   const bev = basemap('bev').tiles!;
   assert.ok(isTileset(bev));
@@ -21,6 +27,7 @@ test('tilesets: BEV is a prebuilt tile set', () => {
     'igmi-topo',
     'ign-topo',
     'lantmateriet-topo',
+    'rock-haute-savoie',
   ]);
   assert.equal(tilesetKey('bev-oek'), 'tilesets/bev-oek.pmtiles');
   assert.equal(

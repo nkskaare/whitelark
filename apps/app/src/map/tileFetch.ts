@@ -87,6 +87,29 @@ async function fromArchive(url: string, z: number, x: number, y: number, signal:
   return t?.data;
 }
 
+/**
+ * Plain heights as a Terrarium picture (PNG, lossless), as the other terrain sources send. A tile with a hole in it (sea,
+ * past the survey) is no tile: the next source makes all of it, and no edge shows inside a tile.
+ */
+async function asTerrarium(data: ArrayBuffer, side: number): Promise<ArrayBuffer | undefined> {
+  if (data.byteLength < 4 * side * side) throw new Error('The height service sent no heights');
+  // Kartverket's answer goes on after the heights, with which pixels are valid: the -9999 in them says so too.
+  const heights = new DataView(data),
+    px = new Uint8ClampedArray(4 * side * side);
+  for (let k = 0; k < side * side; k++) {
+    const h = heights.getFloat32(4 * k, true);
+    if (!(h > -500 && h < 9000)) return undefined;
+    const v = Math.round((h + 32768) * 256);
+    px[4 * k] = v >> 16;
+    px[4 * k + 1] = (v >> 8) & 255;
+    px[4 * k + 2] = v & 255;
+    px[4 * k + 3] = 255;
+  }
+  const canvas = new OffscreenCanvas(side, side);
+  canvas.getContext('2d')!.putImageData(new ImageData(px, side, side), 0, 0);
+  return (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer();
+}
+
 /** A tile's bytes; undefined where there is no tile (404). Throws when the provider fails (ApiDown: our API), or on
  *  abort. */
 export async function mapTile(
@@ -102,7 +125,8 @@ export async function mapTile(
   const res = await fetch(providerTileUrl(s, z, x, y), { signal });
   if (res.status === 404) return undefined;
   if (!res.ok) throw new Error(`${res.status} for ${s.url} ${z}/${x}/${y}`);
-  return res.arrayBuffer();
+  const data = await res.arrayBuffer();
+  return s.heights ? asTerrarium(data, s.tileSize) : data;
 }
 
 /** As `mapTile`, with no tile where our API fails: for packs, which then keep the maps under it. */

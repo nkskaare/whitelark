@@ -9,6 +9,7 @@ export * from './conditions';
 export * from './basemaps';
 export * from './maps/index';
 export * from './tileSources';
+export * from './rock';
 export * from './terrains/index';
 export * from './route';
 export * from './sun';

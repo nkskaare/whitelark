@@ -11,6 +11,7 @@ lines didn't fit the 3D terrain, and slopes read gentler than they are.
   into the worldwide set along the other borders. Online and in packs made on the device.
 - 2026-12-21: **Sweden too**, with its own topo map (`docs/PLAN-sweden-map.md`).
 - 2026-12-21: **Austria too**, after comparing (below).
+- 2026-12-22: **Norway too**, after comparing: `docs/PLAN-lidar.md`.
 
 ## What was measured (2026-12-21)
 
@@ -63,8 +64,8 @@ Along the Finnish border EU-DEM also stands some 20–27 m too high (Haparanda, 
 
 ## Decisions
 
-- A. Mapterhorn for **Italy, Switzerland, France** **Sweden** and **Austria** (the user, 2026-12-21). Norway stays
-  as it is until compared.
+- A. Mapterhorn for **Italy, Switzerland, France**, **Sweden** and **Austria** (the user, 2026-12-21), and **Norway**
+  (the user, 2026-12-22).
 - B. **Mapterhorn's own server**, not a copy of ours: free, no key, no rate limit, offline use allowed (their FAQ). If
   that changes, their PMTiles files can be cut to our areas and hosted as a tile set.
 

@@ -1588,6 +1588,7 @@ export function App() {
         layers={layers}
         basemap={look.basemap}
         names={look.names}
+        rock={look.rock}
         opacity={look.opacity}
         camera={camera}
         cameraRef={cameraRef}

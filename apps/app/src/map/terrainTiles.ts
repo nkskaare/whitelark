@@ -44,7 +44,9 @@ import {
   DEFAULT_SCALES,
   type ScaleId,
   TERRAIN_MAX_ZOOM,
+  TERRAINS,
   type TerrainSource,
+  TRIAL_TERRAINS,
 } from '@whitelark/core';
 import { type HeightTile, terrainTile } from './terrainFetch';
 import { fetchTile } from './tileFetch';
@@ -132,10 +134,18 @@ function download(
   });
 }
 
+/** The terrain sources in use: the app's own, or on a development server others to try (`?terrain=direct`,
+ *  docs/PLAN-lidar.md). Packs always take the app's own. */
+export const activeTerrains: TerrainSource[] =
+  (import.meta.env.DEV &&
+    typeof location !== 'undefined' &&
+    TRIAL_TERRAINS[new URLSearchParams(location.search).get('terrain') ?? '']) ||
+  TERRAINS;
+
 export const onlineDem: DemProvider = {
   id: 'online',
   maxZoom: TERRAIN_MAX_ZOOM,
-  tile: (z, x, y, signal) => terrainTile(z, x, y, signal, download),
+  tile: (z, x, y, signal) => terrainTile(z, x, y, signal, download, activeTerrains),
 };
 
 let dem: DemProvider = onlineDem;

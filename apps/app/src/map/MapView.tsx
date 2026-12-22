@@ -25,7 +25,7 @@ import {
   type StackLayer,
   type TileLayer,
   TERRAIN_MAX_ZOOM,
-  TERRAINS,
+  ROCK,
   type TileSource,
   sampleFieldCubic,
   scaleColor,
@@ -48,6 +48,8 @@ import { clipTile, cutOut } from './tileMask';
 import { nameAt, type MapPick } from './nameAt';
 import { nameLayers, namesOver, vectorLayers, type Look } from './vector/look';
 import { addPatterns } from './vector/patterns';
+import { offersRock, rockLayers } from './vector/rock';
+import { activeTerrains } from './terrainTiles';
 import {
   dangerContext,
   fieldContext,
@@ -185,6 +187,8 @@ type Props = {
   basemap: string;
   /** Names from our own maps over imagery. */
   names: boolean;
+  /** Rock drawn from LiDAR terrain, over the topo maps we draw ourselves. */
+  rock: boolean;
   opacity: LayerOpacity;
   /** Move the camera here when `key` changes (applying a saved view). */
   camera?: Camera & { key: string };
@@ -394,7 +398,7 @@ export function MapView(p: Props) {
             encoding: 'terrarium',
             tileSize: 256,
             maxzoom: TERRAIN_MAX_ZOOM,
-            attribution: TERRAINS.map((t) => t.attribution).join(' · '),
+            attribution: activeTerrains.map((t) => t.attribution).join(' · '),
           },
           hillshadeDem: {
             type: 'raster-dem',
@@ -849,6 +853,8 @@ function sync(m: MlMap, p: Props, first: boolean) {
   }
   const names = p.names && !p.pack && provider.kind === 'satellite';
   if (changed('names', String(names))) applyNames(m, names);
+  const rock = p.rock && !p.pack && offersRock(provider);
+  if (changed('rock', String(rock)) || (rock && baseChanged)) applyRock(m, rock);
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
@@ -1258,6 +1264,17 @@ maplibregl.addProtocol('whitelark-tile', async (params, abort) => {
     throw e;
   }
 });
+maplibregl.addProtocol('whitelark-rock', async (params, abort) => {
+  const [source, ...zxy] = params.url.slice('whitelark-rock://'.length).split('/');
+  const [z, x, y] = zxy.map(Number),
+    r = ROCK.find((q) => `rock-${q.id}` === source)!;
+  try {
+    return { data: (await mapTile(r.tiles, z, x, y, abort.signal)) ?? new ArrayBuffer(0) };
+  } catch (e) {
+    if (e instanceof ApiDown) askAgain(source, { z, x, y }, e.retryAt);
+    throw e;
+  }
+});
 async function baseTile(id: string, z: number, x: number, y: number, signal: AbortSignal) {
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
@@ -1433,6 +1450,29 @@ function applyNames(m: MlMap, on: boolean) {
       before = order[order.indexOf('hillshade') + 1];
     for (const part of parts) m.addLayer(part, before);
   });
+}
+
+/** The rock drawn from LiDAR: over the base map, under the relief shading, so put back when the base map changes. */
+function applyRock(m: MlMap, on: boolean) {
+  for (const r of ROCK) {
+    const id = `rock-${r.id}`,
+      parts = rockLayers(id);
+    for (const part of parts) if (m.getLayer(part.id)) m.removeLayer(part.id);
+    if (m.getSource(id)) m.removeSource(id);
+    failed.delete(id);
+    if (!on) continue;
+    const { minzoom, maxzoom } = r.tiles,
+      b = r.bounds;
+    m.addSource(id, {
+      type: 'vector',
+      tiles: [`whitelark-rock://${id}/{z}/{x}/{y}`],
+      minzoom,
+      maxzoom,
+      attribution: r.attribution,
+      bounds: [b.west, b.south, b.east, b.north],
+    });
+    for (const part of parts) m.addLayer(part, 'hillshade');
+  }
 }
 
 /**

@@ -1,1 +1,1 @@
-- Italy, Switzerland, France and Sweden: finer terrain. The 3D view, relief shading and slope angles fit the map's contour lines better, and steep walls are less smoothed out.
+- Norway, Sweden, Italy, Switzerland and France: finer terrain, in Norway from Kartverket's laser scans. Heights on Svalbard and Jan Mayen were 30 to 60 m too high; that is fixed. The 3D view, relief shading and slope angles fit the map's contour lines better, and steep walls are less smoothed out.
