@@ -4,7 +4,7 @@
 // it) shows in the slivers along the border, and where our tile set is missing. Offline packs keep pictures, so
 // they take IGMI's own map.
 import type { MapSource } from '../types';
-import { ITALY } from './outline';
+import { ITALY_DRAWN } from './outline';
 
 export class IgmiData implements MapSource {
   readonly id = 'igmi-topo';
@@ -17,8 +17,9 @@ export class IgmiData implements MapSource {
     packable: false,
     note: 'Our tiles are a database made from it: under the ODbL too',
   };
-  readonly outline = ITALY;
-  readonly growKm = 0;
+  readonly outline = ITALY_DRAWN;
+  // Takes the slivers between the outlines. It covers nothing of the neighbours': its ground ends at the exact border.
+  readonly growKm = 1;
   readonly hillshade = true;
   readonly variants: MapSource['variants'] = {
     topo: { tiles: { tileset: 'igmi-topo', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },

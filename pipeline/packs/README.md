@@ -64,6 +64,16 @@ is ordered by hand with a free account (the script's header says how) and put in
 `packages/core/src/maps/sweden/lantmateriet.ts`, the plan `docs/PLAN-sweden-map.md`. What the vector builders share is in
 `vector_tiles.py`, and what those that build region by region (Italy, France) share in `regions.py`.
 
+## The border of a set (`border.py`)
+
+```bash
+uv run border.py igmi-topo IT-IGMI cache/italy.geojson            # half a minute each, from the local Worker's tiles
+uv run border.py lantmateriet-topo SE-LM cache/sweden.geojson
+```
+
+The app shows no other map inside a set's outline, so the outline is cut from the set's own ground. Run it again when a
+new build moves the border, then `packages/core/scripts/outlines.ts` (its header has the commands).
+
 ## France's topo map (`ign-topo`)
 
 ```bash

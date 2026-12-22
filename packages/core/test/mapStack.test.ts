@@ -46,14 +46,14 @@ test('the world map is left out inside a country we draw, whole outside it, and 
     assert.equal(left(-3.7, 40.4, 13, none, id), 'whole', 'Madrid');
     assert.deepEqual(left(0.65, 42.69, 11, none, id), ['fr-ign'], 'the Pyrenees');
     assert.deepEqual(left(13.5, 47.3, 8, none, id), ['at'], 'Austria has two sets: cut once');
-    assert.deepEqual(left(6.95, 45.5, 8, none, id), ['fr-ign', 'it'], 'France and Italy, both');
+    assert.deepEqual(left(6.95, 45.5, 8, none, id), ['fr-ign', 'it-igmi'], 'France and Italy, both');
     assert.ok(left(2.5, 46.5, 5, none, id).includes('fr-ign'), 'zoomed out');
   }
 });
 
 test('a set that is missing leaves its country to the world map, and only its own', () => {
   assert.equal(left(6.0, 45.2, 13, missing('ign-topo')), 'whole');
-  assert.deepEqual(left(6.95, 45.5, 8, missing('ign-topo')), ['it']);
+  assert.deepEqual(left(6.95, 45.5, 8, missing('ign-topo')), ['it-igmi']);
   assert.equal(left(12.0, 43.0, 13, missing('ign-topo')), 'none');
   assert.equal(left(13.5, 47.3, 11, missing('bev-topo-14')), 'none', "BEV's own map is still there");
 });
@@ -108,7 +108,8 @@ test('a tile is only left out when all of it is further in than the gap: small o
 test('a map of a country is cut by our drawing of that country only', () => {
   for (const l of stackLayers(basemap('topo')).slice(1))
     for (const b of [tileAt(10.95, 46.8, 9), tileAt(7.0, 45.8, 9)])
-      for (const d of l.drawnBy?.(b, 9) ?? []) assert.equal(d.area.shape.id, l.map.footprint!.shape, l.map.id);
+      for (const d of l.drawnBy?.(b, 9) ?? [])
+        assert.equal(d.area.shape.name, shape(l.map.footprint!.shape).name, l.map.id);
 });
 
 test("the tile that says whether a set is there lies over its country, and in the set's zooms", () => {

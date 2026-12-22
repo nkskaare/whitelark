@@ -8,6 +8,10 @@ free, so we draw the map ourselves, as Italy's (`docs/PLAN-italy-map.md`).
 - 2026-12-21: the user ordered and downloaded the data. A trial of six blocks at Kebnekaise came first.
 - 2026-12-21: **all of Sweden is built and in the app**, from zoom 4, with a look of its own ("The look"). The file goes
   in the bucket (`docs/PLAN-tilesets.md`).
+- 2026-12-22: **an outline from our own tiles** (`SWEDEN_DRAWN`, `pipeline/packs/border.py`), in place of Natural Earth's,
+  so OpenTopoMap no longer shows 3 km inside the border while ours loads. Measured along all of it at zooms 7, 10 and 11: our
+  ground never ends more than 610 m inside it. It takes in Sweden's sea as zooms 8 to 10 have it (Topografi 250); from
+  zoom 11 our sea reaches up to 13 km further out, where OpenTopoMap lies under it.
 
 ## The source
 

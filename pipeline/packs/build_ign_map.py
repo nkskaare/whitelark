@@ -46,9 +46,10 @@ import shapely
 from pmtiles.reader import MmapSource, all_tiles
 from pyproj import Transformer
 
+import border
 from overview import overview
 from regions import build_all, download, make_part, read
-from vector_tiles import EXTENT, About, Features, Layer, join
+from vector_tiles import About, Features, Layer, join
 
 RESOURCES = "https://data.geopf.fr/telechargement/resource/"
 TILES = "https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{}/{}/{}.pbf"
@@ -499,34 +500,15 @@ def build(code: str, tidy: bool = False) -> str:
 
 
 def outline(files: list[Path], out: Path) -> None:
-    """The departments' border as GeoJSON, from the land in their zoom 10 tiles (to about 40 m), for
-    packages/core/scripts/outlines.ts: the map's own outline, as it holds only a part of the country."""
+    """The departments' border as GeoJSON, from the land in their tiles (border.py): the map's own outline, as it holds
+    only a part of the country."""
     land = []
     for file in files:
         with file.open("rb") as fh:
-            for (z, x, y), data in all_tiles(MmapSource(fh)):
-                layer = mapbox_vector_tile.decode(gzip.decompress(data)).get("land") if z == 10 else None
-                if layer:
-                    b = mercantile.xy_bounds(x, y, z)
-                    unit = (b.right - b.left) / EXTENT
-                    shapes = [shapely.geometry.shape(f["geometry"]) for f in layer["features"]]
-                    shapes = shapely.transform(shapes, lambda c, b=b, u=unit: c * u + [b.left, b.bottom])
-                    land += list(shapely.make_valid(shapes))
-    # Grown and shrunk by 60 m: closes the slivers between departments. Specks and small holes are left out.
-    whole = shapely.union_all(shapely.buffer(land, 60)).buffer(-60)
-    pieces = [p for p in shapely.get_parts(whole) if p.area > 4e6]
-    holes = [shapely.Polygon(r) for p in pieces for r in p.interiors if shapely.Polygon(r).area > 4e6]
-    whole = shapely.union_all([shapely.Polygon(p.exterior) for p in pieces])
-    # The app's outlines have no holes (a country's are its lakes). A piece of another department inside (the Enclave des
-    # Papes, of 084 in 026) is opened to the outside by a cut 2 km wide where it is nearest.
-    for hole in holes:
-        cut = shapely.shortest_line(hole, whole.boundary)
-        whole = whole.difference(hole.union(cut.buffer(1000)))
-    whole = shapely.multipolygons([p for p in shapely.get_parts(whole) if p.area > 4e6])
-    to_degrees = Transformer.from_crs(3857, 4326, always_xy=True)
-    whole = shapely.transform(whole, lambda c: np.column_stack(to_degrees.transform(c[:, 0], c[:, 1])))
-    feature = {"type": "Feature", "properties": {"ADM0_A3": "FR-IGN"}, "geometry": shapely.geometry.mapping(whole)}
-    out.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}))
+            for t, data in all_tiles(MmapSource(fh)):
+                if t[0] == border.ZOOM:
+                    land += border.ground(mercantile.Tile(t[1], t[2], t[0]), data)
+    border.write_border(land, "FR-IGN", out)
 
 
 def main() -> None:

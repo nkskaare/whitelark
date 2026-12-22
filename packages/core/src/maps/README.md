@@ -73,8 +73,11 @@ until our tiles come, the plain background shows.
 - **A tile wholly inside** isn't fetched. **A tile across the border** has the country cut out (`cutOut` in
   `apps/app/src/map/tileMask.ts`). Another map of the same country (IGMI's, BEV's) gives way to our drawing the same way.
 - **Along the border** the map underneath still shows a little way in, as our ground may end short of the outline: the
-  outline's tolerance where the outline is made from the map's own data (`fromMapData`: France about 600 m, Austria
-  100 m), 3 km where it is Natural Earth's (Italy, Sweden).
+  outline's tolerance where the outline is made from the map's own data (`fromMapData`: France, Italy and Sweden about
+  600 m, Austria 100 m), 3 km where it is Natural Earth's (none now; a new country's until its set is built).
+- **So a drawing has an outline of its own** (`ITALY_DRAWN`, `SWEDEN_DRAWN`, `FRANCE_DRAWN`), cut from its tiles
+  (`pipeline/packs/border.py`): make it anew when the set's border changes. Another map of the country may keep Natural
+  Earth's, as IGMI's does; the two are known as one country by the outline's `name`.
 - **Only a set known to be missing** (a 404 for its `probeTile`, asked once) gives its country back to the maps under
   it, for a self-hosted stack without our sets. When our API fails for a moment, the background shows and the
   tiles are asked for again after a pause (`ApiDown` in `apps/app/src/map/tileFetch.ts`).
