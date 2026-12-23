@@ -1,16 +1,17 @@
-// A weather station: the card in the side panel (who runs it, how well it is placed, its latest values), its graphs
+// A weather station: the card in the side panel (its latest values, the forecast for the same spot, who runs it and how
+// well it is placed), its graphs
 // under the timeline (measured, then the forecast at its spot), and the list of stations near a point or a route.
-import { CardHead } from './ui/CardHead';
-import { Button } from './ui/Button';
+import { CardHead, type CardBack } from './ui/CardHead';
 import { NearbyList } from './ui/NearbyList';
 import { useMemo } from 'react';
-import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets, TbMapPin } from 'react-icons/tb';
+import { TbArrowNarrowUp, TbBuildingBroadcastTower, TbDropletHalf, TbDroplets } from 'react-icons/tb';
 import type { IconType } from 'react-icons';
 import {
   EXPOSURE_TEXT,
   nearbyStations,
   rgbaCss,
   scaleColor,
+  type AreaBundle,
   type LatLon,
   type ScaleId,
   type Station,
@@ -31,11 +32,13 @@ import { InfoTip } from './ui/InfoTip';
 import { ValueCell } from './ui/ValueCell';
 import { TerrainRow } from './ui/TerrainRow';
 import { SunDay } from './ui/SunDay';
+import { WeatherHere } from './ui/WeatherHere';
 import { useSky } from './sunHours';
 import { useTerrain } from './PointCard';
 import './StationCard.css';
 
 const HOUR = 3600e3;
+const WHEN = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const ago = (ms: number) => {
   const h = ms / HOUR;
   return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`;
@@ -110,21 +113,25 @@ export function StationCard({
   station,
   latest,
   time,
-  cloud,
+  windowH,
+  bundle,
+  grid,
   demKey,
-  onPoint,
+  back,
   onClose,
 }: {
   station: Station;
   latest?: StationLatest[string];
-  /** The slider's time, for the sun through the day. */
+  /** The slider's time, for the forecast and the sun through the day. */
   time: number;
-  /** The model grid with cloud cover at the station, to dim the sun strip. */
-  cloud?: WeatherGrid;
+  /** The hours that new snow is added up over. */
+  windowH: number;
+  /** The model's values at the station. */
+  bundle: AreaBundle;
+  grid: WeatherGrid;
   /** Changes when the elevation source does: terrain is read again. */
   demKey: string;
-  /** Open the point card at the station: terrain, avalanche forecast, the model's values. */
-  onPoint: () => void;
+  back?: CardBack;
   onClose: () => void;
 }) {
   const S = useScales();
@@ -138,21 +145,22 @@ export function StationCard({
   const times = Object.values(latest ?? {}).map((l) => Date.parse(l!.time));
   const newest = times.length ? Math.max(...times) : undefined;
   const gustWithWind = station.elements.includes('windSpeed') && !!latest?.windSpeed;
+  const state = health(newest !== undefined ? now - newest : undefined);
   return (
     <div className="card station-card">
-      <CardHead
-        icon={TbBuildingBroadcastTower}
-        title={<b>{station.name}</b>}
-        onClose={onClose}
-        actions={
-          <Button small icon={TbMapPin} label="This spot: terrain, forecast, avalanche problems" onClick={onPoint} />
-        }
-      />
+      <CardHead icon={TbBuildingBroadcastTower} title={<b>{station.name}</b>} back={back} onClose={onClose} />
       <TerrainRow
         terrain={terrain}
         elevation={Number.isFinite(station.elevation) ? station.elevation : undefined}
         elevationTitle={Number.isFinite(station.elevation) ? 'The station’s height, as MET gives it' : 'Elevation'}
       />
+      <div className="vals-head">
+        <i className={`beacon ${state.cls}`} title={state.text} />
+        <b>Measured</b>
+        <span className="about">
+          {newest !== undefined ? `${ago(now - newest)} ago` : 'nothing in the last 6 hours'}
+        </span>
+      </div>
       <div className="vals">
         {ROWS.filter((r) => station.elements.includes(r.el) && !(r.el === 'windGust' && gustWithWind)).map(
           ({ el, label, icon, scale, unit }) => {
@@ -181,25 +189,28 @@ export function StationCard({
           },
         )}
       </div>
-      <SunDay sky={sky} time={time} scale={S.sun} cloud={cloud} />
+      <WeatherHere
+        bundle={bundle}
+        grid={grid}
+        at={here}
+        elevation={Number.isFinite(station.elevation) ? station.elevation : terrain?.elevation}
+        time={time}
+        windowH={windowH}
+        about={`${time > now ? 'forecast' : 'from the model'}, ${WHEN.format(time)}`}
+      />
+      <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
       <div className="muted credit">
-        {(() => {
-          const h = health(newest !== undefined ? now - newest : undefined);
-          return <i className={`beacon ${h.cls}`} title={h.text} />;
-        })()}
-        {newest !== undefined ? `Measured ${ago(now - newest)} ago` : 'Nothing in the last 6 hours'}
         {station.exposure && (
           <>
-            <br />
             <span
               className={`exposure ${station.exposure}`}
               title="How well the station is placed for wind (WMO exposure category, as MET rates it)"
             >
               Siting: {EXPOSURE_TEXT[station.exposure]}
             </span>
+            <br />
           </>
         )}
-        <br />
         Data: {[station.source, ...station.owners.filter((o) => !station.source.includes(o))].join(', ')}{' '}
         <InfoTip>
           Measured at the station, at its own height and place: a valley station can be calm while the ridge above

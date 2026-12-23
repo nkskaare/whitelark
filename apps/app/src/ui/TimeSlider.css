@@ -8,6 +8,11 @@
     gap: 6px;
     margin: 4px 0 2px;
   }
+  /* Without a frame, in the small panel and the big one. */
+  .ib.play {
+    border-color: transparent;
+    background: transparent;
+  }
   .when {
     font-size: 16px;
     font-weight: 700;
@@ -157,10 +162,6 @@ button.when {
   .src {
     margin-left: 0;
     height: 22px;
-  }
-  .ib.play {
-    border-color: transparent;
-    background: transparent;
   }
   .level {
     width: 22px;

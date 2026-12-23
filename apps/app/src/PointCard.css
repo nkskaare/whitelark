@@ -1,22 +1,4 @@
 /* The point card (PointCard.tsx). */
-/* The heading of the values: the weather symbol and its words, the source behind the "i". */
-.card .vals-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0 6px;
-  border-top: 1px solid var(--soft);
-  border-bottom: 1px solid var(--soft);
-  font-size: 14px;
-  .info-tip,
-  > :last-child {
-    margin-left: auto;
-  }
-  + .vals {
-    border-top: none;
-    padding-top: 6px;
-  }
-}
 /* The terrain filter's rule this point matches. */
 .filter-here {
   display: flex;

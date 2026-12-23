@@ -2,11 +2,11 @@
 // avalanche activity and avalanches, their assessment and problems, weather, the snow surface, the snow profile and
 // tests, photos). Free text stays in the observer's language. Profiles and tests also come in plain language, read
 // with NVE's field handbook, next to the original notation.
-import { CardHead } from './CardHead';
+import { CardHead, type CardBack } from './CardHead';
 import { Button } from './Button';
 import { Section } from './Section';
 import { useMemo, type ReactNode } from 'react';
-import { TbArrowLeft, TbExternalLink, TbEye } from 'react-icons/tb';
+import { TbExternalLink, TbEye } from 'react-icons/tb';
 import {
   INSIGHT_NOTE,
   LEMON_WORDS,
@@ -118,13 +118,13 @@ export function notation(t: StabilityTest): string {
 export function ObservationCard({
   obs: o,
   onPhoto,
-  onBack,
+  back,
   onClose,
 }: {
   obs: Observation;
   /** Open the photos big, at this one (ui/PhotoViewer). */
   onPhoto: (photos: Photos, i: number) => void;
-  onBack?: () => void;
+  back?: CardBack;
   onClose: () => void;
 }) {
   const d = o.detail ?? {};
@@ -134,12 +134,7 @@ export function ObservationCard({
   const w = insight?.weak[0];
   return (
     <div className="card obs-card">
-      <CardHead
-        icon={TbEye}
-        title={<b>{o.title}</b>}
-        back={onBack && { icon: TbArrowLeft, label: 'Back', onClick: onBack }}
-        onClose={onClose}
-      />
+      <CardHead icon={TbEye} title={<b>{o.title}</b>} back={back} onClose={onClose} />
       <div className="obs-head">
         <KindDots kinds={o.kinds} />
         <span>

@@ -2,7 +2,7 @@
 // tapped on the map (`unsaved`), which is theirs only once they save or edit it. The profile with the conditions along the way is drawn
 // under the timeline (RouteDrawer), where it gets the full width.
 // Editing its points happens on the map (map/routePoints.ts).
-import { CardHead } from '../ui/CardHead';
+import { CardHead, type CardBack } from '../ui/CardHead';
 import { Button } from '../ui/Button';
 import { InfoTip } from '../ui/InfoTip';
 import { toGpx, type Observation, type Route } from '@whitelark/core';
@@ -10,7 +10,6 @@ import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp,
   TbArrowDownRight,
-  TbArrowLeft,
   TbArrowUpRight,
   TbArrowsExchange,
   TbClock,
@@ -56,7 +55,7 @@ export function RouteCard({
   onPoints,
   onUndo,
   unsaved,
-  onBack,
+  back,
   onDelete,
   onClose,
   editing,
@@ -77,7 +76,7 @@ export function RouteCard({
   onUndo?: () => void;
   unsaved?: Unsaved;
   /** Back to the routes under the same tap. */
-  onBack?: () => void;
+  back?: CardBack;
   onDelete: () => void;
   onClose: () => void;
   editing: boolean;
@@ -111,7 +110,7 @@ export function RouteCard({
       <CardHead
         icon={TbRoute}
         onClose={onClose}
-        back={onBack && { icon: TbArrowLeft, label: 'Back to the routes here', onClick: onBack }}
+        back={back}
         title={
           <input
             className="title-input"

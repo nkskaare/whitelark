@@ -67,6 +67,9 @@ The map fills the screen; the middle stays free.
   the map, and never move.
   - **Left** (`ui/SidePanel.tsx`): the panel's tabs (weather and data, map layers, the wind model, the picked point,
     the route) and the layer buttons you pinned there. A tab opens the panel beside it.
+    A card's × (or Esc) folds the whole panel away and lets go of what was picked. A card opened from another one (a
+    station from a point's nearby list) has a Back button instead of its icon (`trail` in `App.tsx`). The phone's sheet
+    has neither.
   - **Right** (`App.tsx`, `map/MapButtons.tsx`): settings, 3D, location, the map's sources, compass. No zoom buttons.
 - **Where the map opens** (`map/startCamera.ts`): where it was last time on this device; on a first visit, a guess
   from the time zone (`guessStartPlace` in core: no permission, no network), then the device's position if location
@@ -154,7 +157,8 @@ WebGL2 is required; there is no CPU fallback.
   summit, hut or place, with its name, what it is and its height where the tiles have it. While drawing a route the
   tapped spot itself counts.
 - **Weather stations** (`stations.ts`): each station shows what the weather layer shows, in the same colours. The
-  station card has its latest values and what it measured hour by hour, carried on by the forecast at its spot
+  station card has its latest values, under them the forecast for its spot at the slider's time (`ui/WeatherHere.tsx`,
+  the same as on the point card), and what it measured hour by hour, carried on by the forecast
   (`ui/StationTimeline.tsx`). The networks are in [packages/adapters](../../packages/adapters/README.md#weather-stations).
 - **Routes** (`route/`): draw one or import GPX. All of them, ready-made ones too, open in one card
   (`route/RouteCard.tsx`). The pencil turns editing on, and the points change on the map (`map/routePoints.ts`): tap the
