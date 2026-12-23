@@ -144,9 +144,10 @@ function Help({ legend, onTab }: { legend?: LegendProps; onTab: (t: SettingsTab)
       <h4>Graphs</h4>
       <p>
         Tap the map, a station or a route: its card and graphs open (in the bottom sheet on a phone). The graphs span
-        the time track: on the left the days behind now (daily values: the day's range, maximum or total), on the right
-        the forecast hour by hour. Each row is one quantity, marked by its symbol at the left edge. Tap or drag a graph
-        to move the time. Tap the time under the track (N on a keyboard) to go back to now.
+        the time track: on the left the days behind now (daily values: the day's range, maximum or total), narrower the
+        older they are, on the right the forecast hour by hour. Each row is one quantity, marked by its symbol at the
+        left edge. Tap or drag a graph to move the time. Tap the time under the track (N on a keyboard) to go back to
+        now.
       </p>
       <ul>
         <li>
@@ -233,8 +234,9 @@ function Appearance(p: {
       <label className="check">
         <input type="checkbox" checked={p.history} onChange={(e) => p.onHistory(e.target.checked)} />
         <span>
-          Weather history: the days behind now, as observed and analysed. Off, the track starts 6 h before now and the
-          forecast gets the room. Avalanche insight turns it on. Saved with views.
+          Weather history: the days behind now, as observed and analysed, with now in the middle of the track. The last
+          two days stop at every hour, older ones at every 3rd, and those over a week old at every 6th. Off, the track
+          starts 6 h before now and the forecast gets the room. Avalanche insight turns it on. Saved with views.
         </span>
       </label>
 

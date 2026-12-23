@@ -7,6 +7,7 @@ import {
   Arrow,
   arrowWeight,
   Days,
+  Hint,
   Label,
   LX,
   NowLine,
@@ -20,14 +21,14 @@ import {
   sampleGrid,
   type StationElement,
   type StationSeries,
-  type TimeRange,
+  type TimeScale,
   type WeatherGrid,
   type WeatherVariable,
 } from '@whitelark/core';
 import { useMemo } from 'react';
 import { useScales, solid } from '../scales';
 import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './symbols';
-import { areaPath, finite, lin, linePath, niceCeil } from './chart';
+import { areaPath, finite, lin, linePath, niceCeil, spaced } from './chart';
 
 const HOUR = 3600e3,
   DAY = 24 * HOUR;
@@ -36,17 +37,17 @@ const H = 202;
 
 type Props = {
   width: number;
-  range: TimeRange;
+  scale: TimeScale;
   series?: StationSeries;
   /** The forecast at the station's spot. */
   grid: WeatherGrid;
   onTime: (t: number) => void;
 };
 
-export function StationTimeline({ width: W, range, series, grid, onTime }: Props) {
+export function StationTimeline({ width: W, scale, series, grid, onTime }: Props) {
   const S = useScales();
-  const { start, end, now } = range;
-  const x = lin(start, end, 0, W);
+  const { start, end, now } = scale.range;
+  const x = (t: number) => scale.at(t) * W;
 
   // Everything but the cursor, drawn once per station and input: an hour step only moves the cursor line.
   const body = useMemo(() => {
@@ -90,10 +91,13 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
     const SNOW = solid(S.snow.stops[3][1]),
       RAIN = solid(S.rain.stops[3][1]);
 
-    const hourPx = Math.max(0.5, x(start + HOUR) - x(start));
-    const every = Math.max(1, Math.ceil(26 / hourPx));
+    // Arrows at least 26 px apart.
+    const mArrowAt = spaced(mx, 26),
+      fArrowAt = spaced(fx, 26);
     const visible = (t: number) => t >= start && t <= end;
     const dirY = (ROWS.dir[0] + ROWS.dir[1]) / 2;
+    // What is not measured is said in the middle of the past, or of the graph where the past is too narrow for it.
+    const pastMid = x(now) > 200 ? x(now) / 2 : W / 2;
     const noData = !series || mt.length === 0;
 
     return (
@@ -103,7 +107,7 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
           <ScaleGradient id="st-temp" scale={S.temperature} lo={tLo} hi={tHi} y0={yT(tLo)} y1={yT(tHi)} />
           <ScaleGradient id="st-depth" scale={S.snowDepth} lo={0} hi={dMax} y0={yD(0)} y1={yD(dMax)} />
         </defs>
-        <Days x={x} start={start} end={end} pastEnd={now} height={H} />
+        <Days x={x} scale={scale} pastEnd={now} height={H} />
 
         {/* temperature */}
         <rect
@@ -124,7 +128,7 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
         {/* wind direction: measured up to now, forecast after */}
         {mt.map(
           (t, i) =>
-            i % every === 0 &&
+            mArrowAt[i] &&
             visible(t) &&
             Number.isFinite(mDir[i]) && (
               <Arrow key={t} x={mx[i]} y={dirY} dir={mDir[i]} weight={arrowWeight(mWind[i])} />
@@ -132,7 +136,7 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
         )}
         {ft.map(
           (t, i) =>
-            i % every === 0 &&
+            fArrowAt[i] &&
             t > now &&
             visible(t) &&
             Number.isFinite(fDir[i]) && (
@@ -185,7 +189,7 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
                 key={t}
                 x={x(t - HOUR)}
                 y={yP(mPrec[i])}
-                width={Math.max(0.6, hourPx - 0.4)}
+                width={Math.max(0.6, mx[i] - x(t - HOUR) - 0.4)}
                 height={yP(0) - yP(mPrec[i])}
                 className="measured-bar"
               />
@@ -200,21 +204,17 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
         <line x1={0} x2={W} y1={yD(0)} y2={yD(0)} className="base" />
         <Label x={LX} y={ROWS.depth[0] + 8} text={`${dMax} cm`} />
         {!finite(mDepth).length && (
-          <text x={W / 2} y={(ROWS.depth[0] + ROWS.depth[1]) / 2 + 3} className="ax nodata" textAnchor="middle">
+          <text x={pastMid} y={(ROWS.depth[0] + ROWS.depth[1]) / 2 + 3} className="ax nodata" textAnchor="middle">
             {series ? 'no snow depth measured here' : ''}
           </text>
         )}
 
         {noData && (
-          <text x={x(now) / 2} y={H / 2} className="ax nodata" textAnchor="middle">
+          <text x={pastMid} y={H / 2} className="ax nodata" textAnchor="middle">
             {series ? 'nothing measured in this span' : 'loading measurements…'}
           </text>
         )}
-        {start < now - 14 * DAY && (
-          <text x={x(now - 14 * DAY) / 2} y={14} className="ax nodata" textAnchor="middle">
-            kept 14 days
-          </text>
-        )}
+        <Hint x0={0} x1={x(now - 14 * DAY)} y={14} text="kept 14 days" />
 
         <RowSymbol
           icon={FIELD_SYMBOLS.temperature.icon}
@@ -237,13 +237,13 @@ export function StationTimeline({ width: W, range, series, grid, onTime }: Props
         <NowLine x={x(now)} height={H} />
       </>
     );
-  }, [W, range, series, grid, S]);
+  }, [W, scale, series, grid, S]);
 
   return (
     <TimeChart
       width={W}
       height={H}
-      range={range}
+      scale={scale}
       label="Measured at the station, then the forecast there"
       onTime={onTime}
     >

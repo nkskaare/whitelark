@@ -97,7 +97,14 @@ export const dayOf = (t: number) => new Date(t).toLocaleDateString('sv');
 export const forecastDay = (f: { validFrom: string; validTo: string }) =>
   dayOf((Date.parse(f.validFrom) + Date.parse(f.validTo)) / 2);
 
-export type TimeRange = { start: number; now: number; forecastStart: number; end: number };
+export type TimeRange = {
+  start: number;
+  now: number;
+  forecastStart: number;
+  end: number;
+  /** Where the forecast's steps widen from hourly to 3-hourly, if they do. */
+  coarseFrom?: number;
+};
 
 /** The span the time slider covers: daily history start → end of the hourly forecast. */
 export function timeRange(b: AreaBundle, grid?: WeatherGrid): TimeRange {
@@ -107,7 +114,8 @@ export function timeRange(b: AreaBundle, grid?: WeatherGrid): TimeRange {
   const start = days.length ? Math.min(...days.map(dayStart)) : (hourly[0] ?? now);
   const forecastStart = hourly[0] ?? now;
   const end = Math.max(hourly[hourly.length - 1] ?? now, ...days.map((d) => dayStart(d) + DAY - HOUR));
-  return { start, now, forecastStart, end };
+  const coarseFrom = hourly.find((t, i) => hourly[i + 1] - t > HOUR);
+  return { start, now, forecastStart, end, coarseFrom };
 }
 
 export type FieldResult = {

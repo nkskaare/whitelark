@@ -18,6 +18,7 @@ import {
   DANGER_WORDS,
   sampleField,
   timeRange,
+  timeScale,
   windAt,
   type BBox,
   type WeatherGrid,
@@ -544,6 +545,8 @@ export function App() {
     const r = timeRange(bundle, tileGrid ?? grid);
     return look.history ? r : { ...r, start: Math.max(r.start, Math.min(r.now, r.forecastStart) - 6 * HOUR) };
   }, [bundle, tileGrid?.times[0], tileGrid?.times.length, grid, look.history]);
+  /** The time track's scale, and the graphs' under it: with history on, now is in the middle. */
+  const track = useMemo(() => range && timeScale(range, look.history), [range, look.history]);
   // tExact may fall between hours (the sun animates in 10-minute steps); everything else reads the hour.
   const tExact = range ? Math.min(range.end, Math.max(range.start, time)) : time;
   const t = Math.floor(tExact / HOUR) * HOUR;
@@ -832,7 +835,7 @@ export function App() {
   // Desktop hotkeys (list and help text: ui/hotkeys.ts). Before the early returns: hooks run on every render.
   const groupNow = layerGroup(field);
   useHotkeys((e) => {
-    if (!range) return false;
+    if (!range || !track) return false;
     const k = e.key,
       digit = '1234567890'.indexOf(k);
     const toggleLayer = (id: keyof typeof layers) =>
@@ -856,10 +859,10 @@ export function App() {
     } else if (k === ' ') setPlaying(!playing);
     else if (k === 'ArrowLeft' || k === 'ArrowRight') {
       setPlaying(false);
-      const step = (e.shiftKey ? 24 : 1) * HOUR * (k === 'ArrowLeft' ? -1 : 1);
+      const dir = k === 'ArrowLeft' ? -1 : 1;
       // From the store, not this render's time: steps faster than the app renders still add up.
-      const now = Math.floor(Math.min(range.end, Math.max(range.start, getTime())) / HOUR) * HOUR;
-      setTime(Math.min(range.end, Math.max(range.start, now + step)));
+      const now = Math.min(range.end, Math.max(range.start, getTime()));
+      setTime(e.shiftKey ? track.snap(now + dir * 24 * HOUR) : track.next(now, dir));
     } else if (k === 'n' || k === 'N') {
       setPlaying(false);
       setTime(Math.round(range.now / HOUR) * HOUR);
@@ -934,7 +937,7 @@ export function App() {
         <Chip onClick={() => location.reload()}>Try again</Chip>
       </div>
     );
-  if (!bundle || !grid || !range) return <LoadingScreen />;
+  if (!bundle || !grid || !range || !track) return <LoadingScreen />;
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
 
@@ -1578,12 +1581,12 @@ export function App() {
   );
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
-  const drawer = listTab ? undefined : station && range && (stationTab || (!pointTab && !routeTab)) ? (
+  const drawer = listTab ? undefined : station && track && (stationTab || (!pointTab && !routeTab)) ? (
     <StationDrawer
       station={station}
       series={stationSeries}
       grid={pickCells.grid!}
-      range={range}
+      scale={track}
       onTime={setTimeFromChart}
     />
   ) : routeTab || (!pointTab && route) ? (
@@ -1599,7 +1602,7 @@ export function App() {
     <PointDrawer
       bundle={pickCells.bundle!}
       grid={pickCells.grid!}
-      range={range}
+      scale={track}
       point={pick}
       elevation={terrain?.elevation}
       onTime={setTimeFromChart}
@@ -1853,14 +1856,14 @@ export function App() {
           onlySmall={narrow && !sheetCard}
           slider={(compact) => (
             <TimeSlider
-              range={range}
+              scale={track}
               fine={sunFine}
               onTime={setTime}
               playing={playing}
               onPlay={setPlaying}
               compact={compact}
               badge={pickDanger}
-              step={sunFine ? SUN_STEP : HOUR}
+              step={sunFine ? SUN_STEP : undefined}
               paced={sunFine}
               sun={sunAlong}
               windowH={spec?.kind === 'amount' ? signedWindow : undefined}

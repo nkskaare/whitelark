@@ -59,14 +59,28 @@
     image-rendering: auto;
     pointer-events: auto;
   }
-  .tick {
+  /* The ruler (TrackTicks.tsx): days, then the hours between them, shorter and lighter. */
+  .ruler {
     position: absolute;
     top: 0;
-    height: 10px;
-    border-left: 1px solid var(--soft);
-  }
-  .tick.major {
-    border-left-color: var(--line);
+    left: 0;
+    pointer-events: none;
+    path {
+      stroke: var(--fg);
+      stroke-width: 1;
+      shape-rendering: crispEdges;
+    }
+    .hour {
+      opacity: 0.6;
+    }
+    /* Where the step changes. */
+    .break {
+      fill: var(--fg);
+      pointer-events: auto;
+    }
+    .hit {
+      fill: transparent;
+    }
   }
   .daylbl {
     position: absolute;

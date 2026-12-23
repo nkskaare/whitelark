@@ -6,6 +6,7 @@ export * from './areas';
 export * from './daily';
 export * from './scales';
 export * from './conditions';
+export * from './timeScale';
 export * from './basemaps';
 export * from './maps/index';
 export * from './tileSources';

@@ -25,14 +25,14 @@ import {
   scaleColor,
   type DailyGrid,
   type DailyVariable,
-  type TimeRange,
+  type TimeScale,
   type WeatherGrid,
   type WeatherVariable,
 } from '@whitelark/core';
 import { useMemo } from 'react';
 import { useScales, solid } from '../scales';
 import { FIELD_SYMBOLS, OVERLAY_SYMBOLS } from './symbols';
-import { areaPath, finite, lin, linePath, niceCeil } from './chart';
+import { areaPath, finite, lin, linePath, niceCeil, spaced } from './chart';
 
 const HOUR = 3600e3,
   DAY = 24 * HOUR;
@@ -48,7 +48,7 @@ const H = 244;
 
 type Props = {
   width: number;
-  range: TimeRange;
+  scale: TimeScale;
   grid: WeatherGrid;
   /** Other models, thin and grey: their spread is the forecast's uncertainty. */
   others: WeatherGrid[];
@@ -58,10 +58,10 @@ type Props = {
   onTime: (t: number) => void;
 };
 
-export function PointTimeline({ width: W, range, grid, others, daily, point, elevation, onTime }: Props) {
+export function PointTimeline({ width: W, scale, grid, others, daily, point, elevation, onTime }: Props) {
   const S = useScales();
-  const { start, end, now, forecastStart } = range;
-  const x = lin(start, end, 0, W);
+  const { start, end, now, forecastStart } = scale.range;
+  const x = (t: number) => scale.at(t) * W;
 
   // Everything but the cursor, drawn once per point and input: an hour step only moves the cursor line.
   const body = useMemo(() => {
@@ -140,13 +140,19 @@ export function PointTimeline({ width: W, range, grid, others, daily, point, ele
       RAIN = solid(S.rain.stops[3][1]);
 
     // Direction arrows at least 26 px apart.
-    const arrowEvery = Math.max(1, Math.ceil(26 / Math.max(1, x(times[0] + HOUR) - x(times[0]))));
+    const arrowAt = spaced(xs, 26);
     const dirY = (rows.dir[0] + rows.dir[1]) / 2;
     const bar = (k: number) => {
       const a = x(hist[k].a),
         b = x(hist[k].b);
       return { a: a + 1, w: Math.max(1, b - a - 2), c: (a + b) / 2, narrow: Math.min(8, (b - a) / 3) };
     };
+
+    // A day's arrow needs 12 px: where days are narrower (far back, on a phone), some are left out.
+    const dayArrowAt = spaced(
+      hist.map((_, k) => bar(k).c),
+      12,
+    );
 
     return (
       <>
@@ -157,7 +163,7 @@ export function PointTimeline({ width: W, range, grid, others, daily, point, ele
         </defs>
 
         {/* the past hatched like the track; days; the 3-hourly part shaded */}
-        <Days x={x} start={start} end={end} pastEnd={forecastStart} height={H} />
+        <Days x={x} scale={scale} pastEnd={forecastStart} height={H} />
         {times.length > 72 && <rect x={xs[72]} y={0} width={W - xs[72]} height={H} className="coarse" />}
 
         {/* temperature: colours behind, 0 °C dashed */}
@@ -204,12 +210,13 @@ export function PointTimeline({ width: W, range, grid, others, daily, point, ele
         {/* wind direction (where it blows to) and speed: day maxima as bars, then the forecast as an area, gusts dotted */}
         {hist.map(
           (h, k) =>
+            dayArrowAt[k] &&
             Number.isFinite(wdir[k]) &&
             wmax[k] >= 5 && <Arrow key={h.d} x={bar(k).c} y={dirY} dir={wdir[k]} weight={1.3} />,
         )}
         {times.map(
           (tm, i) =>
-            i % arrowEvery === 0 &&
+            arrowAt[i] &&
             Number.isFinite(dir[i]) && <Arrow key={tm} x={xs[i]} y={dirY} dir={dir[i]} weight={arrowWeight(wind[i])} />,
         )}
         {hist.map(
@@ -326,10 +333,10 @@ export function PointTimeline({ width: W, range, grid, others, daily, point, ele
         <NowLine x={x(now)} height={H} />
       </>
     );
-  }, [W, range, grid, others, daily, point.lat, point.lon, elevation, S]);
+  }, [W, scale, grid, others, daily, point.lat, point.lon, elevation, S]);
 
   return (
-    <TimeChart width={W} height={H} range={range} label="Conditions at the point over time" onTime={onTime}>
+    <TimeChart width={W} height={H} scale={scale} label="Conditions at the point over time" onTime={onTime}>
       {body}
     </TimeChart>
   );

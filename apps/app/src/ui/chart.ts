@@ -43,6 +43,16 @@ export function scaleStops(scale: Scale, lo: number, hi: number, n = 12): { offs
   });
 }
 
+/** Which of these places (px, left to right) to draw an arrow at, so that they stay at least `gap` apart. */
+export function spaced(xs: number[], gap: number): boolean[] {
+  let last = -Infinity;
+  return xs.map((x) => {
+    if (x - last < gap) return false;
+    last = x;
+    return true;
+  });
+}
+
 /** Local midnights after a, before b (ms): d3-time's days, right across daylight-saving changes. */
 export const midnights = (a: number, b: number): number[] =>
   timeDay.range(timeDay.offset(timeDay.floor(new Date(a)), 1), new Date(b)).map((d) => d.getTime());

@@ -1,6 +1,6 @@
 // Under the timeline: the point's conditions on the slider's own time axis, and the key beside it (ui/GraphDrawer).
 import { useMemo } from 'react';
-import type { AreaBundle, TimeRange, WeatherGrid } from '@whitelark/core';
+import type { AreaBundle, TimeScale, WeatherGrid } from '@whitelark/core';
 import { PointTimeline } from './ui/PointTimeline';
 import { GraphDrawer } from './ui/GraphDrawer';
 import { useScales } from './scales';
@@ -8,14 +8,14 @@ import { useScales } from './scales';
 export function PointDrawer({
   bundle,
   grid,
-  range,
+  scale,
   point,
   elevation,
   onTime,
 }: {
   bundle: AreaBundle;
   grid: WeatherGrid;
-  range: TimeRange;
+  scale: TimeScale;
   point: { lat: number; lon: number };
   elevation?: number;
   onTime: (t: number) => void;
@@ -29,7 +29,7 @@ export function PointDrawer({
       graph={(width) => (
         <PointTimeline
           width={width}
-          range={range}
+          scale={scale}
           grid={grid}
           others={others}
           daily={daily}

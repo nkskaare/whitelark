@@ -120,7 +120,8 @@ depth, new snow).
 ## Architecture changes
 
 - **One time model.** Global `time` (an instant) and `window` (for history: 24 h / 3 d / 7 d / 14 d before `time`).
-  The slider spans the 14 days of history through +7 days of forecast (hourly to 72 h, then 3-hourly). This replaces the "hourly / recent days"
+  The slider spans the 14 days of history through +7 days of forecast (hourly to 72 h, then 3-hourly), with now in the
+  middle and older days narrower and in coarser steps (what we show, not what we keep). This replaces the "hourly / recent days"
   switch: past = history products, future = forecast models.
 - **Theme and scales as data.** Colour scales move from `grid.ts` constants into a `Scale` type
   (`{ id, unit, stops: [value, colour][] }`) with defaults, editable and stored locally. The map layers, the legend
