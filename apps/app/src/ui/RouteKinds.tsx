@@ -48,12 +48,12 @@ export function RouteKinds({
   const says = !routeActivities().some((a) => kinds.includes(a))
     ? 'Pick what to show.'
     : packMode
-      ? 'Offline packs hold no ready-made routes yet. Those already loaded still show.'
+      ? 'Offline packs hold no routes yet. Those already loaded still show.'
       : SAYS[status];
   return (
     <>
       <h3 className="menu-h">
-        Ready-made routes{' '}
+        Routes{' '}
         <InfoTip label="Where the routes come from">
           <p>
             From{' '}

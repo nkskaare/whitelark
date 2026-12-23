@@ -169,7 +169,7 @@ export const OVERLAY_SYMBOLS: Record<OverlayId, Symbol> = {
   observations: { icon: TbEye, label: 'Observations' },
   stations: { icon: TbBuildingBroadcastTower, label: 'Weather stations: what was measured' },
   regions: { icon: TbPolygon, label: 'Forecast regions' },
-  routes: { icon: TbRoute2, label: 'Ready-made routes: skiing, snowshoeing, hiking, cycling' },
+  routes: { icon: TbRoute2, label: 'Routes: skiing, snowshoeing, hiking, cycling' },
   terrain3d: { icon: TbCube3dSphere, label: '3D terrain' },
 };
 
