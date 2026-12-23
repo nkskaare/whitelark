@@ -176,7 +176,7 @@ const RUNS: Record<ActionId, () => Promise<Partial<Result> | void>> = {
   tap: async () => {
     const m = mapHandle();
     if (!m) return;
-    document.querySelector<HTMLButtonElement>('.card header button[title="Close"]')?.click();
+    document.querySelector<HTMLButtonElement>('.card header button[title^="Close"]')?.click();
     key('Escape');
     await sleep(300);
     const c = m.getCenter(),

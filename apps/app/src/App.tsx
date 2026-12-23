@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   levelFor,
@@ -23,6 +24,7 @@ import {
   type DailyVariable,
   type ElevationBand,
   type LatLon,
+  type LibraryRoute,
   type Observation,
   type Route,
   type TileGroup,
@@ -30,16 +32,13 @@ import {
   forecastDay,
   pick as pickSource,
   sourceInfo,
+  libraryGpx,
+  openLibraryRoute,
 } from '@whitelark/core';
 import {
-  TbBuildingBroadcastTower,
-  TbChartLine,
   TbCloudComputing,
   TbCube3dSphere,
-  TbMapPin,
-  TbMapPins,
   TbPointFilled,
-  TbRoute,
   TbSearch,
   TbSettings,
   TbStack2,
@@ -52,6 +51,8 @@ import type { MapPick } from './map/nameAt';
 import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
 import { LayerPanel } from './ui/LayerPanel';
+import { RouteList } from './route/RouteList';
+import { openRouteQuery } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
@@ -105,7 +106,7 @@ import { loadRail, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
-import { loadRoutes, saveRoutes } from './route/store';
+import { loadRoutes, onRoutesElsewhere, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
@@ -128,6 +129,17 @@ import { byTime, getTime, setTime, useTimeLagged, useTimePaced } from './time';
 const PerfPanel = lazy(() => import('./perf/PerfPanel'));
 
 const HOUR = 3600e3;
+const NO_POINTS: LatLon[] = [];
+
+/** A card of the side panel and what it was about, to go back to. */
+type CardStep = {
+  tab: 'point' | 'route' | 'obs' | 'station';
+  /** For "Back to …". */
+  name: string;
+  pick?: MapPick;
+  stationId?: string;
+  obs?: Observation;
+};
 /** The sun animates in steps of this (when it can draw fast enough). */
 const SUN_STEP = 10 * 60e3;
 /** The totals strip: these windows on each side of the slider's time. */
@@ -295,12 +307,18 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [pick, setPick] = useState<MapPick>();
   const [routes, setRoutes] = useState<Route[]>(loadRoutes);
+  /** The open route: one of the user's, or a ready-made one of `library` by its id there. */
   const [routeId, setRouteId] = useState<string>();
   const [editing, setEditing] = useState(false);
-  const [routeCursor, setRouteCursor] = useState<LatLon>();
+  /** Ready-made routes under the last tap: with no route open, the list to pick from. */
+  const [library, setLibrary] = useState<LibraryRoute[]>();
+  /** The open ready-made route with what the user changed (pace, direction), before it is saved. */
+  const [draft, setDraft] = useState<Route>();
+  /** The open route's points before each change, the last one last: for Undo. */
+  const [pointsBefore, setPointsBefore] = useState<LatLon[][]>([]);
   const [obs, setObs] = useState<Observation>();
-  // The observation card opens over whatever the side panel showed; back returns there.
-  const [obsFrom, setObsFrom] = useState<SideTab>('layers');
+  /** The cards the open one was reached through, the nearest last: for its Back button (on a computer). */
+  const [trail, setTrail] = useState<CardStep[]>([]);
   // Which of the two was opened last: it stays ringed on the map while another tab of the panel is open.
   const [marked, setMarked] = useState<'obs' | 'station'>();
   const [photos, setPhotos] = useState<{ photos: Photos; i: number }>();
@@ -315,6 +333,7 @@ export function App() {
   }, [theme]);
   useEffect(() => saveCurrent(look), [look]);
   useEffect(() => saveViews(views), [views]);
+  useEffect(() => onRoutesElsewhere(setRoutes), []);
   useEffect(() => saveRoutes(routes), [routes]);
   useEffect(() => localStorage.setItem('whitelark.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
   useEffect(() => localStorage.setItem('whitelark.footer', footer), [footer]);
@@ -333,9 +352,60 @@ export function App() {
     }
     setSideOpen(true);
   };
-  const route = routes.find((r) => r.id === routeId);
-  const routeProfile = useRouteProfile(route?.points ?? [], pack?.manifest.id ?? 'online');
-  const updateRoute = (r: Route) => setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x)));
+  const savedRoute = routes.find((r) => r.id === routeId);
+  // A ready-made route opens in the same card, with nothing saved: its whole line is asked for, and until it is in, the
+  // route has its name and facts but no points.
+  const ready = savedRoute ? undefined : library?.find((r) => r.id === routeId);
+  const whole = useQuery(openRouteQuery(ready));
+  const opened = useMemo(
+    () => (ready && whole.data ? { whole: whole.data, ...openLibraryRoute(whole.data, ready.id) } : undefined),
+    [ready, whole.data],
+  );
+  const waiting = useMemo(
+    () => ready && { ...openLibraryRoute({ ...ready, lines: [] }, ready.id).route, points: [] },
+    [ready],
+  );
+  const route = savedRoute ?? (ready && draft?.id === ready.id ? draft : (opened?.route ?? waiting));
+  const routeProfile = useRouteProfile(
+    route?.points ?? NO_POINTS,
+    // A ready-made route and its saved copy are the same one here, so saving keeps the profile.
+    route?.from?.sourceId ? `${route.from.source}/${route.from.sourceId}` : (route?.id ?? ''),
+    pack?.manifest.id ?? 'online',
+  );
+  const updateRoute = (r: Route) =>
+    savedRoute ? setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x))) : setDraft(r);
+  /** New points for the open route, with the ones before kept for Undo. */
+  const changePoints = (points: LatLon[]) => {
+    if (!route) return;
+    setPointsBefore((was) => [...was, route.points]);
+    updateRoute({ ...route, points });
+  };
+  const undoPoints = () => {
+    if (!route || !pointsBefore.length) return;
+    updateRoute({ ...route, points: pointsBefore[pointsBefore.length - 1] });
+    setPointsBefore(pointsBefore.slice(0, -1));
+  };
+  /** Every way to a route ends here: whatever belonged to the one before is let go. */
+  const openRoute = (id: string | undefined, found?: LibraryRoute[], edit = false) => {
+    setRouteId(id);
+    setLibrary(found);
+    setEditing(edit);
+    setDraft(undefined);
+    setPointsBefore([]);
+    setCursor(undefined);
+    setTrail([]);
+  };
+  /** The user's copy of a ready-made route, else the route itself. */
+  const openId = (r: LibraryRoute) =>
+    routes.find((s) => s.from?.source === r.credit.source && s.from.sourceId === r.credit.sourceId)?.id ?? r.id;
+  /** A card opened afresh (from the map, search or the rail): only an open route is there to go back to. */
+  const startTrail = () => setTrail(route ? [{ tab: 'route', name: route.name }] : []);
+  /** A tab of the rail. */
+  const pickTab = (t: SideTab) => {
+    if (t === 'route') setTrail([]);
+    else startTrail();
+    setTab(t);
+  };
   /**
    * Phone: a tap on the map first closes what is open over it, as a tap outside a menu does: the side panel, the map
    * menu, or the sheet with a card (down to its line of name and dots). The next tap picks. True when it closed
@@ -361,11 +431,12 @@ export function App() {
       return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
     if (route && editing && tab === 'route') {
       closeMap();
-      return updateRoute({ ...route, points: [...route.points, p] });
+      return changePoints([...route.points, p]);
     }
     if (closeOnTap()) return;
     setPick(named ?? p);
     setStationId(undefined);
+    startTrail();
     show('point');
   };
 
@@ -731,10 +802,10 @@ export function App() {
   const timing = useRouteTiming(route, routeProfile, routeCells.bundle, routeCells.grid, t);
   const setCursor = (i: number | undefined) => {
     setRouteCursorIdx(i);
-    setRouteCursor(
-      i === undefined || !routeProfile ? undefined : { lat: routeProfile[i].lat, lon: routeProfile[i].lon },
-    );
   };
+  // From the profile shown now: a shorter one may not reach the place last touched.
+  const cursorPoint = routeCursorIdx === undefined ? undefined : routeProfile?.[routeCursorIdx];
+  const routeCursor = useMemo(() => cursorPoint && { lat: cursorPoint.lat, lon: cursorPoint.lon }, [cursorPoint]);
 
   const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
   // The picked point's avalanche danger, on the footer's one-line row (insight on: `forecasts` is empty when off).
@@ -779,11 +850,9 @@ export function App() {
     if (k === 'Escape') {
       if (details) setDetails(false);
       else if (menuOpen) closeMap();
-      else if (obs && tab === 'obs') closeObs();
-      else if (pick && tab === 'point') {
-        setPick(undefined);
-        setTab('layers');
-      } else return false;
+      else if (editing && tab === 'route') setEditing(false);
+      else if (!narrow && (tab === 'point' || tab === 'route' || tab === 'obs' || tab === 'station')) closeCard();
+      else return false;
     } else if (k === ' ') setPlaying(!playing);
     else if (k === 'ArrowLeft' || k === 'ArrowRight') {
       setPlaying(false);
@@ -837,7 +906,7 @@ export function App() {
     narrow &&
     ((tab === 'station' && station) ||
       (tab === 'obs' && obs && insight) ||
-      (tab === 'route' && route) ||
+      (tab === 'route' && (route || library)) ||
       (tab === 'point' && pick))
   );
   const hadCard = useRef(false);
@@ -911,7 +980,7 @@ export function App() {
   const openObs = (o: Observation) => {
     setObs(o);
     setMarked('obs');
-    if (tab !== 'obs') setObsFrom(tab);
+    startTrail();
     show('obs');
   };
   /** A station opens its card; the point is set to it, so the forecast at its spot loads for the graphs. */
@@ -921,6 +990,7 @@ export function App() {
     setStationId(s.id);
     setMarked('station');
     setPick(s.position);
+    startTrail();
     show('station');
   };
   /** Opened from a "nearby" list: the map goes there too, at the same zoom, clear of the panel and the footer. */
@@ -940,30 +1010,82 @@ export function App() {
     if (narrow) setSideOpen(false);
     setPick(at);
     setStationId(undefined);
+    startTrail();
     show('point');
     goTo(at, zoom);
   };
 
+  /** The open card, as a step to go back to. */
+  const thisCard = (): CardStep | undefined => {
+    const at = { pick, stationId, obs };
+    if (tab === 'route' && route) return { tab, name: route.name, ...at };
+    if (tab === 'station' && station) return { tab, name: station.name, ...at };
+    if (tab === 'obs' && obs) return { tab, name: obs.title, ...at };
+    if (tab === 'point' && pick) return { tab, name: pick.place?.name ?? 'the point', ...at };
+    return undefined;
+  };
+  /** Opened from inside the open card: that one is where Back goes. After what opens it, which starts a new trail. */
+  const fromCard = () => {
+    const step = thisCard();
+    if (step) setTrail([...trail, step]);
+  };
+  const backTo = trail[trail.length - 1];
+  const back = backTo && {
+    label: `Back to ${backTo.name}`,
+    onClick: () => {
+      setTrail(trail.slice(0, -1));
+      setPick(backTo.pick);
+      setStationId(backTo.stationId);
+      setObs(backTo.obs);
+      setMarked(backTo.tab === 'obs' || backTo.tab === 'station' ? backTo.tab : undefined);
+      setTab(backTo.tab);
+      // The map went to what is being left: it comes back too. A route is too long to have one place.
+      const at = backTo.tab === 'obs' ? backTo.obs?.position : backTo.tab === 'route' ? undefined : backTo.pick;
+      if (at) goTo(at);
+    },
+  };
+  /**
+   * The × of a card: the whole panel folds away, and the map lets go of what was picked. An open route stays on the map
+   * unless it is the one closed.
+   */
+  const closeCard = () => {
+    setSideOpen(false);
+    setPick(undefined);
+    setStationId(undefined);
+    setObs(undefined);
+    setMarked(undefined);
+    if (tab === 'route') openRoute(undefined);
+    setTrail([]);
+    setCursor(undefined);
+    setEditing(false);
+    setTab('layers');
+  };
+
   const openNearObs = (o: Observation) => {
     openObs(o);
+    fromCard();
     goTo(o.position);
   };
-  const closeStation = () => {
-    setStationId(undefined);
-    setTab(pick ? 'point' : 'layers');
+  /** Ready-made routes tapped: as a tap on the open route's line, the card opens with the sheet up. */
+  const openLibrary = (found: LibraryRoute[], at: LatLon) => {
+    if (sideOpen && sideTab === 'wind') return onMapTap(at);
+    setDetails(false);
+    if (closeOnTap(false)) return;
+    openRoute(found.length === 1 ? openId(found[0]) : undefined, found);
+    show('route');
   };
-  const closeObs = () => {
-    setObs(undefined);
-    setTab(obsFrom === 'obs' ? 'layers' : obsFrom);
-  };
-  const closeRoute = () => {
-    setRouteId(undefined);
-    setEditing(false);
-    setCursor(undefined);
-    setTab('layers');
+  /** A ready-made route becomes one of the user's: only now is anything saved. */
+  const saveRoute = (edit = false) => {
+    if (!route?.points.length) return;
+    const id = crypto.randomUUID();
+    setRoutes((rs) => [...rs, { ...route, id }]);
+    setRouteId(id);
+    setDraft(undefined);
+    setEditing(edit);
   };
   const pointTab = tab === 'point' && pick,
     routeTab = tab === 'route' && route,
+    listTab = tab === 'route' && !route && library,
     stationTab = tab === 'station' && station;
   // What the map rings: the open card's observation or station, or the last one opened while another tab shows.
   const shown = tab === 'obs' || tab === 'station' ? tab : tab === 'point' || tab === 'route' ? undefined : marked;
@@ -984,11 +1106,13 @@ export function App() {
         elevation={elevation}
         onOpen={(s) => {
           openStation(s.id);
+          fromCard();
           goTo(s.position);
         }}
       />
     );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
+  const atStation = station && pick?.lat === station.position.lat && pick.lon === station.position.lon;
   const available = new Set<SideTab>([
     'layers',
     'map',
@@ -996,8 +1120,9 @@ export function App() {
     ...(narrow
       ? []
       : [
-          ...(pick ? ['point' as const] : []),
-          ...(route ? ['route' as const] : []),
+          // A station's own spot is not a point the user picked: its card has the forecast there.
+          ...(pick && !atStation ? ['point' as const] : []),
+          ...(route || library ? ['route' as const] : []),
           ...(obs && insight ? ['obs' as const] : []),
           ...(station ? ['station' as const] : []),
         ]),
@@ -1252,14 +1377,12 @@ export function App() {
         routes={routes}
         activeId={routeId}
         onSelect={(id) => {
-          setRouteId(id);
-          setEditing(false);
+          openRoute(id);
           show('route');
         }}
         onAdd={(r, edit) => {
           setRoutes([...routes, r]);
-          setRouteId(r.id);
-          setEditing(edit);
+          openRoute(r.id, undefined, edit);
           show('route');
         }}
       />
@@ -1355,23 +1478,39 @@ export function App() {
       profile={routeProfile}
       timing={timing}
       onChange={updateRoute}
+      onPoints={changePoints}
+      onUndo={pointsBefore.length ? undoPoints : undefined}
+      unsaved={
+        ready && {
+          state: opened ? 'ready' : whole.isError ? 'failed' : 'loading',
+          leftOut: opened?.gap ? 'gap' : opened?.rest.length ? 'branches' : undefined,
+          gpx: opened && r.points === opened.route.points ? () => libraryGpx(opened.whole) : undefined,
+          onSave: () => saveRoute(),
+        }
+      }
+      back={
+        library && library.length > 1
+          ? { label: 'Back to the routes here', onClick: () => openRoute(undefined, library) }
+          : undefined
+      }
       editing={editing}
-      onEditing={setEditing}
+      onEditing={(on) => (ready ? saveRoute(on) : setEditing(on))}
       observations={insight ? bundle.observations : undefined}
       onObservation={openNearObs}
       stations={nearStations(r.points)}
       avalanche={routeAvalanche}
       onDelete={() => {
         setRoutes(routes.filter((x) => x.id !== r.id));
-        closeRoute();
+        openRoute(undefined);
+        setTab('layers');
       }}
-      onClose={closeRoute}
+      onClose={closeCard}
       pages={pages}
     />
   );
   const pointCard = (p: NonNullable<typeof pick>, pages?: React.ComponentProps<typeof PointCard>['pages']) => (
     <PointCard
-      onBack={route ? () => setTab('route') : undefined}
+      back={back}
       bundle={pickCells.bundle!}
       grid={pickCells.grid!}
       point={p}
@@ -1379,10 +1518,7 @@ export function App() {
       windowH={signedWindow}
       forecasts={forecasts}
       demKey={pack?.manifest.id ?? 'online'}
-      onClose={() => {
-        setPick(undefined);
-        setTab('layers');
-      }}
+      onClose={closeCard}
       observations={insight ? bundle.observations : undefined}
       onObservation={openNearObs}
       stations={nearStations(p, terrain?.elevation)}
@@ -1420,18 +1556,17 @@ export function App() {
       station={station}
       latest={st.latest?.[station.id]}
       time={t}
-      cloud={pickCells.grid}
+      windowH={signedWindow}
+      bundle={pickCells.bundle!}
+      grid={pickCells.grid!}
       demKey={pack?.manifest.id ?? 'online'}
-      onPoint={() => setTab('point')}
-      onClose={closeStation}
+      back={back}
+      onClose={closeCard}
     />
   ) : tab === 'obs' && obs && insight ? (
-    <ObservationCard
-      obs={obs}
-      onPhoto={(list, i) => setPhotos({ photos: list, i })}
-      onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined}
-      onClose={closeObs}
-    />
+    <ObservationCard obs={obs} onPhoto={(list, i) => setPhotos({ photos: list, i })} back={back} onClose={closeCard} />
+  ) : listTab ? (
+    <RouteList routes={listTab} onPick={(r) => openRoute(openId(r), listTab)} onClose={closeCard} />
   ) : tab === 'wind' ? (
     windPanel
   ) : routeTab ? (
@@ -1443,27 +1578,33 @@ export function App() {
   );
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
-  const drawer =
-    station && range && (stationTab || (!pointTab && !routeTab)) ? (
-      <StationDrawer
-        station={station}
-        series={stationSeries}
-        grid={pickCells.grid!}
-        range={range}
-        onTime={setTimeFromChart}
-      />
-    ) : routeTab || (!pointTab && route) ? (
-      <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
-    ) : pick ? (
-      <PointDrawer
-        bundle={pickCells.bundle!}
-        grid={pickCells.grid!}
-        range={range}
-        point={pick}
-        elevation={terrain?.elevation}
-        onTime={setTimeFromChart}
-      />
-    ) : undefined;
+  const drawer = listTab ? undefined : station && range && (stationTab || (!pointTab && !routeTab)) ? (
+    <StationDrawer
+      station={station}
+      series={stationSeries}
+      grid={pickCells.grid!}
+      range={range}
+      onTime={setTimeFromChart}
+    />
+  ) : routeTab || (!pointTab && route) ? (
+    <RouteDrawer
+      profile={routeProfile}
+      timing={timing}
+      marks={!route!.from}
+      waiting={route!.points.length > 1 || (!!ready && !whole.isError)}
+      cursor={routeCursorIdx}
+      onCursor={setCursor}
+    />
+  ) : pick ? (
+    <PointDrawer
+      bundle={pickCells.bundle!}
+      grid={pickCells.grid!}
+      range={range}
+      point={pick}
+      elevation={terrain?.elevation}
+      onTime={setTimeFromChart}
+    />
+  ) : undefined;
 
   /**
    * Phone: the picked thing as pages in the bottom sheet (ui/SheetPages): what is here, its graphs, the avalanche
@@ -1474,16 +1615,13 @@ export function App() {
       <SheetPages pages={pages.filter((p): p is SheetPage => !!p)} page={sheetPage} onPage={setSheetPage} />
     );
     const graphs = (word: string, label: string): SheetPage | undefined =>
-      drawer
-        ? { id: 'graphs', icon: TbChartLine, word, label, node: <div className="sheet-graphs">{drawer}</div> }
-        : undefined;
+      drawer ? { id: 'graphs', word, label, node: <div className="sheet-graphs">{drawer}</div> } : undefined;
     const nearby = (node: React.ReactNode, label: string): SheetPage | undefined =>
-      node ? { id: 'nearby', icon: TbMapPins, word: 'Nearby', label, node } : undefined;
+      node ? { id: 'nearby', word: 'Nearby', label, node } : undefined;
     if (stationTab) {
       return sheet([
         {
           id: 'here',
-          icon: TbBuildingBroadcastTower,
           word: 'Station',
           label: 'The station: its latest values',
           node: body,
@@ -1496,7 +1634,6 @@ export function App() {
     const avalanche = (node: React.ReactNode, label: string, none: string): SheetPage | false =>
       insight && {
         id: 'avalanche',
-        icon: DangerIcon,
         word: 'Avalanche',
         label,
         node: node ?? <p className="hint">{none}</p>,
@@ -1506,7 +1643,6 @@ export function App() {
         sheet([
           {
             id: 'here',
-            icon: TbRoute,
             word: 'Route',
             label: 'The route: distance, climb, timing, legs',
             node: p.route,
@@ -1515,7 +1651,9 @@ export function App() {
           avalanche(
             p.avalanche,
             'The avalanche forecast along the route',
-            'Add two points or more to see the forecast along the route.',
+            route.points.length > 1 || ready
+              ? 'The forecast along the route shows once its profile is worked out.'
+              : 'Add two points or more to see the forecast along the route.',
           ),
           nearby(p.nearby, 'Observations and stations along the route'),
         ]),
@@ -1526,7 +1664,6 @@ export function App() {
         sheet([
           {
             id: 'here',
-            icon: TbMapPin,
             word: 'Here',
             label: 'Here: the ground and the weather at this hour',
             node: p.here,
@@ -1537,7 +1674,7 @@ export function App() {
         ]),
       );
     }
-    return sheet([{ id: 'here', icon: TbMapPin, word: '', label: '', node: body }]);
+    return sheet([{ id: 'here', word: '', label: '', node: body }]);
   };
 
   const legend: LegendProps = {
@@ -1564,6 +1701,7 @@ export function App() {
     windModel:
       windSetup?.show.speed && windResult ? { scale: scales.wind, agl: Math.round(windResult.surface.agl) } : undefined,
     overlays: layers,
+    routeKinds: look.routeKinds,
     filterRules: look.terrainFilter.flatMap((r, i) =>
       r.off ? [] : [{ name: ruleName(r, i), color: ruleColor(r, i) }],
     ),
@@ -1617,13 +1755,17 @@ export function App() {
             points: route.points,
             profile: routeProfile,
             editable: editing && tab === 'route',
+            endsOnly: !!route.from,
+            libraryId: route.from && `${route.from.source}:${route.from.sourceId}`,
             cursor: routeCursor,
           }
         }
-        onRoutePointMove={(i, p) =>
-          route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })
-        }
-        onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })}
+        onRoutePoints={changePoints}
+        routeKinds={look.routeKinds}
+        routeSeason={look.routeSeason}
+        online={online}
+        libraryId={ready?.id}
+        onLibraryRoutes={openLibrary}
         onObservation={openObs}
         stations={stationsMap}
         onStation={openStation}
@@ -1637,7 +1779,7 @@ export function App() {
           tab={sideTab}
           pins={pins}
           available={available}
-          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'map' ? x : 'layers') : setTab}
+          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'map' ? x : 'layers') : pickTab}
         >
           {sideTab === 'map' ? mapLayersBody : narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
         </SidePanel>

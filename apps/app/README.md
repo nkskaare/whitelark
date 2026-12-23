@@ -67,6 +67,9 @@ The map fills the screen; the middle stays free.
   the map, and never move.
   - **Left** (`ui/SidePanel.tsx`): the panel's tabs (weather and data, map layers, the wind model, the picked point,
     the route) and the layer buttons you pinned there. A tab opens the panel beside it.
+    A card's × (or Esc) folds the whole panel away and lets go of what was picked. A card opened from another one (a
+    station from a point's nearby list) has a Back button instead of its icon (`trail` in `App.tsx`). The phone's sheet
+    has neither.
   - **Right** (`App.tsx`, `map/MapButtons.tsx`): settings, 3D, location, the map's sources, compass. No zoom buttons.
 - **Where the map opens** (`map/startCamera.ts`): where it was last time on this device; on a first visit, a guess
   from the time zone (`guessStartPlace` in core: no permission, no network), then the device's position if location
@@ -78,7 +81,8 @@ The map fills the screen; the middle stays free.
   off.
 - **Footer** along the bottom (`ui/Footer.tsx`): the time track, the legend, and when big (F, or drag it up) the graphs
   for the picked point or route. On a phone it is a bottom sheet, and picks open in it as pages you swipe between
-  (`ui/SheetPages.tsx`).
+  (`ui/SheetPages.tsx`). One line heads it: the picked thing's name (the card's own head, `ui/CardHead.tsx`, moves up
+  there), the page's name in grey, and the dots.
 - **On a phone** (below 720 px): the side panel is a drawer from the left, down to just above the footer; each rail
   can be swiped away towards its edge; settings fill the screen; a first tap on the map closes what is open, the next
   one picks.
@@ -153,12 +157,23 @@ WebGL2 is required; there is no CPU fallback.
   summit, hut or place, with its name, what it is and its height where the tiles have it. While drawing a route the
   tapped spot itself counts.
 - **Weather stations** (`stations.ts`): each station shows what the weather layer shows, in the same colours. The
-  station card has its latest values and what it measured hour by hour, carried on by the forecast at its spot
+  station card has its latest values, under them the forecast for its spot at the slider's time (`ui/WeatherHere.tsx`,
+  the same as on the point card), and what it measured hour by hour, carried on by the forecast
   (`ui/StationTimeline.tsx`). The networks are in [packages/adapters](../../packages/adapters/README.md#weather-stations).
-- **Routes** (`route/`): draw one or import GPX. Time by the Munter method, starting at the slider's time. The
+- **Routes** (`route/`): draw one or import GPX. All of them, ready-made ones too, open in one card
+  (`route/RouteCard.tsx`). The pencil turns editing on, and the points change on the map (`map/routePoints.ts`): tap the
+  map to add one at the end, drag one to move it, tap it to remove it, drag a small one to put a point in between. Undo
+  takes back one change at a time. Time by the Munter method, starting at the slider's time. The
   profile shows, at the hour you get there: the freezing level, slope classes, where the slope matches that day's
   avalanche problem, temperature, wind and precipitation, and time in sun. GPX export with a timed track.
   Core: `packages/core/src/route.ts`.
+- **Ready-made routes** (`docs/PLAN-routes.md`): routes from open databases, the Routes button among the map features, a
+  switch per activity, on in the Touring view (ski tours, snowshoeing) and in Trail running (hiking), and one season or any. Loaded and shown from zoom 11. `map/libraryRoutes.ts` is all of it on the map: one
+  GeoJSON source, layers per activity that fade, and the loading, by map square through `/api/routes`
+  (`data/routes.ts`). It stays out of React, so the time slider never touches it. A tap opens the
+  route card with nothing saved (where several meet, `route/RouteList.tsx` first); what the source says is
+  `route/RouteFacts.tsx`. "Save to my routes", or the pencil, makes a copy that keeps its credit. Colours and names per activity:
+  `ui/activities.ts`. Core: `packages/core/src/routeLibrary.ts`.
 
 ## Avalanche insight
 

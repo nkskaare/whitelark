@@ -138,8 +138,23 @@ function* places(): Generator<LatLon> {
   for (let lat = 45.5; lat <= 49.3; lat += 0.08) for (let lon = 5.5; lon <= 17.3; lon += 0.08) yield { lat, lon };
 }
 
-/** Sources that came after the profiles: place names in France and Italy (docs/PLAN-search.md). */
-const LATER = new Set(['tirol-names', 'southtyrol-names', 'igmi-names', 'ign-names']);
+/** Sources that came after the profiles: place names in France and Italy (docs/PLAN-search.md), and routes. */
+const LATER = new Set([
+  'tirol-names',
+  'southtyrol-names',
+  'igmi-names',
+  'ign-names',
+  'swiss-snow-routes',
+  'swiss-hiking',
+  'swiss-cycling',
+  'swiss-mountainbiking',
+  'southtyrol-hiking',
+  'southtyrol-mountainbiking',
+  'tirol-cycling',
+  'norway-cycling',
+  'norway-ski-tracks',
+  'norway-foot-trails',
+]);
 
 const PORT_LIST = Object.keys(ORDER) as Port[];
 const AVAILABILITY: [string, (id: string) => boolean][] = [

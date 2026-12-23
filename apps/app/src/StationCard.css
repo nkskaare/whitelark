@@ -6,7 +6,6 @@
     height: 8px;
     border-radius: 50%;
     margin-right: 4px;
-    vertical-align: 0;
     border: 1px solid #0006;
   }
   .beacon.live {

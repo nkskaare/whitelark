@@ -93,3 +93,6 @@ On a computer nothing changes. With nothing picked, the sheet stays as it is: th
 - 2026-12-14: the small sheet on a phone is the time track and one row: play, the time and the legend. The line of
   page name and dots is gone from it (the user: hide it); the pin on the map shows what is picked, and the pages are
   in the big sheet. `SheetPages` lost its tabs-only mode.
+- 2026-12-23: one header (the user: the page's name over the card's name was a double header). The picked thing's name
+  is in the line, from the card's own head (`SheetHead` in `ui/CardHead.tsx`), and the page's name is in grey beside it.
+  It stays while swiping, so the graphs and nearby pages say what they are of.

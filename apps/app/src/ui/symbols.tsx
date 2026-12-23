@@ -23,6 +23,7 @@ import {
   TbNavigation,
   TbPolygon,
   TbRadar2,
+  TbRoute2,
   TbRuler2,
   TbSnowflake,
   TbSun,
@@ -35,14 +36,32 @@ import {
 import type { FieldLayerId } from '@whitelark/core';
 
 export type OverlayId =
-  'slope' | 'aspect' | 'danger' | 'filter' | 'arrows' | 'observations' | 'stations' | 'regions' | 'terrain3d';
+  | 'slope'
+  | 'aspect'
+  | 'danger'
+  | 'filter'
+  | 'arrows'
+  | 'observations'
+  | 'stations'
+  | 'regions'
+  | 'routes'
+  | 'terrain3d';
 
 /** Weather layers: the gridded forecast fields, plus layers drawn by the map itself (radar tiles, sun on terrain). */
 export type WeatherLayerId = FieldLayerId | 'radar' | 'sun';
 export const isGridField = (id: WeatherLayerId): id is FieldLayerId => id !== 'radar' && id !== 'sun';
 
 /** Map features, in menu order. */
-export const MAP_FEATURES: OverlayId[] = ['slope', 'aspect', 'danger', 'filter', 'observations', 'stations', 'regions'];
+export const MAP_FEATURES: OverlayId[] = [
+  'slope',
+  'aspect',
+  'danger',
+  'filter',
+  'observations',
+  'stations',
+  'regions',
+  'routes',
+];
 /** Map features that are avalanche insight: hidden, wherever they appear, when it is off. */
 export const AVALANCHE_FEATURES: OverlayId[] = ['danger', 'observations', 'regions'];
 export const isAvalancheFeature = (id: string) => (AVALANCHE_FEATURES as string[]).includes(id);
@@ -150,6 +169,7 @@ export const OVERLAY_SYMBOLS: Record<OverlayId, Symbol> = {
   observations: { icon: TbEye, label: 'Observations' },
   stations: { icon: TbBuildingBroadcastTower, label: 'Weather stations: what was measured' },
   regions: { icon: TbPolygon, label: 'Forecast regions' },
+  routes: { icon: TbRoute2, label: 'Ready-made routes: skiing, snowshoeing, hiking, cycling' },
   terrain3d: { icon: TbCube3dSphere, label: '3D terrain' },
 };
 

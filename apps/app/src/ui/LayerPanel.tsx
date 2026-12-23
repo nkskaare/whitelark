@@ -36,6 +36,7 @@ import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
 import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
 import { MapSigns } from './MapSigns';
+import { RouteKinds } from './RouteKinds';
 import './LayerPanel.css';
 
 const KIND_ICON: Record<BasemapKind, IconType> = {
@@ -215,6 +216,10 @@ export function LayerPanel({
           );
         })}
       </div>
+
+      {layers.routes && (
+        <RouteKinds kinds={state.routeKinds} season={state.routeSeason} onChange={onChange} packMode={packMode} />
+      )}
 
       {layers.filter && (
         <>

@@ -54,6 +54,9 @@ export function Rail({
     out,
   );
   const edge = useRef<number | null>(null);
+  // What the panel showed last stays in it while it slides away: closing a card also lets go of what it was about.
+  const last = useRef(children);
+  if (open) last.current = children;
 
   return (
     <aside className={`dock ${side} ${open ? 'open' : 'folded'} ${hidden ? 'rail-hidden' : ''}`}>
@@ -83,7 +86,7 @@ export function Rail({
       )}
       {children !== undefined && onClose && (
         <Drawer open={open} from={side} appear={appear} className="dock-body" onClose={onClose}>
-          {children}
+          {last.current}
         </Drawer>
       )}
     </aside>

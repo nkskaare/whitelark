@@ -1,0 +1,23 @@
+/* The heading of the values: the weather symbol and its words, the source behind the "i" (WeatherHere.tsx); the station
+   card's measurements have one too. */
+.card .vals-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 6px;
+  border-top: 1px solid var(--soft);
+  border-bottom: 1px solid var(--soft);
+  font-size: 14px;
+  .about {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .info-tip,
+  > :last-child {
+    margin-left: auto;
+  }
+  + .vals {
+    border-top: none;
+    padding-top: 6px;
+  }
+}

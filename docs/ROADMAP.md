@@ -73,6 +73,8 @@ assessment of a slope (as `INSIGHT_NOTE`).
 
 ### Route library (later)
 
+Planned in [PLAN-routes.md](PLAN-routes.md), which has the newer facts on each source.
+
 Ready-made ski touring routes to pick from, shown on the map and opened as a route (with its profile, timing and
 weather). Sources, each behind an adapter, licence and credit kept with each route:
 

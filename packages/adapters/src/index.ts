@@ -3,7 +3,7 @@ export { RegobsAdapter } from './norway/regobs';
 export { OpenMeteoAdapter, OpenMeteoDailyAdapter, windProfile } from './global/openmeteo';
 export { SeNorgeAdapter } from './norway/senorge';
 export { RainViewerAdapter } from './global/rainviewer';
-export { HttpError, PlaceSearchError, RateLimited, USER_AGENT } from './common/http';
+export { HttpError, LiveSourceError, PlaceSearchError, RateLimited, USER_AGENT } from './common/http';
 export { FrostAdapter } from './norway/frost';
 export { HydApiAdapter } from './norway/hydapi';
 export { VegvesenAdapter } from './norway/vegvesen';
@@ -17,6 +17,10 @@ export { MeteoSwissAdapter } from './switzerland/meteoswiss';
 export { ImisAdapter } from './switzerland/imis';
 export { KartverketPlaces, placesFromKartverket } from './norway/kartverket';
 export { GeoAdminPlaces, placesFromGeoAdmin } from './switzerland/geoadmin';
+export { NorwayTrails, piecesFromGml, routesFromPieces } from './norway/trails';
+export { SwitzerlandMobility } from './switzerland/mobility';
+export { BolzanoRoutes } from './italy/bolzanoroutes';
+export { SwissSnowRoutes, routeFromSwiss } from './switzerland/snowroutes';
 export { TirolPlaces, placesFromTirol } from './austria/tirol';
 export { IgnPlaces, placesFromIgn } from './france/ign';
 export { IgmiPlaces, placesFromIgmi } from './italy/igmi';
@@ -27,5 +31,6 @@ export {
   stationSources,
   dailySources,
   placeSearches,
+  routeSources,
   type SourceKeys,
 } from './registry';

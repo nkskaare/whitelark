@@ -1,0 +1,138 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<wfs:FeatureCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210 https://wfs.geonorge.no/skwms1/wfs.turogfriluftsruter?SERVICE=WFS&amp;VERSION=2.0.0&amp;REQUEST=DescribeFeatureType&amp;OUTPUTFORMAT=text%2Fxml%3B+subtype%3Dgml%2F3.2.1&amp;TYPENAME=app:Sykkelrute&amp;NAMESPACES=xmlns(app,http%3A%2F%2Fskjema.geonorge.no%2FSOSI%2Fproduktspesifikasjon%2FTurOgFriluftsruter%2F20171210)" xmlns:wfs="http://www.opengis.net/wfs/2.0" timeStamp="2026-12-23T09:02:09Z" xmlns:gml="http://www.opengis.net/gml/3.2" numberMatched="unknown" numberReturned="0">
+  <!--NOTE: numberReturned attribute should be 'unknown' as well, but this would not validate against the current version of the WFS 2.0 schema (change upcoming). See change request (CR 144): https://portal.opengeospatial.org/files?artifact_id=43925.-->
+  <wfs:member>
+    <app:Sykkelrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="sykkelrute.1425">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>0c16c2dc-6223-4446-a921-fe1070ca04be</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:30:57.527772000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1991-07-01</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:30:57</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>20</app:målemetode>
+          <app:nøyaktighet>200</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>FKB-veg, FKB-vegnett</app:opphav>
+      <app:senterlinje>
+        <!--Inlined geometry 'sykkelrute.1425_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="sykkelrute.1425_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>60.803937 8.751184 60.804528 8.751397 60.804801 8.751856</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:skilting>true</app:skilting>
+      <app:ruteFølger>BV</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde>3</app:rutebredde>
+      <app:trafikkbelastning>3</app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:sykkelruteInfo>
+        <app:SykkelruteInfo>
+          <app:rutenavn>Vannen rund</app:rutenavn>
+          <app:rutenummer>S</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Hemsedal kommune</app:vedlikeholdsansvarlig>
+          <app:spesialSykkelrutetype>1</app:spesialSykkelrutetype>
+          <app:gradering>G</app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning>3</app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:SykkelruteInfo>
+      </app:sykkelruteInfo>
+    </app:Sykkelrute>
+  </wfs:member>
+<wfs:member>
+    <app:Sykkelrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="sykkelrute.1459">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>3c4f59a7-5148-4481-a9d2-0958315038b5</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:30:57.527772000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>2010-06-04</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:30:57</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>24</app:målemetode>
+          <app:nøyaktighet>20</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>FKB-veg, FKB-vegnett</app:opphav>
+      <app:senterlinje>
+        <!--Inlined geometry 'sykkelrute.1459_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="sykkelrute.1459_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>60.808949 8.752164 60.806576 8.752108 60.804801 8.751856</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:skilting>true</app:skilting>
+      <app:ruteFølger>BV</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde>3</app:rutebredde>
+      <app:trafikkbelastning>3</app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:sykkelruteInfo>
+        <app:SykkelruteInfo>
+          <app:rutenavn>Vannen rund</app:rutenavn>
+          <app:rutenummer>S</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Hemsedal kommune</app:vedlikeholdsansvarlig>
+          <app:spesialSykkelrutetype>1</app:spesialSykkelrutetype>
+          <app:gradering>G</app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning>3</app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:SykkelruteInfo>
+      </app:sykkelruteInfo>
+    </app:Sykkelrute>
+  </wfs:member>
+<wfs:member>
+    <app:Sykkelrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="sykkelrute.3231">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>5e2602e3-855a-49bd-8f98-69b5bd65a17f</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:30:57.527772000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>2019-05-02</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:30:57</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>92</app:målemetode>
+          <app:nøyaktighet>500</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>Rett i kartet</app:opphav>
+      <app:senterlinje>
+        <!--Inlined geometry 'sykkelrute.3231_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="sykkelrute.3231_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>60.861677 8.531799 60.861763 8.530157 60.861892 8.528982</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:ruteFølger></app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:sykkelruteInfo>
+        <app:SykkelruteInfo>
+          <app:rutenavn>Tottenskogen</app:rutenavn>
+          <app:rutenummer>1</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Hemsedal Idrettslag</app:vedlikeholdsansvarlig>
+          <app:spesialSykkelrutetype>2</app:spesialSykkelrutetype>
+          <app:gradering>B</app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning>3</app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:SykkelruteInfo>
+      </app:sykkelruteInfo>
+    </app:Sykkelrute>
+  </wfs:member>
+</wfs:FeatureCollection>

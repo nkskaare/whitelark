@@ -58,6 +58,18 @@ Frost comes first; a station of a later network within 300 m of one already list
 
 ## Place names
 
+For ready-made routes (`docs/PLAN-routes.md`), run in the Worker (`services/edge/src/routes.ts`). Each one implements core's
+`RouteSource` and maps its source to `LibraryRoute`: core and the app know no source's fields, layers or grades, so the
+adapter also gives the grade's scale and what it means in plain words. `routeSources` in the registry makes them; the
+entry in core's `SOURCES` says where a source has routes and for which `activities`, which is what the app's switches show.
+
+| Source                 | Adapter                     | Notes                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| swisstopo with the SAC | `switzerland/snowroutes.ts` | geo.admin.ch `identify` by box, 200 at a time, ski and snowshoe routes; one by its id. Whole routes, also where the box cuts them. About two in three have no name or grade. Descents are drawn from the valley up: turned round. Wants a User-Agent with a contact. swisstopo's open data terms                                                                 |
+| SwitzerlandMobility    | `switzerland/mobility.ts`   | geo.admin.ch (`layers.ts`, shared with the snow routes): signposted hiking, cycling and mountain bike routes, a source each, by stage. No grade or climb. Free use, name the source                                                                                                                                                                              |
+| Province of Bolzano    | `italy/bolzanoroutes.ts`    | WFS with GeoJSON: South Tyrol's hiking trails and mountain bike routes, and Tirol's cycle and mountain bike routes (closed ones left out). CC0                                                                                                                                                                                                                   |
+| Kartverket (trails)    | `norway/trails.ts`          | WFS `turogfriluftsruter`, GML only. Three sources from one adapter: foot trails (`Fotrute`), ski tracks (`Skiløype`) and cycle routes (`Sykkelrute`). It has pieces of path, put together by route number; a piece may be in several routes. By box only the pieces there (`partial`), by number all of them. Up to 26 s in Oslo. No heights or times. CC BY 4.0 |
+
 For search (`docs/PLAN-search.md`), run in the Worker (`services/edge/src/search.ts`), not in the ingest. Each one
 implements core's `PlaceSearch` and maps the source's kinds to `PlaceKind` with a table next to it, keeping the
 source's own word (`sourceKind`). `placeSearches` in the registry makes them; the source's footprint in core's `SOURCES`

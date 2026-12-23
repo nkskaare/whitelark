@@ -20,7 +20,7 @@ export const HOTKEYS: [string, string][] = [
   ['/ Ctrl+K', 'Search places or coordinates'],
   ['?', 'Help: what is on the map, explained'],
   [',', 'Settings: appearance, full legend and colours, rail, hotkeys, release notes'],
-  ['Esc', 'Close a menu or popup, then let go of the picked point'],
+  ['Esc', 'Close a menu or popup, stop editing a route, then close the open card'],
 ];
 
 const typing = (e: KeyboardEvent) => {

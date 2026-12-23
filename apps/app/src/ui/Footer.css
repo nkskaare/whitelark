@@ -208,13 +208,6 @@
     min-width: 0;
     margin-top: 4px;
     animation: rise-in 0.18s ease-out;
-    .card header {
-      padding-top: 4px;
-    }
-    /* In the sheet the card needs no × : the sheet itself is pulled down, and the next tap picks anew. */
-    .card header button[title="Close"] {
-      display: none;
-    }
   }
   /* The legend: one line at the foot whatever the sheet's size; a tap opens Help with the details. */
   .footer-legend {

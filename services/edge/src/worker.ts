@@ -2,7 +2,7 @@
 // `worker`). The web app's files never come here: Cloudflare serves them itself. This is the app's whole /api: the
 // conditions (conditions.ts) and our prebuilt map tiles (tilesets.ts) from the bucket (bucket.ts, over the S3 API),
 // with Cloudflare's cache in front; place search (search.ts), asking each country's place-name API, cached the same
-// way; providers' map tiles the app can't read itself (relay.ts), passed on and cached; and the wind model, passed on
+// way; ready-made routes (routes.ts), asked of each source's live service, cached the same way; providers' map tiles the app can't read itself (relay.ts), passed on and cached; and the wind model, passed on
 // to its own service where one is set (WIND_ORIGIN).
 import { Hono, type MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
@@ -10,6 +10,7 @@ import { S3Bucket, type Bucket } from './bucket';
 import { conditions } from './conditions';
 import { error, send, type App, type Env } from './http';
 import { relay, type Upstream } from './relay';
+import { routes } from './routes';
 import { search } from './search';
 import { tilesets } from './tilesets';
 
@@ -79,10 +80,12 @@ export function makeApp(
     .use('/api/conditions/*', cached, withBucket)
     .use('/api/tilesets/*', cached, withBucket)
     .use('/api/search/*', cached)
+    .use('/api/routes/*', cached)
     .use('/api/relay/*', cached)
     .route('/api/conditions', conditions)
     .route('/api/tilesets', tilesets)
     .route('/api/search', search)
+    .route('/api/routes', routes)
     .route('/api/relay', relay(upstream))
     .notFound(() => error(404, 'not served here'))
     .onError((e, c) => {

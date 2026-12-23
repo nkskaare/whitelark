@@ -8,6 +8,7 @@ import {
   type ObservationSource,
   type PlaceSearch,
   type Port,
+  type RouteSource,
   type StationSource,
   type TileableDailySource,
 } from '@whitelark/core';
@@ -28,6 +29,10 @@ import { VarsomAdapter } from './norway/varsom';
 import { VegvesenAdapter } from './norway/vegvesen';
 import { KartverketPlaces } from './norway/kartverket';
 import { GeoAdminPlaces } from './switzerland/geoadmin';
+import { NorwayTrails } from './norway/trails';
+import { SwitzerlandMobility } from './switzerland/mobility';
+import { BolzanoRoutes } from './italy/bolzanoroutes';
+import { SwissSnowRoutes } from './switzerland/snowroutes';
 import { TirolPlaces } from './austria/tirol';
 import { IgnPlaces } from './france/ign';
 import { IgmiPlaces } from './italy/igmi';
@@ -42,7 +47,7 @@ export type SourceKeys = {
   vegvesenPassword?: string;
   /** Most observations to ask Regobs for at once. */
   regobsMax?: number;
-  /** For the place-name searches: who asks, with a contact (geo.admin.ch wants one). */
+  /** For the live place-name searches and route sources: who asks, with a contact (geo.admin.ch wants one). */
   userAgent?: string;
 };
 
@@ -72,6 +77,18 @@ const PLACES: Record<string, (k: SourceKeys) => PlaceSearch | undefined> = {
   'southtyrol-names': (k) => new SouthTyrolPlaces(k.userAgent),
   'igmi-names': (k) => new IgmiPlaces(k.userAgent),
   'ign-names': (k) => new IgnPlaces(k.userAgent),
+};
+const ROUTES: Record<string, (k: SourceKeys) => RouteSource | undefined> = {
+  'swiss-snow-routes': (k) => new SwissSnowRoutes(k.userAgent),
+  'swiss-hiking': (k) => new SwitzerlandMobility('hiking', k.userAgent),
+  'swiss-cycling': (k) => new SwitzerlandMobility('cycling', k.userAgent),
+  'swiss-mountainbiking': (k) => new SwitzerlandMobility('mountainbiking', k.userAgent),
+  'southtyrol-hiking': (k) => new BolzanoRoutes('southtyrol-hiking', k.userAgent),
+  'southtyrol-mountainbiking': (k) => new BolzanoRoutes('southtyrol-mountainbiking', k.userAgent),
+  'tirol-cycling': (k) => new BolzanoRoutes('tirol-cycling', k.userAgent),
+  'norway-cycling': (k) => new NorwayTrails('bike', k.userAgent),
+  'norway-ski-tracks': (k) => new NorwayTrails('ski', k.userAgent),
+  'norway-foot-trails': (k) => new NorwayTrails('foot', k.userAgent),
 };
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),
@@ -103,6 +120,7 @@ export const observationSources = (keys: SourceKeys = {}, ids?: string[]) =>
   make('observations', OBSERVATIONS, keys, ids);
 export const stationSources = (keys: SourceKeys = {}, ids?: string[]) => make('stations', STATIONS, keys, ids);
 export const placeSearches = (keys: SourceKeys = {}, ids?: string[]) => make('places', PLACES, keys, ids);
+export const routeSources = (keys: SourceKeys = {}, ids?: string[]) => make('routes', ROUTES, keys, ids);
 
 /** Daily history, snow models and the daily UV together, keyed by their product id. */
 export const dailySources = (keys: SourceKeys = {}) => [

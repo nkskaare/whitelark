@@ -29,12 +29,15 @@ import {
   type TileSource,
   sampleFieldCubic,
   scaleColor,
+  type Activity,
   type AreaBundle,
   type BBox,
   type AvalancheForecast,
   type FieldLayerId,
   type GridGeometry,
   type LatLon,
+  type LibraryRoute,
+  type Season,
   type Observation,
   type RadarFrame,
   type Scale,
@@ -65,6 +68,8 @@ import type { WindStyle } from './wind';
 import { setWindIcons } from './windGlyph';
 import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
+import { LibraryRoutes } from './libraryRoutes';
+import { RoutePoints } from './routePoints';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
 import type { AloftView } from '../windAloft';
@@ -85,6 +90,8 @@ export type LayerToggles = {
   /** Weather stations: what was measured. */
   stations: boolean;
   regions: boolean;
+  /** Ready-made routes, of the activities the view has on (docs/PLAN-routes.md). */
+  routes: boolean;
   terrain3d: boolean;
 };
 
@@ -120,6 +127,10 @@ export type RouteLayer = {
   /** A position highlighted from the profile chart. */
   cursor?: LatLon;
   editable: boolean;
+  /** Markers at its two ends only, while not edited (a ready-made route). */
+  endsOnly?: boolean;
+  /** The ready-made route it is, or was made from. */
+  libraryId?: string;
 };
 
 export type Camera = {
@@ -203,8 +214,8 @@ type Props = {
   /** Camera after each move: zoom and latitude give the map scale in the legend. */
   onCameraChange?: (c: Camera) => void;
   route?: RouteLayer;
-  onRoutePointMove?: (i: number, p: LatLon) => void;
-  onRoutePointRemove?: (i: number) => void;
+  /** The open route's points, changed on the map while it is edited. */
+  onRoutePoints?: (points: LatLon[]) => void;
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
@@ -212,6 +223,12 @@ type Props = {
   onPick: (p: LatLon, named?: MapPick) => void;
   /** A tap on the open route's line (within a finger's width), with the place tapped. */
   onRouteTap?: (p: { lat: number; lon: number }) => void;
+  /** Ready-made routes: which activities and season, whether they can be asked for, the one whose card is open, and a tap on some. */
+  routeKinds: Activity[];
+  routeSeason: Season | null;
+  online: boolean;
+  libraryId?: string;
+  onLibraryRoutes?: (routes: LibraryRoute[], at: LatLon) => void;
   onObservation: (o: Observation) => void;
   /** Weather stations, drawn with the value the weather layer shows. */
   stations?: StationLayer;
@@ -244,6 +261,15 @@ export type StationPoint = {
 export type StationLayer = { key: string; points: StationPoint[] };
 
 const aloftLayers = new WeakMap<MlMap, WindAloftLayer>();
+/** A number for each profile: two of the same length can differ. */
+const profileIds = new WeakMap<object, number>();
+let profiles = 0;
+const profileId = (p?: object) => {
+  if (!p) return 0;
+  if (!profileIds.has(p)) profileIds.set(p, ++profiles);
+  return profileIds.get(p);
+};
+const libraries = new WeakMap<MlMap, LibraryRoutes>();
 
 maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
 registerAnalysisProtocols();
@@ -529,6 +555,9 @@ export function MapView(p: Props) {
       );
 
       addWindModelLayers(m);
+      // Ready-made routes: over the map and its terrain layers, under the wind, the points and the user's own route.
+      const library = new LibraryRoutes(m, 'cfd-lines-casing');
+      libraries.set(m, library);
       // The ground wind (arrows, barbs, particles) on the graphics card: windGl.ts.
       windGl.current = new WindGl(m, 'wind');
       const aloft = new WindAloftLayer();
@@ -548,6 +577,7 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'obs', (e) => {
+        if (props.current.route?.editable) return;
         const id = e.features?.[0]?.properties?.id;
         const o = props.current.bundle.observations.find((x) => x.id === id);
         if (o) props.current.onObservation(o);
@@ -641,21 +671,31 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'stations', (e) => {
-        if (m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
+        if (props.current.route?.editable || m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
         const id = e.features?.[0]?.properties?.id;
         if (id) props.current.onStation?.(String(id));
       });
-      // A hand over what a click opens: observations, stations, names and signs.
+      // A hand over what a click opens: observations, stations, ready-made routes, names and signs.
       m.on('mousemove', (e) => {
         if (e.originalEvent.buttons) return; // the map is being moved
+        if (props.current.route?.editable) {
+          m.getCanvas().style.cursor = 'crosshair';
+          return;
+        }
         const over =
           m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length > 0 ||
+          library.at(e.point, 3).length > 0 ||
           !!nameAt(m, tappable(), e.point, { lat: e.lngLat.lat, lon: e.lngLat.lng }, 0);
         m.getCanvas().style.cursor = over ? 'pointer' : '';
       });
       m.on('click', (e) => {
-        if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
         const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+        // While a route is drawn, every tap is a point of it, whatever lies there; with a point picked, it lets go of it.
+        if (props.current.route?.editable) {
+          if (!routePoints.current?.unpick()) props.current.onPick(at);
+          return;
+        }
+        if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
         // The route's line is thin: a box about a finger wide around the tap finds it.
         const r = 12,
           { x, y } = e.point;
@@ -670,8 +710,15 @@ export function MapView(p: Props) {
             { layers: ['route-casing'] },
           ).length
         ) {
+          // Another ready-made route right under the finger can still be picked, but not over the user's own line.
+          const { route, onLibraryRoutes } = props.current;
+          if (route?.endsOnly && onLibraryRoutes && library.at(e.point, 3).some((r) => r.id !== route.libraryId))
+            return onLibraryRoutes(library.at(e.point), at);
           return props.current.onRouteTap(at);
         }
+        // A name or sign right under the finger wins over a route: summits have both, and routes are long.
+        const found = nameAt(m, tappable(), e.point, at, 0) ? [] : library.at(e.point);
+        if (found.length && props.current.onLibraryRoutes) return props.current.onLibraryRoutes(found, at);
         props.current.onPick(at, nameAt(m, tappable(), e.point, at));
       });
 
@@ -704,6 +751,10 @@ export function MapView(p: Props) {
         },
       });
 
+      routePoints.current = new RoutePoints(m, (points) => props.current.onRoutePoints?.(points));
+      const open = props.current.route;
+      if (open) routePoints.current.set(open);
+
       loaded.current = true;
       sync(m, props.current, true);
     });
@@ -712,6 +763,9 @@ export function MapView(p: Props) {
     if (import.meta.env.DEV) (window as unknown as { __whitelarkMap: MlMap }).__whitelarkMap = m; // debugging
     return () => {
       detachMarker();
+      libraries.get(m)?.remove();
+      routePoints.current?.remove();
+      routePoints.current = undefined;
       windGl.current?.remove();
       windGl.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
@@ -768,44 +822,10 @@ export function MapView(p: Props) {
     else if (m) boxEditor.current = new PackBoxEditor(m, b.box, b.onChange);
   }, [p.packBox]);
 
-  // Route points: numbered markers, draggable while editing. Double-click or right-click removes one.
-  const routeMarkers = useRef<maplibregl.Marker[]>([]);
-  const routeKey = JSON.stringify([p.route?.points, p.route?.editable]);
-  useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const pts = p.route?.points ?? [];
-    const ms = routeMarkers.current;
-    while (ms.length > pts.length) ms.pop()!.remove();
-    while (ms.length < pts.length) {
-      const i = ms.length;
-      const el = document.createElement('div');
-      el.className = 'route-pt';
-      const marker = new maplibregl.Marker({ element: el, draggable: true });
-      marker.on('dragend', () => {
-        const ll = marker.getLngLat();
-        props.current.onRoutePointMove?.(i, { lat: ll.lat, lon: ll.lng });
-      });
-      const remove = (e: Event) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (props.current.route?.editable) props.current.onRoutePointRemove?.(i);
-      };
-      el.addEventListener('dblclick', remove);
-      el.addEventListener('contextmenu', remove);
-      el.addEventListener('click', (e) => e.stopPropagation());
-      ms.push(marker.setLngLat([pts[i].lon, pts[i].lat]).addTo(m));
-    }
-    ms.forEach((mk, i) => {
-      mk.setLngLat([pts[i].lon, pts[i].lat]);
-      mk.setDraggable(!!p.route?.editable);
-      const el = mk.getElement();
-      el.textContent = i === 0 ? 'S' : i === pts.length - 1 ? 'E' : String(i);
-      el.classList.toggle('edit', !!p.route?.editable);
-      el.title = p.route?.editable ? 'Drag to move · double-click to remove' : '';
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeKey]);
+  // The route's points, and changing them (made with the map, in its load handler).
+  const routePoints = useRef<RoutePoints | undefined>(undefined);
+  const { points: at = NO_POINTS, editable = false, endsOnly } = p.route ?? {};
+  useEffect(() => routePoints.current?.set({ points: at, editable, endsOnly }), [at, editable, endsOnly]);
 
   useEffect(() => {
     if (p.scaleSlot && scaleEl.current) p.scaleSlot.replaceChildren(scaleEl.current);
@@ -822,6 +842,8 @@ export function MapView(p: Props) {
   return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
 }
 
+const NO_POINTS: LatLon[] = [];
+
 // Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.
 const lastKeys = new WeakMap<MlMap, Record<string, string>>();
 function sync(m: MlMap, p: Props, first: boolean) {
@@ -835,6 +857,10 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setLayoutProperty(id, 'visibility', vis(p.layers.stations && !!p.stations));
   for (const id of ['regions-fill', 'regions-line', 'regions-label'])
     m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
+
+  const library = libraries.get(m);
+  library?.show(p.layers.routes ? p.routeKinds : [], p.routeSeason ?? undefined, p.online && !p.pack);
+  library?.pick(p.libraryId);
 
   const packId = p.pack?.manifest.id ?? '';
   // Map detail (a device setting): the base map and analysis sources are made again at the new tile size.
@@ -1039,7 +1065,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     }
   }
   const r = p.route;
-  if (changed('route', JSON.stringify([r?.points, r?.profile?.length, r?.profile?.[1]?.slopeDeg])) || first)
+  if (changed('route', JSON.stringify([r?.points, profileId(r?.profile)])) || first)
     (m.getSource('route') as GeoJSONSource).setData(routeLines(r));
   if (changed('routeCursor', JSON.stringify(r?.cursor ?? null)) || first)
     (m.getSource('route-cursor') as GeoJSONSource).setData({
