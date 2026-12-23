@@ -9,13 +9,13 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { queryClient } from './data/query';
 import './App.css';
-import { DisclaimerGate, disclaimerAccepted } from './ui/Disclaimer';
+import { DISCLAIMER_OFF, DisclaimerGate, disclaimerAccepted } from './ui/Disclaimer';
 import { installHaptics } from './ui/haptics';
 import './touch.css';
 
 /** The disclaimer first: nothing of the app runs (no map, no fetching) until it is accepted on this device. */
 function Root() {
-  const [ok, setOk] = useState(() => disclaimerAccepted() !== undefined);
+  const [ok, setOk] = useState(() => DISCLAIMER_OFF || disclaimerAccepted() !== undefined);
   return ok ? (
     <QueryClientProvider client={queryClient}>
       <App />

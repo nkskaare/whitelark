@@ -11,6 +11,9 @@ The dev server proxies `/api` to the Worker (8787, `services/edge` in Docker Com
 whitelark.app: the conditions, our map tile sets, and the wind model, which the Worker passes on to the wind service
 (`pnpm wind`, 5200). Where no wind service answers, the wind model's tab is hidden (`windServed` in `windModel.ts`).
 
+To skip the disclaimer while developing, start with `VITE_DISCLAIMER=off pnpm dev`, or put `VITE_DISCLAIMER=off` in
+`apps/app/.env.development.local` (git ignores it). It works on the dev server only: a built site always asks.
+
 ## Where the data comes from
 
 - **Weather tiles** built ahead by the conditions builder for each region ([services/conditions](../../services/conditions/README.md))
