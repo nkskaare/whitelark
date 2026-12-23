@@ -43,8 +43,9 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import Resampling, transform_bounds
 from rasterio.windows import Window
 
+from inputs import UA, download
+
 CATALOG = "https://data.bev.gv.at/geonetwork/srv/api/search/records/_search"
-UA = {"User-Agent": "whitelark/0.1 (+https://whitelark.app)"}
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "bev"
 OUT = HERE / "cache" / "bev-oek.pmtiles"
@@ -105,21 +106,6 @@ def km250_zips() -> list[str]:
         if zone[0] not in best or day > best[zone[0]][0]:
             best[zone[0]] = (day, zips[0])
     return [v[1] for v in best.values()]
-
-
-def download(url: str, to: Path) -> Path:
-    """Fetched once: a file already there with the server's length is kept."""
-    to.parent.mkdir(parents=True, exist_ok=True)
-    size = int(requests.head(url, headers=UA, timeout=60).headers.get("Content-Length", -1))
-    if to.exists() and to.stat().st_size == size:
-        return to
-    part = to.with_suffix(to.suffix + ".part")
-    with requests.get(url, headers=UA, stream=True, timeout=120) as r, open(part, "wb") as f:
-        r.raise_for_status()
-        for chunk in r.iter_content(1 << 22):
-            f.write(chunk)
-    part.rename(to)
-    return to
 
 
 def sources_in(paths: list[str], bbox) -> list[tuple[str, tuple]]:
@@ -297,7 +283,7 @@ def main():
     print("KM250-R")
     km250 = []
     for url in zips:
-        local = download(url, CACHE / "km250" / Path(url).name)
+        local = download(url, CACHE / "km250" / Path(url).name, UA)
         km250 += [f"/vsizip/{local}/{n}" for n in zipfile.ZipFile(local).namelist() if n.lower().endswith(".tif")]
     km250 = sources_in(km250, bbox)
 
@@ -309,7 +295,7 @@ def main():
     for i, (remote, b) in enumerate(needed):
         url = remote.removeprefix("/vsicurl/")
         t0 = time.time()
-        local = download(url, CACHE / "km50" / Path(url).name)
+        local = download(url, CACHE / "km50" / Path(url).name, UA)
         print(f"  {i + 1}/{len(needed)} {local.name} ({time.time() - t0:.0f} s)", flush=True)
         km50.append((str(local), b))
 

@@ -13,59 +13,10 @@ from pathlib import Path
 
 import mercantile
 import numpy as np
-import pyogrio
-import requests
 import shapely
 from pyproj import Transformer
 
-from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, Layer, cut, write
-
-
-def download(url: str, out: Path, headers: dict[str, str] | None = None) -> Path:
-    """A file, downloaded once; a download that broke off goes on where it was."""
-    if out.exists():
-        return out
-    out.parent.mkdir(parents=True, exist_ok=True)
-    part = out.with_name(out.name + ".part")
-    for attempt in range(8):
-        have = part.stat().st_size if part.exists() else 0
-        try:
-            with requests.get(url, headers=(headers or {}) | {"Range": f"bytes={have}-"}, stream=True, timeout=60) as r:
-                if r.status_code != 416:  # 416: all of it is here already
-                    r.raise_for_status()
-                    size = have * (r.status_code == 206) + int(r.headers.get("Content-Length", 0))
-                    with part.open("ab" if r.status_code == 206 else "wb") as f:
-                        for block in r.iter_content(1 << 20):
-                            f.write(block)
-                    if part.stat().st_size < size:
-                        raise OSError(f"{out.name}: broke off")
-            part.rename(out)
-            return out
-        except (requests.RequestException, OSError) as e:
-            print(f"  {out.name}: {e}; again", flush=True)
-            time.sleep(5 * (attempt + 1))
-    raise RuntimeError(f"{out.name} could not be downloaded")
-
-
-def read(source: Path, layer: Layer, crs: int, box: tuple[float, ...] | None = None) -> Features | None:
-    """A table's shapes, those its layer picks; only those that touch the box, in the source's coordinates, if given."""
-    to_merc = Transformer.from_crs(crs, 3857, always_xy=True)
-    meta, _, wkb, values = pyogrio.raw.read(source, layer=layer.table, columns=layer.columns, force_2d=True, bbox=box)
-    order = {n: i for i, n in enumerate(meta["fields"])}
-    picked = [layer.pick(*row) for row in zip(*(values[order[c]].tolist() for c in layer.columns), strict=True)]
-    keep = np.array([i for i, p in enumerate(picked) if p and wkb[i] is not None], dtype=int)
-    if not len(keep):
-        return None
-    geoms = shapely.from_wkb(wkb[keep], on_invalid="ignore")  # such as a line of a single point: nothing to draw
-    if len(broken := np.flatnonzero(shapely.is_missing(geoms))):
-        print(
-            f"  {source.name}, {layer.table}: {len(broken)} of {len(geoms)} shapes can't be read, left out", flush=True
-        )
-        keep, geoms = np.delete(keep, broken), np.delete(geoms, broken)
-    geoms = shapely.transform(geoms, lambda c: np.column_stack(to_merc.transform(c[:, 0], c[:, 1])))
-    if layer.point:
-        geoms = shapely.point_on_surface(geoms)
-    return Features(layer, geoms, [picked[i][1] for i in keep], np.array([picked[i][0] for i in keep]))
+from vector_tiles import MAX_ZOOM, MIN_ZOOM, About, Features, cut, write
 
 
 def pieces(areas: np.ndarray, corners: int = 200) -> np.ndarray:

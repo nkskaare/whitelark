@@ -152,8 +152,21 @@ Photos would only decide where rock may be drawn. The strokes themselves stay me
 
 ## Later
 
-- Italy (the user, 2026-12-22): `sources/` needs a file for IGMI. Its database, which `build_igmi_map.py` reads, has rock,
-  scree and glaciers by province. Open 1 m heights are still to be found.
+- Italy (the user, 2026-12-22): `sources/igmi.py` answers bare ground and glaciers by province (`IT-SO`). Rock and scree are
+  taken together, as Aosta Valley doesn't tell them apart. **Heights, looked for 2026-12-22:** no open 1 m model covers the
+  Italian Alps, and no service gives one there by the box, as `Heights` wants. By province:
+
+  | Where                      | Finest open heights in the mountains         | Licence                                  | How                                                      |
+  | -------------------------- | -------------------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
+  | Trentino                   | **0.5 m**, 6,300 km² of sheets               | CC BY 4.0 (not seen on an official page) | A file per 500 m sheet, 8 MB as text                     |
+  | South Tyrol                | 2.5 m, whole province; 0.5 m valleys only    | CC0                                      | By the box (WCS), as GeoTIFF                             |
+  | Aosta Valley               | 2 m, whole region, scanned 2005 and 2008     | CC BY 4.0 (not seen on an official page) | Download page, not tried                                 |
+  | Friuli Venezia Giulia      | 1 m, 2006 to 2010, coverage not checked      | IODL 2.0 (from others)                   | A zip per map sheet, not tried                           |
+  | Piedmont, Lombardy, Veneto | 1 m from the state, rivers and slides mostly | CC BY 4.0 (from others)                  | On request; its box service (WCS) answered with an error |
+
+  Tried ourselves: Trentino's sheets at Cima Tosa, Presanella and Marmolada are full; South Tyrol's 0.5 m model is empty at
+  the Ortler and the Rosengarten, its 2.5 m one full. **So a first try fits Trentino best.** It needs `Heights` to take a
+  source of files as well as a service, and its licence confirmed.
 - Compare it with a place where the rock drawing is open: Switzerland's national map, with swissALTI3D as the input.
 - Scree, which the Swiss maps draw as dots: also the right sign for the bare loose ground now drawn as rock.
 - Norway: a lower limit than 42° where the ground is broken, for its rounded rock ("Next", step 2: roughness). A try in lower, greener

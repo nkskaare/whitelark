@@ -21,12 +21,8 @@ from __future__ import annotations
 
 import argparse
 import math
-import multiprocessing
-import re
 import resource
 import time
-import zipfile
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from itertools import pairwise
 from pathlib import Path
 
@@ -35,26 +31,25 @@ import mercantile
 import numpy as np
 import pyogrio
 import rasterio
-import requests
 import shapely
 from pmtiles.reader import MmapSource, all_tiles
 from pmtiles.tile import tileid_to_zxy, zxy_to_tileid
 from pyproj import Transformer
 
-from regions import download, mark, read
-from vector_tiles import MAX_ZOOM, About, Features, Layer, cut, join, joined, write
+from blocks import Tiles, build_blocks, each, reach, tiles_under
+from inputs import mercator, read
+from regions import mark
+from sources.kartverket import CACHE, SQUARE, UTM33, all_squares, corner, n50, routes, terrain_file, under
+from vector_tiles import MAX_ZOOM, About, Features, Layer, cut, join, joined
 
 HERE = Path(__file__).parent
-CACHE = HERE / "cache" / "kartverket"
 OUT = HERE / "cache" / "kartverket-n50.pmtiles"
 OVERVIEW = CACHE / "overview.pmtiles"  # the coarser zooms (kartverket_overview.py)
-SITE = "https://nedlasting.geonorge.no"
-UTM33, MERCATOR = 25833, 3857
 LOW = 11  # the first zoom made here; the coarser ones come from OVERVIEW
 TERRAIN_FROM = 13  # the zoom our own contour lines take over from N50's at
 BUILDS = 4
 
-SQUARE, CELL = 15000, 5  # metres; the files reach 5 m past their square on each side
+CELL = 5  # metres
 SMOOTH = 0.7  # cells: takes out the scan's own noise and the smallest boulders; more would smear the cliffs
 READS = 3  # squares at a time, each about 0.5 GB of memory; with six the server slowed down
 
@@ -226,41 +221,13 @@ ABOUT = About(
 )
 
 
-def fetch(folder: str, start: str) -> Path:
-    """A data set for all of Norway: its geodatabase, unpacked."""
-    name = Path(folder).name
-    out = CACHE / "national" / name
-    if not any(out.glob("*.gdb")):
-        file = f"{start}_0000_Norge_25833_{name}_FGDB.zip"
-        got = download(f"{SITE}/geonorge/{folder}/FGDB/{file}", out.with_suffix(".zip"))
-        part = out.with_suffix(".part")
-        with zipfile.ZipFile(got) as z:
-            z.extractall(part)
-        part.rename(out)
-        got.unlink()
-    return next(out.glob("*.gdb"))
-
-
-def n50() -> Path:
-    return fetch("Basisdata/N50Kartdata", "Basisdata")
-
-
-def routes() -> Path:
-    return fetch("Friluftsliv/TurOgFriluftsruter", "Friluftsliv")
-
-
-def corner(square: tuple[int, int]) -> tuple[int, int]:
-    """A square's south-west corner in UTM 33: the file 33-116-128 starts at 140430, 6846000."""
-    return 140430 + (square[0] - 116) * SQUARE, 6846000 + (square[1] - 128) * SQUARE
-
-
 def terrain(square: tuple[int, int]) -> np.ndarray:
     """A square's heights every CELL metres from its south-west corner to its north-east one, both edges with it, y
     rising: from the 4 m copy inside its file. NaN where there are none."""
     x, y = corner(square)
     with (
         rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY=8, GDAL_HTTP_RETRY_DELAY=3),
-        rasterio.open(f"/vsicurl/{SITE}/hoydedata/DTM1/33-{square[0]}-{square[1]}.tif", overview_level=1) as d,
+        rasterio.open(f"/vsicurl/{terrain_file(square)}", overview_level=1) as d,
     ):
         if tuple(d.bounds) != (x - 5, y - 5, x + SQUARE + 5, y + SQUARE + 5):
             raise RuntimeError(f"square {square} lies at {d.bounds}, not where its number says")
@@ -354,7 +321,7 @@ def make_lines(square: tuple[int, int]) -> str:
     np.savez_compressed(part, **said)
     part.rename(out)
     count, size = len(kinds["line"][0]), out.stat().st_size / 1e6
-    return f"{square}: {count} lines, {size:.1f} MB, read in {read:.0f} s, made in {time.time() - start - read:.0f} s"
+    return f"{count} lines, {size:.1f} MB, read in {read:.0f} s, made in {time.time() - start - read:.0f} s"
 
 
 def kept(square: tuple[int, int], kind: str) -> tuple[list[np.ndarray], np.ndarray]:
@@ -364,41 +331,18 @@ def kept(square: tuple[int, int], kind: str) -> tuple[list[np.ndarray], np.ndarr
         return np.split(points, np.cumsum(f[f"{kind}_n"])[:-1]) if len(points) else [], f[f"{kind}_of"]
 
 
-def all_squares() -> list[tuple[int, int]]:
-    """Every square with heights in it: a file of 4 MB is an empty one, out at sea."""
-    page = requests.get(f"{SITE}/hoydedata/DTM1/", timeout=60).text
-    files = re.findall(r'href="33-(\d+)-(\d+)\.tif".*?(\d+)\s*$', page, re.MULTILINE)
-    return [(int(x), int(y)) for x, y, size in files if int(size) > 4_000_000]
-
-
 def lines(squares: list[tuple[int, int]]) -> None:
-    """The contour lines of the squares that have none yet. One that fails doesn't stop the rest."""
+    """The contour lines of the squares that have none yet."""
     left = [s for s in squares if not lines_file(s).exists()]
     if not left:
         return
     print(f"{len(left)} of {len(squares)} squares to read, about {len(left) * 0.04:.0f} GB", flush=True)
-    start, failed = time.time(), []
-    fresh = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(READS, fresh, max_tasks_per_child=8) as pool:
-        jobs = {pool.submit(make_lines, s): s for s in left}
-        for n, job in enumerate(as_completed(jobs), 1):
-            if job.exception():
-                failed.append(jobs[job])
-            said = f"{jobs[job]}: FAILED, {job.exception()!r}" if job.exception() else job.result()
-            print(f"{n}/{len(left)} {said}, {(time.time() - start) / 60:.1f} min in", flush=True)
-    if failed:
+    if failed := each(left, make_lines, READS, 8, str):
         raise SystemExit(f"{len(failed)} squares failed: {failed}. Run it again to go on with those.")
 
 
 def to_mercator(geoms: np.ndarray) -> np.ndarray:
-    t = Transformer.from_crs(UTM33, MERCATOR, always_xy=True)
-    return shapely.transform(geoms, lambda c: np.column_stack(t.transform(c[:, 0], c[:, 1])))
-
-
-def under(box: tuple[float, ...]) -> list[tuple[int, int]]:
-    """The squares a box (UTM 33) touches."""
-    (x0, y0), (x1, y1) = (((x - 140430) // SQUARE + 116, (y - 6846000) // SQUARE + 128) for x, y in (box[:2], box[2:]))
-    return [(x, y) for x in range(int(x0), int(x1) + 1) for y in range(int(y0), int(y1) + 1)]
+    return mercator(geoms, UTM33)
 
 
 def on(box: tuple[float, ...]) -> list[tuple[int, int]]:
@@ -585,44 +529,30 @@ def unscanned(theirs: Features | None, ours: Features | None, block: shapely.Geo
     )
 
 
-def block_file(block: mercantile.Tile) -> Path:
-    return CACHE / "blocks" / f"{block.x}-{block.y}.pmtiles"
-
-
-def build(block: mercantile.Tile) -> str:
-    """The tiles under one block, in a file of its own."""
-    start = time.time()
-    b = mercantile.xy_bounds(block)
-    pad = (b.right - b.left) / 50
-    edge = (b.left - pad, b.bottom - pad, b.right + pad, b.top + pad)
-    box = Transformer.from_crs(MERCATOR, UTM33, always_xy=True).transform_bounds(*edge)
+def build(block: mercantile.Tile) -> Tiles:
+    """The tiles under one block."""
+    around = reach(block)
+    box = Transformer.from_crs(3857, UTM33, always_xy=True).transform_bounds(*around)
     features = [f for x in N50 if (f := together(n50(), x, box))]
     theirs = next((f for f in features if f.layer is CONTOUR), None)
     ice, water = ([g for f in features if f.layer.name == n for g in f.geoms] for n in ("ice", "water"))
     ours = our_contours(box, np.array(ice, dtype=object), np.array(water, dtype=object))
     tint = tints(box)
-    more = unscanned(theirs, ours, shapely.box(*edge))
+    more = unscanned(theirs, ours, shapely.box(*around))
     # The laser scans go on a little past the border, N50 doesn't.
     land = [g for f in features if f.layer.name == "land" for g in f.geoms]
-    norway = shapely.union_all(shapely.make_valid(shapely.clip_by_rect(np.array(land, dtype=object), *edge)))
-    if not norway.covers(shapely.box(*edge).buffer(-1)):
+    norway = shapely.union_all(shapely.make_valid(shapely.clip_by_rect(np.array(land, dtype=object), *around)))
+    if not norway.covers(shapely.box(*around).buffer(-1)):
         ours, tint = (inside(f, norway) if f else None for f in (ours, tint))
     rest = [f for f in features if f is not theirs]
     rest += [f for f in (places(n50(), box), together(routes(), WINTER, box)) if f]
     done = []
     for z in range(LOW, MAX_ZOOM + 1):
         shown = [f for f in (*rest, *((theirs, tint if z <= 12 else None) if z < TERRAIN_FROM else (ours, more))) if f]
-        done += cut(shown, mercantile.children(block, zoom=z))
+        done += cut(shown, tiles_under(block, z))
         for f in shown:
             f.levels.pop(z, None)
-    if not done:  # kept too, as an empty file, so a run doesn't try it again
-        block_file(block).write_bytes(b"")
-        return "nothing here"
-    done.sort(key=lambda d: d[0])
-    write(block_file(block), ((tid, data) for tid, data, _ in done), tuple(mercantile.bounds(block)), ABOUT, LOW)
-    biggest = max(len(data) for _, data, _ in done) / 1e3
-    size = block_file(block).stat().st_size / 1e6
-    return f"{len(done)} tiles, {size:.1f} MB, the largest {biggest:.0f} kB, in {time.time() - start:.0f} s"
+    return done
 
 
 def main() -> None:
@@ -644,24 +574,10 @@ def main() -> None:
         squares = [s for s in squares if s in near]
     lines(squares)
     n50(), routes()
-    (CACHE / "blocks").mkdir(exist_ok=True)
-    left = [b for b in blocks if not block_file(b).exists()]
-    print(f"{len(left)} of {len(blocks)} blocks to build", flush=True)
-    start, failed = time.time(), []
-    with ProcessPoolExecutor(BUILDS, multiprocessing.get_context("spawn"), max_tasks_per_child=20) as pool:
-        jobs = {pool.submit(build, b): b for b in left}
-        for n, job in enumerate(as_completed(jobs), 1):
-            if job.exception():
-                failed.append(jobs[job])
-            said = f"FAILED, {job.exception()!r}" if job.exception() else job.result()
-            name = block_file(jobs[job]).stem
-            print(f"{n}/{len(left)} {name}: {said}, {(time.time() - start) / 60:.1f} min in", flush=True)
-    if failed:
-        names = " ".join(block_file(b).stem for b in failed)
-        raise SystemExit(f"Not joined: {len(failed)} blocks failed: {names}. Run it again to go on with those.")
+    parts = build_blocks(blocks, build, CACHE / "blocks", ABOUT, range(LOW, MAX_ZOOM + 1), BUILDS, per_process=20)
     # Every block's file is open at once while they are joined, and counts twice (macOS: the file and its mapping).
-    resource.setrlimit(resource.RLIMIT_NOFILE, (2 * len(blocks) + 200, resource.getrlimit(resource.RLIMIT_NOFILE)[1]))
-    join([p for b in blocks if (p := block_file(b)).stat().st_size], OUT, ABOUT, coarse)
+    resource.setrlimit(resource.RLIMIT_NOFILE, (2 * len(parts) + 200, resource.getrlimit(resource.RLIMIT_NOFILE)[1]))
+    join(parts, OUT, ABOUT, coarse)
 
 
 if __name__ == "__main__":

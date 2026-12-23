@@ -18,7 +18,7 @@ import pyogrio
 import requests
 import shapely
 
-from regions import download
+from inputs import download
 
 from .base import Areas, Feature, Heights
 

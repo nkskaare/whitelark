@@ -4,23 +4,17 @@ in cache/lantmateriet/topo-1m/), Topografi 250 for 8 to 10 (cache/lantmateriet/t
 
 from __future__ import annotations
 
-import io
 import math
 import multiprocessing
-import zipfile
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 
 import mercantile
-import numpy as np
-import pyogrio
 import shapely
-from pyproj import Transformer
 
+from inputs import as_features, mercator, rows
+from sources.lantmateriet import SWEREF, source, unpack
 from vector_tiles import Features, Layer, cut
 
-CACHE = Path(__file__).parent / "cache" / "lantmateriet"
-SWEREF, MERCATOR = 3006, 3857
 TY = ["objekttyp"]
 WATER = {"Sjö", "Vattendragsyta", "Vattenyta", "Hav"}
 # The ground under it all: the counties, which reach as far as the map does, out to sea too.
@@ -133,54 +127,27 @@ SETS: list[tuple[str, range, list[Layer]]] = [
 ]
 
 
-def unpack(folder: Path) -> None:
-    """The order's zip holds a zip per theme, each with one GeoPackage."""
-    if any(folder.glob("*.gpkg")):
-        return
-    orders = list(folder.glob("*.zip"))
-    if not orders:
-        raise SystemExit(f"No order in {folder}: the top of lantmateriet_overview.py says which.")
-    with zipfile.ZipFile(orders[0]) as order:
-        for name in order.namelist():
-            if not name.endswith("_sverige.zip"):
-                continue
-            with zipfile.ZipFile(io.BytesIO(order.read(name))) as z:
-                z.extract(f"{Path(name).stem}.gpkg", folder)
-
-
-def read(folder: Path, layer: Layer) -> Features | None:
-    theme, table = layer.table.split("/")
-    meta, _, wkb, values = pyogrio.raw.read(
-        folder / f"{theme}_sverige.gpkg", layer=table, columns=layer.columns, force_2d=True
-    )
-    order = {n: i for i, n in enumerate(meta["fields"])}
-    picked = [layer.pick(*row) for row in zip(*(values[order[c]].tolist() for c in layer.columns), strict=True)]
-    keep = np.array([i for i, p in enumerate(picked) if p and wkb[i] is not None], dtype=int)
-    if not len(keep):
-        return None
-    geoms, props, zooms = shapely.from_wkb(wkb[keep]), [picked[i][1] for i in keep], [picked[i][0] for i in keep]
-    if layer is LAND or layer.name == "water":  # one shape: neighbours, and lakes cut in pieces, would show their seams
+def shaped(folder: str, layer: Layer) -> Features | None:
+    geoms, picked = rows(source(folder, layer.table), layer, table=layer.table.split("/")[1])
+    if len(geoms) and (layer is LAND or layer.name == "water"):
+        # One shape: neighbours, and lakes cut in pieces, would show their seams.
         geoms = shapely.get_parts(shapely.union_all(shapely.make_valid(geoms), grid_size=1))
         geoms = geoms[shapely.get_type_id(geoms) == 3]
-        props, zooms = [{}] * len(geoms), [zooms[0]] * len(geoms)
-    to_merc = Transformer.from_crs(SWEREF, MERCATOR, always_xy=True)
-    geoms = shapely.transform(geoms, lambda c: np.column_stack(to_merc.transform(c[:, 0], c[:, 1])))
-    if layer.point:
-        geoms = shapely.point_on_surface(geoms)
-    return Features(layer, geoms, props, np.array(zooms))
+        picked = [(picked[0][0], {})] * len(geoms)
+    return as_features(layer, mercator(geoms, SWEREF), picked)
 
 
 def make(name: str, zoom: int, bounds: tuple[float, ...]) -> list[tuple[int, bytes]]:
     """One zoom's tiles, in a process of its own."""
     layers = next(x for folder, _, x in SETS if folder == name)
-    features = [f for x in [LAND, *layers] if (f := read(CACHE / name, x))]
+    features = [f for x in [LAND, *layers] if (f := shaped(name, x))]
     return [(tid, data) for tid, data, _ in cut(features, mercantile.tiles(*bounds, zooms=[zoom]))]
 
 
 def overview(bounds: tuple[float, ...]) -> list[tuple[int, bytes]]:
     """The tiles of zooms 4 to 10 in a box, as (id, gzipped tile)."""
     for name, *_ in SETS:
-        unpack(CACHE / name)
+        unpack(name)
     with ProcessPoolExecutor(4, multiprocessing.get_context("spawn")) as pool:
         jobs = [pool.submit(make, name, z, bounds) for name, zooms, _ in reversed(SETS) for z in reversed(zooms)]
         return sorted((t for j in jobs for t in j.result()), key=lambda t: t[0])

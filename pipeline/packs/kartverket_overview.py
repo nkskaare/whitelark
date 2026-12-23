@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import multiprocessing
 import time
-import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -20,18 +19,15 @@ import pyogrio
 import shapely
 from pyproj import Transformer
 
+from blocks import reach, tiles_under
 from build_kartverket_map import (
     ABOUT,
-    CACHE,
     HEIGHT,
     JOINED,
-    MERCATOR,
     OVERVIEW,
     PLACE,
-    SITE,
     TY,
     UNITED,
-    UTM33,
     WATER,
     names,
     only,
@@ -39,7 +35,8 @@ from build_kartverket_map import (
     to_mercator,
     whole,
 )
-from regions import download, read
+from inputs import read
+from sources.kartverket import UTM33, coarser
 from vector_tiles import Features, Layer, clip, cut, joined, write
 
 BUILT = {"Tettbebyggelse", "BymessigBebyggelse", "Industriområde"}
@@ -164,18 +161,6 @@ SETS: dict[str, tuple[range, list[Layer], Sizes, tuple[float, float]]] = {
 }
 
 
-def fetch(n: str) -> Path:
-    """A data set's geodatabase for all of Norway, unpacked."""
-    folder = CACHE / "overview" / n
-    if not any(folder.glob("*.gdb")):
-        file = f"Basisdata_0000_Norge_25833_{n}Kartdata_FGDB.zip"
-        got = download(f"{SITE}/geonorge/Basisdata/{n}Kartdata/FGDB/{file}", folder.with_suffix(".zip"))
-        with zipfile.ZipFile(got) as z:
-            z.extractall(folder)
-        got.unlink()
-    return next(folder.glob("*.gdb"))
-
-
 def tints(source: Path, n: str, zoom: int) -> list[Features]:
     """The ground above each of the heights the data set has. Each holds the higher steps too, so that no gap shows
     between them."""
@@ -207,9 +192,7 @@ def shaped(source: Path, layer: Layer) -> Features | None:
 def within(f: Features, block: mercantile.Tile) -> Features | None:
     """The shapes' parts in a block and a little round it. There the pieces that lakes, sea, forests and land come in are
     put together, so that no seams show: for all of Norway at once that takes many minutes."""
-    b = mercantile.xy_bounds(block)
-    pad = (b.right - b.left) / 50
-    box = (b.left - pad, b.bottom - pad, b.right + pad, b.top + pad)
+    box = reach(block)
     at = np.flatnonzero(shapely.intersects(shapely.envelope(f.geoms), shapely.box(*box)))
     geoms = clip(f.geoms[at], box)
     full = ~shapely.is_empty(geoms)
@@ -224,17 +207,17 @@ def within(f: Features, block: mercantile.Tile) -> Features | None:
 def make(n: str) -> tuple[list[tuple[int, bytes, dict]], tuple[float, ...], str]:
     """A data set's tiles, in a process of its own."""
     start = time.time()
-    source, (zooms, wanted, sizes, letters) = fetch(n), SETS[n]
+    source, (zooms, wanted, sizes, letters) = coarser(n), SETS[n]
     features = [f for x in wanted if (f := shaped(source, x))]
     features += [*tints(source, n, zooms[0]), places(source, n, sizes, letters)]
     print(f"{n}: read in {time.time() - start:.0f} s", flush=True)
     land = next(f for f in features if f.layer.name == "land")
-    box = Transformer.from_crs(MERCATOR, 4326, always_xy=True).transform_bounds(*shapely.total_bounds(land.geoms))
+    box = Transformer.from_crs(3857, 4326, always_xy=True).transform_bounds(*shapely.total_bounds(land.geoms))
     done = []
     for block in mercantile.tiles(*box, zooms=[max(4, zooms[0] - 3)]):
         near = [f for x in features if (f := within(x, block))]
         for z in zooms:
-            done += cut(near, [block] if z == block.z else mercantile.children(block, zoom=z))
+            done += cut(near, tiles_under(block, z))
     big = max(len(data) for _, data, _ in done) / 1e3
     said = f"{n}: {len(done)} tiles, the largest {big:.0f} kB, {time.time() - start:.0f} s"
     return done, box, said

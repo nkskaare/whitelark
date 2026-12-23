@@ -35,7 +35,9 @@ lifts, huts, buildings, summit crosses, avalanche barriers, springs, names) with
 forest (KM50-V). The downloads are about 4.6 GB. The app draws it as Italy's; its map file is `packages/core/src/maps/austria/bev-topo.ts`,
 the reasons are in `docs/PLAN-austria.md`. `bev-oek` is only for offline packs, and for when this set can't be reached.
 `--border cache/austria.geojson` writes only Austria's border, for the app's outline (`packages/core/scripts/outlines.ts`).
-For a new edition from BEV, change its date in `ZIPS` in the script. Upload it as any tile set.
+For a new edition from BEV, change its date in `sources/bev.py`. Upload it as any tile set.
+Zooms 13 and 14 are built in blocks that are kept (`cache/bev-topo/blocks/`), so a run that stopped goes on where it was:
+**run it with `--again` after a new edition or a change to the script**, or the old blocks stay.
 
 ## Italy's topo map (`igmi-topo`)
 
@@ -61,8 +63,7 @@ Vector tiles from Lantmäteriet's Topografi 10 (CC BY 4.0), zooms 11–14, and i
 (4–7), both CC0 (`lantmateriet_overview.py`), in `cache/lantmateriet-topo.pmtiles`. The data
 is ordered by hand with a free account (the script's header says how) and put in `cache/lantmateriet/`, which needs about
 45 GB. Built in blocks that are kept (`--again` makes them anew). The app draws it as Italy's; its map file is
-`packages/core/src/maps/sweden/lantmateriet.ts`, the plan `docs/PLAN-sweden-map.md`. What the vector builders share is in
-`vector_tiles.py`, and what those that build region by region (Italy, France) share in `regions.py`.
+`packages/core/src/maps/sweden/lantmateriet.ts`, the plan `docs/PLAN-sweden-map.md`.
 
 ## Norway's topo map (`kartverket-n50`)
 
@@ -112,11 +113,37 @@ cut: change it and run the builder again, which takes minutes. The areas and the
 
 What a builder needs from a mapping agency, asked for without naming one: `areas(Feature.GLACIER, "FR-74", crs)` gives
 a region's glaciers, `heights("FR-74")` its height service. Regions go by their ISO 3166-2 code. `base.py` says what can be
-asked, and each agency answers in a file of its own (`ign.py`, `kartverket.py`), the only place for its addresses, files and
-codes. A feature an agency hasn't mapped gives `None`. Only `build_rock.py` asks this way so far; `build_ign_map.py` takes
-its downloads from `ign.py`.
+asked, and each agency answers in a file of its own (`ign.py` France, `igmi.py` Italy, `kartverket.py` Norway). A feature an
+agency hasn't mapped gives `None`. Only `build_rock.py` asks this way so far.
 
-To add a country: a file beside those, and its lines in `__init__.py`.
+The same files hold what the map builders need of an agency: its addresses, downloads, files, grid and the codes both use.
+Sweden (`lantmateriet.py`) and Austria (`bev.py`) have only that part yet.
+
+## What the map builders share
+
+| File              | What                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `inputs.py`       | A file downloaded once; a table read as one of our layers                            |
+| `regions.py`      | A country built region by region, where its data comes so (Italy, France)            |
+| `blocks.py`       | A country built block by block, where its data comes whole (Sweden, Austria, Norway) |
+| `vector_tiles.py` | Shapes simplified, cut into tiles, written and joined                                |
+| `overview.py`     | Zooms 4 to 7 made from zoom 8, where the agency has no coarser data (Italy, France)  |
+| `compare.py`      | Are two tile sets the same map?                                                      |
+
+**After a change that should change no map,** build a small area before and after and compare. The builders give the same
+bytes each time from the same data.
+
+```bash
+uv run compare.py before.pmtiles after.pmtiles
+```
+
+## Adding a country
+
+1. `sources/<agency>.py`: its addresses, downloads, files, grid and codes. If it has mapped bare ground or glaciers, let it
+   answer `areas` and add its line in `sources/__init__.py`: then rock can be drawn there.
+2. `build_<agency>_map.py`: the `Layer` tables, which say what our map shows and from which zoom, and what is special to the
+   country. It goes through the country by region (as `build_igmi_map.py`) or by block (as `build_lantmateriet_map.py`).
+3. Try one region, and see "Learned building them" below. Which maps to choose: AGENTS.md, "Choosing a country's base map".
 
 ## France's topo map (`ign-topo`)
 

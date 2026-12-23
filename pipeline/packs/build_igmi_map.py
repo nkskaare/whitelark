@@ -1,7 +1,7 @@
 """Italy's topo map as our own vector tiles (`igmi-topo`), from IGMI's national database (docs/PLAN-italy-map.md).
 
 IGMI (Istituto Geografico Militare) publishes the DBSN, the database its 1:25,000 map is drawn from, as one zipped
-file geodatabase per province, under the Open Database License (ODbL 1.0, credit: IGMI). Our tiles are a database made
+file geodatabase per province (sources/igmi.py), under the Open Database License (ODbL 1.0, credit: IGMI). Our tiles are a database made
 from it, so they are under the ODbL too. Its codes are explained in IGMI's specification:
 https://igmi.esercito.difesa.it/wp-content/uploads/dbsn_specs.pdf
 
@@ -23,133 +23,19 @@ from __future__ import annotations
 import argparse
 import math
 import re
-import tempfile
-import zipfile
 from collections.abc import Iterable
 from pathlib import Path
 
 import pyogrio
 
+from inputs import read
 from overview import overview
-from regions import build_all, download, make_part, read
+from regions import build_all, make_part
+from sources.igmi import ITALY, NAKED, PROVINCES, ROCK, SCREE, SNOW, fetch, packed, unpacked
 from vector_tiles import About, Layer, join
 
-SOURCE = "https://igmi.esercito.difesa.it/porta-magna/data/dbsn/{}_dbsn_{}.zip"
-# IGMI's province codes, and the date of their files (Lazio's are newer).
-PROVINCES = [
-    "AO",
-    "TO",
-    "VC",
-    "NO",
-    "CN",
-    "AT",
-    "AL",
-    "BI",
-    "VB",
-    "GE",
-    "IM",
-    "SP",
-    "SV",
-    "VA",
-    "CO",
-    "SO",
-    "MI",
-    "BG",
-    "BS",
-    "PV",
-    "CR",
-    "MN",
-    "LC",
-    "LO",
-    "MB",
-    "BZ",
-    "TN",
-    "VR",
-    "VI",
-    "BL",
-    "TV",
-    "VE",
-    "PD",
-    "RO",
-    "UD",
-    "GO",
-    "TS",
-    "PN",
-    "PC",
-    "PR",
-    "RE",
-    "MO",
-    "BO",
-    "FE",
-    "RA",
-    "FC",
-    "RN",
-    "MS",
-    "LU",
-    "PT",
-    "FI",
-    "LI",
-    "PI",
-    "AR",
-    "SI",
-    "GR",
-    "PO",
-    "PG",
-    "TR",
-    "PU",
-    "AN",
-    "MC",
-    "AP",
-    "FM",
-    "VT",
-    "RI",
-    "RM",
-    "LT",
-    "FR",
-    "AQ",
-    "TE",
-    "PE",
-    "CH",
-    "CB",
-    "IS",
-    "CE",
-    "BN",
-    "NA",
-    "AV",
-    "SA",
-    "FG",
-    "BA",
-    "TA",
-    "BR",
-    "LE",
-    "BT",
-    "PZ",
-    "MT",
-    "CS",
-    "CZ",
-    "RC",
-    "KR",
-    "VV",
-    "TP",
-    "PA",
-    "ME",
-    "AG",
-    "CL",
-    "EN",
-    "CT",
-    "RG",
-    "SR",
-    "SS",
-    "NU",
-    "CA",
-    "OR",
-    "SU",
-]
-DATES = dict.fromkeys(PROVINCES, "2025-07-28") | dict.fromkeys(["VT", "RI", "RM", "LT", "FR"], "2025-09-02")
 DOWNLOADS, BUILDS = 3, 3  # at once: easy on IGMI's server, and on this machine (a large province takes some GB)
-UA = {"User-Agent": "whitelark/0.1 (+https://whitelark.app)"}
 HERE = Path(__file__).parent
-CACHE = HERE / "cache" / "dbsn"
 PARTS = HERE / "cache" / "igmi-parts"
 OUT = HERE / "cache" / "igmi-topo.pmtiles"
 UNKNOWN = {"", "UNK", "NC", "None", None}
@@ -193,7 +79,7 @@ def tidy_name(raw: object) -> str | None:
 ROADS = {"01": ("motorway", 8), "02": ("main", 8), "03": ("main", 9), "04": ("main", 10)}
 PATHS = {"01": "track", "02": "path", "03": "track", "05": "path", "06": "ferrata", "07": "path"}
 LIFTS = {"01": "gondola", "02": "gondola", "04": "drag", "05": "cable", "06": "goods", "07": "chair"}
-GROUND = {"01": "rock", "03": "scree", "05": "scree", "06": "moraine", "08": "bare", "14": "bare"}
+GROUND = {ROCK: "rock", "03": "scree", SCREE: "scree", "06": "moraine", "08": "bare", NAKED: "bare"}
 # Spot heights by the scale IGMI says they matter at: 1:50,000, 1:25,000, 1:10,000. The 1:5,000 ones are left out.
 SPOTS = {"06": 12, "05": 13, "04": 14}
 
@@ -289,7 +175,7 @@ LAYERS = [
         "ice",
         "ghi_nv",
         ["ghi_nv_ty", "ghi_nv_nom"],
-        lambda t, n: (8, {"kind": "snow" if t == "02" else "glacier"} | ({"name": m} if (m := tidy_name(n)) else {})),
+        lambda t, n: (8, {"kind": "snow" if t == SNOW else "glacier"} | ({"name": m} if (m := tidy_name(n)) else {})),
         min_area=20,
     ),
     Layer("water", "sp_acq", ["sp_acq_nom"], lambda n: (8, {"name": m} if (m := tidy_name(n)) else {}), min_area=12),
@@ -338,19 +224,11 @@ LAYERS = [
 ABOUT = About("igmi-topo", "© IGMI, DBSN (ODbL)", "ODbL-1.0", list(dict.fromkeys(x.name for x in LAYERS)))
 
 
-def fetch(code: str) -> None:
-    download(SOURCE.format(code, DATES[code]), CACHE / f"{code}.zip", UA)
-
-
 def build(code: str) -> str:
     """One province's tiles, in a process of its own: what it read is gone when it ends."""
-    with tempfile.TemporaryDirectory(dir=CACHE, prefix=f"{code}-") as folder:  # the geodatabase is 3 times the zip
-        with zipfile.ZipFile(CACHE / f"{code}.zip") as z:
-            z.extractall(folder)
-        gdb = next(Path(folder).rglob("*.gdb"))
+    with unpacked(code) as gdb:
         there = {name for name, _ in pyogrio.list_layers(gdb)}
-        # The DBSN is in RDN2008 / Italy zone (EPSG:6875): the same datum as WGS 84 to well under a metre.
-        features = [f for layer in LAYERS if layer.table in there and (f := read(gdb, layer, 6875))]
+        features = [f for layer in LAYERS if layer.table in there and (f := read(gdb, layer, ITALY))]
     return make_part(features, PARTS / f"{code}.pmtiles", ABOUT)
 
 
@@ -359,11 +237,8 @@ def capitals(codes: Iterable[str]) -> dict[str, int]:
     zooms = {"010101": 5, "010102": 5, "010103": 7}
     out = {}
     for code in codes:
-        archive = CACHE / f"{code}.zip"
-        with zipfile.ZipFile(archive) as z:
-            gdb = next(n[: n.index(".gdb") + 4] for n in z.namelist() if ".gdb/" in n)
         columns = ["loc_sg_ty", "loc_sg_top"]
-        places = pyogrio.raw.read(f"/vsizip/{archive}/{gdb}", layer="loc_sg", columns=columns, read_geometry=False)[3]
+        places = pyogrio.raw.read(packed(code), layer="loc_sg", columns=columns, read_geometry=False)[3]
         for ty, raw in zip(*places, strict=True):
             if ty in zooms and (made := place(ty, raw)):
                 out[made[1]["name"]] = zooms[ty]
