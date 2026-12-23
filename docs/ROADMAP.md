@@ -92,17 +92,22 @@ by the library's own lines once their source has an adapter.
 - **OpenStreetMap:** ski touring routes (`piste:type=skitour`), patchy in Norway (ODbL).
 - **Norway:** DNT's routes on UT.no (licence differs per route: ask DNT); Kartverket's trail database (marked
   trails and ski tracks, CC BY). **Sweden:** Lantmäteriet's marked mountain trails.
-- **Strava:** after the user signs in with Strava (needs accounts, below): their own activities and routes, the
+- **Strava:** after the user connects Strava to their account (accounts and Strava's limits: `docs/PLAN-accounts.md`): their own activities and routes, the
   routes they saved from others, and a shared route link opened as a route (`/routes/{id}/export_gpx`). Shown only
   to that user: Strava's API agreement doesn't allow showing one user's data to others, so no public library from
   Strava (check the current agreement first; tightened in 2024). Without sign-in, a shared route's GPX comes in
   through the GPX import.
 
-### Accounts and device sync (later)
+### Accounts and device sync (planned, `docs/PLAN-accounts.md`)
 
 A small account in Whitelark: the user's routes, points, saved views and kept places follow them between devices
-(phone and web). The same account holds linked services, such as the Strava sign-in above (its tokens stay on our
+(phone and web). The same account holds linked services, such as the Strava connection above (its tokens stay on our
 server, never in the app). Offline first as now: everything works without signing in, and changes sync when online.
+
+### Usage counts (planned, `docs/PLAN-usage.md`)
+
+Anonymous totals of what is used (weather models, maps, countries, search), counted in the Worker from the requests it
+already answers. On to begin with, can be turned off, never linked to an account. Counting in the app itself may come later.
 
 ### Place search (later, online only)
 
