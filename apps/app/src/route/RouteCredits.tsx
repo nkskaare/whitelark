@@ -1,5 +1,5 @@
-// Where a ready-made route comes from, and what its source says about it: on the card of a tapped route, and on a
-// saved route that began as one.
+// Where a ready-made route comes from, and its source's grade: on the route card, for one just opened and for a saved
+// copy.
 import { TbExternalLink } from 'react-icons/tb';
 import type { RouteCredit, RouteMeta } from '@whitelark/core';
 import { InfoTip } from '../ui/InfoTip';
@@ -19,12 +19,11 @@ export function Grade({ grade }: { grade: NonNullable<RouteMeta['grade']> }) {
   );
 }
 
-export function RouteCredits({ credit, meta }: { credit: RouteCredit; meta?: RouteMeta }) {
+export function RouteCredits({ credit }: { credit: RouteCredit }) {
   // Links come from the source's data: only ordinary web addresses.
   const url = credit.url && /^https:\/\//.test(credit.url) ? credit.url : undefined;
   return (
     <p className="route-credit">
-      {meta?.grade && <Grade grade={meta.grade} />}
       <span className="muted" title={credit.licence}>
         {credit.author ? `${credit.author}, ` : ''}
         {credit.attribution}

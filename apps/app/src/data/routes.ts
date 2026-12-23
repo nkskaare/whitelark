@@ -1,6 +1,6 @@
 // Ready-made routes (docs/PLAN-routes.md) from our Worker, `/api/routes/<source>/…`: a query per map square, thinned
 // lines for the map, and one whole route when it is opened. Kept in the query's memory only.
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, skipToken } from '@tanstack/react-query';
 import { ROUTE_ZOOM, type LibraryRoute } from '@whitelark/core';
 import { DATA_BASE } from './base';
 import { queryClient } from './query';
@@ -28,7 +28,7 @@ const squareQuery = ({ source, x, y }: RouteSquare) =>
 export const getRouteSquare = (s: RouteSquare) => queryClient.fetchQuery(squareQuery(s));
 
 /** The whole of a route on the map, with every point and part. */
-export const wholeRouteQuery = (r: LibraryRoute) =>
+const wholeRouteQuery = (r: LibraryRoute) =>
   queryOptions({
     queryKey: ['routes', 'whole', r.id],
     queryFn: async ({ signal }) => {
@@ -40,8 +40,12 @@ export const wholeRouteQuery = (r: LibraryRoute) =>
   });
 
 /** The whole route, to open; the thinned one the map has when that can't be had, unless it is only a part. */
-export const getWholeRoute = (r: LibraryRoute): Promise<LibraryRoute> =>
+const getWholeRoute = (r: LibraryRoute): Promise<LibraryRoute> =>
   queryClient.fetchQuery(wholeRouteQuery(r)).catch((e) => {
     if (r.partial) throw e;
     return r;
   });
+
+/** For the card of a route just opened. Asked again each time it opens: the answer may have been the thinned one. */
+export const openRouteQuery = (r?: LibraryRoute) =>
+  queryOptions({ queryKey: ['routes', 'open', r?.id], queryFn: r ? () => getWholeRoute(r) : skipToken });

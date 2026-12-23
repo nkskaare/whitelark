@@ -227,24 +227,19 @@ export function PointCard({
     [terrain, terrainFilter, fc, matches, steep, observations, canOpen, point, S],
   );
 
+  const coords = `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`;
+  // Under a place's name: what it is, its height and where. Without one, the coordinates are the name.
+  const about =
+    point.place &&
+    [point.place.kind, point.place.heightM !== undefined && fmtM(point.place.heightM), coords]
+      .filter(Boolean)
+      .join(' · ');
   const here = (
     <>
       <CardHead
         icon={TbMapPin}
-        title={
-          <div className="point-title">
-            {point.place && <b>{point.place.name}</b>}
-            <span className="coords">
-              {[
-                point.place?.kind,
-                point.place?.heightM !== undefined && fmtM(point.place.heightM),
-                `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-          </div>
-        }
+        title={<b>{point.place?.name ?? coords}</b>}
+        sub={about}
         back={onBack && { icon: TbRoute, label: 'Back to the route', onClick: onBack }}
         onClose={onClose}
       />

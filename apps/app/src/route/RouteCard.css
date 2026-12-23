@@ -1,20 +1,15 @@
 /* The route card (RouteCard.tsx): the name to edit, tools and pace, the totals, the legs. */
 .route-card {
-  header .name {
-    width: 100%;
-    min-width: 0;
-    font-weight: 700;
-    font-size: 14px;
-    border: none;
-    border-bottom: 1px dashed var(--soft);
-    background: transparent;
-    padding: 2px 0;
-  }
   .tools {
     display: flex;
     gap: 4px;
     align-items: center;
     padding: 6px 0;
+  }
+  .keep {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .pace {
     display: inline-flex;
@@ -65,23 +60,5 @@
   .at {
     text-align: right;
     color: var(--muted);
-  }
-}
-/* The route's points on the map (map/MapView.tsx draws them as markers). */
-.route-pt {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid #000;
-  display: grid;
-  place-items: center;
-  font:
-    700 10px / 1 system-ui,
-    sans-serif;
-  color: #000;
-  cursor: default;
-  &.edit {
-    cursor: grab;
   }
 }

@@ -1,17 +1,5 @@
-/* The card of a ready-made route, and the list where several meet (LibraryCard.tsx). */
-.library-card {
-  .facts {
-    display: grid;
-    gap: 4px;
-    padding: 8px 0 0;
-    font-size: 12px;
-  }
-  .open {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 4px 0;
-  }
+/* The routes under one tap (RouteList.tsx). */
+.route-list {
   ul {
     list-style: none;
     margin: 4px 0;

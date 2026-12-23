@@ -7,25 +7,15 @@ import { Button } from './Button';
 import type { ReactNode } from 'react';
 import { Rail } from './Rail';
 import type { IconType } from 'react-icons';
-import {
-  TbBuildingBroadcastTower,
-  TbEye,
-  TbMapPin,
-  TbMenu2,
-  TbRoute,
-  TbRoute2,
-  TbStack2,
-  TbWindmill,
-} from 'react-icons/tb';
+import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbMenu2, TbRoute, TbStack2, TbWindmill } from 'react-icons/tb';
 
-export type SideTab = 'layers' | 'map' | 'point' | 'route' | 'library' | 'wind' | 'obs' | 'station';
+export type SideTab = 'layers' | 'map' | 'point' | 'route' | 'wind' | 'obs' | 'station';
 
 const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'layers', icon: TbMenu2, label: 'Weather, forecast and data' },
   { id: 'map', icon: TbStack2, label: 'Map layers (L)' },
   { id: 'point', icon: TbMapPin, label: 'Picked point' },
   { id: 'route', icon: TbRoute, label: 'Route' },
-  { id: 'library', icon: TbRoute2, label: 'Ready-made route' },
   { id: 'wind', icon: TbWindmill, label: 'Local wind model' },
   { id: 'obs', icon: TbEye, label: 'Observation' },
   { id: 'station', icon: TbBuildingBroadcastTower, label: 'Weather station' },

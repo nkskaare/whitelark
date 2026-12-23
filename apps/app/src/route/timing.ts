@@ -33,7 +33,11 @@ export function useRouteTiming(
 }
 
 export const km = (m: number) => `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
-export const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+/** Hours as 4:05, rounded to the minute first, so that 2.999 is 3:00. */
+export const hm = (h: number) => {
+  const min = Math.round(h * 60);
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+};
 export const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const dayClock = (ms: number, ref: number) =>
   new Date(ms).toDateString() === new Date(ref).toDateString()

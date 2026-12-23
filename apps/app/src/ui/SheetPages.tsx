@@ -1,17 +1,17 @@
-// Pages in the phone's bottom sheet (docs/PLAN-sheet-pages.md): one thin line under the time track with the page's
-// name and a dot per page, and the pages side by side under it. Swipe sideways or tap a dot. The swipe is the browser's own sideways scrolling with snap points,
+// Pages in the phone's bottom sheet (docs/PLAN-sheet-pages.md): one thin line under the time track with the picked
+// thing's name (its card's head, ui/CardHead, comes up here), the page's name in grey beside it and a dot per page, and
+// the pages side by side under it. Swipe sideways or tap a dot. The swipe is the browser's own sideways scrolling with snap points,
 // so it follows the finger and snaps with the phone's own momentum. The page shown is the caller's (`page`), so it
 // stays the same between picks when the next pick has it; a page id the pages lack shows the first.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { IconType } from 'react-icons';
 import { Button } from './Button';
+import { SheetHead } from './CardHead';
 import { tick } from './haptics';
 import './SheetPages.css';
 
 export type SheetPage = {
   id: string;
-  icon: IconType;
-  /** The page's name, shown beside the dots while it is in view. */
+  /** The page's name, shown in grey beside the title while it is in view. */
   word: string;
   /** Its dot's tooltip and name for screen readers. */
   label: string;
@@ -28,6 +28,7 @@ export function SheetPages({
   onPage: (id: string) => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
+  const [head, setHead] = useState<HTMLElement | null>(null);
   const at = Math.max(
     0,
     pages.findIndex((p) => p.id === page),
@@ -76,31 +77,29 @@ export function SheetPages({
 
   return (
     <div className="sheet-pages">
-      {pages.length > 1 &&
-        (() => {
-          const cur = pages[shown] ?? pages[0];
-          return (
-            <div className="sheet-nav">
-              {/* The name says what the page is (UI principle 2: no symbol without its words). */}
-              <span className="sheet-name" aria-live="polite">
-                <cur.icon size={15} />
-                <b>{cur.word}</b>
-              </span>
-              <div className="sheet-dots" role="tablist" aria-label="Pages">
-                {pages.map((p, k) => (
-                  <Button
-                    key={p.id}
-                    role="tab"
-                    aria-selected={k === shown}
-                    label={p.label}
-                    className={`page-dot ${k === shown ? 'on' : ''}`}
-                    onClick={() => go(p.id)}
-                  />
-                ))}
-              </div>
+      <div className="sheet-nav">
+        <div ref={setHead} className="sheet-head" />
+        {pages.length > 1 && (
+          <>
+            {/* The page's name (UI principle 2: no symbol without its words). */}
+            <span className="sheet-name" aria-live="polite">
+              {(pages[shown] ?? pages[0]).word}
+            </span>
+            <div className="sheet-dots" role="tablist" aria-label="Pages">
+              {pages.map((p, k) => (
+                <Button
+                  key={p.id}
+                  role="tab"
+                  aria-selected={k === shown}
+                  label={p.label}
+                  className={`page-dot ${k === shown ? 'on' : ''}`}
+                  onClick={() => go(p.id)}
+                />
+              ))}
             </div>
-          );
-        })()}
+          </>
+        )}
+      </div>
       <div
         ref={row}
         className="sheet-row"
@@ -124,11 +123,13 @@ export function SheetPages({
           }, 120);
         }}
       >
-        {pages.map((p) => (
-          <section key={p.id} className="sheet-page" aria-label={p.label}>
-            {p.node}
-          </section>
-        ))}
+        <SheetHead value={head}>
+          {pages.map((p) => (
+            <section key={p.id} className="sheet-page" aria-label={p.label}>
+              {p.node}
+            </section>
+          ))}
+        </SheetHead>
       </div>
     </div>
   );

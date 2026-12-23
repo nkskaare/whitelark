@@ -9,7 +9,10 @@ const SAMPLES = 24;
 export function useRouteSun(profile: RouteProfilePoint[] | undefined, time: number[] | undefined) {
   const key =
     profile && profile.length > 1
-      ? `${profile.length}/${profile[0].lat},${profile[0].lon}/${profile[profile.length - 1].lat}`
+      ? [0, 0.25, 0.5, 0.75, 1]
+          .map((f) => profile[Math.round(f * (profile.length - 1))])
+          .map((p) => `${p.lat},${p.lon},${p.d}`)
+          .join('/')
       : '';
   const skies = useQuery({
     queryKey: ['route-sun', key],

@@ -69,6 +69,7 @@ import { setWindIcons } from './windGlyph';
 import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
 import { LibraryRoutes } from './libraryRoutes';
+import { RoutePoints } from './routePoints';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
 import type { AloftView } from '../windAloft';
@@ -128,6 +129,8 @@ export type RouteLayer = {
   editable: boolean;
   /** Markers at its two ends only, while not edited (a ready-made route). */
   endsOnly?: boolean;
+  /** The ready-made route it is, or was made from. */
+  libraryId?: string;
 };
 
 export type Camera = {
@@ -211,8 +214,8 @@ type Props = {
   /** Camera after each move: zoom and latitude give the map scale in the legend. */
   onCameraChange?: (c: Camera) => void;
   route?: RouteLayer;
-  onRoutePointMove?: (i: number, p: LatLon) => void;
-  onRoutePointRemove?: (i: number) => void;
+  /** The open route's points, changed on the map while it is edited. */
+  onRoutePoints?: (points: LatLon[]) => void;
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
@@ -258,6 +261,14 @@ export type StationPoint = {
 export type StationLayer = { key: string; points: StationPoint[] };
 
 const aloftLayers = new WeakMap<MlMap, WindAloftLayer>();
+/** A number for each profile: two of the same length can differ. */
+const profileIds = new WeakMap<object, number>();
+let profiles = 0;
+const profileId = (p?: object) => {
+  if (!p) return 0;
+  if (!profileIds.has(p)) profileIds.set(p, ++profiles);
+  return profileIds.get(p);
+};
 const libraries = new WeakMap<MlMap, LibraryRoutes>();
 
 maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
@@ -566,6 +577,7 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'obs', (e) => {
+        if (props.current.route?.editable) return;
         const id = e.features?.[0]?.properties?.id;
         const o = props.current.bundle.observations.find((x) => x.id === id);
         if (o) props.current.onObservation(o);
@@ -659,13 +671,17 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'stations', (e) => {
-        if (m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
+        if (props.current.route?.editable || m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
         const id = e.features?.[0]?.properties?.id;
         if (id) props.current.onStation?.(String(id));
       });
       // A hand over what a click opens: observations, stations, ready-made routes, names and signs.
       m.on('mousemove', (e) => {
         if (e.originalEvent.buttons) return; // the map is being moved
+        if (props.current.route?.editable) {
+          m.getCanvas().style.cursor = 'crosshair';
+          return;
+        }
         const over =
           m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length > 0 ||
           library.at(e.point, 3).length > 0 ||
@@ -673,8 +689,13 @@ export function MapView(p: Props) {
         m.getCanvas().style.cursor = over ? 'pointer' : '';
       });
       m.on('click', (e) => {
-        if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
         const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+        // While a route is drawn, every tap is a point of it, whatever lies there; with a point picked, it lets go of it.
+        if (props.current.route?.editable) {
+          if (!routePoints.current?.unpick()) props.current.onPick(at);
+          return;
+        }
+        if (m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length) return;
         // The route's line is thin: a box about a finger wide around the tap finds it.
         const r = 12,
           { x, y } = e.point;
@@ -689,6 +710,10 @@ export function MapView(p: Props) {
             { layers: ['route-casing'] },
           ).length
         ) {
+          // Another ready-made route right under the finger can still be picked, but not over the user's own line.
+          const { route, onLibraryRoutes } = props.current;
+          if (route?.endsOnly && onLibraryRoutes && library.at(e.point, 3).some((r) => r.id !== route.libraryId))
+            return onLibraryRoutes(library.at(e.point), at);
           return props.current.onRouteTap(at);
         }
         // A name or sign right under the finger wins over a route: summits have both, and routes are long.
@@ -726,6 +751,10 @@ export function MapView(p: Props) {
         },
       });
 
+      routePoints.current = new RoutePoints(m, (points) => props.current.onRoutePoints?.(points));
+      const open = props.current.route;
+      if (open) routePoints.current.set(open);
+
       loaded.current = true;
       sync(m, props.current, true);
     });
@@ -735,6 +764,8 @@ export function MapView(p: Props) {
     return () => {
       detachMarker();
       libraries.get(m)?.remove();
+      routePoints.current?.remove();
+      routePoints.current = undefined;
       windGl.current?.remove();
       windGl.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
@@ -791,49 +822,10 @@ export function MapView(p: Props) {
     else if (m) boxEditor.current = new PackBoxEditor(m, b.box, b.onChange);
   }, [p.packBox]);
 
-  // Route points: numbered markers, draggable while editing. Double-click or right-click removes one.
-  const routeMarkers = useRef<maplibregl.Marker[]>([]);
-  const routeKey = JSON.stringify([p.route?.points, p.route?.editable, p.route?.endsOnly]);
-  useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const all = p.route?.points ?? [];
-    // The points of a line from elsewhere say nothing, and may be hundreds: only its ends, until it is edited.
-    const pts =
-      (p.route?.endsOnly || all.length > MANY_POINTS) && all.length > 2 && !p.route?.editable
-        ? [all[0], all[all.length - 1]]
-        : all;
-    const ms = routeMarkers.current;
-    while (ms.length > pts.length) ms.pop()!.remove();
-    while (ms.length < pts.length) {
-      const i = ms.length;
-      const el = document.createElement('div');
-      el.className = 'route-pt';
-      const marker = new maplibregl.Marker({ element: el, draggable: true });
-      marker.on('dragend', () => {
-        const ll = marker.getLngLat();
-        props.current.onRoutePointMove?.(i, { lat: ll.lat, lon: ll.lng });
-      });
-      const remove = (e: Event) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (props.current.route?.editable) props.current.onRoutePointRemove?.(i);
-      };
-      el.addEventListener('dblclick', remove);
-      el.addEventListener('contextmenu', remove);
-      el.addEventListener('click', (e) => e.stopPropagation());
-      ms.push(marker.setLngLat([pts[i].lon, pts[i].lat]).addTo(m));
-    }
-    ms.forEach((mk, i) => {
-      mk.setLngLat([pts[i].lon, pts[i].lat]);
-      mk.setDraggable(!!p.route?.editable);
-      const el = mk.getElement();
-      el.textContent = i === 0 ? 'S' : i === pts.length - 1 ? 'E' : String(i);
-      el.classList.toggle('edit', !!p.route?.editable);
-      el.title = p.route?.editable ? 'Drag to move · double-click to remove' : '';
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeKey]);
+  // The route's points, and changing them (made with the map, in its load handler).
+  const routePoints = useRef<RoutePoints | undefined>(undefined);
+  const { points: at = NO_POINTS, editable = false, endsOnly } = p.route ?? {};
+  useEffect(() => routePoints.current?.set({ points: at, editable, endsOnly }), [at, editable, endsOnly]);
 
   useEffect(() => {
     if (p.scaleSlot && scaleEl.current) p.scaleSlot.replaceChildren(scaleEl.current);
@@ -850,8 +842,7 @@ export function MapView(p: Props) {
   return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
 }
 
-/** Over this many points, a route shows only its ends as markers. */
-const MANY_POINTS = 40;
+const NO_POINTS: LatLon[] = [];
 
 // Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.
 const lastKeys = new WeakMap<MlMap, Record<string, string>>();
@@ -1074,7 +1065,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     }
   }
   const r = p.route;
-  if (changed('route', JSON.stringify([r?.points, r?.profile?.length, r?.profile?.[1]?.slopeDeg])) || first)
+  if (changed('route', JSON.stringify([r?.points, profileId(r?.profile)])) || first)
     (m.getSource('route') as GeoJSONSource).setData(routeLines(r));
   if (changed('routeCursor', JSON.stringify(r?.cursor ?? null)) || first)
     (m.getSource('route-cursor') as GeoJSONSource).setData({

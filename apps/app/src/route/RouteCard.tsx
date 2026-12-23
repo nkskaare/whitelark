@@ -1,16 +1,20 @@
-// The route in the side panel: name, tools, stats, legs. The profile with the conditions along the way is drawn
+// The route in the side panel: name, tools, stats, legs. Every route opens here: the user's own, and a ready-made one
+// tapped on the map (`unsaved`), which is theirs only once they save or edit it. The profile with the conditions along the way is drawn
 // under the timeline (RouteDrawer), where it gets the full width.
-// Tap the map to add points while editing; drag them; double-click removes one.
+// Editing its points happens on the map (map/routePoints.ts).
 import { CardHead } from '../ui/CardHead';
 import { Button } from '../ui/Button';
+import { InfoTip } from '../ui/InfoTip';
 import { toGpx, type Observation, type Route } from '@whitelark/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp,
   TbArrowDownRight,
+  TbArrowLeft,
   TbArrowUpRight,
   TbArrowsExchange,
   TbClock,
+  TbDeviceFloppy,
   TbFileExport,
   TbPencil,
   TbRoute,
@@ -25,9 +29,23 @@ import { useRouteSun } from './routeSun';
 import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
 import { RouteCredits } from './RouteCredits';
+import { RouteFacts } from './RouteFacts';
 import './RouteCard.css';
 /** More legs than this say nothing (a GPX track). A ready-made route shows none: its points are only the line's bends. */
 const MANY_LEGS = 40;
+/** Over this many points, not all of them have room on the map. */
+const MANY_POINTS = 40;
+
+/** A ready-made route just opened from the map. */
+export type Unsaved = {
+  /** The whole line is on its way, or could not be had. */
+  state: 'loading' | 'failed' | 'ready';
+  /** What the line leaves out of the source's: parts across a gap, or side branches. */
+  leftOut?: 'gap' | 'branches';
+  /** The source's whole line as GPX; absent once the user has changed it. */
+  gpx?: () => string;
+  onSave: () => void;
+};
 const DangerIcon = OVERLAY_SYMBOLS.danger.icon;
 
 export function RouteCard({
@@ -35,6 +53,10 @@ export function RouteCard({
   profile,
   timing,
   onChange,
+  onPoints,
+  onUndo,
+  unsaved,
+  onBack,
   onDelete,
   onClose,
   editing,
@@ -49,6 +71,13 @@ export function RouteCard({
   profile?: RouteProfilePoint[];
   timing: RouteTiming;
   onChange: (r: Route) => void;
+  /** New points: unlike the rest, these can be undone. */
+  onPoints: (points: Route['points']) => void;
+  /** Takes back the last change of points; absent when there is none. */
+  onUndo?: () => void;
+  unsaved?: Unsaved;
+  /** Back to the routes under the same tap. */
+  onBack?: () => void;
   onDelete: () => void;
   onClose: () => void;
   editing: boolean;
@@ -65,6 +94,7 @@ export function RouteCard({
 }) {
   const { stats, along, legs, legEnds, start } = timing;
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
+  const ready = unsaved?.state === 'ready';
   const sun = useRouteSun(profile, along?.time);
   const nearby =
     route.points.length > 0 && ((observations && onObservation) || stations) ? (
@@ -81,9 +111,10 @@ export function RouteCard({
       <CardHead
         icon={TbRoute}
         onClose={onClose}
+        back={onBack && { icon: TbArrowLeft, label: 'Back to the routes here', onClick: onBack }}
         title={
           <input
-            className="name"
+            className="title-input"
             value={route.name}
             onChange={(e) => set({ name: e.target.value })}
             aria-label="Route name"
@@ -96,29 +127,35 @@ export function RouteCard({
           small
           icon={TbPencil}
           on={editing}
-          label="Edit: tap the map to add points"
+          label={
+            unsaved
+              ? 'Edit: saves a copy among your routes, to change'
+              : editing
+                ? 'Done editing'
+                : 'Edit: add, move and remove points on the map'
+          }
+          disabled={unsaved && !ready}
           onClick={() => onEditing(!editing)}
         />
-        <Button
-          small
-          icon={TbArrowBackUp}
-          label="Undo last point"
-          disabled={!route.points.length}
-          onClick={() => set({ points: route.points.slice(0, -1) })}
-        />
+        <Button small icon={TbArrowBackUp} label="Undo the last change of points" disabled={!onUndo} onClick={onUndo} />
         <Button
           small
           icon={TbArrowsExchange}
           label="Reverse"
           disabled={route.points.length < 2}
-          onClick={() => set({ points: [...route.points].reverse() })}
+          onClick={() => onPoints([...route.points].reverse())}
         />
         <Button
           small
           icon={TbFileExport}
-          label="Export GPX (route + timed track)"
-          disabled={!profile}
-          onClick={() => downloadGpx(route.name, toGpx(route, profile && { p: profile, times: along?.time }))}
+          label={unsaved?.gpx ? 'Export GPX (the source’s whole line)' : 'Export GPX (route + timed track)'}
+          disabled={unsaved?.gpx ? !ready : !profile}
+          onClick={() =>
+            downloadGpx(
+              route.name,
+              unsaved?.gpx ? unsaved.gpx() : toGpx(route, profile && { p: profile, times: along?.time }),
+            )
+          }
         />
         <span style={{ flex: 1 }} />
         <label className="pace" title="Munter pace: effort units per hour (1 unit = 1 km, or 100 m up / 200 m down)">
@@ -141,11 +178,38 @@ export function RouteCard({
             onChange={(e) => set({ pace: { ...route.pace, down: +e.target.value || 1 } })}
           />
         </label>
-        <Button small icon={TbTrash} label="Delete route" onClick={onDelete} />
+        {!unsaved && <Button small icon={TbTrash} label="Delete route" onClick={onDelete} />}
       </div>
 
-      {route.points.length < 2 && (
-        <p className="hint">Tap the map to add points. Drag a point to move it, double-click to remove it.</p>
+      {unsaved && ready && (
+        <div className="keep">
+          <button type="button" className="btn" onClick={unsaved.onSave}>
+            <TbDeviceFloppy size={15} /> Save to my routes
+          </button>
+          <InfoTip label="What saving does">
+            <p>Keeps a copy among your routes, to rename and change. Its credit stays with it.</p>
+            <p>
+              Export GPX gives the source’s whole line, without heights. A saved copy’s GPX has heights and times too.
+            </p>
+            <p>Some sources draw a route from its end. If it runs the wrong way, “Reverse” turns it round.</p>
+          </InfoTip>
+        </div>
+      )}
+      {unsaved?.state === 'loading' && <p className="hint">Loading the whole route…</p>}
+      {unsaved?.state === 'failed' && (
+        <p className="hint" role="status">
+          The whole route could not be loaded: the map has only the part near here. Try again in a moment.
+        </p>
+      )}
+
+      {!unsaved && (editing || route.points.length < 2) && (
+        <p className="hint">
+          {editing ? 'Tap the map to add points at the end.' : 'Press the pencil, then tap the map to add points.'}
+          {editing &&
+            route.points.length > 1 &&
+            ' Drag a point to move it, tap it to remove it, and drag a small one to put a point in between.'}
+          {editing && route.points.length > MANY_POINTS && ' Zoom in to see every point.'}
+        </p>
       )}
 
       {stats && (
@@ -183,6 +247,23 @@ export function RouteCard({
         </div>
       )}
 
+      {route.meta && <RouteFacts meta={route.meta} />}
+      {unsaved?.leftOut && (
+        <p className="hint">
+          {unsaved.leftOut === 'gap'
+            ? 'The source’s line has gaps: this follows the longest unbroken stretch.'
+            : 'The source’s route has side branches: this follows the longest way through.'}
+        </p>
+      )}
+      {route.from && (
+        <>
+          <p className="hint">
+            A line on a map: snow, weather and avalanche danger decide whether it can be done today.
+          </p>
+          <RouteCredits credit={route.from} />
+        </>
+      )}
+
       {!pages && avalanche && (
         <Section
           id="route-danger"
@@ -196,8 +277,6 @@ export function RouteCard({
         </Section>
       )}
       {!pages && nearby}
-
-      {route.from && <RouteCredits credit={route.from} meta={route.meta} />}
 
       {legs.length > 0 && !route.from && legs.length <= MANY_LEGS && (
         <div className="legs">

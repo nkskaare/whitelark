@@ -1,23 +1,46 @@
 /* The picked thing's pages in the phone sheet (SheetPages.tsx, docs/PLAN-sheet-pages.md): the tabs, then the pages
    side by side, swiped. Phones only. */
 @media (max-width: 720px) {
-  /* One thin line: the page's name on the left, a dot per page on the right (the one in view filled). Each dot's tap
-     area is wider than the dot. */
+  /* One thin line: the picked thing's name, the page's name in grey beside it, a dot per page on the right (the one in
+     view filled). Each dot's tap area is wider than the dot. */
   .sheet-nav {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    height: 28px;
+    gap: 8px;
+    min-height: 34px;
   }
-  .sheet-name {
-    all: unset;
-    display: inline-flex;
+  .sheet-head {
+    display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    min-width: 0;
+    > svg {
+      flex: none;
+    }
+    > .title {
+      min-width: 0;
+      font-size: 14px;
+    }
+    > .title > b {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* As wide as the name, where the browser can, so that the page's name sits beside it. */
+    .title-input {
+      field-sizing: content;
+      max-width: 100%;
+    }
+  }
+  .sheet-name {
+    flex: none;
+    font-size: 12px;
+    color: var(--muted);
   }
   .sheet-dots {
     display: flex;
+    margin-left: auto;
     > .ib.page-dot {
       width: 22px;
       height: 28px;
@@ -67,6 +90,9 @@
     overflow-y: auto;
     overscroll-behavior-y: contain;
     padding: 0 2px;
+    .card-sub {
+      padding-top: 6px;
+    }
     > .hint {
       margin: 10px 0;
     }

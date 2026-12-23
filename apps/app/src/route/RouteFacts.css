@@ -1,0 +1,30 @@
+/* What the source says about a route (RouteFacts.tsx). */
+.route-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--soft);
+  font-size: 12px;
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  p,
+  details {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  summary {
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  summary::before {
+    content: "▸ ";
+  }
+  details[open] summary::before {
+    content: "▾ ";
+  }
+}

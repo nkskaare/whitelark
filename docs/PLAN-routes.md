@@ -82,8 +82,8 @@ looks like the avalanche terrain class.
   and down, credit, and a link to the source. Where several lines meet, the card lists them.
 - **Export GPX** on the card: the source's whole line with its credit, for every route, without saving a copy. Side
   branches and parts across a gap go in a second track.
-- **Open as route:** the line becomes the active route, with profile, timing, weather along it and GPX. Nothing is saved
-  until you choose to; saving makes a copy of your own, which keeps the credit.
+- **One card for every route:** a tapped line opens as the active route, with profile, timing and weather along it.
+  Nothing is saved until you choose to; saving, or editing, makes a copy of your own, which keeps the credit.
 - A route is information, not advice. The card says that it is a line on a map, and that conditions decide.
 
 ## One type for every source
@@ -248,12 +248,13 @@ Each one can ship alone, is checked in the browser, and has its release note.
 
 ## Improvements to routes in general
 
-Collected here; the maintainer wants to go through them in this round. Known gaps from the roadmap: no point can be put
-in the middle of a route, no snapping to trails, no separate pace on flat ground or on foot. New ones:
+Collected here; the maintainer wants to go through them in this round. Known gaps from the roadmap: no snapping to
+trails, no separate pace on flat ground or on foot. New ones:
 
 - Edit a route's activity and season, and let the activity choose the pace (Munter's method has one for walking).
 - A list with search and filters: chips don't hold many routes.
-- Imported tracks are cut to at most 300 points, which may be coarse for a long one.
+- Imported and ready-made lines are cut to at most 300 points, which is coarse for a long one: Innradweg Tirol (217 km)
+  comes out at 1824 m of climb, where the source says 560 m.
 - Waypoints and descriptions in a GPX file are dropped.
 
 ## Later: routes shared by users
@@ -272,6 +273,11 @@ addresses. It needs a plan of its own, for:
 
 ## Status
 
+- 2026-12-23: all routes open in one card, points can be moved, put in between and removed one by one, with a real Undo,
+  and the phone's sheet has one header. Bugs found by switching between routes, now fixed: a route could keep the
+  distance, climb and time of the one open before it (its profile was stored under the new route's key); the open line
+  took the taps meant for another route beside it; a slow route could take over the card of one opened after it; two
+  open tabs undid each other's saved routes.
 - 2026-12-23: step 4 built, the season filter: any, winter (December to April) or summer (June to October), saved in the
   view (`routeSeason`). A route is in a season when some of its months are, the source's or else the usual ones
   (`inSeason` in core). A change fades the old season out and the new one in.

@@ -15,11 +15,9 @@
   header > .title {
     flex: 1;
     min-width: 0;
-    display: flex;
-    align-items: center;
   }
   header .title > b {
-    min-width: 0;
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -78,4 +76,23 @@
     align-items: center;
     gap: 4px;
   }
+}
+.card-sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+/* A title that is a field to rename (the route card), in the card's head or the sheet's. */
+.title-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-weight: 700;
+  font-size: 14px;
+  border: none;
+  border-bottom: 1px dashed var(--soft);
+  background: transparent;
+  color: inherit;
+  padding: 2px 0;
+  text-overflow: ellipsis;
 }

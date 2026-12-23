@@ -5,18 +5,28 @@ import { RouteProfile } from './RouteProfile';
 import { dayClock, km, type RouteTiming } from './timing';
 import { GraphDrawer } from '../ui/GraphDrawer';
 
+/** More numbers than this run into each other. */
+const MANY_LEGS = 40;
+
 export function RouteDrawer({
   profile,
   timing,
+  marks,
+  waiting,
   cursor,
   onCursor,
 }: {
   profile?: RouteProfilePoint[];
   timing: RouteTiming;
+  /** Number the route's points: not for a ready-made one, whose points are only the line's bends. */
+  marks: boolean;
+  /** Its line or heights are on their way. */
+  waiting: boolean;
   cursor?: number;
   onCursor: (i: number | undefined) => void;
 }) {
-  const { along, legEnds, start } = timing;
+  const { along, start } = timing;
+  const legEnds = marks && timing.legEnds.length <= MANY_LEGS ? timing.legEnds : [];
   const c = cursor !== undefined && profile && along ? cursor : undefined;
   const f = (v: number, d = 0) => (Number.isFinite(v) ? v.toFixed(d) : '–');
   return (
@@ -25,7 +35,7 @@ export function RouteDrawer({
         profile && along ? (
           <RouteProfile width={width} p={profile} along={along} legEnds={legEnds} cursor={cursor} onCursor={onCursor} />
         ) : (
-          <p className="hint">Add two points or more to see the profile.</p>
+          <p className="hint">{waiting ? 'Working out the profile…' : 'Add two points or more to see the profile.'}</p>
         )
       }
       readout={
