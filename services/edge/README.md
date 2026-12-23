@@ -56,6 +56,20 @@ limit runs out), builds the app and uploads what changed. A bundle with no weath
 `SKIP_INGEST=1` keeps the last bundle; `--dry-run` checks without uploading. Cache headers for the app's files are in
 `apps/app/public/_headers`.
 
+### Request logs
+
+Cloudflare logs each request to the script and keeps it for 7 days (the Worker → Observability in the dashboard): the
+address, search text included, but not what is after the `?` (`redact_query_string` in `wrangler.jsonc`). It also logs the
+request's headers, which hold the sender's IP address. To keep who asked out of the log (`docs/PLAN-usage.md`), add a rule
+to your domain, once. In the dashboard, on the domain: Rules → a new Request Header Transform Rule:
+
+- When: `starts_with(http.request.uri.path, "/api/")`
+- Then remove the headers `cf-connecting-ip`, `x-forwarded-for` and `true-client-ip`.
+
+Then search for a place in the app, open that request in the log, and look through all its fields for your own IP address.
+The rule doesn't reach the `workers.dev` address: with a domain of your own, set `"workers_dev": false`. The browser's name
+and the rough place Cloudflare gives a connection stay in the log.
+
 For the builder to fill the bucket, point it at R2 (`infra/README.md`, "On a server"): an R2 API token with Object
 Read & Write on this bucket only, endpoint `https://<account id>.r2.cloudflarestorage.com`, region `auto`.
 
