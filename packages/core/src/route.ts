@@ -173,6 +173,9 @@ export function simplify(points: LatLon[], toleranceM = 15, maxPoints = 300): La
 
 const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([-0-9.eE+]+)["']`))?.[1];
 
+/** What marks a track as beside the line to follow, in files we write (libraryGpx) and read. */
+export const BESIDE = 'Beside the main line: a side branch, or a part that does not meet it.';
+
 /** Track, route or waypoints from a GPX file (first one found, in that order). Recorded tracks are simplified. */
 export function parseGpx(text: string): { name?: string; points: LatLon[] } {
   const raw = text.match(/<name>\s*(?:<!\[CDATA\[)?([^<\]]*)/)?.[1]?.trim();
@@ -181,8 +184,10 @@ export function parseGpx(text: string): { name?: string; points: LatLon[] } {
       /&(lt|gt|amp|quot|apos);/g,
       (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e as string]!,
     ) || undefined;
+  // Side branches in our own files are not part of the way.
+  const way = text.replace(/<trk>[\s\S]*?<\/trk>/g, (t) => (t.includes(BESIDE) ? '' : t));
   for (const kind of ['trkpt', 'rtept', 'wpt']) {
-    const pts = [...text.matchAll(new RegExp(`<${kind}\\b[^>]*>`, 'g'))]
+    const pts = [...way.matchAll(new RegExp(`<${kind}\\b[^>]*>`, 'g'))]
       .map((m) => ({ lat: Number(attr(m[0], 'lat')), lon: Number(attr(m[0], 'lon')) }))
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
     if (pts.length) return { name, points: kind === 'trkpt' ? simplify(pts) : pts };
@@ -190,7 +195,27 @@ export function parseGpx(text: string): { name?: string; points: LatLon[] } {
   throw new Error('No track, route or waypoints in this GPX file');
 }
 
-const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
+/** For text in XML. */
+export const esc = (s: string) =>
+  s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
+
+/** A GPX 1.1 file: its name, and whom to credit for a route made from someone else's. */
+export function gpxFile(name: string, from: RouteCredit | undefined, body: string): string {
+  const credit = from && `Adapted from ${[from.author, from.attribution].filter(Boolean).join(', ')} (${from.licence})`;
+  const about = [
+    credit && `    <desc>${esc(credit)}</desc>`,
+    from && `    <copyright author="${esc(from.author ?? from.attribution)}"/>`,
+    from?.url && `    <link href="${esc(from.url)}"/>`,
+  ];
+  const metadata = [`    <name>${esc(name)}</name>`, ...about].filter(Boolean).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Whitelark" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+${metadata}
+  </metadata>
+${body}</gpx>
+`;
+}
 
 /**
  * GPX 1.1 with the route points as a route, and (if given) the sampled profile as a track with elevations and times.
@@ -198,14 +223,7 @@ const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt
  */
 export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: number[] }): string {
   const rte = route.points.map((p) => `    <rtept lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"/>`).join('\n');
-  const { from, meta } = route;
-  const credit = from && `Adapted from ${[from.author, from.attribution].filter(Boolean).join(', ')} (${from.licence})`;
-  const about = [
-    credit && `    <desc>${esc(credit)}</desc>`,
-    from && `    <copyright author="${esc(from.author ?? from.attribution)}"/>`,
-    from?.url && `    <link href="${esc(from.url)}"/>`,
-  ];
-  const metadata = [`    <name>${esc(route.name)}</name>`, ...about].filter(Boolean).join('\n');
+  const { meta } = route;
   const type = meta?.activities[0] ? `\n    <type>${esc(meta.activities[0])}</type>` : '';
   const trk = profile
     ? `  <trk><name>${esc(route.name)}</name>${type.trim()}<trkseg>\n` +
@@ -220,15 +238,13 @@ export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: numbe
         .join('\n') +
       '\n  </trkseg></trk>\n'
     : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Whitelark" xmlns="http://www.topografix.com/GPX/1/1">
-  <metadata>
-${metadata}
-  </metadata>
-  <rte>
+  return gpxFile(
+    route.name,
+    route.from,
+    `  <rte>
     <name>${esc(route.name)}</name>${type}
 ${rte}
   </rte>
-${trk}</gpx>
-`;
+${trk}`,
+  );
 }

@@ -5,6 +5,7 @@ import { MUNTER_FOOT, MUNTER_SKI, parseGpx, simplify, toGpx, type Route } from '
 import {
   inSeason,
   joinParts,
+  libraryGpx,
   openLibraryRoute,
   routeSeason,
   thinForMap,
@@ -138,4 +139,26 @@ test('GPX: the credit goes along, and the file reads back; a route of one’s ow
   assert.equal(back.points.length, route.points.length);
   const own: Route = { id: 'o', name: 'Mine', points: route.points, pace: MUNTER_SKI };
   assert.doesNotMatch(toGpx(own), /<desc>|<copyright|<link|<type>/);
+});
+
+test('libraryGpx: every point, the credit and grade; a branch is kept but not read back as the way', () => {
+  const way = line([0, 0], [1, 0], [2, 0], [3, 0], [4, 0]),
+    branch = line([2, 0], [2, 1]);
+  const r: LibraryRoute = {
+    ...library,
+    lines: [way.slice(0, 3), way.slice(2), branch],
+    meta: { activities: ['hike'], grade: { value: 'Red', scale: 'Trail <grade>' }, description: 'Up & down.' },
+  };
+  const gpx = libraryGpx(r);
+  assert.equal(gpx.match(/<trkpt /g)!.length, way.length + branch.length);
+  assert.equal(gpx.match(/<trk>/g)!.length, 2);
+  assert.match(gpx, /<desc>Trail &lt;grade&gt;: Red\. Up &amp; down\.<\/desc>/);
+  assert.match(gpx, /<desc>Adapted from © Test &amp; Co \(CC BY 4\.0\)<\/desc>/);
+  const back = parseGpx(gpx);
+  assert.equal(back.name, library.name);
+  assert.ok(
+    back.points.every((p) => Math.abs(p.lat - way[0].lat) < 1e-5),
+    'the branch is not in the way',
+  );
+  assert.equal(libraryGpx({ ...r, lines: [way] }).match(/<trk>/g)!.length, 1);
 });

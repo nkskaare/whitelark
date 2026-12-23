@@ -30,3 +30,11 @@ export function download(name: string, text: string, type: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/** Saves a GPX file named after the route: letters of any language stay, the rest becomes `_`. */
+export const downloadGpx = (name: string, gpx: string) =>
+  download(
+    `${name.replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '') || 'route'}.gpx`,
+    gpx,
+    'application/gpx+xml',
+  );

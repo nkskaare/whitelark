@@ -19,7 +19,7 @@ import {
   TbTrash,
 } from 'react-icons/tb';
 import type { RouteProfilePoint } from './profile';
-import { download } from './store';
+import { downloadGpx } from './store';
 import { clock, dayClock, hm, km, type RouteTiming } from './timing';
 import { useRouteSun } from './routeSun';
 import { Section } from '../ui/Section';
@@ -118,13 +118,7 @@ export function RouteCard({
           icon={TbFileExport}
           label="Export GPX (route + timed track)"
           disabled={!profile}
-          onClick={() =>
-            download(
-              `${route.name.replace(/[^\w-]+/g, '_')}.gpx`,
-              toGpx(route, profile && { p: profile, times: along?.time }),
-              'application/gpx+xml',
-            )
-          }
+          onClick={() => downloadGpx(route.name, toGpx(route, profile && { p: profile, times: along?.time }))}
         />
         <span style={{ flex: 1 }} />
         <label className="pace" title="Munter pace: effort units per hour (1 unit = 1 km, or 100 m up / 200 m down)">

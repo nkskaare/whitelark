@@ -8,19 +8,30 @@ import {
   TbArrowUpRight,
   TbCalendar,
   TbClock,
+  TbFileExport,
   TbFlag,
   TbRoute2,
   TbRuler,
   TbSignRight,
   TbTrack,
 } from 'react-icons/tb';
-import { distanceM, joinParts, openLibraryRoute, routeSeason, type LibraryRoute, type Route } from '@whitelark/core';
+import {
+  distanceM,
+  joinParts,
+  libraryGpx,
+  openLibraryRoute,
+  routeSeason,
+  type LibraryRoute,
+  type Route,
+} from '@whitelark/core';
 import { getWholeRoute, wholeRouteQuery } from '../data/routes';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
+import { Button } from '../ui/Button';
 import { CardHead } from '../ui/CardHead';
 import { InfoTip } from '../ui/InfoTip';
 import { RouteLine } from '../ui/RouteKinds';
 import { Grade, RouteCredits } from './RouteCredits';
+import { downloadGpx } from './store';
 import { hm, km } from './timing';
 import './LibraryCard.css';
 
@@ -115,6 +126,7 @@ function One({
   onBack?: () => void;
 }) {
   const [opening, setOpening] = useState(false),
+    [exporting, setExporting] = useState(false),
     [failed, setFailed] = useState(false);
   // The map may hold only the parts of a long trail near the view: the card asks for the rest.
   const asked = useQuery({ ...wholeRouteQuery(r), enabled: !!r.partial });
@@ -133,6 +145,16 @@ function One({
       setOpening(false);
       setFailed(true);
     }
+  };
+  const save = async () => {
+    setExporting(true);
+    setFailed(false);
+    try {
+      downloadGpx(name(r), libraryGpx(await getWholeRoute(r)));
+    } catch {
+      setFailed(true);
+    }
+    setExporting(false);
   };
   return (
     <div className="card library-card">
@@ -230,8 +252,16 @@ function One({
         >
           <TbRoute2 size={15} /> {copy ? 'Open your copy' : opening ? 'Opening…' : 'Open as route'}
         </button>
-        <InfoTip label="What opening does">
-          <p>Saves a copy among your routes, with its profile, timing, weather along the way and GPX export.</p>
+        <Button
+          small
+          icon={TbFileExport}
+          label="Export GPX (the line, with its credit)"
+          disabled={exporting}
+          onClick={() => void save()}
+        />
+        <InfoTip label="What these do">
+          <p>Opening saves a copy among your routes, with its profile, timing, weather along the way and GPX export.</p>
+          <p>Export GPX saves the source’s line as a file, without heights. A copy’s GPX has heights and times too.</p>
           <p>Some sources draw a route from its end. If it runs the wrong way, “Reverse” on its card turns it round.</p>
         </InfoTip>
       </div>

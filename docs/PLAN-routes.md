@@ -80,6 +80,8 @@ looks like the avalanche terrain class.
 - **Filters:** activity and season. The view sets them, so a ski view shows ski tours and a hiking view trails.
 - **Tap a line:** a card with name, activity, season, grade (in the source's own scale, explained), length, metres up
   and down, credit, and a link to the source. Where several lines meet, the card lists them.
+- **Export GPX** on the card: the source's whole line with its credit, for every route, without saving a copy. Side
+  branches and parts across a gap go in a second track.
 - **Open as route:** the line becomes the active route, with profile, timing, weather along it and GPX. Nothing is saved
   until you choose to; saving makes a copy of your own, which keeps the credit.
 - A route is information, not advice. The card says that it is a line on a map, and that conditions decide.

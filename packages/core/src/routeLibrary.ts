@@ -2,7 +2,19 @@
 // turns such a route into one of the user's own. Nothing here knows any source: each has its adapter
 // (packages/adapters), which maps to these types. A route's line may come in parts, so joinParts() finds the one to follow.
 import type { BBox, LatLon } from './domain';
-import { distanceM, MUNTER_FOOT, MUNTER_SKI, PACE_BIKE, PACE_MTB, simplify, type Pace, type Route } from './route';
+import {
+  BESIDE,
+  distanceM,
+  esc,
+  gpxFile,
+  MUNTER_FOOT,
+  MUNTER_SKI,
+  PACE_BIKE,
+  PACE_MTB,
+  simplify,
+  type Pace,
+  type Route,
+} from './route';
 
 /** What you do on it. */
 export type Activity =
@@ -347,4 +359,31 @@ export function openLibraryRoute(r: LibraryRoute, id: string): { route: Route } 
     from: r.credit,
   };
   return { route, rest, gap };
+}
+
+/**
+ * A library route as GPX, with every point the source gives: the line to follow as a track, and what lies beside it
+ * (side branches, parts across a gap) as a second one. No heights: the sources we have give none.
+ */
+export function libraryGpx(r: LibraryRoute): string {
+  const { line, rest } = joinParts(r.lines),
+    { grade, description, activities } = r.meta;
+  const name = r.name ?? 'Unnamed route';
+  const about = [grade && `${grade.scale}: ${grade.value}.`, description].filter(Boolean).join(' ');
+  const track = (title: string, desc: string, parts: LatLon[][]) =>
+    `  <trk>
+    <name>${esc(title)}</name>${desc && `\n    <desc>${esc(desc)}</desc>`}
+    <type>${esc(activities[0])}</type>
+${parts
+  .map(
+    (p) =>
+      `    <trkseg>\n${p.map((q) => `      <trkpt lat="${q.lat.toFixed(6)}" lon="${q.lon.toFixed(6)}"/>`).join('\n')}\n    </trkseg>\n`,
+  )
+  .join('')}  </trk>
+`;
+  return gpxFile(
+    name,
+    r.credit,
+    track(name, about, [line]) + (rest.length ? track(`${name} (beside)`, BESIDE, rest) : ''),
+  );
 }
