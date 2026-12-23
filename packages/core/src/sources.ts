@@ -4,6 +4,7 @@
 //
 // Base maps keep their own list with coverage (basemaps.ts); this registry is for the data on top of them.
 import type { BBox, LatLon } from './domain';
+import type { Activity } from './routeLibrary';
 import { countryAt, inShape, shape, shapeBox } from './shapes';
 
 /** What a source fills: one of the ports (ports.ts), split where one port has several roles. */
@@ -17,7 +18,8 @@ export type Port =
   | 'observations' //  field observations (ObservationSource)
   | 'stations' //      weather station networks (StationSource)
   | 'radar' //         precipitation radar (RadarSource)
-  | 'places'; //       place-name search (PlaceSearch, places.ts), live, through the Worker
+  | 'places' //        place-name search (PlaceSearch, places.ts), live, through the Worker
+  | 'routes'; //       ready-made routes (RouteSource, routeLibrary.ts), live, through the Worker
 
 /**
  * Where a source has data (docs/PLAN-footprints.md): everywhere, or inside any of `boxes` and in one of `countries`
@@ -37,6 +39,8 @@ export type SourceInfo = {
   footprint: Footprint;
   /** The part of its country a place-name source covers, when not all of it: the search field says so. */
   part?: string;
+  /** What a route source's routes are for: the map's switches, and which sources are asked. */
+  activities?: Activity[];
   /** Grid spacing in km, for gridded sources: says how fine its weather tiles may go. */
   resolutionKm?: number;
   /** Forecast length in hours, where it has one. */
@@ -386,6 +390,123 @@ export const SOURCES: SourceInfo[] = [
     attribution: 'Land Tirol',
     note: 'About 220 stations, many on ridges and summits: the latest hour only.',
   },
+  // Ready-made routes (docs/PLAN-routes.md): live, asked by the Worker.
+  {
+    id: 'swiss-snow-routes',
+    name: 'Ski and snowshoe routes',
+    provider: 'swisstopo and the Swiss Alpine Club SAC',
+    ports: ['routes'],
+    activities: ['ski-tour', 'snowshoe'],
+    // Also just over the border, in the neighbouring countries.
+    footprint: { boxes: [{ south: 45.3, west: 5.2, north: 48.3, east: 11.3 }] },
+    access: 'open',
+    licence: 'swisstopo OGD',
+    attribution: '© swisstopo, SAC',
+    note: 'Updated once a year. Fair use; the Worker sends a User-Agent with a contact.',
+  },
+  {
+    id: 'swiss-hiking',
+    name: 'Hiking routes',
+    provider: 'SwitzerlandMobility and the Federal Roads Office FEDRO',
+    ports: ['routes'],
+    activities: ['hike'],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
+    access: 'open',
+    licence: 'opendata.swiss, free use',
+    attribution: '© FEDRO, SwitzerlandMobility',
+  },
+  {
+    id: 'swiss-cycling',
+    name: 'Cycle routes',
+    provider: 'SwitzerlandMobility and the Federal Roads Office FEDRO',
+    ports: ['routes'],
+    activities: ['bike'],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
+    access: 'open',
+    licence: 'opendata.swiss, free use',
+    attribution: '© FEDRO, SwitzerlandMobility',
+  },
+  {
+    id: 'swiss-mountainbiking',
+    name: 'Mountain bike routes',
+    provider: 'SwitzerlandMobility and the Federal Roads Office FEDRO',
+    ports: ['routes'],
+    activities: ['mtb'],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
+    access: 'open',
+    licence: 'opendata.swiss, free use',
+    attribution: '© FEDRO, SwitzerlandMobility',
+  },
+  {
+    id: 'southtyrol-hiking',
+    name: 'Hiking trails',
+    provider: 'Provincia autonoma di Bolzano – Alto Adige',
+    ports: ['routes'],
+    activities: ['hike'],
+    footprint: { boxes: [SOUTH_TYROL], countries: ['it'] },
+    part: 'South Tyrol',
+    access: 'open',
+    licence: 'CC0',
+    attribution: 'Autonome Provinz Bozen – Südtirol',
+  },
+  {
+    id: 'southtyrol-mountainbiking',
+    name: 'Mountain bike routes',
+    provider: 'Provincia autonoma di Bolzano – Alto Adige',
+    ports: ['routes'],
+    activities: ['mtb'],
+    footprint: { boxes: [SOUTH_TYROL], countries: ['it'] },
+    part: 'South Tyrol',
+    access: 'open',
+    licence: 'CC0',
+    attribution: 'Autonome Provinz Bozen – Südtirol',
+  },
+  {
+    id: 'tirol-cycling',
+    name: 'Cycle and mountain bike routes',
+    provider: 'Land Tirol',
+    ports: ['routes'],
+    activities: ['mtb', 'bike'],
+    footprint: { boxes: [TIROL], countries: ['at'] },
+    part: 'Tirol',
+    access: 'open',
+    licence: 'CC0',
+    attribution: 'Land Tirol, Autonome Provinz Bozen – Südtirol',
+  },
+  {
+    id: 'norway-cycling',
+    name: 'Cycle routes',
+    provider: 'Kartverket, from the road authority and municipalities',
+    ports: ['routes'],
+    activities: ['bike', 'mtb'],
+    footprint: { boxes: [NORWAY], countries: ['no'] },
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: '© Kartverket',
+  },
+  {
+    id: 'norway-ski-tracks',
+    name: 'Ski tracks',
+    provider: 'Kartverket, from DNT, municipalities and ski clubs',
+    ports: ['routes'],
+    activities: ['ski-track'],
+    footprint: { boxes: [NORWAY], countries: ['no'] },
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: '© Kartverket',
+  },
+  {
+    id: 'norway-foot-trails',
+    name: 'Foot trails',
+    provider: 'Kartverket, from DNT and municipalities',
+    ports: ['routes'],
+    activities: ['hike'],
+    footprint: { boxes: [NORWAY], countries: ['no'] },
+    access: 'open',
+    licence: 'CC BY 4.0',
+    attribution: '© Kartverket',
+    note: 'Slow round the cities: up to 26 seconds for a map square.',
+  },
   // Radar.
   {
     id: 'rainviewer',
@@ -429,6 +550,18 @@ export const ORDER: Record<Port, string[]> = {
   radar: ['rainviewer'],
   // South Tyrol's before Italy's: of a place in both, the one with all its names and its height is kept.
   places: ['kartverket-names', 'geoadmin-names', 'tirol-names', 'southtyrol-names', 'igmi-names', 'ign-names'],
+  routes: [
+    'swiss-snow-routes',
+    'swiss-hiking',
+    'swiss-cycling',
+    'swiss-mountainbiking',
+    'southtyrol-hiking',
+    'southtyrol-mountainbiking',
+    'tirol-cycling',
+    'norway-ski-tracks',
+    'norway-foot-trails',
+    'norway-cycling',
+  ],
 };
 
 /**
@@ -571,6 +704,19 @@ export const placeSources = (country: string): string[] =>
     const f = BY_ID.get(id)?.footprint;
     return !!f && f !== 'world' && !!f.countries?.includes(country);
   });
+
+/** The route sources with something in a box, for any of these activities, in the global order. */
+export const routeSourcesIn = (b: BBox, activities: readonly Activity[]): SourceInfo[] =>
+  sourcesFor('routes').filter((s) => {
+    const boxes = s.footprint === 'world' ? undefined : s.footprint.boxes;
+    return (
+      s.activities?.some((a) => activities.includes(a)) &&
+      (!boxes || boxes.some((c) => c.south <= b.north && c.north >= b.south && c.west <= b.east && c.east >= b.west))
+    );
+  });
+
+/** The activities some source has routes for, in one order: the map's switches. */
+export const routeActivities = (): Activity[] => [...new Set(sourcesFor('routes').flatMap((s) => s.activities ?? []))];
 
 /** The countries with place names to search, in the order of their sources. */
 export const placeCountries = (): string[] => [

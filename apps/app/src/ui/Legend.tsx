@@ -10,6 +10,7 @@ import {
   sunColor,
   sunContrast,
   sunPosition,
+  type Activity,
   type FieldLayerId,
   type FieldResult,
   type PhaseEstimator,
@@ -25,6 +26,8 @@ import { FIELD_SYMBOLS, OBSERVATION_KINDS, OVERLAY_SYMBOLS, type OverlayId } fro
 import { InfoTip } from './InfoTip';
 import { ScaleBar } from './ScaleBar';
 import type { IconType } from 'react-icons';
+import { ACTIVITY_SYMBOLS } from './activities';
+import { RouteLine } from './RouteKinds';
 import './Legend.css';
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}k` : String(v));
@@ -282,6 +285,8 @@ export type LegendProps = {
     phase?: PhaseEstimator;
   };
   overlays: Record<OverlayId, boolean>;
+  /** The activities whose ready-made routes show. */
+  routeKinds: Activity[];
   /** The terrain filter's rules that are on, as drawn: name and colour. */
   filterRules?: { name: string; color: string }[];
   scales: { slope: Scale; danger: Scale };
@@ -604,6 +609,16 @@ export function LegendNow(p: LegendProps) {
             ))}
         </div>
       ) : null}
+      {p.overlays.routes && p.routeKinds.length > 0 && (
+        <div className="syms">
+          {p.routeKinds.map((a) => (
+            <span key={a}>
+              <RouteLine activity={a} />
+              {ACTIVITY_SYMBOLS[a].plural}
+            </span>
+          ))}
+        </div>
+      )}
       {p.overlays.stations && (
         <div className="syms">
           <span>

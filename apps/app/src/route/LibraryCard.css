@@ -1,0 +1,35 @@
+/* The card of a ready-made route, and the list where several meet (LibraryCard.tsx). */
+.library-card {
+  .facts {
+    display: grid;
+    gap: 4px;
+    padding: 8px 0 0;
+    font-size: 12px;
+  }
+  .open {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+  }
+  ul {
+    list-style: none;
+    margin: 4px 0;
+    padding: 0;
+  }
+  li button {
+    display: grid;
+    grid-template-columns: 20px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    padding: 8px 0;
+    border: none;
+    border-bottom: 1px solid var(--soft);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+}

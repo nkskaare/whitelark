@@ -1,0 +1,14 @@
+/* The source of a ready-made route and its grade (RouteCredits.tsx). */
+.route-credit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 6px 0;
+  font-size: 11px;
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: inherit;
+  }
+}

@@ -22,8 +22,8 @@ export class RateLimited extends HttpError {
   }
 }
 
-/** A live search API's refusal or failure, with its status (429: busy). The Worker passes it on; nothing retries. */
-export class PlaceSearchError extends Error {
+/** A live service's refusal or failure, with its status (429: busy). The Worker passes it on; nothing retries. */
+export class LiveSourceError extends Error {
   constructor(
     readonly status: number,
     message: string,
@@ -31,6 +31,8 @@ export class PlaceSearchError extends Error {
     super(message);
   }
 }
+/** The same, from a place-name search. */
+export class PlaceSearchError extends LiveSourceError {}
 
 /** Longer waits than this are not waited out: the caller gets a RateLimited error and decides. */
 const MAX_WAIT_S = 120;

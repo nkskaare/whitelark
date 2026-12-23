@@ -1,5 +1,5 @@
 // Saved views: a map + layer combination the user can come back to. Stored locally, exportable as JSON.
-import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type TerrainRule } from '@whitelark/core';
+import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type Activity, type Season, type TerrainRule } from '@whitelark/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import type { ThemeId } from './themes';
@@ -25,6 +25,10 @@ export type ViewState = {
   /** A model's id, or 'auto': the best model where the map is (the source registry, packages/core/src/sources.ts). */
   modelId: string;
   layers: LayerToggles;
+  /** Which ready-made routes show when layers.routes is on. */
+  routeKinds: Activity[];
+  /** Only the ready-made routes of this season; null: of any. */
+  routeSeason: Season | null;
   opacity: LayerOpacity;
   /** How wind direction is drawn when the wind layer is on. */
   windStyle: WindStyle;
@@ -66,8 +70,11 @@ export const DEFAULT_STATE: ViewState = {
     observations: true,
     stations: true,
     regions: true,
+    routes: false,
     terrain3d: true,
   },
+  routeKinds: ['ski-tour', 'snowshoe'],
+  routeSeason: null,
   terrainFilter: [],
   filterMix: false,
   opacity: DEFAULT_OPACITY,
@@ -88,7 +95,7 @@ export const BUILTIN_VIEWS: SavedView[] = [
       ...DEFAULT_STATE,
       avalanche: true,
       field: null,
-      layers: { ...L, slope: true, danger: true, arrows: false },
+      layers: { ...L, slope: true, danger: true, arrows: false, routes: true },
       opacity: { ...DEFAULT_OPACITY, danger: 0.8 },
     },
   },
@@ -102,7 +109,8 @@ export const BUILTIN_VIEWS: SavedView[] = [
       basemap: 'topo',
       field: 'temperature',
       windStyle: 'arrows',
-      layers: { ...L, slope: true, danger: false, arrows: true, observations: false, regions: false },
+      layers: { ...L, slope: true, danger: false, arrows: true, observations: false, regions: false, routes: true },
+      routeKinds: ['hike'],
     },
   },
   {

@@ -2,6 +2,7 @@
 // Elevation comes from outside (the app samples its elevation tiles), so this works with any terrain source.
 
 import type { LatLon } from './domain';
+import type { RouteCredit, RouteMeta } from './routeLibrary';
 
 export type Route = {
   id: string;
@@ -9,6 +10,10 @@ export type Route = {
   points: LatLon[];
   /** Munter pace, see below. Per route: a group of beginners and a fast pair plan differently. */
   pace: Pace;
+  /** Its activity, season and the like, where known. */
+  meta?: RouteMeta;
+  /** The library route it was made from, and whom to credit: kept when the route is changed. */
+  from?: RouteCredit;
 };
 
 const R_EARTH = 6371008.8;
@@ -56,6 +61,14 @@ export function densify(points: LatLon[], step = 25, maxSamples = 1500): RouteSa
  */
 export type Pace = { up: number; down: number };
 export const MUNTER_SKI: Pace = { up: 4, down: 10 };
+/** Down on foot or snowshoes is slower than on skis. */
+export const MUNTER_FOOT: Pace = { up: 4, down: 6 };
+/**
+ * Munter's method has no pace for bikes: these are our estimates. Up on a mountain bike is the middle of what 65
+ * mountain bike and cycle routes in Tirol state (2026-12-23); the others are rounded guesses. Flat counts as up.
+ */
+export const PACE_MTB: Pace = { up: 8, down: 15 };
+export const PACE_BIKE: Pace = { up: 12, down: 20 };
 
 export type ProfilePoint = RouteSample & { elevation: number };
 
@@ -136,11 +149,14 @@ export function simplify(points: LatLon[], toleranceM = 15, maxPoints = 300): La
       const [a, b] = stack.pop()!;
       const [ax, ay] = xy[a],
         [bx, by] = xy[b];
-      const len = Math.hypot(bx - ax, by - ay) || 1;
+      const len2 = (bx - ax) ** 2 + (by - ay) ** 2;
       let worst = -1,
         wd = 0;
       for (let i = a + 1; i < b; i++) {
-        const dd = Math.abs((bx - ax) * (ay - xy[i][1]) - (ax - xy[i][0]) * (by - ay)) / len;
+        // From the piece between a and b, not the endless line through them: on a loop a and b are the same place.
+        const [x, y] = xy[i],
+          f = len2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / len2)) : 0,
+          dd = Math.hypot(x - ax - f * (bx - ax), y - ay - f * (by - ay));
         if (dd > wd) (wd = dd), (worst = i);
       }
       if (worst >= 0 && wd > tol) (keep[worst] = 1), stack.push([a, worst], [worst, b]);
@@ -176,11 +192,23 @@ export function parseGpx(text: string): { name?: string; points: LatLon[] } {
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
 
-/** GPX 1.1 with the route points as a route, and (if given) the sampled profile as a track with elevations and times. */
+/**
+ * GPX 1.1 with the route points as a route, and (if given) the sampled profile as a track with elevations and times.
+ * A route made from someone else's names its source and licence. "Adapted", as the line is thinned and may be changed.
+ */
 export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: number[] }): string {
   const rte = route.points.map((p) => `    <rtept lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"/>`).join('\n');
+  const { from, meta } = route;
+  const credit = from && `Adapted from ${[from.author, from.attribution].filter(Boolean).join(', ')} (${from.licence})`;
+  const about = [
+    credit && `    <desc>${esc(credit)}</desc>`,
+    from && `    <copyright author="${esc(from.author ?? from.attribution)}"/>`,
+    from?.url && `    <link href="${esc(from.url)}"/>`,
+  ];
+  const metadata = [`    <name>${esc(route.name)}</name>`, ...about].filter(Boolean).join('\n');
+  const type = meta?.activities[0] ? `\n    <type>${esc(meta.activities[0])}</type>` : '';
   const trk = profile
-    ? `  <trk><name>${esc(route.name)}</name><trkseg>\n` +
+    ? `  <trk><name>${esc(route.name)}</name>${type.trim()}<trkseg>\n` +
       profile.p
         .map(
           (s, i) =>
@@ -194,8 +222,11 @@ export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: numbe
     : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Whitelark" xmlns="http://www.topografix.com/GPX/1/1">
-  <metadata><name>${esc(route.name)}</name></metadata>
-  <rte><name>${esc(route.name)}</name>
+  <metadata>
+${metadata}
+  </metadata>
+  <rte>
+    <name>${esc(route.name)}</name>${type}
 ${rte}
   </rte>
 ${trk}</gpx>

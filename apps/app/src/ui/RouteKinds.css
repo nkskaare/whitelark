@@ -1,0 +1,11 @@
+/* The activity switches of the ready-made routes (RouteKinds.tsx), and the line key they share with the legend. */
+.route-kinds {
+  margin-top: 0;
+}
+.route-season {
+  margin-top: 8px;
+}
+.route-line-key {
+  vertical-align: middle;
+  border-radius: 2px;
+}

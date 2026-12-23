@@ -29,12 +29,15 @@ import {
   type TileSource,
   sampleFieldCubic,
   scaleColor,
+  type Activity,
   type AreaBundle,
   type BBox,
   type AvalancheForecast,
   type FieldLayerId,
   type GridGeometry,
   type LatLon,
+  type LibraryRoute,
+  type Season,
   type Observation,
   type RadarFrame,
   type Scale,
@@ -65,6 +68,7 @@ import type { WindStyle } from './wind';
 import { setWindIcons } from './windGlyph';
 import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
+import { LibraryRoutes } from './libraryRoutes';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
 import type { AloftView } from '../windAloft';
@@ -85,6 +89,8 @@ export type LayerToggles = {
   /** Weather stations: what was measured. */
   stations: boolean;
   regions: boolean;
+  /** Ready-made routes, of the activities the view has on (docs/PLAN-routes.md). */
+  routes: boolean;
   terrain3d: boolean;
 };
 
@@ -120,6 +126,8 @@ export type RouteLayer = {
   /** A position highlighted from the profile chart. */
   cursor?: LatLon;
   editable: boolean;
+  /** Markers at its two ends only, while not edited (a ready-made route). */
+  endsOnly?: boolean;
 };
 
 export type Camera = {
@@ -212,6 +220,12 @@ type Props = {
   onPick: (p: LatLon, named?: MapPick) => void;
   /** A tap on the open route's line (within a finger's width), with the place tapped. */
   onRouteTap?: (p: { lat: number; lon: number }) => void;
+  /** Ready-made routes: which activities and season, whether they can be asked for, the one whose card is open, and a tap on some. */
+  routeKinds: Activity[];
+  routeSeason: Season | null;
+  online: boolean;
+  libraryId?: string;
+  onLibraryRoutes?: (routes: LibraryRoute[], at: LatLon) => void;
   onObservation: (o: Observation) => void;
   /** Weather stations, drawn with the value the weather layer shows. */
   stations?: StationLayer;
@@ -244,6 +258,7 @@ export type StationPoint = {
 export type StationLayer = { key: string; points: StationPoint[] };
 
 const aloftLayers = new WeakMap<MlMap, WindAloftLayer>();
+const libraries = new WeakMap<MlMap, LibraryRoutes>();
 
 maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
 registerAnalysisProtocols();
@@ -529,6 +544,9 @@ export function MapView(p: Props) {
       );
 
       addWindModelLayers(m);
+      // Ready-made routes: over the map and its terrain layers, under the wind, the points and the user's own route.
+      const library = new LibraryRoutes(m, 'cfd-lines-casing');
+      libraries.set(m, library);
       // The ground wind (arrows, barbs, particles) on the graphics card: windGl.ts.
       windGl.current = new WindGl(m, 'wind');
       const aloft = new WindAloftLayer();
@@ -645,11 +663,12 @@ export function MapView(p: Props) {
         const id = e.features?.[0]?.properties?.id;
         if (id) props.current.onStation?.(String(id));
       });
-      // A hand over what a click opens: observations, stations, names and signs.
+      // A hand over what a click opens: observations, stations, ready-made routes, names and signs.
       m.on('mousemove', (e) => {
         if (e.originalEvent.buttons) return; // the map is being moved
         const over =
           m.queryRenderedFeatures(e.point, { layers: ['obs', 'stations'] }).length > 0 ||
+          library.at(e.point, 3).length > 0 ||
           !!nameAt(m, tappable(), e.point, { lat: e.lngLat.lat, lon: e.lngLat.lng }, 0);
         m.getCanvas().style.cursor = over ? 'pointer' : '';
       });
@@ -672,6 +691,9 @@ export function MapView(p: Props) {
         ) {
           return props.current.onRouteTap(at);
         }
+        // A name or sign right under the finger wins over a route: summits have both, and routes are long.
+        const found = nameAt(m, tappable(), e.point, at, 0) ? [] : library.at(e.point);
+        if (found.length && props.current.onLibraryRoutes) return props.current.onLibraryRoutes(found, at);
         props.current.onPick(at, nameAt(m, tappable(), e.point, at));
       });
 
@@ -712,6 +734,7 @@ export function MapView(p: Props) {
     if (import.meta.env.DEV) (window as unknown as { __whitelarkMap: MlMap }).__whitelarkMap = m; // debugging
     return () => {
       detachMarker();
+      libraries.get(m)?.remove();
       windGl.current?.remove();
       windGl.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
@@ -770,11 +793,16 @@ export function MapView(p: Props) {
 
   // Route points: numbered markers, draggable while editing. Double-click or right-click removes one.
   const routeMarkers = useRef<maplibregl.Marker[]>([]);
-  const routeKey = JSON.stringify([p.route?.points, p.route?.editable]);
+  const routeKey = JSON.stringify([p.route?.points, p.route?.editable, p.route?.endsOnly]);
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    const pts = p.route?.points ?? [];
+    const all = p.route?.points ?? [];
+    // The points of a line from elsewhere say nothing, and may be hundreds: only its ends, until it is edited.
+    const pts =
+      (p.route?.endsOnly || all.length > MANY_POINTS) && all.length > 2 && !p.route?.editable
+        ? [all[0], all[all.length - 1]]
+        : all;
     const ms = routeMarkers.current;
     while (ms.length > pts.length) ms.pop()!.remove();
     while (ms.length < pts.length) {
@@ -822,6 +850,9 @@ export function MapView(p: Props) {
   return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
 }
 
+/** Over this many points, a route shows only its ends as markers. */
+const MANY_POINTS = 40;
+
 // Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.
 const lastKeys = new WeakMap<MlMap, Record<string, string>>();
 function sync(m: MlMap, p: Props, first: boolean) {
@@ -835,6 +866,10 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setLayoutProperty(id, 'visibility', vis(p.layers.stations && !!p.stations));
   for (const id of ['regions-fill', 'regions-line', 'regions-label'])
     m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
+
+  const library = libraries.get(m);
+  library?.show(p.layers.routes ? p.routeKinds : [], p.routeSeason ?? undefined, p.online && !p.pack);
+  library?.pick(p.libraryId);
 
   const packId = p.pack?.manifest.id ?? '';
   // Map detail (a device setting): the base map and analysis sources are made again at the new tile size.

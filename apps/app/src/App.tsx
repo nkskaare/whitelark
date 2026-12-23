@@ -23,6 +23,7 @@ import {
   type DailyVariable,
   type ElevationBand,
   type LatLon,
+  type LibraryRoute,
   type Observation,
   type Route,
   type TileGroup,
@@ -52,6 +53,7 @@ import type { MapPick } from './map/nameAt';
 import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
 import { LayerPanel } from './ui/LayerPanel';
+import { LibraryCard } from './route/LibraryCard';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
@@ -297,6 +299,8 @@ export function App() {
   const [routes, setRoutes] = useState<Route[]>(loadRoutes);
   const [routeId, setRouteId] = useState<string>();
   const [editing, setEditing] = useState(false);
+  /** Ready-made routes tapped on the map, and which of them the card shows (none: the list). */
+  const [library, setLibrary] = useState<{ routes: LibraryRoute[]; id?: string }>();
   const [routeCursor, setRouteCursor] = useState<LatLon>();
   const [obs, setObs] = useState<Observation>();
   // The observation card opens over whatever the side panel showed; back returns there.
@@ -838,6 +842,7 @@ export function App() {
     ((tab === 'station' && station) ||
       (tab === 'obs' && obs && insight) ||
       (tab === 'route' && route) ||
+      (tab === 'library' && library) ||
       (tab === 'point' && pick))
   );
   const hadCard = useRef(false);
@@ -962,11 +967,37 @@ export function App() {
     setCursor(undefined);
     setTab('layers');
   };
+  /** Ready-made routes tapped: as a tap on the open route's line, it opens with the sheet up. */
+  const openLibrary = (found: LibraryRoute[], at: LatLon) => {
+    if ((sideOpen && sideTab === 'wind') || (route && editing && tab === 'route')) return onMapTap(at);
+    setDetails(false);
+    if (closeOnTap(false)) return;
+    setLibrary({ routes: found, id: found.length === 1 ? found[0].id : undefined });
+    show('library');
+  };
+  const closeLibrary = () => {
+    setLibrary(undefined);
+    setTab('layers');
+  };
+  /** A ready-made route becomes one of the user's: only now is anything saved. */
+  const keepLibraryRoute = (r: Route) => {
+    setRoutes((rs) => [...rs, r]);
+    setRouteId(r.id);
+    setEditing(false);
+    setLibrary(undefined);
+    show('route');
+  };
   const pointTab = tab === 'point' && pick,
+    libraryTab = tab === 'library' && library,
     routeTab = tab === 'route' && route,
     stationTab = tab === 'station' && station;
   // What the map rings: the open card's observation or station, or the last one opened while another tab shows.
-  const shown = tab === 'obs' || tab === 'station' ? tab : tab === 'point' || tab === 'route' ? undefined : marked;
+  const shown =
+    tab === 'obs' || tab === 'station'
+      ? tab
+      : tab === 'point' || tab === 'route' || tab === 'library'
+        ? undefined
+        : marked;
   const selected =
     shown === 'obs'
       ? obs && insight
@@ -998,6 +1029,7 @@ export function App() {
       : [
           ...(pick ? ['point' as const] : []),
           ...(route ? ['route' as const] : []),
+          ...(library ? ['library' as const] : []),
           ...(obs && insight ? ['obs' as const] : []),
           ...(station ? ['station' as const] : []),
         ]),
@@ -1432,6 +1464,21 @@ export function App() {
       onBack={obsFrom !== 'obs' && obsFrom !== 'layers' ? () => setTab(obsFrom) : undefined}
       onClose={closeObs}
     />
+  ) : libraryTab ? (
+    <LibraryCard
+      routes={library.routes}
+      id={library.id}
+      onId={(id) => setLibrary({ ...library, id })}
+      saved={routes}
+      onOpen={keepLibraryRoute}
+      onSaved={(id) => {
+        setRouteId(id);
+        setEditing(false);
+        setLibrary(undefined);
+        show('route');
+      }}
+      onClose={closeLibrary}
+    />
   ) : tab === 'wind' ? (
     windPanel
   ) : routeTab ? (
@@ -1443,27 +1490,26 @@ export function App() {
   );
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
-  const drawer =
-    station && range && (stationTab || (!pointTab && !routeTab)) ? (
-      <StationDrawer
-        station={station}
-        series={stationSeries}
-        grid={pickCells.grid!}
-        range={range}
-        onTime={setTimeFromChart}
-      />
-    ) : routeTab || (!pointTab && route) ? (
-      <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
-    ) : pick ? (
-      <PointDrawer
-        bundle={pickCells.bundle!}
-        grid={pickCells.grid!}
-        range={range}
-        point={pick}
-        elevation={terrain?.elevation}
-        onTime={setTimeFromChart}
-      />
-    ) : undefined;
+  const drawer = libraryTab ? undefined : station && range && (stationTab || (!pointTab && !routeTab)) ? (
+    <StationDrawer
+      station={station}
+      series={stationSeries}
+      grid={pickCells.grid!}
+      range={range}
+      onTime={setTimeFromChart}
+    />
+  ) : routeTab || (!pointTab && route) ? (
+    <RouteDrawer profile={routeProfile} timing={timing} cursor={routeCursorIdx} onCursor={setCursor} />
+  ) : pick ? (
+    <PointDrawer
+      bundle={pickCells.bundle!}
+      grid={pickCells.grid!}
+      range={range}
+      point={pick}
+      elevation={terrain?.elevation}
+      onTime={setTimeFromChart}
+    />
+  ) : undefined;
 
   /**
    * Phone: the picked thing as pages in the bottom sheet (ui/SheetPages): what is here, its graphs, the avalanche
@@ -1537,6 +1583,10 @@ export function App() {
         ]),
       );
     }
+    if (libraryTab)
+      return sheet([
+        { id: 'here', icon: TbRoute, word: 'Routes', label: 'Ready-made routes: what the source says', node: body },
+      ]);
     return sheet([{ id: 'here', icon: TbMapPin, word: '', label: '', node: body }]);
   };
 
@@ -1564,6 +1614,7 @@ export function App() {
     windModel:
       windSetup?.show.speed && windResult ? { scale: scales.wind, agl: Math.round(windResult.surface.agl) } : undefined,
     overlays: layers,
+    routeKinds: look.routeKinds,
     filterRules: look.terrainFilter.flatMap((r, i) =>
       r.off ? [] : [{ name: ruleName(r, i), color: ruleColor(r, i) }],
     ),
@@ -1617,6 +1668,7 @@ export function App() {
             points: route.points,
             profile: routeProfile,
             editable: editing && tab === 'route',
+            endsOnly: !!route.from,
             cursor: routeCursor,
           }
         }
@@ -1624,6 +1676,11 @@ export function App() {
           route && updateRoute({ ...route, points: route.points.map((x, k) => (k === i ? p : x)) })
         }
         onRoutePointRemove={(i) => route && updateRoute({ ...route, points: route.points.filter((_, k) => k !== i) })}
+        routeKinds={look.routeKinds}
+        routeSeason={look.routeSeason}
+        online={online}
+        libraryId={libraryTab ? library.id : undefined}
+        onLibraryRoutes={openLibrary}
         onObservation={openObs}
         stations={stationsMap}
         onStation={openStation}

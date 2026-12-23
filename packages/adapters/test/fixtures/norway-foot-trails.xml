@@ -1,0 +1,381 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<wfs:FeatureCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210 https://wfs.geonorge.no/skwms1/wfs.turogfriluftsruter?SERVICE=WFS&amp;VERSION=2.0.0&amp;REQUEST=DescribeFeatureType&amp;OUTPUTFORMAT=text%2Fxml%3B+subtype%3Dgml%2F3.2.1&amp;TYPENAME=app:Fotrute&amp;NAMESPACES=xmlns(app,http%3A%2F%2Fskjema.geonorge.no%2FSOSI%2Fproduktspesifikasjon%2FTurOgFriluftsruter%2F20171210)" xmlns:wfs="http://www.opengis.net/wfs/2.0" timeStamp="2026-12-23T08:40:12Z" xmlns:gml="http://www.opengis.net/gml/3.2" numberMatched="unknown" numberReturned="0">
+  <!--NOTE: numberReturned attribute should be 'unknown' as well, but this would not validate against the current version of the WFS 2.0 schema (change upcoming). See change request (CR 144): https://portal.opengeospatial.org/files?artifact_id=43925.-->
+  <wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.137258">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>2ef8bb6e-125a-466f-afdd-c84b42e00c23</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2026-11-23 07:47:34.907310000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1984-01-01</app:datafangstdato>
+      <app:oppdateringsdato>2026-11-23T06:47:34</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>55</app:målemetode>
+          <app:nøyaktighet>1500</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:informasjon>Geometri hentet fra TraktorvegSti, 20170619</app:informasjon>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.137258_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.137258_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>61.672983 8.370325 61.668803 8.369500 61.666367 8.369095</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:ruteFølger>ST</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Juvvasshytta-Styggebrean</app:rutenavn>
+          <app:rutenummer>jot46</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT | DNT Oslo og omegn</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Bøverdalen</app:rutenavn>
+          <app:rutenummer>F_20170606</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Lom kommune</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+<wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.137115">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>2e53ed6c-7c4b-4f3f-a978-3bd652252073</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2026-11-23 07:47:34.907310000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1984-01-01</app:datafangstdato>
+      <app:oppdateringsdato>2026-11-23T06:47:34</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>45</app:målemetode>
+          <app:nøyaktighet>500</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>N50-kartdata</app:opphav>
+      <app:informasjon>Geometri hentet fra TraktorvegSti, 20170619</app:informasjon>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.137115_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.137115_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>61.687133 8.293734 61.686578 8.294203 61.685704 8.295354</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:ruteFølger>TR</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Elvesæter-Juvasshytta</app:rutenavn>
+          <app:rutenummer>jot85</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT | DNT Oslo og omegn</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Bøverdalen</app:rutenavn>
+          <app:rutenummer>F_20170606</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Lom kommune</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+<wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.137253">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>b599ba60-e826-40ac-bcd8-934a0e0dadef</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2026-11-23 07:47:34.907310000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>2004-08-12</app:datafangstdato>
+      <app:oppdateringsdato>2026-11-23T06:47:34</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>24</app:målemetode>
+          <app:nøyaktighet>200</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:informasjon>Geometri hentet fra Vbase, 20170619</app:informasjon>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.137253_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.137253_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>61.673826 8.369167 61.673390 8.369727 61.672983 8.370325</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:ruteFølger>BV</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Elvesæter-Juvasshytta</app:rutenavn>
+          <app:rutenummer>jot85</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT | DNT Oslo og omegn</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+<wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.137259">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>7a1a8ed5-b0a0-4519-b0ad-7449ab6518ee</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2026-11-23 07:47:34.907310000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1984-01-01</app:datafangstdato>
+      <app:oppdateringsdato>2026-11-23T06:47:34</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>55</app:målemetode>
+          <app:nøyaktighet>1500</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:informasjon>Geometri hentet fra TraktorvegSti, 20170619</app:informasjon>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.137259_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.137259_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>61.673901 8.375147 61.669493 8.409500 61.666352 8.434413</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:ruteFølger>ST</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Juvvasshytta</app:rutenavn>
+          <app:rutenummer>jot42</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT | DNT Oslo og omegn</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+<wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.11116">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>43d844bb-cbc2-44f0-b8cd-c0f16007a052</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:10:41.866148000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1994-02-01</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:10:41</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>50</app:målemetode>
+          <app:nøyaktighet>1500</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>N50-kartdata</app:opphav>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.11116_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.11116_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>60.049730 10.640497 60.049828 10.640512 60.050460 10.639626</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:ruteFølger>BV</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Ukjent</app:rutenavn>
+          <app:rutenummer>osl</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+<wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.11141">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>dcc027ac-2987-476b-8176-af18ecba1f61</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:10:41.866148000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1994-07-01</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:10:41</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>50</app:målemetode>
+          <app:nøyaktighet>1500</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>N50-kartdata</app:opphav>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.11141_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.11141_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>59.985558 10.621636 59.984274 10.621495 59.984049 10.621490</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:ruteFølger>BV</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Ukjent</app:rutenavn>
+          <app:rutenummer>osl</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype></app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+<wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.22087">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>bfef52cb-e6a4-4167-a451-0ff016716472</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:10:41.866148000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>2020-05-08</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:10:41</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>45</app:målemetode>
+          <app:nøyaktighet>2000</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>Rett i kartet</app:opphav>
+      <app:informasjon>Digitalisert fra ortofoto</app:informasjon>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.22087_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.22087_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>60.788856 8.947581 60.788828 8.947192 60.788737 8.946678</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>NEI</app:merking>
+      <app:skilting>true</app:skilting>
+      <app:ruteFølger>ST</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Storefjell Syningen</app:rutenavn>
+          <app:rutenummer>1</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Gol kommune</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype>NT</app:spesialFotrutetype>
+          <app:gradering>G</app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning>3</app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+<wfs:member>
+    <app:Fotrute xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="fotrute.31502">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>38a782c5-87a7-44b2-ac0b-62759c782578</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:10:41.866148000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>2020-08-15</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:10:41</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>24</app:målemetode>
+          <app:nøyaktighet>55</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:opphav>Rett i kartet</app:opphav>
+      <app:informasjon>Geometri hentet fra TraktorvegSti, 20220207</app:informasjon>
+      <app:senterlinje>
+        <!--Inlined geometry 'fotrute.31502_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="fotrute.31502_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>60.787778 8.955374 60.787820 8.955279 60.787890 8.955190</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>JA</app:merking>
+      <app:skilting>true</app:skilting>
+      <app:ruteFølger>ST</app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:fotruteInfo>
+        <app:FotruteInfo>
+          <app:rutenavn>Nerebekken</app:rutenavn>
+          <app:rutenummer>1</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Golsfjellet</app:vedlikeholdsansvarlig>
+          <app:spesialFotrutetype>AN</app:spesialFotrutetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning>3</app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:FotruteInfo>
+      </app:fotruteInfo>
+    </app:Fotrute>
+  </wfs:member>
+</wfs:FeatureCollection>

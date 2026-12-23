@@ -1,0 +1,150 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<wfs:FeatureCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210 https://wfs.geonorge.no/skwms1/wfs.turogfriluftsruter?SERVICE=WFS&amp;VERSION=2.0.0&amp;REQUEST=DescribeFeatureType&amp;OUTPUTFORMAT=text%2Fxml%3B+subtype%3Dgml%2F3.2.1&amp;TYPENAME=app:Skil%C3%B8ype&amp;NAMESPACES=xmlns(app,http%3A%2F%2Fskjema.geonorge.no%2FSOSI%2Fproduktspesifikasjon%2FTurOgFriluftsruter%2F20171210)" xmlns:wfs="http://www.opengis.net/wfs/2.0" timeStamp="2026-12-23T08:40:21Z" xmlns:gml="http://www.opengis.net/gml/3.2" numberMatched="unknown" numberReturned="0">
+  <!--NOTE: numberReturned attribute should be 'unknown' as well, but this would not validate against the current version of the WFS 2.0 schema (change upcoming). See change request (CR 144): https://portal.opengeospatial.org/files?artifact_id=43925.-->
+  <wfs:member>
+    <app:Skiløype xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="skiloype.1891">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>f47ec27e-9ce2-4fa6-8da4-de20a5364289</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:26:28.556328000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>2014-08-22</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:26:28</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>82</app:målemetode>
+          <app:nøyaktighet>5000</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:senterlinje>
+        <!--Inlined geometry 'skiloype.1891_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="skiloype.1891_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>60.851946 8.594613 60.844159 8.587359 60.852173 8.567570</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>NEI</app:merking>
+      <app:skilting>true</app:skilting>
+      <app:ruteFølger></app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde>3</app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:skiløypeInfo>
+        <app:SkiløypeInfo>
+          <app:rutenavn>Torsetløypa</app:rutenavn>
+          <app:rutenummer>D10</app:rutenummer>
+          <app:vedlikeholdsansvarlig>Hemsedal kommune</app:vedlikeholdsansvarlig>
+          <app:spesialSkiløypetype></app:spesialSkiløypetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:SkiløypeInfo>
+      </app:skiløypeInfo>
+      <app:preparering>PM</app:preparering>
+      <app:ryddebredde></app:ryddebredde>
+    </app:Skiløype>
+  </wfs:member>
+<wfs:member>
+    <app:Skiløype xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="skiloype.7294">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>e1d4db09-7ee3-40dd-93ef-5a08d5581206</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:26:28.556328000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1988-01-01</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:26:28</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>99</app:målemetode>
+          <app:nøyaktighet>9999</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:senterlinje>
+        <!--Inlined geometry 'skiloype.7294_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="skiloype.7294_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>61.929527 9.801653 61.933976 9.800415 61.941747 9.791949</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>SM</app:merking>
+      <app:ruteFølger></app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:skiløypeInfo>
+        <app:SkiløypeInfo>
+          <app:rutenavn>Ukjent</app:rutenavn>
+          <app:rutenummer>ron18v</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT | DNT Oslo og Omegn</app:vedlikeholdsansvarlig>
+          <app:spesialSkiløypetype></app:spesialSkiløypetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:SkiløypeInfo>
+      </app:skiløypeInfo>
+      <app:preparering>U</app:preparering>
+      <app:ryddebredde></app:ryddebredde>
+    </app:Skiløype>
+  </wfs:member>
+<wfs:member>
+    <app:Skiløype xmlns:app="http://skjema.geonorge.no/SOSI/produktspesifikasjon/TurOgFriluftsruter/20171210" gml:id="skiloype.7450">
+      <app:identifikasjon>
+        <app:Identifikasjon>
+          <app:lokalId>1f61145d-4842-4a95-9208-90b8ce7c956b</app:lokalId>
+          <app:navnerom>http://data.geonorge.no/TurruterNGIS/Turruter/so</app:navnerom>
+          <app:versjonId>2023-10-25 11:26:28.556328000</app:versjonId>
+        </app:Identifikasjon>
+      </app:identifikasjon>
+      <app:datafangstdato>1988-01-01</app:datafangstdato>
+      <app:oppdateringsdato>2023-10-25T09:26:28</app:oppdateringsdato>
+      <app:kvalitet>
+        <app:Posisjonskvalitet>
+          <app:målemetode>99</app:målemetode>
+          <app:nøyaktighet>9999</app:nøyaktighet>
+        </app:Posisjonskvalitet>
+      </app:kvalitet>
+      <app:senterlinje>
+        <!--Inlined geometry 'skiloype.7450_APP_SENTERLINJE'-->
+        <gml:LineString gml:id="skiloype.7450_APP_SENTERLINJE" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:posList>61.941747 9.791949 61.972158 9.775660 61.998705 9.804097</gml:posList>
+        </gml:LineString>
+      </app:senterlinje>
+      <app:merking>SM</app:merking>
+      <app:ruteFølger></app:ruteFølger>
+      <app:underlagstype></app:underlagstype>
+      <app:rutebredde></app:rutebredde>
+      <app:trafikkbelastning></app:trafikkbelastning>
+      <app:sesong></app:sesong>
+      <app:skiløypeInfo>
+        <app:SkiløypeInfo>
+          <app:rutenavn>Ukjent</app:rutenavn>
+          <app:rutenummer>ron6v</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT | DNT Oslo og Omegn</app:vedlikeholdsansvarlig>
+          <app:spesialSkiløypetype></app:spesialSkiløypetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:SkiløypeInfo>
+        <app:SkiløypeInfo>
+          <app:rutenavn>Ukjent</app:rutenavn>
+          <app:rutenummer>ron18v</app:rutenummer>
+          <app:vedlikeholdsansvarlig>DNT | DNT Oslo og Omegn</app:vedlikeholdsansvarlig>
+          <app:spesialSkiløypetype></app:spesialSkiløypetype>
+          <app:gradering></app:gradering>
+          <app:rutetype></app:rutetype>
+          <app:rutebetydning></app:rutebetydning>
+          <app:tilpasning></app:tilpasning>
+        </app:SkiløypeInfo>
+      </app:skiløypeInfo>
+      <app:preparering>U</app:preparering>
+      <app:ryddebredde></app:ryddebredde>
+    </app:Skiløype>
+  </wfs:member>
+</wfs:FeatureCollection>

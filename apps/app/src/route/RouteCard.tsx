@@ -24,7 +24,10 @@ import { clock, dayClock, hm, km, type RouteTiming } from './timing';
 import { useRouteSun } from './routeSun';
 import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
+import { RouteCredits } from './RouteCredits';
 import './RouteCard.css';
+/** More legs than this say nothing (a GPX track). A ready-made route shows none: its points are only the line's bends. */
+const MANY_LEGS = 40;
 const DangerIcon = OVERLAY_SYMBOLS.danger.icon;
 
 export function RouteCard({
@@ -129,7 +132,7 @@ export function RouteCard({
           <input
             type="number"
             min={1}
-            max={12}
+            max={30}
             step={0.5}
             value={route.pace.up}
             onChange={(e) => set({ pace: { ...route.pace, up: +e.target.value || 1 } })}
@@ -200,7 +203,9 @@ export function RouteCard({
       )}
       {!pages && nearby}
 
-      {legs.length > 0 && (
+      {route.from && <RouteCredits credit={route.from} meta={route.meta} />}
+
+      {legs.length > 0 && !route.from && legs.length <= MANY_LEGS && (
         <div className="legs">
           {legs.map((l, i) => (
             <div key={i} className="leg">

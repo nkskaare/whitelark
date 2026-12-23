@@ -159,6 +159,12 @@ WebGL2 is required; there is no CPU fallback.
   profile shows, at the hour you get there: the freezing level, slope classes, where the slope matches that day's
   avalanche problem, temperature, wind and precipitation, and time in sun. GPX export with a timed track.
   Core: `packages/core/src/route.ts`.
+- **Ready-made routes** (`docs/PLAN-routes.md`): routes from open databases, the Routes button among the map features, a
+  switch per activity, on in the Touring view (ski tours, snowshoeing) and in Trail running (hiking), and one season or any. Loaded and shown from zoom 11. `map/libraryRoutes.ts` is all of it on the map: one
+  GeoJSON source, layers per activity that fade, and the loading, by map square through `/api/routes`
+  (`data/routes.ts`). It stays out of React, so the time slider never touches it. A tap opens `route/LibraryCard.tsx`
+  (a list where several meet); "Open as route" saves a copy that keeps its credit. Colours and names per activity:
+  `ui/activities.ts`. Core: `packages/core/src/routeLibrary.ts`.
 
 ## Avalanche insight
 
