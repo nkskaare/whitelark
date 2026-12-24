@@ -18,6 +18,7 @@ import {
 } from '@whitelark/core';
 import { config } from '../shared/config';
 import { getJsonObject, putJsonObject, type ObjectStore } from '../shared/store';
+import { log } from '../shared/log';
 
 const STATION_LIST = STATION_LIST_KEY,
   dayFile = stationDayKey;
@@ -97,7 +98,7 @@ async function fetchNetwork(
     await merge(st, h);
     return Object.values(h).reduce((a, x) => a + x.length, 0);
   } catch (e) {
-    console.warn(`  ✗ values from ${s.id}: ${(e as Error).message}`);
+    log.warn('station values failed', { source: s.id, err: e });
     return undefined;
   }
 }
@@ -167,16 +168,18 @@ export async function stationsRound(
       const lists = await Promise.all(
         sources.map((s) =>
           (boxOf(s.id) ? s.stations(boxOf(s.id)!) : Promise.resolve([])).catch((e) => {
-            console.warn(`  ✗ stations from ${s.id}: ${(e as Error).message}`);
+            log.warn('station list failed, keeping the last one', { source: s.id, err: e });
             return list?.stations.filter((x) => networkOf(x.id) === s.id) ?? []; // keep yesterday's
           }),
         ),
       );
       list = { builtAt: new Date().toISOString(), networks: [...ids], stations: mergeStations(lists) };
       await putJsonObject(store, STATION_LIST, list, 'public, max-age=3600', true);
-      console.log(
-        `  ✓ stations: ${list.stations.length} in the list (${sources.map((s, i) => `${s.id} ${lists[i].length}`).join(', ')}; same place in two networks counted once)`,
-      );
+      // The same place in two networks is counted once in `count`.
+      log.info('station list built', {
+        count: list.stations.length,
+        source: sources.map((s, i) => `${s.id} ${lists[i].length}`).join('; '),
+      });
     }
     const now = Date.now(),
       hourNow = Math.floor(now / HOUR) * HOUR;
@@ -188,9 +191,9 @@ export async function stationsRound(
     // Days past the ones kept go.
     const oldest = dayOf(hourNow - config.stations.keepDays * DAY);
     for (const k of await listDays(store)) if (k < oldest) await store.deletePrefix(dayFile(k));
-    console.log(`  ✓ stations: ${n} station-hours, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    log.info('station values fetched', { count: n, ms: Date.now() - t0 });
   } catch (e) {
-    console.warn(`  ✗ stations: ${(e as Error).message}`);
+    log.error('stations round failed', { err: e });
   } finally {
     busy = false;
   }

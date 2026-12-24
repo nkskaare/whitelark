@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@whitelark/core": "workspace:*",
+    "@whitelark/log": "workspace:*",
     "@whitelark/adapters": "workspace:*"
   },
   "devDependencies": {

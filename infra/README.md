@@ -133,7 +133,7 @@ Weather stations, each network on when its key is set:
   (https://www.vegvesen.no/en/fag/technology/open-data/a-selection-of-open-data/what-is-datex/get-access/; asks for
   an organisation and a fixed IP address or DNS name; free).
 - `STATIONS_EVERY_MIN` (20), `STATIONS_KEEP_DAYS` (14).
-  Put them in `infra/.env` (ignored by git); Compose passes them on. With none set the builder logs "Stations: off".
+  Put them in `infra/.env` (ignored by git); Compose passes them on. With none set the builder logs "stations off".
 
 Without Docker, for development: `OPEN_METEO_URL=http://localhost:8080/v1/forecast pnpm conditions` runs the builder
 with a folder as the store (`services/conditions/.cache/store`); nothing serves that folder, so this is for working on
@@ -141,11 +141,23 @@ the builder itself.
 
 The bucket's keys in `seaweedfs/s3.json` are for local use only.
 
+### Reading the log
+
+The builder writes one JSON line per event, with the error and its stack where something failed. From the repository's folder,
+readable:
+
+```bash
+docker compose -f infra/docker-compose.yml logs --no-log-prefix -f conditions | pnpm --filter @whitelark/log exec pino-pretty -m message
+```
+
+`LOG_LEVEL` in `infra/.env` (`debug`, `info`, `warn`, `error`; default `info`) sets how much the builder and the Worker write.
+What is never in a line: [packages/log](../packages/log/README.md).
+
 ### A small machine
 
 MET Nordic has a new run every hour. On a laptop with 12 cores a run builds in about 15 minutes; on 2 ARM cores shared
 with Open-Meteo it took 75 to 80 (2026-12-21), so the builder never rested and skipped hours at random. If your
-builder's log shows a MET Nordic run taking more than about 45 minutes, build every third one, in `infra/.env`:
+builder's log shows a MET Nordic run (`run built`) taking more than about 45 minutes (`ms` over 2 700 000), build every third one, in `infra/.env`:
 
 ```
 BUILD_MIN_HOURS=met-nordic:3

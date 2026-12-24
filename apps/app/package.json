@@ -9,9 +9,10 @@
     "build:native": "vite build --mode native && cap sync ios",
     "ios": "pnpm build:native && cap run ios",
     "typecheck": "tsc -p . && tsc -p scripts",
-    "test": "tsx --test scripts/*.test.ts",
+    "test": "tsx --test scripts/*.test.ts test/*.test.ts",
     "release": "tsx scripts/release.ts",
-    "notes": "tsx scripts/notes.ts"
+    "notes": "tsx scripts/notes.ts",
+    "where": "tsx scripts/where.ts"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.1",
@@ -20,6 +21,7 @@
     "@tanstack/react-query": "5.108.9",
     "@whitelark/adapters": "workspace:*",
     "@whitelark/core": "workspace:*",
+    "@whitelark/log": "workspace:*",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
     "d3-time": "^3.1.1",

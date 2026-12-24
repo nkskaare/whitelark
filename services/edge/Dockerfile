@@ -8,6 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/core packages/core
 COPY packages/adapters packages/adapters
+COPY packages/log packages/log
 COPY services/edge services/edge
 RUN pnpm install --frozen-lockfile --filter @whitelark/edge...
 # The web app's files are the dev server's here; Wrangler only needs the folder its config names.

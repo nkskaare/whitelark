@@ -4,11 +4,12 @@
 // with Cloudflare's cache in front; place search (search.ts), asking each country's place-name API, cached the same
 // way; ready-made routes (routes.ts), asked of each source's live service, cached the same way; providers' map tiles the app can't read itself (relay.ts), passed on and cached; and the wind model, passed on
 // to its own service where one is set (WIND_ORIGIN).
-import { Hono, type MiddlewareHandler } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { S3Bucket, type Bucket } from './bucket';
 import { conditions } from './conditions';
 import { error, send, type App, type Env } from './http';
+import { fail, setLevel } from './log';
 import { relay, type Upstream } from './relay';
 import { routes } from './routes';
 import { search } from './search';
@@ -74,9 +75,13 @@ export function makeApp(
   };
 
   return new Hono<App>()
+    .use(async (c, next) => {
+      setLevel(c.env?.LOG_LEVEL);
+      await next();
+    })
     .use(cors({ origin: '*', allowMethods: ['GET', 'HEAD'], allowHeaders: ['Content-Type'] }))
     .use(async (c, next) => (c.req.method === 'GET' || c.req.method === 'HEAD' ? next() : error(405, 'read only')))
-    .get('/api/wind', (c) => wind(c.req.url, c.env.WIND_ORIGIN))
+    .get('/api/wind', wind)
     .use('/api/conditions/*', cached, withBucket)
     .use('/api/tilesets/*', cached, withBucket)
     .use('/api/search/*', cached)
@@ -88,10 +93,7 @@ export function makeApp(
     .route('/api/routes', routes)
     .route('/api/relay', relay(upstream))
     .notFound(() => error(404, 'not served here'))
-    .onError((e, c) => {
-      console.error(new URL(c.req.url).pathname, e);
-      return error(500, 'could not read the data');
-    });
+    .onError((err, c) => fail(c, 'error', 500, 'could not read the data', { err }));
 }
 
 /** One client per Worker instance: its settings don't change while it runs. */
@@ -103,10 +105,15 @@ export default makeApp(
 ) satisfies ExportedHandler<Env>;
 
 /** The wind model, from its own service (services/wind): solved per request, never cached here. */
-async function wind(address: string, origin?: string): Promise<Response> {
+async function wind(c: Context<App>): Promise<Response> {
+  const origin = c.env.WIND_ORIGIN;
   if (!origin) return error(404, 'no wind model here');
-  const res = await fetch(`${origin.replace(/\/$/, '')}/wind${new URL(address).search}`).catch(() => undefined);
-  if (!res) return error(502, 'the wind service did not answer');
+  let res: Response;
+  try {
+    res = await fetch(`${origin.replace(/\/$/, '')}/wind${new URL(c.req.url).search}`);
+  } catch (err) {
+    return fail(c, 'error', 502, 'the wind service did not answer', { err });
+  }
   return new Response(res.body, {
     status: res.status,
     headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'application/json', 'Cache-Control': 'no-store' },

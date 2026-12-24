@@ -2,6 +2,7 @@
 // Replacing the map engine means rewriting this folder, not the app.
 import { PackBoxEditor } from './packBox';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { requestFailed } from '../log/log';
 import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, LayerSpecification, Map as MlMap } from 'maplibre-gl';
@@ -441,6 +442,12 @@ export function MapView(p: Props) {
       },
     });
     addPatterns(m);
+    // MapLibre's own errors: a tile, a style, a layer. Our API's failures have their line already (tileFetch.ts).
+    m.on('error', (e) => {
+      if (e.error instanceof ApiDown) return;
+      const source = (e as { sourceId?: string }).sourceId;
+      requestFailed('map error', { part: 'map', source, err: e.error });
+    });
     m.keyboard.disable(); // the app's hotkeys own the keyboard (arrows move time); + and − zoom, below
     // The buttons on the right rail are our own (MapButtons, drawn by App). MapLibre's location control is added for its
     // work (the dot, following), its button hidden (MapButtons.css); its attribution text is shown beside our "i". No zoom buttons: pinch,

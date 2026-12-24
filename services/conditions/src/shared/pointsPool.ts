@@ -5,6 +5,7 @@
 import { Worker } from 'node:worker_threads';
 import type { PointSeries, PointsRequest, TileableWeatherSource } from '@whitelark/core';
 import { OpenMeteoAdapter, RateLimited } from '@whitelark/adapters';
+import { log } from './log';
 
 type Pending = { resolve: (r: PointSeries) => void; reject: (e: Error) => void };
 
@@ -23,7 +24,8 @@ export class PointsPool implements TileableWeatherSource {
     this.workers = Array.from({ length: size }, () => {
       const worker = new Worker(new URL('./pointsWorker.ts', import.meta.url), { workerData: { url } });
       const w = { worker, busy: 0 };
-      worker.on('message', ({ id, result, error }) => {
+      worker.on('message', ({ id, result, error, notice }) => {
+        if (notice) return log.warn(notice.message, notice.about);
         const p = this.pending.get(id);
         if (!p) return;
         this.pending.delete(id);
@@ -33,10 +35,13 @@ export class PointsPool implements TileableWeatherSource {
         p.reject(
           error.rateLimited
             ? new RateLimited(error.message, '', error.retryAfterSec ?? 60)
-            : Object.assign(new Error(error.message), { status: error.status }),
+            : Object.assign(new Error(error.message, { cause: error.cause }), {
+                status: error.status,
+                stack: error.stack,
+              }),
         );
       });
-      worker.on('error', (e) => console.error('points worker:', e));
+      worker.on('error', (err) => log.error('points thread failed', { err }));
       worker.unref();
       return w;
     });

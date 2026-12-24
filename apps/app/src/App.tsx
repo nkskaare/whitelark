@@ -123,6 +123,8 @@ import {
   type WeatherLayerId,
 } from './ui/symbols';
 import { Section } from './ui/Section';
+import { Guard } from './ui/Broken';
+import { tellPackOpen } from './log/diagnostics';
 import { Button, ButtonGroup, Chip } from './ui/Button';
 import { usePerfOpen } from './perf/open';
 import { byTime, getTime, setTime, useTimeLagged, useTimePaced } from './time';
@@ -265,6 +267,10 @@ export function App() {
     closeMap();
     setSettings(t);
   };
+  const closeSettings = () => {
+    setSettings(undefined);
+    setNews(hasUnseenNotes());
+  };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
   // Map layers is a tab of the side panel (`menuOpen`: the panel is open on it). L toggles it; closing it folds the panel.
@@ -323,6 +329,7 @@ export function App() {
   const [marked, setMarked] = useState<'obs' | 'station'>();
   const [photos, setPhotos] = useState<{ photos: Photos; i: number }>();
   const [pack, setPack] = useState<OpenPack>();
+  useEffect(() => tellPackOpen(!!pack), [pack]);
   /** A new offline pack's box, drawn on the map while the offline panel makes one. */
   const [packBox, setPackBox] = useState<BBox>();
   const packBoxOnMap = useMemo(() => packBox && { box: packBox, onChange: setPackBox }, [packBox]);
@@ -1781,7 +1788,9 @@ export function App() {
           available={available}
           onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'map' ? x : 'layers') : pickTab}
         >
-          {sideTab === 'map' ? mapLayersBody : narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
+          <Guard part="side panel" resetOn={sideTab}>
+            {sideTab === 'map' ? mapLayersBody : narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
+          </Guard>
         </SidePanel>
 
         {/* The right rail: settings, then the map's own buttons. The same rail as the side panel's, without a panel. */}
@@ -1848,8 +1857,22 @@ export function App() {
         <Footer
           mode={footer}
           onMode={setFooter}
-          drawer={sheetCard ? undefined : drawer}
-          card={sheetCard ? phoneCard : undefined}
+          drawer={
+            sheetCard || !drawer ? undefined : (
+              <Guard part="graphs" resetOn={tab}>
+                {drawer}
+              </Guard>
+            )
+          }
+          card={
+            sheetCard
+              ? () => (
+                  <Guard part="sheet" resetOn={tab}>
+                    {phoneCard()}
+                  </Guard>
+                )
+              : undefined
+          }
           onlySmall={narrow && !sheetCard}
           slider={(compact) => (
             <TimeSlider
@@ -1879,29 +1902,32 @@ export function App() {
       </div>
 
       {settings && (
-        <Settings
-          tab={settings}
-          onTab={setSettings}
-          onClose={() => {
-            setSettings(undefined);
-            setNews(hasUnseenNotes());
-          }}
-          theme={theme}
-          onTheme={setTheme}
-          windStyle={look.windStyle}
-          onWindStyle={(windStyle) => set({ windStyle })}
-          wind3d={look.wind3d.on}
-          onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
-          avalanche={look.avalanche}
-          onAvalanche={(avalanche) => set(avalanche ? { avalanche, history: true } : { avalanche })}
-          history={look.history}
-          onHistory={(history) => set({ history })}
-          rail={rail}
-          onRail={setRail}
-          legend={legend}
-        />
+        <Guard part="settings" resetOn={settings} onClose={closeSettings}>
+          <Settings
+            tab={settings}
+            onTab={setSettings}
+            onClose={closeSettings}
+            theme={theme}
+            onTheme={setTheme}
+            windStyle={look.windStyle}
+            onWindStyle={(windStyle) => set({ windStyle })}
+            wind3d={look.wind3d.on}
+            onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
+            avalanche={look.avalanche}
+            onAvalanche={(avalanche) => set(avalanche ? { avalanche, history: true } : { avalanche })}
+            history={look.history}
+            onHistory={(history) => set({ history })}
+            rail={rail}
+            onRail={setRail}
+            legend={legend}
+          />
+        </Guard>
       )}
-      {photos && <PhotoViewer photos={photos.photos} start={photos.i} onClose={() => setPhotos(undefined)} />}
+      {photos && (
+        <Guard part="photos" onClose={() => setPhotos(undefined)}>
+          <PhotoViewer photos={photos.photos} start={photos.i} onClose={() => setPhotos(undefined)} />
+        </Guard>
+      )}
       {perfOpen && (
         <Suspense fallback={null}>
           <PerfPanel />

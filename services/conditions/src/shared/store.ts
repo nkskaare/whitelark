@@ -15,6 +15,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { unpackSync } from '@whitelark/core';
 import { asBuffer, compression } from './compression';
+import { log } from './log';
 
 /** `encoding`: the Content-Encoding of a packed file (shared/compression.ts), sent along when it is served. */
 export type PutOptions = { contentType: string; encoding?: string; cacheControl: string };
@@ -132,12 +133,12 @@ export class S3Store implements ObjectStore {
           if (status === 403) return; // a key for the objects only (R2) may not ask about the bucket; a wrong key fails at the first read
           if (status !== 404) throw e;
           await this.s3.send(new CreateBucketCommand({ Bucket: this.cfg.bucket }));
-          console.log(`  + bucket ${this.cfg.bucket}`);
+          log.info('bucket made', { store: this.cfg.bucket });
         }
         return;
       } catch (e) {
         if (attempt >= 12) throw e;
-        console.log(`  … waiting for the store (${(e as Error).message})`);
+        log.warn('waiting for the store', { err: e });
         await new Promise((r) => setTimeout(r, 5000));
       }
     }

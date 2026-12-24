@@ -6,6 +6,7 @@ import { PlaceSearchError, placeSearches } from '@whitelark/adapters';
 import { mergePlaces, placeSources } from '@whitelark/core';
 import { Hono } from 'hono';
 import { error, type App } from './http';
+import { fail, log } from './log';
 
 const DAY = 'public, max-age=86400';
 /** An answer that lacks one of the country's sources, which failed: asked again soon. */
@@ -34,20 +35,19 @@ export const search = new Hono<App>().get('/:region{[a-z]{2}}/:text', async (c) 
     const lists = answers.flatMap((a) => (a.status === 'fulfilled' ? [a.value] : [])),
       failed = answers.flatMap((a) => (a.status === 'rejected' ? [a.reason] : []));
     if (!lists.length) throw failed[0];
-    for (const e of failed) console.error('search', region, 'one source failed', e);
+    for (const err of failed) log.warn('one of the place-name services failed', { region, search: text, err });
     return Response.json(
       { region, places: mergePlaces(lists) },
       { headers: { 'Cache-Control': failed.length ? PARTIAL : DAY } },
     );
   } catch (e) {
     if (e instanceof PlaceSearchError && e.status === 429) {
-      const busy = error(503, 'the place-name service is busy');
+      const busy = fail(c, 'warn', 503, 'the place-name service is busy', { region, err: e });
       busy.headers.set('Retry-After', '60');
       return busy;
     }
     if (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError'))
-      return error(504, 'the place-name service did not answer in time');
-    console.error('search', region, e);
-    return error(502, 'the place-name service failed');
+      return fail(c, 'warn', 504, 'the place-name service did not answer in time', { region, search: text });
+    return fail(c, 'error', 502, 'the place-name service failed', { region, search: text, err: e });
   }
 });

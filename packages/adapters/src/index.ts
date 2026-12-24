@@ -4,6 +4,7 @@ export { OpenMeteoAdapter, OpenMeteoDailyAdapter, windProfile } from './global/o
 export { SeNorgeAdapter } from './norway/senorge';
 export { RainViewerAdapter } from './global/rainviewer';
 export { HttpError, LiveSourceError, PlaceSearchError, RateLimited, USER_AGENT } from './common/http';
+export { onNotice } from './common/notice';
 export { FrostAdapter } from './norway/frost';
 export { HydApiAdapter } from './norway/hydapi';
 export { VegvesenAdapter } from './norway/vegvesen';

@@ -1,0 +1,23 @@
+/* Diagnostics.tsx: the link, the copy button's icon, and the text. */
+.diagnostics a {
+  color: inherit;
+}
+.diagnostics-copy svg {
+  margin-right: 5px;
+}
+.diagnostics-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  font:
+    11px / 1.4 ui-monospace,
+    monospace;
+  color: var(--fg);
+  background: var(--bg);
+  border: var(--bw) solid var(--line);
+  border-radius: 3px;
+  white-space: pre;
+  overflow: auto;
+  resize: vertical;
+}

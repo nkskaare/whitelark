@@ -132,6 +132,7 @@ builds the pack (map, terrain, forecast and avalanche data for the box). See
 | `packages/core`       | Domain types, ports and pure logic: scales, tiles, terrain, sun, routes, snow profiles                               | [README](packages/core/README.md)                  |
 | `packages/adapters`   | One file per upstream API, translating it into core types                                                            | [README](packages/adapters/README.md)              |
 | `packages/windmodel`  | The local wind model's solver, pure TypeScript                                                                       | [README](packages/windmodel/README.md)             |
+| `packages/log`        | The log the app, the Worker and the services share, and what may be in it                                            | [README](packages/log/README.md)                   |
 | `services/conditions` | The builder: weather tiles, daily products, stations and the avalanche data's core files, made ahead into the bucket | [README](services/conditions/README.md)            |
 | `services/ingest`     | Writes one area's conditions bundle, for offline and for running without the stack                                   | [README](services/ingest/README.md)                |
 | `services/wind`       | HTTP service that runs the wind model for a box                                                                      | [README](packages/windmodel/README.md#the-service) |

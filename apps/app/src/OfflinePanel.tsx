@@ -16,6 +16,7 @@ import {
 import { buildBoxPack, unfinishedBuilds, type BoxPackRequest } from './data/packBuild';
 import { opfsPackStore as store, packBytes, type OpenPack, type PackManifest } from './data/packStore';
 import { updatePackWeather } from './data/packWeather';
+import { requestFailed } from './log/log';
 import { mapHandle } from './map/handle';
 import { Button, Chip } from './ui/Button';
 import { InfoTip } from './ui/InfoTip';
@@ -150,6 +151,7 @@ export function OfflinePanel({
       onBox(undefined);
       setName('');
     } catch (e) {
+      requestFailed('offline map did not download', { err: e }, ac.signal);
       if (!ac.signal.aborted) setError(`Download failed: ${e}. Continue it later from where it stopped.`);
     } finally {
       setBuilding(undefined);
@@ -183,6 +185,7 @@ export function OfflinePanel({
       await updatePackWeather(m, () => {}, new AbortController().signal);
       if (active?.manifest.id === m.id) onUse(await store.open(m.id)); // the pack mode reads the new run
     } catch (e) {
+      requestFailed('weather for an offline map did not download', { err: e });
       setError(`Weather update failed: ${e}`);
     } finally {
       setUpdating(undefined);

@@ -16,6 +16,7 @@ import { avalancheSources, observationSources } from '@whitelark/adapters';
 import { asBuffer, compression } from '../shared/compression';
 import { around } from '../shared/config';
 import type { ObjectStore } from '../shared/store';
+import { log } from '../shared/log';
 /** A core file never changes: caches may keep it for good. */
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
@@ -71,9 +72,12 @@ async function write(store: ObjectStore, part: string, core: CorePart, box: BBox
     encoding: compression.encoding,
     cacheControl: IMMUTABLE,
   });
-  console.log(
-    `  ✓ core ${part}: ${core.regions.length} regions, ${core.forecasts.length} forecasts, ${core.observations.length} observations, ${(file.length / 1024).toFixed(0)} KB`,
-  );
+  log.info('core built', {
+    part,
+    source,
+    bytes: file.length,
+    reason: `${core.regions.length} regions, ${core.forecasts.length} forecasts, ${core.observations.length} observations`,
+  });
   return { path, generatedAt, box, source } satisfies CoreEntry;
 }
 
@@ -92,7 +96,7 @@ export async function buildCores(store: ObjectStore, job: CoreJob): Promise<Reco
     if (!a) return undefined;
     const regions = await a.regions(around(job.countries.map((c) => c.bbox))!);
     if (!regions.length) {
-      console.warn(`  ✗ core ${job.source}: no regions; keeping the last ones`);
+      log.warn('core has no regions, keeping the last ones', { source: job.source });
       return undefined;
     }
     const forecasts = await a.forecasts(

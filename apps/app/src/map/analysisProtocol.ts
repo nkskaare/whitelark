@@ -9,6 +9,7 @@
 // so the main thread neither computes nor encodes a tile (docs/PLAN-performance.md, step 4a). Where there is no
 // worker with OffscreenCanvas, the same code runs here. This file is the only part to rewrite for another map engine.
 import * as maplibregl from 'maplibre-gl';
+import { eventError, log } from '../log/log';
 import { getScales, scalesVersion } from '../scales';
 import {
   currentDem,
@@ -74,8 +75,19 @@ function startWorker() {
         demAsked.get(m.rid)?.abort();
       }
     };
+    // It didn't load, or broke outside a tile: what waits for it would wait for ever. From here on this thread draws.
+    w.onerror = (e) => {
+      log.error('terrain worker failed, drawing without it', { err: eventError(e) });
+      w.terminate();
+      worker = undefined;
+      for (const p of waiting.values()) p.reject(new Error('the terrain worker failed'));
+      waiting.clear();
+      for (const ask of demAsked.values()) ask.abort();
+      demAsked.clear();
+    };
     return w;
-  } catch {
+  } catch (err) {
+    log.error('terrain worker did not start, drawing without it', { err });
     return undefined;
   }
 }

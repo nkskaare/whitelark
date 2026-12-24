@@ -5,7 +5,7 @@ import { scaleColor, type Scale } from '@whitelark/core';
 import type { WindModelResult } from '../windModel';
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 export function addWindModelLayers(m: MlMap) {
   m.addSource('cfd-img', {

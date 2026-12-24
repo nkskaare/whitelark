@@ -13,7 +13,8 @@
   // S3_SECRET_ACCESS_KEY are secrets, set once (README.md, "The bucket"); locally Docker Compose passes them.
   // Cloudflare's request logs, kept 7 days. The query is left out (the box around a tapped point); the sender's IP address
   // is taken out by a rule on the domain (README.md, "Request logs").
-  "observability": { "enabled": true, "redact_query_string": true },
+  // Issues groups the Worker's equal errors (src/log.ts) in the dashboard and can notify (README.md, "Errors").
+  "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
   "assets": {
     // Built by `pnpm --filter @whitelark/app build` (deploy.sh does it).
     "directory": "../../apps/app/dist",

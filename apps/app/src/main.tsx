@@ -8,7 +8,9 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { queryClient } from './data/query';
+import { catchUncaught, log } from './log/log';
 import './App.css';
+import { AppGuard } from './ui/Broken';
 import { DISCLAIMER_OFF, DisclaimerGate, disclaimerAccepted } from './ui/Disclaimer';
 import { installHaptics } from './ui/haptics';
 import './touch.css';
@@ -25,5 +27,12 @@ function Root() {
   );
 }
 
+catchUncaught();
+log.info('app started');
 installHaptics();
-createRoot(document.getElementById('root')!).render(<Root />);
+// The error pages (ui/Broken) write their own log line; React's own report would be the same error twice.
+createRoot(document.getElementById('root')!, { onCaughtError: () => {} }).render(
+  <AppGuard>
+    <Root />
+  </AppGuard>,
+);

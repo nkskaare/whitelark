@@ -12,7 +12,8 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1185.0",
     "@whitelark/adapters": "workspace:*",
-    "@whitelark/core": "workspace:*"
+    "@whitelark/core": "workspace:*",
+    "@whitelark/log": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24",

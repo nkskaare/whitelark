@@ -6,6 +6,7 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/core packages/core
 COPY packages/adapters packages/adapters
+COPY packages/log packages/log
 COPY services/conditions services/conditions
 RUN pnpm install --frozen-lockfile --filter @whitelark/conditions...
 WORKDIR /repo/services/conditions

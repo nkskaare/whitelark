@@ -3,6 +3,7 @@
 // (gzip): copying them unpacked costs more than the fit. With no workers it runs in the process.
 import { Worker } from 'node:worker_threads';
 import { fitFiles, type FitInput } from '../products/fitJob';
+import { log } from './log';
 
 export class FitPool {
   private workers: { worker: Worker; busy: number }[];
@@ -18,9 +19,9 @@ export class FitPool {
         if (!p) return;
         this.pending.delete(id);
         w.busy--;
-        error ? p.reject(new Error(error)) : p.resolve(out);
+        error ? p.reject(error) : p.resolve(out);
       });
-      worker.on('error', (e) => console.error('fit worker:', e));
+      worker.on('error', (err) => log.error('fitting thread failed', { err }));
       worker.unref();
       return w;
     });

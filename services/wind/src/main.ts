@@ -6,10 +6,15 @@
 //
 // from/speed: wind set by hand (10 m above ground) instead of the forecast. Answers are cached by their inputs.
 import { createServer } from 'node:http';
-import { windProfile } from '@whitelark/adapters';
+import { onNotice, windProfile } from '@whitelark/adapters';
 import type { WindProfile } from '@whitelark/core';
 import { boxCorners, meanWind, solveBox, streamlines, uniformInflow, type Inflow } from '@whitelark/windmodel';
+import { logUncaught, nodeLogger } from '@whitelark/log/node';
 import { elevationSampler } from './dem';
+
+const log = nodeLogger({ service: 'wind' });
+logUncaught(log);
+onNotice((message, about) => log.warn(message, about));
 
 const PORT = Number(process.env.PORT ?? 5200);
 const CELLS = Number(process.env.WIND_CELLS ?? 128);
@@ -108,8 +113,11 @@ createServer(async (req, res) => {
     const body = JSON.stringify(await job);
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(body);
   } catch (e) {
+    // Asked with no place: the app only wants to know whether there is a wind service here.
+    if (q.has('lat'))
+      log.warn('wind not solved', { endpoint: '/wind', status: 400, model: q.get('model') ?? undefined, err: e });
     res
       .writeHead(400, { 'Content-Type': 'application/json' })
       .end(JSON.stringify({ error: String((e as Error).message ?? e) }));
   }
-}).listen(PORT, () => console.log(`wind service on http://localhost:${PORT}/wind (${CELLS} cells a side)`));
+}).listen(PORT, () => log.info(`wind service on http://localhost:${PORT}/wind`, { reason: `${CELLS} cells a side` }));

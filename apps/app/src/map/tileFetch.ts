@@ -14,6 +14,7 @@ import {
 } from '@whitelark/core';
 import { PMTiles } from 'pmtiles';
 import { DATA_BASE } from '../data/base';
+import { requestFailed } from '../log/log';
 
 const TILESETS_BASE = `${DATA_BASE}/api/tilesets`,
   RELAY_BASE = `${DATA_BASE}/api/relay`;
@@ -49,6 +50,7 @@ async function ourApiTile(address: string, h: Health, signal?: AbortSignal): Pro
     if (performance.now() >= h.downUntil) {
       h.pause = Math.min(LAST_PAUSE_MS, h.pause * 2 || FIRST_PAUSE_MS);
       h.downUntil = performance.now() + h.pause;
+      requestFailed('our map tiles did not load, pausing', { err: e, part: h === relayHealth ? 'relay' : 'tilesets' });
     }
     throw new ApiDown(h.downUntil);
   }

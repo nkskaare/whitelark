@@ -17,7 +17,18 @@ import {
   type WeatherModelSource,
   type WeatherVariable,
 } from '@whitelark/core';
-import { OpenMeteoAdapter, avalancheSources, dailySources as makeDaily, observationSources } from '@whitelark/adapters';
+import {
+  OpenMeteoAdapter,
+  avalancheSources,
+  dailySources as makeDaily,
+  observationSources,
+  onNotice,
+} from '@whitelark/adapters';
+import { logUncaught, nodeLogger } from '@whitelark/log/node';
+
+const log = nodeLogger({ service: 'ingest' });
+logUncaught(log);
+onNotice((message, about) => log.warn(message, about));
 
 // Wiring: the sources come from the registry (packages/core/src/sources.ts); add a source there, not here.
 const avalanche: AvalancheForecastSource = avalancheSources()[0];
@@ -58,11 +69,11 @@ async function attempt<T>(source: string, errors: AreaBundle['errors'], fn: () =
   const t0 = Date.now();
   try {
     const r = await fn();
-    console.log(`  ✓ ${source} (${Date.now() - t0} ms)`);
+    log.info('source read', { source, ms: Date.now() - t0 });
     return r;
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    console.warn(`  ✗ ${source}: ${message}`);
+    log.warn('source failed', { source, err: e, ms: Date.now() - t0 });
     errors.push({ source, message });
     return fallback;
   }
@@ -78,7 +89,7 @@ async function main() {
   const areaId = process.argv[2] ?? AREAS[0].id;
   const area = AREAS.find((a) => a.id === areaId);
   if (!area) throw new Error(`Unknown area ${areaId}. Known: ${AREAS.map((a) => a.id).join(', ')}`);
-  console.log(`Ingesting ${area.name}`);
+  log.info('ingesting', { region: area.id });
 
   const errors: AreaBundle['errors'] = [];
   const today = new Date();
@@ -188,12 +199,16 @@ async function main() {
   for (const old of [`${area.id}.json`, `${area.id}.json.gz`]) await rm(resolve(OUT_DIR, old), { force: true });
 
   const total = parts.reduce((s, p) => s + p.bytes, 0);
-  console.log(`Wrote ${dir}/ (${(total / 1024).toFixed(0)} KB in ${parts.length} parts):`);
-  for (const p of parts) console.log(`  ${(p.bytes / 1024).toFixed(0).padStart(5)} KB  ${p.id}`);
-  console.log(`  ${regions.length} regions, ${forecasts.length} forecasts, ${core.observations.length} observations`);
+  for (const p of parts) log.info('part written', { part: p.id, bytes: p.bytes });
+  log.info('bundle written', {
+    region: area.id,
+    count: parts.length,
+    bytes: total,
+    reason: `${regions.length} regions, ${forecasts.length} forecasts, ${core.observations.length} observations`,
+  });
 }
 
-main().catch((e) => {
-  console.error(e);
+main().catch((err) => {
+  log.error('ingest failed', { err });
   process.exit(1);
 });

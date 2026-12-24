@@ -20,27 +20,40 @@
   <body>
     <div id="root"></div>
     <script>
-      // Early error reporter (plain script, so it also catches errors while modules load). On a phone there is
-      // no dev console: log errors as text (Capacitor forwards console to Xcode) and show them on screen.
+      // The app can't start: a file that didn't load, or a browser too old for it. A plain script, so it also catches errors
+      // while the modules load. It says so in plain words, only while nothing of the app is on the screen; from then on the
+      // app has its own log and error pages (src/log, src/ui/Broken.tsx). The console gets the details as text, which
+      // Capacitor passes on to Xcode.
       (function () {
-        function show(msg) {
-          console.error(msg);
-          var el = document.getElementById('boot-errors');
-          if (!el) {
-            el = document.createElement('pre');
-            el.id = 'boot-errors';
-            el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;max-height:40vh;overflow:auto;' +
-              'background:#fee;color:#900;font:11px monospace;padding:8px;border-radius:6px;white-space:pre-wrap';
-            document.body.appendChild(el);
-          }
-          el.textContent += msg + '\n';
+        var root = document.getElementById('root');
+        function failed(details) {
+          if (root.childElementCount) return;
+          console.error(details);
+          if (document.getElementById('boot-failed')) return;
+          var box = document.createElement('div');
+          box.id = 'boot-failed';
+          box.setAttribute('role', 'alert');
+          box.style.cssText = 'max-width:30em;margin:15vh auto 0;padding:0 20px;font:16px/1.5 system-ui,sans-serif';
+          box.innerHTML = '<h1 style="font-size:20px">Whitelark could not start</h1>' +
+            '<p>A part of the app did not load, or this browser is too old for it. Check the connection and try again. ' +
+            'If that does not help, update the browser. What you have saved is still on this device.</p>' +
+            '<p><button type="button" style="font:inherit;padding:8px 16px">Try again</button></p>' +
+            '<details><summary>Details</summary><pre style="white-space:pre-wrap;font-size:12px"></pre></details>';
+          box.querySelector('button').onclick = function () { location.reload(); };
+          box.querySelector('pre').textContent = details;
+          document.body.appendChild(box);
+          // It got going after all (an error that didn't stop it).
+          new MutationObserver(function (_, o) { box.remove(); o.disconnect(); }).observe(root, { childList: true });
         }
+        // `true`: a script that didn't load tells only itself, not the window.
         window.addEventListener('error', function (e) {
-          show('Error: ' + e.message + ' @ ' + e.filename + ':' + e.lineno + (e.error && e.error.stack ? '\n' + e.error.stack : ''));
-        });
+          if (e.target && e.target.tagName) {
+            if (e.target.tagName === 'SCRIPT') failed('Did not load: ' + e.target.src);
+          } else failed(e.message + ' @ ' + e.filename + ':' + e.lineno + (e.error && e.error.stack ? '\n' + e.error.stack : ''));
+        }, true);
         window.addEventListener('unhandledrejection', function (e) {
           var r = e.reason;
-          show('Unhandled: ' + (r && r.stack ? r.stack : String(r)));
+          failed(r && r.stack ? r.stack : String(r));
         });
       })();
     </script>

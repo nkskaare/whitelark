@@ -5,6 +5,7 @@ import type { Station, StationLatest, StationSeries, StationValues } from '@whit
 import { queryOptions } from '@tanstack/react-query';
 import { CONDITIONS_API } from './conditions';
 import { queryClient } from './query';
+import { requestFailed } from '../log/log';
 
 const CACHE = 'whitelark-stations-v1';
 
@@ -15,7 +16,8 @@ async function getJson<T>(path: string, keep: boolean): Promise<T | undefined> {
     if (!res.ok) throw new Error(String(res.status));
     if (keep) await (await caches.open(CACHE)).put(url, res.clone());
     return (await res.json()) as T;
-  } catch {
+  } catch (err) {
+    requestFailed('stations did not load', { err });
     if (!keep) return undefined;
     const hit = await (await caches.open(CACHE)).match(url);
     return hit ? ((await hit.json()) as T) : undefined;
