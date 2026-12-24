@@ -43,6 +43,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
 import { queryClient } from './query';
+import { eventError, log, requestFailed } from '../log/log';
 
 /** The service, through the dev server's proxy (vite.config.ts) or the native app's data host. */
 export const CONDITIONS_API = `${DATA_BASE}/api/conditions`;
@@ -88,10 +89,15 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
   }
   try {
     const res = await fetch(url, immutable ? {} : { cache: 'no-cache' });
-    if (!res.ok) return immutable ? undefined : cache.match(url);
+    if (!res.ok) {
+      // A tile with nothing in it, or not built yet, is a 404: as it should be.
+      if (res.status !== 404) requestFailed('conditions answered with an error', { status: res.status });
+      return immutable ? undefined : cache.match(url);
+    }
     await cache.put(url, res.clone());
     return res;
-  } catch {
+  } catch (err) {
+    requestFailed('conditions did not answer', { err });
     return cache.match(url); // offline: the last copy
   }
 }
@@ -210,8 +216,17 @@ function decode(bytes: ArrayBuffer): Promise<TileGrid | undefined> {
   if (!worker) {
     worker = new Worker(new URL('./tileWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => {
+      if (e.data.error) log.warn('weather tile unreadable', { err: e.data.error });
       waiting.get(e.data.id)?.(e.data);
       waiting.delete(e.data.id);
+    };
+    // It didn't load, or broke outside a tile: what waits for it would wait for ever. The next tile starts a new one.
+    worker.onerror = (e) => {
+      log.error('weather tile worker failed', { err: eventError(e) });
+      worker?.terminate();
+      worker = undefined;
+      for (const done of waiting.values()) done({});
+      waiting.clear();
     };
   }
   const id = nextId++;

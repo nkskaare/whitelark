@@ -3,6 +3,7 @@
 import type { BBox } from '@whitelark/core';
 import type { LineFeature } from '../common/geojson';
 import { LiveSourceError, USER_AGENT } from '../common/http';
+import { notice } from '../common/notice';
 
 const BASE = 'https://api3.geo.admin.ch/rest/services/api/MapServer';
 /** The API's most in one answer. */
@@ -38,7 +39,7 @@ export class GeoAdminLines {
       out.push(...found);
       if (found.length < PAGE) return out;
     }
-    console.warn(`${layer}: more than ${MAX_PAGES * PAGE} routes in one box; the rest left out`);
+    notice('too many routes in one box, the rest left out', { source: layer, reason: `more than ${MAX_PAGES * PAGE}` });
     return out;
   }
 

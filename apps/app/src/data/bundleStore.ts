@@ -12,6 +12,7 @@ import {
 } from '@whitelark/core';
 import { DATA_BASE } from './base';
 import { compression } from './compression';
+import { requestFailed } from '../log/log';
 
 export type LoadedBundle = {
   bundle: AreaBundle;
@@ -96,6 +97,7 @@ export const cacheApiBundleStore: BundleStore = {
         if (req.url.includes(`/data/${areaId}/`) && !keep.has(req.url)) await cache.delete(req);
       return { bundle: assemble(index, parts), from: 'network', index, kept: [...parts.keys()].map((p) => p.id) };
     } catch (e) {
+      requestFailed('area data did not load, looking for the saved copy', { err: e });
       const hit = await cache.match(`${base}/index.json`);
       if (!hit) throw new Error(`No data for ${areaId}: offline and no saved copy (${e})`);
       const index: BundleIndex = await hit.json();

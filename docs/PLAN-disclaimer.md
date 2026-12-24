@@ -22,3 +22,5 @@ shows data and estimates, not advice. Raised 2026-12-09 (PLAN-layers.md, reminde
 ## Status
 
 - 2026-12-10: plan written; decisions confirmed; built (steps 1–4).
+- 2026-12-23: `VITE_DISCLAIMER=off` skips the gate on the dev server only. When usage counts are built, the text gets a
+  point about them and a new version (`docs/PLAN-usage.md`).

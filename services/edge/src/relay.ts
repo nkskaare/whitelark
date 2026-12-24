@@ -4,8 +4,9 @@
 // (`mapKeys`); Cloudflare's cache in front (worker.ts), keyed by our own address, so a key never shows in it. Maps rarely change, so a tile is kept 30 days: each is asked
 // of the provider about once a month per data centre, which keeps our load on them small.
 import { createMaps, relays as namedRelays, upstreamTileUrl, type MapKeys, type RelayTiles } from '@whitelark/core';
-import { Hono } from 'hono';
-import { error, send, type App, type Env } from './http';
+import { Hono, type Context } from 'hono';
+import { send, type App, type Env } from './http';
+import { fail } from './log';
 
 const MONTH = 'public, max-age=2592000',
   DAY = 'public, max-age=86400';
@@ -35,19 +36,32 @@ export const relay = (upstream: Upstream) =>
     const { name } = c.req.param(),
       set = relaysFor(c.env).get(name);
     if (!set) return c.notFound();
-    return tile(upstream, set, +c.req.param('z'), +c.req.param('x'), +c.req.param('y'));
+    return tile(c, upstream, set, +c.req.param('z'), +c.req.param('x'), +c.req.param('y'));
   });
 
 const none = () =>
   send(new TextEncoder().encode('No tile here'), { gzip: false, cache: DAY, type: 'text/plain', status: 404 });
 
-async function tile(upstream: Upstream, set: RelayTiles, z: number, x: number, y: number): Promise<Response> {
+async function tile(
+  c: Context<App>,
+  upstream: Upstream,
+  set: RelayTiles,
+  z: number,
+  x: number,
+  y: number,
+): Promise<Response> {
   if (z < (set.minzoom ?? 0) || z > set.maxzoom || x >= 2 ** z || y >= 2 ** z) return none();
-  const res = await upstream(upstreamTileUrl(set, z, x, y)).catch(() => undefined);
-  if (!res) return error(502, 'the map provider did not answer');
+  const source = c.req.param('name');
+  let res: Response;
+  try {
+    res = await upstream(upstreamTileUrl(set, z, x, y));
+  } catch (err) {
+    return fail(c, 'warn', 502, 'the map provider did not answer', { source, err });
+  }
   if (res.status === 404) return none();
   const type = res.headers.get('Content-Type') ?? '';
   // Not a tile (an error page served as 200, a rate limit): not kept, so the next request asks again.
-  if (!res.ok || !type.startsWith('image/')) return error(502, `the map provider answered ${res.status}`);
+  if (!res.ok || !type.startsWith('image/'))
+    return fail(c, 'warn', 502, `the map provider answered ${res.status}`, { source });
   return send(await res.arrayBuffer(), { gzip: false, cache: MONTH, type });
 }

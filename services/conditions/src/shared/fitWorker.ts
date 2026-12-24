@@ -9,6 +9,6 @@ parentPort!.on('message', ({ id, input }: { id: number; input: FitInput }) => {
       out = fitted && new Uint8Array(fitted);
     parentPort!.postMessage({ id, out }, out ? [out.buffer] : []);
   } catch (e) {
-    parentPort!.postMessage({ id, error: (e as Error).message });
+    parentPort!.postMessage({ id, error: e }); // with its stack: errors can be sent
   }
 });

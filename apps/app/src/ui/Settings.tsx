@@ -36,6 +36,7 @@ import { FEATURE_INFO, SCALE_USERS, WEATHER_INFO } from './layerInfo';
 import { WIND_STYLES } from './LayerPanel';
 import { AspectKey, LegendNow, RadarKey, ScaleKey, SunKey, ThresholdKey, type LegendProps } from './Legend';
 import { ScaleEditor } from './ScaleEditor';
+import { DiagnosticsSettings } from './Diagnostics';
 import { DisclaimerSettings } from './Disclaimer';
 import {
   FIELD_SYMBOLS,
@@ -505,6 +506,7 @@ function Advanced(p: { onClose: () => void }) {
       >
         Open the performance check
       </button>
+      <DiagnosticsSettings />
     </>
   );
 }

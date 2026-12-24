@@ -29,6 +29,7 @@ import {
 } from '@whitelark/core';
 import { compression } from './compression';
 import type { ObjectStore } from './store';
+import { log } from './log';
 
 /** A set being written by the builder: readable here at once, by others once committed. */
 export interface TileSetWriter {
@@ -62,7 +63,8 @@ async function prune(store: ObjectStore, kind: TileSet['kind'], name: string, ke
   const prefix = `${kind}/${name}/`;
   const keys = new Set(keep.map((t) => timeFolder(kind, name, t).slice(prefix.length, -1)));
   for (const k of await store.children(prefix)) {
-    if (!keys.has(k)) console.log(`  − ${name} ${k}: ${await store.deletePrefix(`${prefix}${k}/`)} objects deleted`);
+    if (!keys.has(k))
+      log.info('old tiles deleted', { part: name, run: k, count: await store.deletePrefix(`${prefix}${k}/`) });
   }
 }
 

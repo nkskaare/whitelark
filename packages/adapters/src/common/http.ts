@@ -1,4 +1,6 @@
 // Shared HTTP helper. MET and NVE ask clients to identify themselves.
+import { notice } from './notice';
+
 export const USER_AGENT = 'whitelark/0.1 (+https://whitelark.app)';
 
 export class HttpError extends Error {
@@ -75,7 +77,7 @@ export async function getText(
         wait,
       );
     }
-    console.warn(`  rate limited by ${new URL(url).host}, retrying in ${wait} s`);
+    notice('rate limited, waiting', { source: new URL(url).host, reason: `trying again in ${wait} s` });
     await sleep(wait * 1000);
     return getText(url, init, retries429 - 1, encoding);
   }

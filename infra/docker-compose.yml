@@ -47,6 +47,8 @@ services:
       S3_ACCESS_KEY_ID: whitelark
       S3_SECRET_ACCESS_KEY: whitelark-local-only
       CACHE_DIR: /tmp/conditions
+      # How much is logged: debug, info, warn or error (infra/README.md, "Reading the log").
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       # Models to build, comma-separated; empty: all.
       BUILD_MODELS: ${BUILD_MODELS:-}
       # Hours between a model's built runs, at least (met-nordic:3); empty: every new run (infra/README.md, "A small machine").
@@ -73,6 +75,7 @@ services:
       WIND_ORIGIN: ${WIND_ORIGIN:-http://host.docker.internal:5200}
       # For place search: a contact (e-mail or URL) in the User-Agent geo.admin.ch asks for. Unset: whitelark.app's.
       SEARCH_CONTACT: ${SEARCH_CONTACT:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     ports: ["${WORKER_PORT:-8787}:8787"]
     depends_on: [storage]
     restart: unless-stopped

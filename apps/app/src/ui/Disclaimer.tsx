@@ -8,6 +8,12 @@ import './Disclaimer.css';
 export const DISCLAIMER_VERSION = 1;
 const KEY = 'whitelark.disclaimer';
 
+/**
+ * No gate, for development: `VITE_DISCLAIMER=off` (apps/app/README.md). Only on the dev server: a site built on the same
+ * machine always asks.
+ */
+export const DISCLAIMER_OFF = import.meta.env.DEV && import.meta.env.VITE_DISCLAIMER === 'off';
+
 /** When this device accepted the current text (ms), if it has. */
 export function disclaimerAccepted(): number | undefined {
   try {

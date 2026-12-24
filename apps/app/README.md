@@ -11,6 +11,9 @@ The dev server proxies `/api` to the Worker (8787, `services/edge` in Docker Com
 whitelark.app: the conditions, our map tile sets, and the wind model, which the Worker passes on to the wind service
 (`pnpm wind`, 5200). Where no wind service answers, the wind model's tab is hidden (`windServed` in `windModel.ts`).
 
+To skip the disclaimer while developing, start with `VITE_DISCLAIMER=off pnpm dev`, or put `VITE_DISCLAIMER=off` in
+`apps/app/.env.development.local` (git ignores it). It works on the dev server only: a built site always asks.
+
 ## Where the data comes from
 
 - **Weather tiles** built ahead by the conditions builder for each region ([services/conditions](../../services/conditions/README.md))
@@ -240,6 +243,21 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   F footer · / or Ctrl/⌘ K search · ? legend · , settings · Esc close.
 - **Disclaimer** (`ui/Disclaimer.tsx`): accepted once per device and per version of its text, before the map loads.
 - Stored in localStorage under `whitelark.*`.
+
+**Errors and the log** (`log/`, `ui/Broken.tsx`, `docs/PLAN-logging.md`): what goes wrong is kept on the device, the last
+300 lines for at most 7 days (`whitelark.log.lines`), and never sent. Settings → Advanced → Diagnostics copies, shows or
+clears it, under a few lines on the version, browser and device. Nothing in it says who the person is or where they looked
+(`packages/log`).
+
+- **When drawing fails:** a card, the side panel or the settings say so in their place and the map goes on (`Guard`). If the
+  whole app fails, a page offers to reload, also with the standard view, and to copy the diagnostics (`AppGuard`). If it
+  can't start at all, the script in `index.html` says so.
+- **What is logged:** uncaught errors, failed queries (`data/query.ts`), requests the app carries on without
+  (`requestFailed`; offline only at `debug`), MapLibre's errors, and the two workers.
+- **While developing:** `localStorage['whitelark.log'] = 'debug'` and a reload shows every line in the console, as the dev server
+  does.
+- **A stack from the built app** names joined files (`index-BUePHtaZ.js:1:234567`). Check out the commit in the diagnostics, then
+  `pnpm --filter @whitelark/app where '<stack>'` prints our own files and lines (`--native` for the iOS app).
 
 **Performance check** (`perf/`, `docs/PLAN-performance.md`): open with `?perf` or Settings → Advanced. Six fixed actions,
 how long each blocked the app and how many frames it dropped, against a saved baseline.

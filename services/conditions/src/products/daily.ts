@@ -26,6 +26,7 @@ import { OpenMeteoDailyAdapter, SeNorgeAdapter, dailySources } from '@whitelark/
 import { config, publicApi } from '../shared/config';
 import { getJsonObject, putJsonObject } from '../shared/store';
 import type { Context } from '../shared/context';
+import { log } from '../shared/log';
 
 type Product = {
   source: TileableDailySource;
@@ -136,8 +137,7 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
         fetched++;
         points += want.length;
       } catch (e) {
-        failed++;
-        console.warn(`  ✗ ${product.id} ${tileKey(id)}: ${(e as Error).message}`);
+        if (++failed <= 5) log.warn('tile failed', { product: product.id, tile: tileKey(id), err: e });
       }
     });
     if (p.source instanceof SeNorgeAdapter) await putJsonObject(ctx.store, noCellKey, p.source.pointsWithoutCell);
@@ -165,9 +165,16 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
     throw e;
   }
   const w = await set.commit();
-  console.log(
-    `  ✓ ${product.id} ${dayKey(day)}: ${fetched} tiles fetched (${points} points), ${failed} failed, ${made.size - fetched} fitted, ${((Date.now() - t0) / 1000).toFixed(0)} s, written ${w.tiles} tiles (${ctx.tileStorage.kind})`,
-  );
+  log[failed ? 'warn' : 'info']('daily product built', {
+    product: product.id,
+    run: dayKey(day),
+    count: w.tiles,
+    bytes: w.bytes,
+    ms: Date.now() - t0,
+    fetched,
+    fitted: made.size - fetched,
+    reason: failed ? `${failed} tiles failed` : undefined,
+  });
   return {
     day,
     days: [day],

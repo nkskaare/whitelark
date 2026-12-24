@@ -10,7 +10,7 @@ Open-Meteo, seNorge, SMHI or RainViewer formats. A folder per provider's country
 - `austria/`: `tawes`, `lwdtirol`, `snowgrid` (GeoSphere's daily snow model: snow depth at points, to yesterday)
 - `europe/`: `eaws` (the avalanche bulletins of EAWS's members, one adapter for all: today the Austrian services and
   the Euregio, as `eaws-at`)
-- `common/`: `http`, `xml`, `grid`, `caaml` (the CAAML v6 bulletin format, for `slf` and `eaws`)
+- `common/`: `http`, `notice` (what an adapter has to say, for a service's log), `xml`, `grid`, `caaml` (the CAAML v6 bulletin format, for `slf` and `eaws`)
 
 `registry.ts` makes them. Tests in `test/<folder>/`, with saved real responses in `test/fixtures/` (personal names
 removed).

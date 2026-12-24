@@ -101,6 +101,7 @@ We copy that idea: ship numbers, render on the device. That's also what makes it
 apps/app            Vite + React + MapLibre GL JS + Capacitor (web, iOS, Android)
 packages/core       domain types, ports, bundle format, terrain + danger logic (pure)
 packages/adapters   one file per upstream API, by provider's country: global/, norway/, sweden/ (+ common/)
+packages/log        the log all programs share (pino), and what may be in a line
 services/ingest     TS worker: Varsom + regObs + MET → bundles
 pipeline/terrain    Python: DEM → terrain-RGB PMTiles + slope/aspect/elevation PMTiles; base map packs
 ```

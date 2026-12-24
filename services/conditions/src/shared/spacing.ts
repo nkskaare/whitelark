@@ -1,12 +1,13 @@
 // How often a model is built: a minimum spacing between built runs, for a machine that can't build every run in time
 // (BUILD_MIN_HOURS). Pure, so the rule is tested without a store or a source (test/spacing.test.ts).
 import { TILE_FORMAT, type BBox, type ManifestModel } from '@whitelark/core';
+import { log } from './log';
 
 /**
  * Hours per model from the setting's text, `met-nordic:3,icon-ch:6`. An entry that isn't a model and a number above 0
  * is left out and named in a warning: a typo must not stop the builder.
  */
-export function parseMinHours(text = '', warn: (message: string) => void = console.warn): Record<string, number> {
+export function parseMinHours(text = '', warn: (message: string) => void = log.warn): Record<string, number> {
   const out: Record<string, number> = {};
   for (const entry of text.split(',').map((s) => s.trim())) {
     if (!entry) continue;

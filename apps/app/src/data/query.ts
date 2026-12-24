@@ -1,9 +1,15 @@
 // The app's one query client (TanStack Query, docs/PLAN-query.md): what the app loads, by key, held in memory. The
 // storage under it stays ours: tiles, core files and the last manifest in the Cache API (conditions.ts), map packs in
 // OPFS. Each kind of data has its query next to the code that loads it (`manifestQuery` in conditions.ts, …).
-import { QueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient } from '@tanstack/react-query';
+import { requestFailed } from '../log/log';
 
 export const queryClient = new QueryClient({
+  // Every query that failed, in one place. Only the kind of data (the key's first word): the rest of a key can be what was
+  // searched for, or where.
+  queryCache: new QueryCache({
+    onError: (err, query) => requestFailed('data did not load', { part: String(query.queryKey[0]), err }),
+  }),
   defaultOptions: {
     queries: {
       // Our fetchers answer from the Cache API when offline, so they run whatever the browser says about the network
