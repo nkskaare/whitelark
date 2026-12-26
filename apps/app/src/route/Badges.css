@@ -1,7 +1,40 @@
-/* Hearts by a tag (Badges.tsx). */
-.hearts {
+/* Badges and hearts by a tag, and the list on one's own page (Badges.tsx). */
+.hearts,
+.person-badge {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   white-space: nowrap;
+}
+.person-badge {
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-list {
+  h4 {
+    margin: 10px 0 2px;
+  }
+  ul {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 20px auto 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--soft);
+    color: var(--muted);
+  }
+  li.has {
+    color: inherit;
+    font-weight: 600;
+  }
+  .takes {
+    font-size: 12px;
+    font-weight: 400;
+    text-align: right;
+  }
 }

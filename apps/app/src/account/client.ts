@@ -3,6 +3,7 @@ import type {
   AccountExport,
   Moderation,
   ModeratorAct,
+  OwnStanding,
   Profile,
   ProfileChange,
   Report,
@@ -42,8 +43,8 @@ export class AccountError extends Error {
   }
 }
 
-/** The user's own shared routes, and whether they look after everyone's. `person`: the id others know them by, once they have shared something. */
-export type Shared = { routes: SharedRoute[]; person?: string; moderator: boolean };
+/** The user's own shared routes, and whether they look after everyone's. `own`: the id others know them by, with their hearts and badges, once they have shared something. */
+export type Shared = { routes: SharedRoute[]; own?: { person: string; standing: OwnStanding }; moderator: boolean };
 
 /** What the server says: it has no accounts, nobody is signed in, or who is. */
 export type Session = 'no accounts' | undefined | { email: string };
@@ -137,8 +138,11 @@ export function accountClient(base: string, token?: TokenStore, send: typeof fet
       if (res.status === 404) return null;
       if (!res.ok) throw refusal(res, got?.code);
       if (!Array.isArray(got?.shared)) throw new AccountError('failed');
-      const person = typeof got.person === 'string' ? got.person : undefined;
-      return { routes: got.shared as SharedRoute[], person, moderator: got.moderator === true };
+      const own =
+        typeof got.person === 'string' && got.standing
+          ? { person: got.person, standing: got.standing as OwnStanding }
+          : undefined;
+      return { routes: got.shared as SharedRoute[], own, moderator: got.moderator === true };
     },
 
     /** Something is wrong with a shared route: from anyone, signed in or not. */

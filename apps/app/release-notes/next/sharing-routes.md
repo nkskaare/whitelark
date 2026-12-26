@@ -2,4 +2,5 @@
   live, and stop sharing at any time.
 - Routes shared by others are on the map with the ready-made ones, those with the most hearts first. Tap the tag to see
   everything that person shares. "Shared by users" under Routes turns them off.
+- The hearts your shared routes get add up and bring badges, from First tracks to Golden eagle. Yours are under Settings → Account.
 - Report a route or a person when something is wrong, or hide everything a person shares.

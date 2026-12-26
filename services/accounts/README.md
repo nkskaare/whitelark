@@ -14,6 +14,7 @@ address and one cookie. This Worker has no public address.
 - `src/shared.ts`: routes people share (`POST /api/account/shared/<list|add|edit|remove>`, `docs/PLAN-sharing.md`). Off unless `SHARING=on`.
 - `src/everyone.ts`: what anyone may read of them (`GET /api/routes/user/…`): the routes in a map square, one whole route, and one person's.
   It never knows who asks, as the main Worker passes these on without the cookie, and it must never answer an account's id or address.
+- `src/standing.ts`: the hearts on all of a person's shared routes, and the badges they bring. Counted when asked for, not stored.
 - `src/reports.ts`: reports on shared routes and on people (`POST /api/account/report`, open to anyone) and the moderators' list
   (`POST /api/account/moderate`). `MODERATORS`: the e-mail addresses of the accounts that may use it, comma-separated; they get a
   mail once a day at most. `SHARING_BLOCKED`: more words that can't be used, comma-separated.

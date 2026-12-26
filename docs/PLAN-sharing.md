@@ -1,7 +1,7 @@
 # Plan: sharing routes
 
-Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 to 3 are built** ("What step 1
-settled", and 2 and 3), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
+Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 to 4 are built** ("What step 1
+settled", and 2 to 4), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
 
 Share a route of your own, for anyone to find on the map, open and give a heart. The hearts your routes get add up, and
 bring badges. The aim: **make it worth sharing good routes.** It builds on accounts (`docs/PLAN-accounts.md`), with their
@@ -184,6 +184,24 @@ sharing, the route is checked against official maps, country by country, where a
 - **Hiding a person** takes their routes off your map at once.
 - **Signed out,** "Share" shows where the server has sharing, and opens signing in.
 - **`SHARING=on` can't be deployed without `MODERATORS`.**
+
+### What step 4 settled
+
+- **Code:** the badges and their rules in `packages/core/src/badges.ts`, the counting in `services/accounts/src/standing.ts`, and in the app
+  `route/Badges.tsx`, `route/standing.ts` and `account/OwnHearts.tsx`.
+- **Where they show:** the badge beside the tag on a route's card, the total and the badge on the person's page, and under Settings → Account. Your own
+  page has the whole list, with what each takes and how far the next one is. Not on the map or in the list of routes under a tap.
+- **Two numbers:** the total has every heart but your own. The badges count at most three from each person, so "38 of 50" can be less than the
+  total; the "i" by the list says why.
+- **New ground:** no older shared route that others can see goes through any of the map squares (about 9 km wide in Norway) this one
+  touches. Brushing an empty square with a long route isn't enough. Ready-made routes from other sources don't count as being there first.
+- **All year round** takes two routes, so that one marked for every month doesn't do. The months are the author's, or those usual for
+  the activity; a climb without months counts for neither.
+- **News:** a dot on the settings button when there is a new badge, which then opens Settings → Account. There it says which, and how many hearts
+  since last time. What you have been told is a synced setting (`heartsSeen`), so you are told on one device only. A badge that is lost and
+  comes back is no news.
+- **Counted for one person at a time,** never for a map square. A person with 50 routes and some 350 hearts, among 3,000 routes: about
+  0.1 s the first time, then from the cache for five minutes. Your own numbers are always fresh.
 
 ## When something goes away
 
