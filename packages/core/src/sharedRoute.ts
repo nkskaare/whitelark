@@ -1,5 +1,6 @@
 // Routes people share (docs/PLAN-sharing.md): what is sent, what must be in it, and cutting off the ends of a line, as a
 // recording often starts at home. Used by the app and the accounts Worker.
+import type { Standing } from './badges';
 import type { LatLon } from './domain';
 import type { Avatar } from './profile';
 import type { ReportMark, ReportReason } from './report';
@@ -68,14 +69,7 @@ export type PersonRoute = Omit<SharedWords, 'description'> & {
   at: LatLon;
 };
 /** Someone who shares routes, by the id others know them by. */
-export type Person = {
-  id: string;
-  tag?: string;
-  avatar?: Avatar;
-  /** On all their routes, but for their own. */
-  hearts: number;
-  routes: PersonRoute[];
-};
+export type Person = Standing & { id: string; tag?: string; avatar?: Avatar; routes: PersonRoute[] };
 
 /** A route from someone's page, to open: its line is still to be asked for. */
 export const personRouteAsLibrary = ({ at, hearts, ...r }: PersonRoute, by: Person): LibraryRoute => ({

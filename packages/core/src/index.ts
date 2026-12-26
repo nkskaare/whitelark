@@ -14,6 +14,7 @@ export * from './rock';
 export * from './terrains/index';
 export * from './route';
 export * from './routeLibrary';
+export * from './badges';
 export * from './sun';
 export * from './aloft';
 export * from './snowpack';

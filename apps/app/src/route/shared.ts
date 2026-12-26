@@ -14,8 +14,8 @@ const sharedQuery = (email: string | undefined, ask: boolean) =>
 
 /** The user's own shared routes; undefined when signed out, offline, or where routes can't be shared. */
 export const useShared = (online: boolean): SharedRoute[] | undefined => useAnswer(online)?.routes;
-/** The id others know the user by, once they have shared something. */
-export const useOwnId = (online: boolean) => useAnswer(online)?.person;
+/** The id others know the user by, with their hearts and badges, once they have shared something. */
+export const useOwn = (online: boolean) => useAnswer(online)?.own;
 /** Whether the user looks after everyone's shared routes. */
 export const useModerator = (online: boolean) => !!useAnswer(online)?.moderator;
 
