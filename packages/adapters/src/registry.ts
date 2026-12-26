@@ -4,6 +4,7 @@
 import {
   sourcesFor,
   type AvalancheForecastSource,
+  type ClosedSource,
   type DailyConditionsSource,
   type ObservationSource,
   type PlaceSearch,
@@ -33,6 +34,8 @@ import { NorwayTrails } from './norway/trails';
 import { SwitzerlandMobility } from './switzerland/mobility';
 import { BolzanoRoutes } from './italy/bolzanoroutes';
 import { SwissSnowRoutes } from './switzerland/snowroutes';
+import { SwissWildlife } from './switzerland/wildlife';
+import { NorwayRestrictions } from './norway/restrictions';
 import { TirolPlaces } from './austria/tirol';
 import { IgnPlaces } from './france/ign';
 import { IgmiPlaces } from './italy/igmi';
@@ -47,7 +50,7 @@ export type SourceKeys = {
   vegvesenPassword?: string;
   /** Most observations to ask Regobs for at once. */
   regobsMax?: number;
-  /** For the live place-name searches and route sources: who asks, with a contact (geo.admin.ch wants one). */
+  /** For the live place-name searches, route sources and closed areas: who asks, with a contact (geo.admin.ch wants one). */
   userAgent?: string;
 };
 
@@ -90,6 +93,10 @@ const ROUTES: Record<string, (k: SourceKeys) => RouteSource | undefined> = {
   'norway-ski-tracks': (k) => new NorwayTrails('ski', k.userAgent),
   'norway-foot-trails': (k) => new NorwayTrails('foot', k.userAgent),
 };
+const CLOSED: Record<string, (k: SourceKeys) => ClosedSource | undefined> = {
+  'norway-closed': (k) => new NorwayRestrictions(k.userAgent),
+  'swiss-closed': (k) => new SwissWildlife(k.userAgent),
+};
 const DAILY: Record<string, (k: SourceKeys) => (DailyConditionsSource & TileableDailySource) | undefined> = {
   'met-nordic-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl),
   'uv-daily': (k) => new OpenMeteoDailyAdapter(k.openMeteoUrl, UV_DAILY),
@@ -121,6 +128,7 @@ export const observationSources = (keys: SourceKeys = {}, ids?: string[]) =>
 export const stationSources = (keys: SourceKeys = {}, ids?: string[]) => make('stations', STATIONS, keys, ids);
 export const placeSearches = (keys: SourceKeys = {}, ids?: string[]) => make('places', PLACES, keys, ids);
 export const routeSources = (keys: SourceKeys = {}, ids?: string[]) => make('routes', ROUTES, keys, ids);
+export const closedSources = (keys: SourceKeys = {}, ids?: string[]) => make('closed', CLOSED, keys, ids);
 
 /** Daily history, snow models and the daily UV together, keyed by their product id. */
 export const dailySources = (keys: SourceKeys = {}) => [

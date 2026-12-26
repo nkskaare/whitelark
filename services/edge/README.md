@@ -13,7 +13,8 @@ and the browser (maps rarely change), so each tile is asked of the provider abou
 isn't kept. It needs no bucket. `/api/routes/<source>/11/{x}/{y}` (`src/routes.ts`, `docs/PLAN-routes.md`) answers the
 ready-made routes in one map square, asked live of that source's service through its adapter and thinned for drawing, and
 `/api/routes/<source>/route/<id>` one whole route; both are kept a day in Cloudflare's cache, failures not at all, and
-need no bucket. `/api/wind` is passed on to the wind service when
+need no bucket. `/api/closed/<source>/11/{x}/{y}` (`src/closed.ts`, `docs/PLAN-sharing.md`) answers the closed areas that touch a map
+square and the ways open through them, asked and kept the same way (`src/live.ts` has what the two share). `/api/wind` is passed on to the wind service when
 `WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the
 wind model. `/api/account/…` is passed on to the accounts Worker (`services/accounts`), bound as `ACCOUNTS` on
 Cloudflare (`wrangler.accounts.jsonc`) or at `ACCOUNTS_ORIGIN` in Docker Compose, otherwise 404 (`src/accounts.ts`); this Worker never reaches the accounts' database. `/api/routes/user/…`, the routes people share, comes from the accounts Worker too, asked without the cookie and kept five minutes at most.
@@ -25,8 +26,8 @@ month, 30M CPU-ms included, about 375 000 point cards). R2 is free up to 10 GB.
 
 The script is a [Hono](https://hono.dev) app (MIT, built for Workers), so the endpoints read as a route table:
 `src/worker.ts` puts the routes together and adds what they share (CORS, GET and HEAD only, the 404 and the 500, and
-Cloudflare's cache for `/api/conditions`, `/api/tilesets`, `/api/search`, `/api/routes` and `/api/relay`); `src/conditions.ts`,
-`src/tilesets.ts`, `src/search.ts`, `src/routes.ts` and `src/relay.ts` hold the
+Cloudflare's cache for `/api/conditions`, `/api/tilesets`, `/api/search`, `/api/routes`, `/api/closed` and `/api/relay`); `src/conditions.ts`,
+`src/tilesets.ts`, `src/search.ts`, `src/routes.ts`, `src/closed.ts` and `src/relay.ts` hold the
 routes and check their parameters; reading the bucket and the archives stays in `src/bucket.ts` and `@whitelark/core`.
 The cache keys by address and keeps an answer as long as its `Cache-Control` says (nothing marked `no-store`); packed
 answers are kept as plain bytes with `X-Whitelark-Packed` and `X-Whitelark-Type` and go out packed again. The tests
