@@ -1,0 +1,132 @@
+// The account's part of the server (`/api/account`, services/accounts), and what its refusals mean for the user.
+import type { AccountExport, SyncAnswer, SyncRequest } from '@whitelark/core';
+import type { TokenStore } from './token';
+
+export type Problem =
+  | 'address' // not an e-mail address
+  | 'mail' // the code couldn't be sent
+  | 'code' // wrong, old or used
+  | 'spent' // too many wrong tries: a new code is needed
+  | 'busy' // asked too often, `minutes` to wait
+  | 'again' // signed in too long ago for this: a new code first
+  | 'out' // no longer signed in
+  | 'unsent' // changes that couldn't be sent would be lost
+  | 'offline'
+  | 'failed';
+
+export class AccountError extends Error {
+  constructor(
+    readonly problem: Problem,
+    readonly minutes = 0,
+  ) {
+    super(problem);
+  }
+}
+
+/** What the server says: it has no accounts, nobody is signed in, or who is. */
+export type Session = 'no accounts' | undefined | { email: string };
+
+export function accountClient(base: string, token?: TokenStore, send: typeof fetch = (...a) => fetch(...a)) {
+  async function ask(path: string, body?: object) {
+    const secret = await token?.get();
+    const res = await send(`${base}/api/account${path}`, {
+      method: body ? 'POST' : 'GET',
+      credentials: token ? 'omit' : 'same-origin',
+      cache: 'no-store',
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(secret ? { Authorization: `Bearer ${secret}` } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }).catch(() => {
+      throw new AccountError('offline');
+    });
+    return { res, body: (await res.json().catch(() => undefined)) as Record<string, unknown> | null | undefined };
+  }
+
+  async function post(path: string, body: object) {
+    const a = await ask(path, body);
+    if (!a.res.ok) throw refusal(a.res, a.body?.code);
+    return a;
+  }
+
+  return {
+    async session(): Promise<Session> {
+      const { res, body } = await ask('/get-session');
+      if (res.status === 404) return 'no accounts';
+      if (!res.ok || body === undefined) throw new AccountError('failed');
+      const email = (body?.user as { email?: string } | undefined)?.email;
+      return email ? { email } : undefined;
+    },
+
+    async sendCode(email: string) {
+      await post('/email-otp/send-verification-otp', { email, type: 'sign-in' });
+    },
+
+    async signIn(email: string, code: string): Promise<{ email: string }> {
+      const { res, body } = await post('/sign-in/email-otp', { email, otp: code });
+      if (token) {
+        const secret = res.headers.get('set-auth-token');
+        if (!secret) throw new AccountError('failed');
+        await token.set(secret);
+      }
+      return { email: (body?.user as { email: string }).email };
+    },
+
+    async signOut() {
+      await post('/sign-out', {});
+      await token?.clear();
+    },
+
+    /** Sends changes and gets the others'. When another account is signed in than the request says: only who. */
+    async sync(req: SyncRequest): Promise<SyncAnswer | { other: string }> {
+      const { res, body } = await ask('/sync', req);
+      if (res.status === 409 && typeof body?.user === 'string') return { other: body.user };
+      if (!res.ok) throw refusal(res, body?.code);
+      if (!Array.isArray(body?.items)) throw new AccountError('failed');
+      return body as SyncAnswer;
+    },
+
+    /** How many have a heart on this route. Asked without saying who asks. */
+    async hearts(route: string): Promise<number | 'no accounts'> {
+      const res = await send(`${base}/api/account/hearts?route=${encodeURIComponent(route)}`, {
+        credentials: 'omit',
+        cache: 'no-store',
+      }).catch(() => {
+        throw new AccountError('offline');
+      });
+      if (res.status === 404) return 'no accounts';
+      const n = res.ok && ((await res.json().catch(() => undefined)) as { hearts?: unknown } | undefined)?.hearts;
+      if (typeof n !== 'number') throw new AccountError('failed');
+      return n;
+    },
+
+    /** Everything the server keeps about the signed-in user. */
+    async everything(): Promise<AccountExport> {
+      const { body } = await post('/export', {});
+      if (body?.kind !== 'account') throw new AccountError('failed');
+      return body as AccountExport;
+    },
+
+    /** The address, everything kept with it, and every device's session. */
+    async deleteAccount() {
+      await post('/delete-user', {});
+      await token?.clear();
+    },
+  };
+}
+
+const CODES: Record<string, Problem> = {
+  INVALID_EMAIL: 'address',
+  INVALID_OTP: 'code',
+  OTP_EXPIRED: 'code',
+  TOO_MANY_ATTEMPTS: 'spent',
+  SESSION_EXPIRED: 'again',
+};
+
+function refusal(res: Response, code: unknown): AccountError {
+  if (res.status === 429) return new AccountError('busy', Math.ceil(Number(res.headers.get('Retry-After') ?? 60) / 60));
+  if (typeof code === 'string' && CODES[code]) return new AccountError(CODES[code]);
+  if (res.status === 401) return new AccountError('out');
+  return new AccountError(res.status === 502 ? 'mail' : 'failed');
+}

@@ -16,6 +16,7 @@ address and one cookie. This Worker has no public address.
   number. A heart is an item like the others, one per account and route. And it makes the file for "Download my data"
   (`POST /api/account/export`, `AccountExport` in core). Something new kept about a user goes in there too, in what
   deleting an account removes, and in `PRIVACY.md`.
+- `test/sync.test.ts` runs the app's own sync code on several devices against this Worker.
 - `migrations/`: the database's tables (Cloudflare D1; a SQLite file in `.wrangler/state` locally).
 
 Settings: `ACCOUNTS_SECRET` (long and random), `ACCOUNTS_MAIL` (`log`, or `cloudflare` with `ACCOUNTS_MAIL_FROM`, the
