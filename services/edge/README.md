@@ -15,7 +15,9 @@ ready-made routes in one map square, asked live of that source's service through
 `/api/routes/<source>/route/<id>` one whole route; both are kept a day in Cloudflare's cache, failures not at all, and
 need no bucket. `/api/wind` is passed on to the wind service when
 `WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the
-wind model. `/api/search/<region>/<text>` (`src/search.ts`, `docs/PLAN-search.md`) asks that country's place-name
+wind model. `/api/account/…` is passed on to the accounts Worker (`services/accounts`), bound as `ACCOUNTS` on
+Cloudflare (`wrangler.accounts.jsonc`) or at `ACCOUNTS_ORIGIN` in Docker Compose, otherwise 404 (`src/accounts.ts`); this Worker never reaches the accounts' database.
+`/api/search/<region>/<text>` (`src/search.ts`, `docs/PLAN-search.md`) asks that country's place-name
 APIs (Kartverket; geo.admin.ch; IGMI and South Tyrol; IGN; Tirol; the adapters in `@whitelark/adapters`) and answers its
 places, kept a day in Cloudflare's cache (a minute when one of a country's sources failed); no bucket. geo.admin.ch asks for a contact in the User-Agent: set `SEARCH_CONTACT` (an e-mail
 address or a URL, a variable or a secret) on a stack of your own; without it the Worker sends whitelark.app's. Cutting cells takes 50–230 ms of CPU, past the free plan's 10 ms: the Worker needs Workers Paid ($5 a
@@ -63,8 +65,11 @@ address, search text included, but not what is after the `?` (`redact_query_stri
 request's headers, which hold the sender's IP address. To keep who asked out of the log (`docs/PLAN-usage.md`), add a rule
 to your domain, once. In the dashboard, on the domain: Rules → a new Request Header Transform Rule:
 
-- When: `starts_with(http.request.uri.path, "/api/")`
+- When: `starts_with(http.request.uri.path, "/api/") and not starts_with(http.request.uri.path, "/api/account/email-otp/") and not starts_with(http.request.uri.path, "/api/account/sign-in/")`
 - Then remove the headers `cf-connecting-ip`, `x-forwarded-for` and `true-client-ip`.
+
+With accounts on, signing in needs the address, to limit how often one sender may ask (`docs/PLAN-accounts.md`, decision 16):
+without it everyone would share one limit. So those requests show it in the log for the 7 days.
 
 Then search for a place in the app, open that request in the log, and look through all its fields for your own IP address.
 The rule doesn't reach the `workers.dev` address: with a domain of your own, set `"workers_dev": false`. The browser's name

@@ -1,0 +1,23 @@
+{
+  "name": "@whitelark/accounts",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "tsx --test test/*.test.ts",
+    "migrate:local": "wrangler d1 migrations apply ACCOUNTS_DB --local"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@types/node": "^24",
+    "tsx": "^4",
+    "wrangler": "^4.174.0"
+  },
+  "dependencies": {
+    "@whitelark/core": "workspace:*",
+    "@whitelark/log": "workspace:*",
+    "better-auth": "1.7.31",
+    "hono": "5.0.3"
+  }
+}
