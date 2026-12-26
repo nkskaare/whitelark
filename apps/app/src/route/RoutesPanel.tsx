@@ -2,17 +2,21 @@
 // gave a heart.
 import { Button, Chip } from '../ui/Button';
 import { useRef, useState } from 'react';
-import { MUNTER_SKI, parseGpx, type Heart, type Route } from '@whitelark/core';
-import { TbFileImport, TbHeartFilled, TbPlus, TbRoute } from 'react-icons/tb';
+import { MUNTER_SKI, parseGpx, type Heart, type Route, type SharedRoute } from '@whitelark/core';
+import { TbFileImport, TbHeartFilled, TbPlus, TbRoute, TbShare2 } from 'react-icons/tb';
 import { newRoute } from './store';
 import { Section } from '../ui/Section';
 import './RoutesPanel.css';
+
+const SharedSign = () => <TbShare2 size={12} aria-label="Shared" />;
 
 export function RoutesPanel({
   routes,
   activeId,
   onSelect,
   onAdd,
+  shared,
+  onShared,
   hearts,
   onHeart,
   online,
@@ -22,6 +26,10 @@ export function RoutesPanel({
   onSelect: (id: string) => void;
   /** A new route, to be edited straight away. */
   onAdd: (r: Route, edit: boolean) => void;
+  /** Those the user shares, where that is known. */
+  shared?: SharedRoute[];
+  /** Opens a shared one whose own route is gone. */
+  onShared: (r: SharedRoute) => void;
   hearts: Heart[];
   onHeart: (h: Heart) => void;
   /** Ready-made routes can be asked for: online, and no offline pack open. */
@@ -29,6 +37,7 @@ export function RoutesPanel({
 }) {
   const file = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
+  const alone = shared?.filter((s) => !routes.some((r) => r.id === s.origin));
   return (
     <Section
       id="routes"
@@ -41,7 +50,7 @@ export function RoutesPanel({
       <div className="chips">
         {routes.map((r) => (
           <Chip key={r.id} on={r.id === activeId} onClick={() => onSelect(r.id)}>
-            {r.name}
+            {shared?.some((s) => s.origin === r.id) && <SharedSign />} {r.name}
           </Chip>
         ))}
         <Button
@@ -69,6 +78,7 @@ export function RoutesPanel({
                   name: g.name ?? f.name.replace(/\.gpx$/i, ''),
                   points: g.points,
                   pace: MUNTER_SKI,
+                  imported: true,
                 },
                 false,
               );
@@ -79,6 +89,18 @@ export function RoutesPanel({
         />
       </div>
       {error && <p className="hint">{error}</p>}
+      {!!alone?.length && (
+        <div className="hearted">
+          <h3>Shared</h3>
+          <div className="chips">
+            {alone.map((s) => (
+              <Chip key={s.id} on={`user:${s.id}` === activeId} onClick={() => onShared(s)}>
+                <SharedSign /> {s.name}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
       {hearts.length > 0 && (
         <div className="hearted">
           <h3>Hearted</h3>

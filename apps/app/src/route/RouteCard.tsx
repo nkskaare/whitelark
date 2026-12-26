@@ -18,6 +18,7 @@ import {
   TbPencil,
   TbRoute,
   TbRuler,
+  TbShare2,
   TbSun,
   TbTrash,
 } from 'react-icons/tb';
@@ -65,6 +66,7 @@ export function RouteCard({
   stations,
   avalanche,
   heart,
+  share,
   pages,
 }: {
   route: Route;
@@ -91,6 +93,8 @@ export function RouteCard({
   avalanche?: React.ReactNode;
   /** The heart of a ready-made route (account/HeartButton). */
   heart?: React.ReactNode;
+  /** Sharing it: whether it is shared, and the form while that is open. Absent where it can't be. */
+  share?: { shared: boolean; label?: string; onToggle: () => void; form?: React.ReactNode };
   /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
   pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
@@ -139,7 +143,16 @@ export function RouteCard({
           disabled={unsaved && !ready}
           onClick={() => onEditing(!editing)}
         />
-        <Button small icon={TbArrowBackUp} label="Undo the last change of points" disabled={!onUndo} onClick={onUndo} />
+        {/* A ready-made route has nothing to undo until it is turned round. */}
+        {(onUndo || !unsaved) && (
+          <Button
+            small
+            icon={TbArrowBackUp}
+            label="Undo the last change of points"
+            disabled={!onUndo}
+            onClick={onUndo}
+          />
+        )}
         <Button
           small
           icon={TbArrowsExchange}
@@ -160,6 +173,15 @@ export function RouteCard({
           }
         />
         {heart}
+        {share && (
+          <Button
+            small
+            icon={TbShare2}
+            on={share.shared || !!share.form}
+            label={share.label ?? (share.shared ? 'Shared: change it or stop sharing' : 'Share with others')}
+            onClick={share.onToggle}
+          />
+        )}
         <span style={{ flex: 1 }} />
         <label className="pace" title="Munter pace: effort units per hour (1 unit = 1 km, or 100 m up / 200 m down)">
           <TbArrowUpRight size={15} />
@@ -184,6 +206,7 @@ export function RouteCard({
         {!unsaved && <Button small icon={TbTrash} label="Delete route" onClick={onDelete} />}
       </div>
 
+      {share?.form}
       {unsaved && ready && (
         <div className="keep">
           <button type="button" className="btn" onClick={unsaved.onSave}>

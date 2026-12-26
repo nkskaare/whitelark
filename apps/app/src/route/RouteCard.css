@@ -5,6 +5,9 @@
     gap: 4px;
     align-items: center;
     padding: 6px 0;
+    @media (max-width: 720px) {
+      gap: 2px;
+    }
   }
   .keep {
     display: flex;
@@ -15,8 +18,15 @@
     display: inline-flex;
     align-items: center;
     gap: 2px;
+    min-width: 0;
   }
+  .pace svg {
+    flex: none;
+  }
+  /* Narrower where the row is full, as on a phone. */
   .pace input {
+    flex: 0 1 auto;
+    min-width: 26px;
     width: 38px;
     padding: 3px;
     border: var(--bw) solid var(--line);

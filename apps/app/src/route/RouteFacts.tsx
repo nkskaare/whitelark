@@ -3,12 +3,12 @@
 import { TbCalendar, TbFlag, TbSignRight, TbTrack } from 'react-icons/tb';
 import { distanceM, routeSeason, type LatLon, type RouteMeta } from '@whitelark/core';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
+import { MONTHS } from '../ui/MonthBar';
 import { RouteLine } from '../ui/RouteKinds';
 import { Grade } from './RouteCredits';
 import { hm } from './timing';
 import './RouteFacts.css';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "Dec–May": from the first month after a gap to the last before it, round the new year. */
 function monthSpan(months: number[]): string {
   const has = (m: number) => months.includes(((m + 11) % 12) + 1);
