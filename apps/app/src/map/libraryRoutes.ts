@@ -2,14 +2,16 @@
 // activity, so that each can fade on its own. Turning routes on or off sends no data: the layers' opacity goes up or
 // down with MapLibre's transition, and once faded out they are hidden. The class loads the squares in view itself, when
 // the map comes to rest: routes stay out of React, which draws again with every step of the time slider. What the menu
-// says about loading is a small store (`useRoutesStatus`).
+// says about loading is a small store (`useRoutesStatus`). Routes users share (docs/PLAN-sharing.md) are one more source,
+// asked for again after some minutes.
 import { useSyncExternalStore } from 'react';
 import {
+  ACTIVITIES,
   inSeason,
   mercatorRange,
   ROUTE_ZOOM,
-  routeActivities,
   routeSourcesIn,
+  SHARED_SOURCE,
   sourcesFor,
   type Activity,
   type BBox,
@@ -24,7 +26,8 @@ import type {
   PointLike,
 } from 'maplibre-gl';
 import type { Feature, Geometry } from 'geojson';
-import { getRouteSquare, type RouteSquare } from '../data/routes';
+import { getRouteSquare, SHARED_FRESH, type RouteSquare } from '../data/routes';
+import { fromHidden, onHiddenPeople } from '../route/hiddenPeople';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
 
 const SOURCE = 'library-routes';
@@ -37,6 +40,8 @@ const AT_ONCE = 4;
 /** Over this many squares held, those out of view are let go. */
 const HOLD = 200;
 const FADE_MS = 300;
+/** Of the shared routes in one square, those with the most hearts: more of them the closer the map is, or it would be hidden. */
+const SHARED_SHOWN: ExpressionSpecification = ['step', ['zoom'], 12, 12, 30, 13, 100];
 /** On, the lines come in over the first bit of zoom instead of popping. */
 const SHOWN: ExpressionSpecification = [
   'interpolate',
@@ -94,16 +99,17 @@ function withNew(have: LibraryRoute['lines'], more: LibraryRoute['lines']): Libr
 }
 
 export class LibraryRoutes {
-  private readonly activities = routeActivities();
   /** The activities shown now. */
   private shown = new Set<Activity>();
   /** Only the routes of this season; all of them without one. */
   private season?: Season;
+  /** Those users share too. */
+  private shared = false;
   /** Per activity: what its running fade still has to do. */
   private readonly pending = new Map<Activity, () => void>();
   private online = true;
-  /** Squares on the map, with the ids of their routes. A route may be in several. */
-  private readonly held = new Map<string, string[]>();
+  /** Squares on the map, with the ids of their routes, and when they came. A route may be in several. */
+  private readonly held = new Map<string, { ids: string[]; at: number }>();
   private readonly routes = new Map<string, LibraryRoute>();
   private picked?: string;
   /** What the source is still taking in: a fade in waits for it. */
@@ -114,6 +120,7 @@ export class LibraryRoutes {
   /** Counts loads: an older one stops when a newer has begun. */
   private load = 0;
   private gone = false;
+  private readonly unsubscribe = onHiddenPeople(() => this.hide());
 
   /** `before`: the layer they are drawn under. */
   constructor(
@@ -135,18 +142,24 @@ export class LibraryRoutes {
           source: SOURCE,
           minzoom: ROUTES_FROM_ZOOM,
           filter: this.filter(a),
-          layout: { 'line-cap': 'butt', 'line-join': 'round', visibility: 'none' },
+          layout: {
+            'line-cap': 'butt',
+            'line-join': 'round',
+            visibility: 'none',
+            // The most hearts on top.
+            'line-sort-key': ['get', 'hearts'],
+          },
           paint: { ...paint, 'line-opacity': 0, 'line-opacity-transition': { duration: FADE_MS, delay: 0 } },
         },
         before,
       );
     // Every casing under every line, so that crossing routes don't cut each other.
-    for (const a of this.activities)
+    for (const a of ACTIVITIES)
       layer(casingId(a), a, {
         'line-color': ['case', ['boolean', ['feature-state', 'picked'], false], '#000', '#fff'],
         'line-width': width(5, 3, 8),
       });
-    for (const a of this.activities) {
+    for (const a of ACTIVITIES) {
       const { color, dash } = ACTIVITY_SYMBOLS[a];
       layer(lineId(a), a, {
         'line-color': color,
@@ -158,18 +171,19 @@ export class LibraryRoutes {
   }
 
   /** What to show. Without a connection to use (`online` false: an offline pack is open), nothing is asked for. */
-  show(activities: readonly Activity[], season: Season | undefined, online: boolean) {
-    const next = new Set(activities.filter((a) => this.activities.includes(a)));
+  show(activities: readonly Activity[], season: Season | undefined, online: boolean, shared: boolean) {
+    const next = new Set(activities.filter((a) => ACTIVITIES.includes(a)));
     const on = [...next].filter((a) => !this.shown.has(a)),
       off = [...this.shown].filter((a) => !next.has(a));
-    const turned = season !== this.season;
+    const turned = season !== this.season || shared !== this.shared;
     if (!on.length && !off.length && !turned && online === this.online) return;
     this.shown = next;
     this.online = online;
     this.season = season;
+    this.shared = shared;
     for (const a of off) this.fadeOut(a);
     const loaded = this.refresh();
-    // Another season: what shows fades out, and the season's routes fade in. A filter alone would make them jump.
+    // Another season, or those users share on or off: what shows fades out, and what should show fades in. A filter alone would make them jump.
     if (turned) for (const a of next) if (!on.includes(a)) this.fadeOut(a, () => this.fadeIn(a, loaded));
     for (const a of on) this.fadeIn(a, loaded);
   }
@@ -203,6 +217,7 @@ export class LibraryRoutes {
 
   remove() {
     this.gone = true;
+    this.unsubscribe();
     this.m.off('moveend', this.refresh);
     this.m.off('render', this.redrape);
     for (const stop of this.pending.values()) stop();
@@ -229,8 +244,12 @@ export class LibraryRoutes {
   }
 
   private filter(a: Activity): ExpressionSpecification {
-    const is: ExpressionSpecification = ['==', ['get', 'activity'], a];
-    return this.season ? ['all', is, ['get', this.season]] : is;
+    return [
+      'all',
+      ['==', ['get', 'activity'], a],
+      this.season ? ['get', this.season] : true,
+      this.shared ? ['<', ['get', 'rank'], SHARED_SHOWN] : ['!', ['get', 'shared']],
+    ];
   }
 
   private fadeOut(a: Activity, then?: () => void) {
@@ -289,7 +308,9 @@ export class LibraryRoutes {
     for (let x = r.x0; x <= r.x1; x++)
       for (let y = r.y0; y <= r.y1; y++) squares.push({ x, y, d: Math.hypot(x - mid.x0, y - mid.y0) });
     const near = squares.sort((p, q) => p.d - q.d).slice(0, MAX_SQUARES);
-    return routeSourcesIn(view, [...this.shown]).flatMap((s) => near.map(({ x, y }) => ({ source: s.id, x, y })));
+    const sources = routeSourcesIn(view, [...this.shown]).map((s) => s.id);
+    if (this.shared) sources.push(SHARED_SOURCE);
+    return sources.flatMap((source) => near.map(({ x, y }) => ({ source, x, y })));
   }
 
   private readonly refresh = async (): Promise<void> => {
@@ -298,7 +319,11 @@ export class LibraryRoutes {
     if (this.m.getZoom() < ROUTES_FROM_ZOOM) return setStatus('zoom');
     const view = this.inView();
     if (!view.length) return setStatus('none');
-    const missing = view.filter((s) => !this.held.has(key(s)));
+    const old = Date.now() - SHARED_FRESH;
+    const missing = view.filter((s) => {
+      const have = this.held.get(key(s));
+      return !have || (this.online && s.source === SHARED_SOURCE && have.at < old);
+    });
     if (missing.length && !this.online) return setStatus('offline');
     if (missing.length) setStatus('loading');
     let failed = 0;
@@ -318,20 +343,26 @@ export class LibraryRoutes {
     await this.adding.catch(() => undefined);
     if (load !== this.load || this.gone) return;
     if (this.held.size > HOLD) this.letGo(new Set(view.map(key)));
-    setStatus(failed ? 'failed' : 'ready');
+    // Users may share anywhere, so only the answers tell when there is nothing.
+    const nothing = view.every((s) => s.source === SHARED_SOURCE && !this.held.get(key(s))?.ids.length);
+    setStatus(failed ? 'failed' : nothing ? 'none' : 'ready');
   };
 
   private add(s: RouteSquare, routes: LibraryRoute[]) {
-    if (this.gone || this.held.has(key(s))) return;
-    this.held.set(
-      key(s),
-      routes.map((r) => r.id),
-    );
+    const before = this.held.get(key(s)),
+      shared = s.source === SHARED_SOURCE;
+    if (this.gone || (before && !shared)) return;
+    this.held.set(key(s), { ids: routes.map((r) => r.id), at: Date.now() });
+    // Asked again: what is no longer there goes.
+    const remove = before ? this.dropUnheld(before.ids) : [];
     const add: Feature[] = [],
       update: { id: string; newGeometry: Geometry }[] = [];
-    for (const r of routes) {
+    for (const [i, r] of routes.entries()) {
       const had = this.routes.get(r.id);
-      if (had) {
+      if (shared) {
+        // Whole in every square, and its words may have changed.
+        if (had && JSON.stringify(had) === JSON.stringify(r)) continue;
+      } else if (had) {
         // A long trail comes in parts, those near each square: the new ones join those already drawn.
         const lines = r.partial ? withNew(had.lines, r.lines) : had.lines;
         if (lines === had.lines) continue;
@@ -346,22 +377,41 @@ export class LibraryRoutes {
           id: r.id,
           activity: r.meta.activities[0],
           named: !!r.name,
+          shared,
+          // Its place in its square: the server puts those with the most hearts first.
+          rank: shared ? i : 0,
+          hearts: r.hearts ?? 0,
           winter: inSeason(r.meta, 'winter'),
           summer: inSeason(r.meta, 'summer'),
         },
         geometry: geometry(r.lines),
       });
     }
-    if (add.length || update.length)
-      this.adding = (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ add, update });
+    if (add.length || update.length || remove.length)
+      this.adding = (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ add, update, remove });
+  }
+
+  /** Lets go of those of these routes that no square holds; answers which. */
+  private dropUnheld(ids: string[]): string[] {
+    const still = new Set([...this.held.values()].flatMap((h) => h.ids));
+    const gone = ids.filter((id) => !still.has(id));
+    for (const id of gone) this.routes.delete(id);
+    return gone;
+  }
+
+  /** People were hidden, or shown again: theirs go at once, or come back. */
+  private hide() {
+    const remove = [...this.routes.values()].filter(fromHidden).map((r) => r.id);
+    for (const id of remove) this.routes.delete(id);
+    if (remove.length) void (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ remove });
+    for (const [k, h] of this.held) if (k.startsWith(`${SHARED_SOURCE}/`)) h.at = 0;
+    void this.refresh();
   }
 
   /** Drops the squares out of view, and the routes only they held. */
   private letGo(keep: Set<string>) {
     for (const k of [...this.held.keys()]) if (!keep.has(k)) this.held.delete(k);
-    const still = new Set([...this.held.values()].flat());
-    const remove = [...this.routes.keys()].filter((id) => !still.has(id));
-    for (const id of remove) this.routes.delete(id);
+    const remove = this.dropUnheld([...this.routes.keys()]);
     if (remove.length) void (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ remove });
   }
 }

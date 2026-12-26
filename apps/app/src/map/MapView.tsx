@@ -227,6 +227,8 @@ type Props = {
   /** Ready-made routes: which activities and season, whether they can be asked for, the one whose card is open, and a tap on some. */
   routeKinds: Activity[];
   routeSeason: Season | null;
+  /** Those users share too. */
+  sharedRoutes: boolean;
   online: boolean;
   libraryId?: string;
   onLibraryRoutes?: (routes: LibraryRoute[], at: LatLon) => void;
@@ -866,7 +868,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
   const library = libraries.get(m);
-  library?.show(p.layers.routes ? p.routeKinds : [], p.routeSeason ?? undefined, p.online && !p.pack);
+  library?.show(p.layers.routes ? p.routeKinds : [], p.routeSeason ?? undefined, p.online && !p.pack, p.sharedRoutes);
   library?.pick(p.libraryId);
 
   const packId = p.pack?.manifest.id ?? '';

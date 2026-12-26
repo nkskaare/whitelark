@@ -31,6 +31,8 @@ export type ViewState = {
   routeKinds: Activity[];
   /** Only the ready-made routes of this season; null: of any. */
   routeSeason: Season | null;
+  /** Routes other users share among them, where the server has them (docs/PLAN-sharing.md). */
+  sharedRoutes: boolean;
   opacity: LayerOpacity;
   /** How wind direction is drawn when the wind layer is on. */
   windStyle: WindStyle;
@@ -77,6 +79,7 @@ export const DEFAULT_STATE: ViewState = {
   },
   routeKinds: ['ski-tour', 'snowshoe'],
   routeSeason: null,
+  sharedRoutes: true,
   terrainFilter: [],
   filterMix: false,
   opacity: DEFAULT_OPACITY,
