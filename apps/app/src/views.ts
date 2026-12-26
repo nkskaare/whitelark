@@ -1,8 +1,10 @@
-// Saved views: a map + layer combination the user can come back to. Stored locally, exportable as JSON.
+// Saved views: a map + layer combination the user can come back to. In the item store, exportable as JSON.
 import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type Activity, type Season, type TerrainRule } from '@whitelark/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
-import type { ThemeId } from './themes';
+import { items } from './store';
+import { trackedList, trackedSetting } from './store/tracked';
+import { THEMES, type ThemeId } from './themes';
 import type { WeatherGroupId, WeatherLayerId } from './ui/symbols';
 
 /** The model choice that follows the map: the region's preferred model. Saved views with a model keep theirs. */
@@ -154,8 +156,7 @@ export const BUILTIN_VIEWS: SavedView[] = [
   },
 ];
 
-const VIEWS_KEY = 'whitelark.views',
-  CURRENT_KEY = 'whitelark.current';
+const CURRENT_KEY = 'whitelark.current';
 
 const read = <T>(key: string, fallback: T): T => {
   try {
@@ -178,11 +179,27 @@ export const complete = (s: Partial<ViewState>): ViewState => ({
   opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },
 });
 
-export const loadViews = (): SavedView[] =>
-  read<SavedView[]>(VIEWS_KEY, []).map((v) => ({ ...v, state: complete(v.state) }));
-export const saveViews = (v: SavedView[]) => localStorage.setItem(VIEWS_KEY, JSON.stringify(v));
+const saved = trackedList<SavedView>(items, 'view', (v) => ({ ...v, state: complete(v.state) }));
+export const loadViews = saved.load;
+export const saveViews = saved.save;
+/** Tells when another tab (or sync) changed the saved views, so that this one shows them too. */
+export const onViewsElsewhere = saved.onElsewhere;
+
+/** The theme in use is a setting of its own as well as part of the current look: it is synced, the rest isn't. */
+const savedTheme = trackedSetting<ThemeId>(
+  items,
+  'theme',
+  (t) => THEMES.find((x) => x.id === t)?.id ?? DEFAULT_STATE.theme,
+  () => read<Partial<ViewState>>(CURRENT_KEY, {}).theme,
+);
+export const saveTheme = savedTheme.save;
+export const onThemeElsewhere = savedTheme.onElsewhere;
+
 /** The state the app was left in, restored on start. */
-export const loadCurrent = (): ViewState => complete(read<Partial<ViewState>>(CURRENT_KEY, {}));
+export const loadCurrent = (): ViewState => ({
+  ...complete(read<Partial<ViewState>>(CURRENT_KEY, {})),
+  theme: savedTheme.load(),
+});
 export const saveCurrent = (s: ViewState) => localStorage.setItem(CURRENT_KEY, JSON.stringify(s));
 
 export const sameLook = (a: ViewState, b: ViewState) => {

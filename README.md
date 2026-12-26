@@ -61,6 +61,8 @@ graphs follow.
 - **Weather stations**: what was measured, next to what the models said.
 - **Point card and routes**: the conditions where you tap, and along a route at the hour you get there.
 - **Views** save a whole setup (map, layers, model, theme) and double as activities.
+- **An account, if you want one**: your routes, views and settings on all your devices, and hearts on ready-made routes.
+  What we keep about you: [PRIVACY.md](PRIVACY.md).
 - **Offline**: download an area's map and terrain, and the latest conditions stay on the device.
 
 ![Sun and shade on the 3D terrain at Gjende, Jotunheimen, through a December day, 09:00 to 15:50: twilight blue, direct sun amber, cast shadows violet](docs/img/sun-day.gif)

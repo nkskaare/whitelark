@@ -1,6 +1,9 @@
-// Device preferences: how this device should work, not how a view looks (so not saved with views).
-// Stored in localStorage (whitelark.prefs); components subscribe with usePrefs.
+// Preferences: how the app should work, not how a view looks (so not saved with views). Those that depend on the
+// device's screen or power stay on it (localStorage, whitelark.prefs); the search switch is in the item store, to be
+// synced. Components subscribe with usePrefs.
 import { useSyncExternalStore } from 'react';
+import { items } from './store';
+import { trackedSetting } from './store/tracked';
 
 /**
  * Sun exposure:
@@ -35,21 +38,30 @@ export type Prefs = {
 const DEFAULTS: Prefs = { sunModel: 'auto', mapDetail: 'screen', locationMarker: 'beacon', search: true };
 const KEY = 'whitelark.prefs';
 
-let prefs: Prefs = (() => {
+const onDevice = ((): Partial<Prefs> => {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}');
   } catch {
-    return DEFAULTS;
+    return {};
   }
 })();
+const savedSearch = trackedSetting(
+  items,
+  'search',
+  (v) => (typeof v === 'boolean' ? v : DEFAULTS.search),
+  () => onDevice.search,
+);
+let prefs: Prefs = { ...DEFAULTS, ...onDevice, search: savedSearch.load() };
 const subs = new Set<() => void>();
 
 export const getPrefs = () => prefs;
 export function setPrefs(p: Partial<Prefs>) {
   prefs = { ...prefs, ...p };
   localStorage.setItem(KEY, JSON.stringify(prefs));
+  savedSearch.save(prefs.search);
   subs.forEach((f) => f());
 }
+savedSearch.onElsewhere((search) => setPrefs({ search }));
 /** Calls `f` after each change; returns the unsubscribe. */
 export const subscribePrefs = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 export const usePrefs = () => useSyncExternalStore(subscribePrefs, getPrefs);
