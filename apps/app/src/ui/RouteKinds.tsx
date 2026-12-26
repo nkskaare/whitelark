@@ -1,7 +1,8 @@
 // Which ready-made routes show (docs/PLAN-routes.md): a switch per activity some source has routes for, in the colour
 // and dashes of its lines on the map, and what the map is doing about them. In the map layers tab while the layer is on.
-import { routeActivities, sourcesFor, type Activity, type Season } from '@whitelark/core';
+import { ACTIVITIES, routeActivities, sourcesFor, type Activity, type Season } from '@whitelark/core';
 import { useRoutesStatus, type RoutesStatus } from '../map/libraryRoutes';
+import { TbUsers } from 'react-icons/tb';
 import { ACTIVITY_SYMBOLS } from './activities';
 import { Chip } from './Button';
 import { InfoTip } from './InfoTip';
@@ -36,16 +37,21 @@ const SAYS: Partial<Record<RoutesStatus, string>> = {
 export function RouteKinds({
   kinds,
   season,
+  shared,
   onChange,
   packMode,
 }: {
   kinds: Activity[];
   season: Season | null;
-  onChange: (change: { routeKinds: Activity[] } | { routeSeason: Season | null }) => void;
+  /** Whether those users share show too; undefined where there are none. */
+  shared?: boolean;
+  onChange: (change: { routeKinds: Activity[] } | { routeSeason: Season | null } | { sharedRoutes: boolean }) => void;
   packMode: boolean;
 }) {
   const status = useRoutesStatus();
-  const says = !routeActivities().some((a) => kinds.includes(a))
+  // Users share routes for any activity; the other sources have some.
+  const of = shared ? [...new Set([...routeActivities(), ...ACTIVITIES])] : routeActivities();
+  const says = !of.some((a) => kinds.includes(a))
     ? 'Pick what to show.'
     : packMode
       ? 'Offline packs hold no ready-made routes yet. Those already loaded still show.'
@@ -63,7 +69,7 @@ export function RouteKinds({
                 return `${by} (${sets.map((s) => s.name.toLowerCase()).join(', ')})`;
               })
               .join('; ')}
-            . Tap a route to see what it is.
+            {shared !== undefined && ', and from other users'}. Tap a route to see what it is.
           </p>
           <p>
             Winter is December to April, summer June to October. Where the source gives no season, the usual one for the
@@ -74,7 +80,7 @@ export function RouteKinds({
         </InfoTip>
       </h3>
       <div className="chips route-kinds" role="group" aria-label="Which routes to show">
-        {routeActivities().map((a) => {
+        {of.map((a) => {
           const { icon: Icon, plural } = ACTIVITY_SYMBOLS[a],
             on = kinds.includes(a);
           return (
@@ -88,6 +94,15 @@ export function RouteKinds({
             </Chip>
           );
         })}
+        {shared !== undefined && (
+          <Chip
+            on={shared}
+            title={`Routes other users share: ${shared ? 'shown' : 'hidden'}`}
+            onClick={() => onChange({ sharedRoutes: !shared })}
+          >
+            <TbUsers size={14} /> Shared by users
+          </Chip>
+        )}
       </div>
       <Segmented
         className="route-season"

@@ -99,6 +99,7 @@ export function LayerPanel({
   state,
   onChange,
   packMode,
+  sharing,
   forecast,
 }: {
   area: BBox;
@@ -108,6 +109,8 @@ export function LayerPanel({
   onChange: (s: Partial<ViewState>) => void;
   /** In pack mode the base map is the pack's own. */
   packMode: boolean;
+  /** Users share routes here. */
+  sharing: boolean;
 }) {
   const { layers, opacity } = state;
   const [adv, setAdv] = useState(() => localStorage.getItem(ADV_KEY) === 'true');
@@ -218,7 +221,13 @@ export function LayerPanel({
       </div>
 
       {layers.routes && (
-        <RouteKinds kinds={state.routeKinds} season={state.routeSeason} onChange={onChange} packMode={packMode} />
+        <RouteKinds
+          kinds={state.routeKinds}
+          season={state.routeSeason}
+          shared={sharing ? state.sharedRoutes : undefined}
+          onChange={onChange}
+          packMode={packMode}
+        />
       )}
 
       {layers.filter && (

@@ -1,4 +1,5 @@
-// /api/account, passed on to the accounts Worker (services/accounts), the only one that reaches the accounts' database.
+// /api/account and /api/routes/user, passed on to the accounts Worker (services/accounts), the only one that reaches the
+// accounts' database.
 import { error, type Env } from './http';
 import { log } from './log';
 
@@ -18,4 +19,18 @@ export async function passToAccounts(req: Request, env: Pick<Env, 'ACCOUNTS' | '
     log.error('the accounts service did not answer', { status: 502, err });
     return error(502, 'the accounts service did not answer');
   });
+}
+
+/**
+ * The routes people share (docs/PLAN-sharing.md), as everyone sees them: asked with nothing about who asks, as the answer
+ * is kept for others (worker.ts). `/api/routes/user` says whether there are any here.
+ */
+export async function sharedRoutes(address: string, env: Pick<Env, 'ACCOUNTS' | 'ACCOUNTS_ORIGIN'>): Promise<Response> {
+  const { pathname, search } = new URL(address),
+    first = pathname === '/api/routes/user';
+  // Anything after a ? would be the same answer, kept once more.
+  const res = search ? undefined : await passToAccounts(new Request(address), env);
+  if (res?.ok) return new Response(res.body, res);
+  if (first) return Response.json({ sharing: false }, { headers: { 'Cache-Control': 'no-store' } });
+  return res && res.status !== 404 ? error(502, 'the shared routes did not answer') : error(404, 'no such routes');
 }

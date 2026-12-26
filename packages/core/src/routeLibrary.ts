@@ -89,6 +89,8 @@ export type LibraryRoute = {
   partial?: true;
   meta: RouteMeta;
   credit: RouteCredit;
+  /** Shared by a person: how many others gave it a heart. */
+  hearts?: number;
 };
 
 /** Port: ready-made routes, live. One adapter per upstream API. */

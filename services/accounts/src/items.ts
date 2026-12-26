@@ -61,9 +61,12 @@ SELECT kind, id, rev, deleted, at, body FROM items WHERE "user" = ?1 AND rev > ?
 
 export const d1Items = (db: D1Database): AccountStore => ({
   async hearts(route) {
-    // One row per account and route (the table's key), so nobody counts twice.
+    // One row per account and route (the table's key), so nobody counts twice; nor one's own, on a route one shared.
     const row = await db
-      .prepare("SELECT COUNT(*) AS n FROM items WHERE kind = 'heart' AND deleted = 0 AND id = ?1")
+      .prepare(
+        `SELECT COUNT(*) AS n FROM items WHERE kind = 'heart' AND deleted = 0 AND id = ?1
+         AND "user" IS NOT (SELECT "user" FROM shared WHERE id = substr(?1, 6) AND ?1 LIKE 'user:%')`,
+      )
       .bind(route)
       .first<{ n: number }>();
     return row?.n ?? 0;

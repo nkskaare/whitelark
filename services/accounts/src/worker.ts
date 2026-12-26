@@ -1,12 +1,14 @@
 // The accounts Worker, asked by the main one (services/edge) for /api/account: signing in with an e-mail address and a code,
-// sync, hearts, tags, shared routes and export. Only the library's endpoints we use are open.
+// sync, hearts, tags and export; and for /api/routes/user: the routes people share. Only the library's endpoints we use are open.
 import { readSyncRequest, SYNC_LIMITS, type AccountExport } from '@whitelark/core/src/sync';
 import { PICTURE, readProfileChange } from '@whitelark/core/src/profile';
 import { readModeratorAct, readReport, REPORT_LIMITS, wordsProblem } from '@whitelark/core/src/report';
-import { readSharedWords, readShareDraft, type SharedWords } from '@whitelark/core/src/sharedRoute';
+import { readSharedWords, readShareDraft, SHARED_SOURCE, type SharedWords } from '@whitelark/core/src/sharedRoute';
+import { ROUTE_ZOOM } from '@whitelark/core/src/routeLibrary';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { BASE, makeAuth } from './auth';
+import { d1Everyone } from './everyone';
 import { d1Items } from './items';
 import { forgetOld, take, type Limit } from './limits';
 import { endpointOf, log, setLevel } from './log';
@@ -166,6 +168,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
       c.executionCtx.waitUntil(tellModerators(c.env, db, secret));
       return Response.json({
         shared: await store.of(user.id),
+        person: await store.person(user.id),
         ...(moderatorsOf(c.env).includes(user.email.toLowerCase()) && { moderator: true }),
       });
     });
@@ -243,10 +246,44 @@ export const accounts = new Hono<{ Bindings: Env }>()
     return error(500, 'something went wrong');
   });
 
+/** What the main Worker and the browser may keep: five minutes in all, so that what is taken down is soon gone. */
+const SOON = 'public, max-age=60, s-maxage=240';
+const SHARED_ROUTES = `/api/routes/${SHARED_SOURCE}`;
+
+/** Shared routes, for everyone (everyone.ts). `/`: whether there are any here. */
+export const everyone = new Hono<{ Bindings: Env }>()
+  .basePath(SHARED_ROUTES)
+  .use(async (c, next) => {
+    const on = c.env.SHARING === 'on' && !!c.env.ACCOUNTS_DB && !!c.env.ACCOUNTS_SECRET && !!mailSender(c.env);
+    if (!on) return error(404, 'no sharing here');
+    await next();
+    if (c.res.ok) c.header('Cache-Control', SOON);
+  })
+  .get('/', () => Response.json({ sharing: true }))
+  .get(`/${ROUTE_ZOOM}/:x{[0-9]{1,4}}/:y{[0-9]{1,4}}`, async (c) =>
+    Response.json({
+      routes: await d1Everyone(c.env.ACCOUNTS_DB!).inSquare(Number(c.req.param('x')), Number(c.req.param('y'))),
+    }),
+  )
+  .get('/route/:id', async (c) => {
+    const route = await d1Everyone(c.env.ACCOUNTS_DB!).route(c.req.param('id'));
+    return route ? Response.json({ route }) : error(404, 'not shared any more');
+  })
+  .get('/person/:id', async (c) => {
+    const person = await d1Everyone(c.env.ACCOUNTS_DB!).person(c.req.param('id'));
+    return person ? Response.json({ person }) : error(404, 'shares nothing any more');
+  })
+  .notFound(() => error(404, 'not served here'))
+  .onError((e, c) => {
+    log.error('something went wrong', { endpoint: endpointOf(c), status: 500, err: e });
+    return error(500, 'something went wrong');
+  });
+
 export default {
   fetch(req, env, ctx) {
     setLevel(env.LOG_LEVEL);
-    return accounts.fetch(req, env, ctx);
+    const shared = `${new URL(req.url).pathname}/`.startsWith(`${SHARED_ROUTES}/`);
+    return (shared ? everyone : accounts).fetch(req, env, ctx);
   },
 } satisfies ExportedHandler<Env>;
 

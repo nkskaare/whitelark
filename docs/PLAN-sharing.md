@@ -1,7 +1,7 @@
 # Plan: sharing routes
 
-Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 and 2 are built** ("What step 1
-settled", and 2), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
+Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 to 3 are built** ("What step 1
+settled", and 2 and 3), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
 
 Share a route of your own, for anyone to find on the map, open and give a heart. The hearts your routes get add up, and
 bring badges. The aim: **make it worth sharing good routes.** It builds on accounts (`docs/PLAN-accounts.md`), with their
@@ -163,6 +163,27 @@ sharing, the route is checked against official maps, country by country, where a
   languages pass ("slutt", "Hora"). `SHARING_BLOCKED` adds more. It won't stop someone who is determined: reports have to.
 - **The daily mail** goes out when someone reports, or opens the app signed in, not at a fixed time. It says only how many.
 - **Not signed in:** ten reports a day per sender, and 20 kept per route.
+
+### What step 3 settled
+
+- **Code:** what everyone may read in `services/accounts/src/everyone.ts`; in the app `map/libraryRoutes.ts`, `route/PersonCard.tsx` and
+  `route/SharedBy.tsx`.
+- **"Shared by users" is on** wherever ready-made routes are on and the server has sharing. One switch turns it off. All
+  activities show, also those no other source has (paddling, climbing).
+- **Fewer when zoomed out.** With the 100 best of each square on screen the paths under them could not be read. So the app draws the 12
+  with the most hearts per square below zoom 12, 30 below zoom 13, and all it has from there. More than 100 in one square: the rest are found
+  on their authors' pages only.
+- **Tried with 3,000 made-up routes and 20,000 hearts** in one place, on one computer. A square that 1,989 routes touch took 0.06 s to
+  answer, 0.01 s from the cache, and is 37 KB.
+- **Five minutes at most:** a route that is hidden, taken down or taken back can still be on others' maps that long. Opening it asks the
+  server, so it may say "This route is no longer shared" before it is off the map.
+- **A route touches at most 300 squares.** Longer lines can't be shared.
+- **Hearts on your own route aren't counted,** and its card has no heart to give.
+- **Reporting a person** is about their tag and picture, so there are two reasons: offensive or spam, and something else. Three people
+  hide the tag and the picture, not the routes. A moderator shows them again or takes them away; then the person must pick a new tag.
+- **Hiding a person** takes their routes off your map at once.
+- **Signed out,** "Share" shows where the server has sharing, and opens signing in.
+- **`SHARING=on` can't be deployed without `MODERATORS`.**
 
 ## When something goes away
 

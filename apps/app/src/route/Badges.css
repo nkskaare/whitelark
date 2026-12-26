@@ -1,0 +1,7 @@
+/* Hearts by a tag (Badges.tsx). */
+.hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}

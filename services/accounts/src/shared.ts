@@ -1,5 +1,5 @@
-// Routes people share, in the accounts' database (docs/PLAN-sharing.md): the sharer's own side. What a
-// moderator does is in reports.ts. Every statement for a user names the user.
+// Routes people share, in the accounts' database (docs/PLAN-sharing.md): the sharer's own side. What everyone sees is in
+// everyone.ts, what a moderator does in reports.ts. Every statement for a user names the user.
 import { REPORT_LIMITS, type ReportMark, type ReportReason } from '@whitelark/core/src/report';
 import {
   routeSquares,
@@ -18,6 +18,8 @@ export interface SharedStore {
   /** New words for one of the user's own; the line stays. A new description answers "unsafe" and "wrong". */
   edit(user: string, id: string, words: SharedWords): Promise<void>;
   remove(user: string, id: string): Promise<void>;
+  /** The id others know the user by; none before their first shared route. */
+  person(user: string): Promise<string | undefined>;
   /** How the user stands: routes hidden or taken down, and whether a moderator stopped them. */
   standing(user: string): Promise<AccountExport['sharing']>;
   /** What the user reported. */
@@ -130,6 +132,14 @@ export const d1Shared = (db: D1Database): SharedStore => ({
 
   async remove(user, id) {
     await db.prepare('DELETE FROM shared WHERE "user" = ?1 AND id = ?2').bind(user, id).run();
+  },
+
+  async person(user) {
+    const row = await db
+      .prepare('SELECT public FROM profiles WHERE "user" = ?1')
+      .bind(user)
+      .first<{ public: string | null }>();
+    return row?.public ?? undefined;
   },
 
   async standing(user) {

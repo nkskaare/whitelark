@@ -1,0 +1,31 @@
+/* Everything one person shares, and who shared a route (PersonCard.tsx, SharedBy.tsx). */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  > div {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+}
+.shared-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0;
+  font-size: 12px;
+  .avatar {
+    width: 22px;
+    height: 22px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
