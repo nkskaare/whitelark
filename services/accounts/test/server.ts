@@ -16,6 +16,7 @@ export function server(more: Partial<Env> = {}) {
     ACCOUNTS_MAIL: 'cloudflare',
     ACCOUNTS_MAIL_FROM: 'codes@app.test',
     ACCOUNTS_ORIGINS: `${WEB},${APP}`,
+    SHARING: 'on',
     EMAIL: { send: async (m: (typeof sent)[number]) => (sent.push(m), { messageId: 'm' }) },
     ...more,
   } as unknown as Env;

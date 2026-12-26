@@ -1,0 +1,40 @@
+/* The months in one row (MonthBar.tsx). */
+.month-bar {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  border: var(--bw) solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  /* Not `pan-y`: Safari on iOS then ends a sideways drag that isn't quite level. */
+  touch-action: none;
+  button {
+    min-width: 0;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--soft);
+    background: none;
+    font-size: 11px;
+    cursor: inherit;
+    @media (max-width: 720px) {
+      height: 44px;
+    }
+  }
+  button:first-child {
+    border-left: 0;
+  }
+  button[aria-pressed="true"] {
+    background: var(--fg);
+    color: var(--bg);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: -4px;
+  }
+  button[aria-pressed="true"]:focus-visible {
+    outline-color: var(--bg);
+  }
+}

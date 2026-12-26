@@ -259,17 +259,8 @@ trails, no separate pace on flat ground or on foot. New ones:
 
 ## Later: routes shared by users
 
-The maintainer's aim: users upload routes publicly for others to use. Not in this plan, but the types are made for it: a
-shared route is a `LibraryRoute` with source `user`, an author and a licence, served from our own store behind the same
-addresses. It needs a plan of its own, for:
-
-- **Accounts** ("Accounts and device sync" in the roadmap) and somewhere to store routes: the first data only we have.
-- **A licence chosen at upload.** An open one (CC BY 4.0 or CC0) keeps the library free. Routes copied from closed
-  sources must not come in.
-- **Safety and moderation:** reporting, taking down, who answers, and avalanche terrain in particular.
-- **Privacy:** recorded tracks start at people's homes. Leave out times, and offer to trim the ends.
-- **Closed areas:** wildlife zones and seasonal bans. swisstopo's routes are checked for this; a user's are not.
-- **Self-hosting:** whether each stack has its own library or they can share.
+Its own plan: [PLAN-sharing.md](PLAN-sharing.md). The types here are made for it: a shared route is a `LibraryRoute` with source
+`user`, an author and a licence, behind the same addresses.
 
 ## Status
 

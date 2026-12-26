@@ -28,6 +28,18 @@ export type Activity =
   | 'paddle'
   | 'climb'
   | 'other';
+export const ACTIVITIES = [
+  'ski-tour',
+  'ski-track',
+  'snowshoe',
+  'hike',
+  'run',
+  'bike',
+  'mtb',
+  'paddle',
+  'climb',
+  'other',
+] as const satisfies Activity[];
 
 export type RouteMeta = {
   /** A route may suit several: the first is the main one. */
@@ -53,6 +65,10 @@ export type RouteCredit = {
   /** Its id there, to ask for it again. */
   sourceId?: string;
   author?: string;
+  /** The id others know a person by who shared one: their tag may change. */
+  authorId?: string;
+  /** When that person shared it, ISO 8601. */
+  shared?: string;
   licence: string;
   attribution: string;
   /** The page about this route. */

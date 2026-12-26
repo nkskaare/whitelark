@@ -232,13 +232,15 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.
 - **Account** (Settings → Account; `src/account/`, `docs/PLAN-accounts.md`): sign in with an e-mail address and a code, when
   it last synced, a tag and avatar (`ProfileSettings.tsx`; `picture.ts` makes an uploaded picture small on the device; the avatar is drawn by `Avatar.tsx`, symbols and colours in core's
-  `profile.ts`), sign out (keeping the routes and views here or not), download
+  `profile.ts`; others see them on routes you share), sign out (keeping the routes and views here or not), download
   everything the account holds, delete the account. What we keep is in `PRIVACY.md`, only linked here: no
   explaining text on the page. Nothing in the app needs it. Hidden where the server has no accounts. `client.ts` talks to the server, `store.ts` holds who is
   signed in, and `token.ts` keeps the iOS app's token in the Keychain (the web has a cookie). `data/saveFile.ts` saves a file: a download on
   the web, the share sheet in the iOS app, where a download does nothing. To try it: the
   `worker-accounts` and `app-accounts` entries in `.claude/launch.json`; the code is in the Worker's log. `VITE_OPERATOR`
   (`OPERATOR` in `infra/.env`) names who answers for the copy.
+- **Sharing a route** (`src/route/ShareForm.tsx`, `shared.ts`; `docs/PLAN-sharing.md`): on the card of a route of your own, where the server has it
+  on. The rules are in `SHARING.md`. Hidden where the server has no sharing. Others don't see shared routes yet (step 3 of the plan).
 - **Hearts** (`src/account/hearts.ts`, `HeartButton.tsx`): a heart on a ready-made route's card, with how many it has from
   everyone (never who), and "Hearted" under Routes in the side panel. Needs an account: signed out, tapping it opens
   Settings → Account. Hearts are kept on the device and synced; opening a hearted route needs the network.

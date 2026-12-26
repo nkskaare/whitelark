@@ -12,6 +12,8 @@ export type Route = {
   pace: Pace;
   /** Its activity, season and the like, where known. */
   meta?: RouteMeta;
+  /** From a GPX file, so perhaps recorded from someone's door. */
+  imported?: true;
   /** The library route it was made from, and whom to credit: kept when the route is changed. */
   from?: RouteCredit;
 };

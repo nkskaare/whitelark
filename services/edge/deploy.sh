@@ -27,7 +27,7 @@ done
 # The site's own address, for search engines and link previews (apps/app/vite.config.ts).
 if [[ -n "${WHITELARK_DOMAIN:-}" ]]; then export VITE_SITE_URL="https://$WHITELARK_DOMAIN"; fi
 # Accounts (services/accounts/README.md): their settings, and who answers for them, shown in the app's settings.
-for k in ACCOUNTS_DB_ID ACCOUNTS_MAIL ACCOUNTS_MAIL_FROM OPERATOR; do
+for k in ACCOUNTS_DB_ID ACCOUNTS_MAIL ACCOUNTS_MAIL_FROM OPERATOR SHARING; do
   if [[ -z "${!k:-}" && -f infra/.env ]]; then export "$k=$(sed -n "s/^$k=//p" infra/.env | tail -1)"; fi
 done
 if [[ -n "${ACCOUNTS_DB_ID:-}" && -z "${OPERATOR:-}" ]]; then
