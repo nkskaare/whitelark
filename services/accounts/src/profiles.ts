@@ -4,8 +4,8 @@ import { isAvatar, type Avatar, type DrawnAvatar, type Profile, type ProfileChan
 
 export interface ProfileStore {
   of(user: string): Promise<Profile>;
-  /** Changes what `change` names, all or nothing; 'taken' when someone else has the tag. */
-  change(user: string, change: ProfileChange): Promise<Profile | 'taken'>;
+  /** Changes what `change` names, all or nothing; 'taken' when someone else has the tag, 'needed' when shared routes are credited to it. */
+  change(user: string, change: ProfileChange): Promise<Profile | 'taken' | 'needed'>;
 }
 
 export type AvatarRow = { symbol: string | null; colour: string | null; picture: string | null };
@@ -27,6 +27,8 @@ export const d1Profiles = (db: D1Database): ProfileStore => {
   return {
     of,
     async change(user, { tag, avatar }) {
+      if (tag === null && (await db.prepare('SELECT 1 FROM shared WHERE "user" = ?1').bind(user).first()))
+        return 'needed';
       const writes: D1PreparedStatement[] = [];
       if (tag !== undefined) writes.push(db.prepare('UPDATE profiles SET tag = ?2 WHERE "user" = ?1').bind(user, tag));
       if (avatar !== undefined) {

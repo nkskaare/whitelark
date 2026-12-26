@@ -71,6 +71,8 @@ services:
       ACCOUNTS_SECRET: ${ACCOUNTS_SECRET:-}
       ACCOUNTS_MAIL: ${ACCOUNTS_MAIL:-}
       ACCOUNTS_ORIGINS: ${ACCOUNTS_ORIGINS:-http://localhost:5199,capacitor://localhost}
+      # Sharing routes, off unless `on`.
+      SHARING: ${SHARING:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     # No port: only the worker reaches it.
     volumes: ["accounts:/repo/services/accounts/.wrangler/state"]

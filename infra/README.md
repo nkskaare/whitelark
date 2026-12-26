@@ -30,7 +30,7 @@ Ready-made routes (`/api/routes`) come from geo.admin.ch, Geonorge and the Provi
 Place search (`/api/search`) asks Kartverket, geo.admin.ch, IGMI, South Tyrol, IGN and Tirol from the Worker. geo.admin.ch asks for a contact in the
 User-Agent: put `SEARCH_CONTACT=` (your e-mail address or site) in `infra/.env`; unset, the Worker sends whitelark.app's.
 
-Accounts (signing in, sync, hearts) are off. To turn them on, set a secret and how to send the codes in `infra/.env` and
+Accounts (signing in, sync, hearts) are off, and so is sharing routes, which needs them. To turn them on, set a secret and how to send the codes in `infra/.env` and
 start the profile `accounts`: `services/accounts/README.md`, "In Docker Compose". The database is the volume `accounts`,
 the only data here that can't be fetched again: back it up.
 
