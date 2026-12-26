@@ -1,0 +1,25 @@
+// The accounts Worker (README.md): signing in now; sync and hearts later (docs/PLAN-accounts.md). It has no address of
+// its own: the main Worker (services/edge) passes /api/account/* on to it, through its ACCOUNTS binding.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "whitelark-accounts",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // The sign-in library is most of the script: minified it is about a third smaller.
+  "minify": true,
+  "observability": { "enabled": true, "redact_query_string": true },
+  // Cloudflare Email Service, used when ACCOUNTS_MAIL is `cloudflare`. In local runs Wrangler only logs the mail.
+  "send_email": [{ "name": "EMAIL" }],
+  // Not a real id, on purpose: without one a deploy would make a database by itself, outside the EU.
+  // Locally it is a SQLite file in .wrangler/state.
+  "d1_databases": [
+    {
+      "binding": "ACCOUNTS_DB",
+      "database_name": "whitelark-accounts",
+      "database_id": "local",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+// The accounts Worker, asked by the main one (services/edge) for /api/account: signing in with an e-mail address and a code,
+// sync, hearts and export. Only the library's endpoints we use are open.
+import { readSyncRequest, SYNC_LIMITS } from '@whitelark/core/src/sync';
+import { Hono, type Context } from 'hono';
+import { cors } from 'hono/cors';
+import { BASE, makeAuth } from './auth';
+import { d1Items } from './items';
+import { forgetOld, take, type Limit } from './limits';
+import { endpointOf, log, setLevel } from './log';
+import { mailSender, type MailEnv, type MailSender } from './mail';
+
+/** `ACCOUNTS_ORIGINS`: the addresses the app is served from, comma-separated, the web address first. Without a secret and mail: no accounts. */
+export type Env = MailEnv & {
+  ACCOUNTS_DB?: D1Database;
+  ACCOUNTS_SECRET?: string;
+  ACCOUNTS_ORIGINS?: string;
+  /** debug, info (the default), warn, error or silent (log.ts). */
+  LOG_LEVEL?: string;
+};
+
+const error = (status: number, message: string) =>
+  Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
+
+const tooMany = (wait: number) => {
+  const res = error(429, 'too many tries');
+  res.headers.set('Retry-After', String(wait));
+  return res;
+};
+
+/** Where the iOS app's page says it is from (Capacitor). */
+const APP_ORIGIN = 'capacitor://localhost';
+const HOUR = 3600;
+const SEND_SENDER: Limit = { name: 'send-sender', max: 10, seconds: HOUR };
+const SEND_ADDRESS: Limit = { name: 'send-address', max: 5, seconds: HOUR };
+const TRY_SENDER: Limit = { name: 'try-sender', max: 30, seconds: HOUR };
+/** Per account: a device asks when something changed, when it is looked at, and every few minutes. */
+const SYNC_USER: Limit = { name: 'sync-user', max: 1200, seconds: HOUR };
+const EXPORT_USER: Limit = { name: 'export-user', max: 20, seconds: HOUR };
+
+const OPEN = new Set([
+  'POST /email-otp/send-verification-otp',
+  'POST /sign-in/email-otp',
+  'GET /get-session',
+  'POST /sign-out',
+  'POST /delete-user',
+]);
+
+const listOf = (setting?: string) => (setting ?? '').split(',').flatMap((v) => v.trim() || []);
+const originsOf = (env: Env) => listOf(env.ACCOUNTS_ORIGINS);
+
+export const accounts = new Hono<{ Bindings: Env }>()
+  .basePath(BASE)
+  // Our own addresses only; the open data's rule (worker.ts) is not for these.
+  .use((c, next) =>
+    cors({
+      origin: (o) => (originsOf(c.env).includes(o) ? o : null),
+      allowMethods: ['GET', 'POST'],
+      allowHeaders: ['Content-Type', 'Authorization'],
+      exposeHeaders: ['set-auth-token', 'Retry-After'],
+    })(c, next),
+  )
+  .post('/sync', (c) => sync(c))
+  // Everything we keep about the signed-in user. A POST, as sync is: only our own pages can ask.
+  .post('/export', (c) =>
+    forUser(c, EXPORT_USER, async ({ db, who }) => Response.json(await d1Items(db).everything(who.user.id))),
+  )
+  // For anyone, signed in or not: only the number.
+  .get('/hearts', async (c) => {
+    const { ACCOUNTS_DB: db, ACCOUNTS_SECRET: secret } = c.env;
+    if (!db || !secret || !mailSender(c.env)) return error(404, 'no accounts here');
+    const route = c.req.query('route');
+    if (!route || route.length > SYNC_LIMITS.id) return error(400, 'which route?');
+    return Response.json({ hearts: await d1Items(db).hearts(route) }, { headers: { 'Cache-Control': 'no-store' } });
+  })
+  .all('*', async (c) => {
+    const { ACCOUNTS_DB: db, ACCOUNTS_SECRET: secret } = c.env,
+      mail = mailSender(c.env);
+    if (!db || !secret || !mail) return error(404, 'no accounts here');
+    const url = new URL(c.req.url),
+      path = url.pathname.slice(BASE.length);
+    if (!OPEN.has(`${c.req.method} ${path}`)) return error(404, 'not served here');
+
+    const sender = senderOf(c);
+    const limits: [Limit, string][] = [];
+    if (path === '/email-otp/send-verification-otp') {
+      const body = await c.req.raw
+        .clone()
+        .json<{ email?: unknown; type?: unknown }>()
+        .catch(() => undefined);
+      if (typeof body?.email !== 'string' || body.type !== 'sign-in') return error(400, 'an e-mail address is needed');
+      limits.push([SEND_SENDER, sender], [SEND_ADDRESS, body.email.trim().toLowerCase()]);
+    } else if (path === '/sign-in/email-otp') limits.push([TRY_SENDER, sender]);
+    for (const [limit, who] of limits) {
+      const wait = await take(db, secret, limit, who);
+      if (wait) return tooMany(wait);
+    }
+    if (limits.length) c.executionCtx.waitUntil(forgetOld(db));
+
+    // The library answers "sent" also when the sending failed: we keep an eye on it ourselves.
+    let failed = false;
+    const watched: MailSender = {
+      ...mail,
+      sendCode: (to, code) =>
+        mail.sendCode(to, code).catch((e) => {
+          failed = true;
+          // Only the code: the message may hold the address.
+          log.error('the mail was not sent', { reason: String(e?.code ?? 'no code') });
+        }),
+    };
+    const res = new Response(
+      ...(await answer(
+        makeAuth({ db, secret, mail: watched, origins: originsOf(c.env) }, originsOf(c.env)[0] ?? url.origin),
+        c.req.raw,
+      )),
+    );
+    if (failed) return error(502, 'the mail was not sent');
+    res.headers.set('Cache-Control', 'no-store');
+    // Only the iOS app needs the token; on the web the cookie does it, out of reach of the page's own scripts.
+    if (c.req.header('Origin') !== APP_ORIGIN) res.headers.delete('set-auth-token');
+    return res;
+  })
+  .notFound(() => error(404, 'not served here'))
+  .onError((e, c) => {
+    log.error('something went wrong', { endpoint: endpointOf(c), status: 500, err: e });
+    return error(500, 'something went wrong');
+  });
+
+export default {
+  fetch(req, env, ctx) {
+    setLevel(env.LOG_LEVEL);
+    return accounts.fetch(req, env, ctx);
+  },
+} satisfies ExportedHandler<Env>;
+
+async function answer(auth: ReturnType<typeof makeAuth>, req: Request): Promise<[BodyInit | null, ResponseInit]> {
+  const res = await auth.handler(req);
+  return [res.body, { status: res.status, headers: res.headers }];
+}
+
+type Who = { session: { id: string }; user: { id: string } };
+type Asked = { db: D1Database; secret: string; who: Who };
+
+/** Written by the main Worker, the only one that reaches this one (services/edge/src/accounts.ts). */
+const senderOf = (c: Context<{ Bindings: Env }>) => c.req.header('X-Whitelark-Sender') ?? 'unknown';
+
+/** For the signed-in user's own things: who asks comes from the session alone, never from the body. */
+async function forUser(
+  c: Context<{ Bindings: Env }>,
+  limit: Limit,
+  act: (asked: Asked) => Promise<Response>,
+): Promise<Response> {
+  const { ACCOUNTS_DB: db, ACCOUNTS_SECRET: secret } = c.env,
+    mail = mailSender(c.env),
+    origins = originsOf(c.env);
+  if (!db || !secret || !mail) return error(404, 'no accounts here');
+  // A page of another site could send the user's cookie along.
+  if (!origins.includes(c.req.header('Origin') ?? '')) return error(403, 'not from here');
+
+  const origin = origins[0]!,
+    headers = new Headers({ Origin: c.req.header('Origin')! });
+  for (const name of ['Cookie', 'Authorization']) {
+    const value = c.req.header(name);
+    if (value) headers.set(name, value);
+  }
+  const asked = await makeAuth({ db, secret, mail, origins }, origin).handler(
+    new Request(`${origin}${BASE}/get-session`, { headers }),
+  );
+  if (!asked.ok) return error(500, 'something went wrong');
+  const who = await asked.json<Who | null>();
+  if (!who) return error(401, 'not signed in');
+
+  const wait = await take(db, secret, limit, who.user.id);
+  if (wait) return tooMany(wait);
+  const res = await act({ db, secret, who });
+  res.headers.set('Cache-Control', 'no-store');
+  // The library renews a session in use: the cookie with it.
+  for (const cookie of asked.headers.getSetCookie()) res.headers.append('Set-Cookie', cookie);
+  return res;
+}
+
+/** The signed-in user's own items, and nobody else's. */
+const sync = (c: Context<{ Bindings: Env }>) =>
+  forUser(c, SYNC_USER, async ({ db, who }) => {
+    const text = await c.req.text();
+    if (text.length > SYNC_LIMITS.request + 100_000) return error(413, 'too much at once');
+    const req = readSyncRequest(parsed(text));
+    if (!req) return error(400, 'not a sync request');
+    return req.user !== who.user.id
+      ? Response.json({ error: 'another account', user: who.user.id }, { status: 409 })
+      : Response.json(await d1Items(db).sync({ user: who.user.id, session: who.session.id }, req));
+  });
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
