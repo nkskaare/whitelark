@@ -26,6 +26,15 @@ for index in apps/app/public/data/*/index.json; do
 done
 # The site's own address, for search engines and link previews (apps/app/vite.config.ts).
 if [[ -n "${WHITELARK_DOMAIN:-}" ]]; then export VITE_SITE_URL="https://$WHITELARK_DOMAIN"; fi
+# Accounts (services/accounts/README.md): their settings, and who answers for them, shown in the app's settings.
+for k in ACCOUNTS_DB_ID ACCOUNTS_MAIL ACCOUNTS_MAIL_FROM OPERATOR; do
+  if [[ -z "${!k:-}" && -f infra/.env ]]; then export "$k=$(sed -n "s/^$k=//p" infra/.env | tail -1)"; fi
+done
+if [[ -n "${ACCOUNTS_DB_ID:-}" && -z "${OPERATOR:-}" ]]; then
+  echo "Accounts need OPERATOR in infra/.env: who runs this copy and how to reach them. Not deploying." >&2
+  exit 1
+fi
+export VITE_OPERATOR="${OPERATOR:-}"
 pnpm --filter @whitelark/app build
 
 args=()
@@ -41,5 +50,10 @@ if secrets="$(pnpm exec wrangler secret list --format json 2>/dev/null)"; then
       exit 1
     fi
   done
+fi
+# Accounts, when their database is set (services/accounts/README.md): that Worker first, as this one is bound to it.
+if [[ -n "${ACCOUNTS_DB_ID:-}" ]]; then
+  WHITELARK_DOMAIN="${WHITELARK_DOMAIN:-}" ../accounts/deploy.sh "$@"
+  args+=(-c wrangler.accounts.jsonc)
 fi
 exec pnpm exec wrangler deploy ${args[@]+"${args[@]}"} "$@"

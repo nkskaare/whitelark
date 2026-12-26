@@ -5,6 +5,7 @@
 #   storage           an S3 bucket (SeaweedFS here)                                → S3, R2 or GCS, a CDN in front
 #   conditions-builder makes tiles for each model run, the core files and stations (one) → a scheduled or long-running job
 #   worker            the app's /api: everything from the bucket (services/edge)   → the Worker on Cloudflare
+#   accounts          signing in, with its own database (optional profile "accounts") → a second Worker, and D1
 #
 #   docker compose -f infra/docker-compose.yml up -d --build
 #   docker compose -f infra/docker-compose.yml --profile sync up -d     # with Norway's data on disk
@@ -61,6 +62,20 @@ services:
     depends_on: [storage, open-meteo]
     restart: unless-stopped
 
+  accounts:
+    profiles: [accounts]
+    build: { context: .., dockerfile: services/accounts/Dockerfile }
+    image: whitelark-accounts
+    environment:
+      # In infra/.env (services/accounts/README.md). No secret or no mail: every answer is "no accounts here".
+      ACCOUNTS_SECRET: ${ACCOUNTS_SECRET:-}
+      ACCOUNTS_MAIL: ${ACCOUNTS_MAIL:-}
+      ACCOUNTS_ORIGINS: ${ACCOUNTS_ORIGINS:-http://localhost:5199,capacitor://localhost}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # No port: only the worker reaches it.
+    volumes: ["accounts:/repo/services/accounts/.wrangler/state"]
+    restart: unless-stopped
+
   worker:
     build: { context: .., dockerfile: services/edge/Dockerfile }
     image: whitelark-worker
@@ -75,10 +90,13 @@ services:
       WIND_ORIGIN: ${WIND_ORIGIN:-http://host.docker.internal:5200}
       # For place search: a contact (e-mail or URL) in the User-Agent geo.admin.ch asks for. Unset: whitelark.app's.
       SEARCH_CONTACT: ${SEARCH_CONTACT:-}
+      # Signing in (`accounts` above); without that profile /api/account answers 502 and there are no accounts.
+      ACCOUNTS_ORIGIN: ${ACCOUNTS_ORIGIN:-http://accounts:8788}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports: ["${WORKER_PORT:-8787}:8787"]
     depends_on: [storage]
     restart: unless-stopped
 
 volumes:
+  accounts:
   storage:

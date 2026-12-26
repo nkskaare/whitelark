@@ -2,10 +2,12 @@
 // `worker`). The web app's files never come here: Cloudflare serves them itself. This is the app's whole /api: the
 // conditions (conditions.ts) and our prebuilt map tiles (tilesets.ts) from the bucket (bucket.ts, over the S3 API),
 // with Cloudflare's cache in front; place search (search.ts), asking each country's place-name API, cached the same
-// way; ready-made routes (routes.ts), asked of each source's live service, cached the same way; providers' map tiles the app can't read itself (relay.ts), passed on and cached; and the wind model, passed on
-// to its own service where one is set (WIND_ORIGIN).
+// way; ready-made routes (routes.ts), asked of each source's live service, cached the same way;
+// providers' map tiles the app can't read itself (relay.ts), passed on and cached; the wind model, passed on
+// to its own service where one is set (WIND_ORIGIN); and accounts, passed on to a Worker of their own (services/accounts).
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
+import { passToAccounts } from './accounts';
 import { S3Bucket, type Bucket } from './bucket';
 import { conditions } from './conditions';
 import { error, send, type App, type Env } from './http';
@@ -74,26 +76,30 @@ export function makeApp(
     await next();
   };
 
-  return new Hono<App>()
-    .use(async (c, next) => {
-      setLevel(c.env?.LOG_LEVEL);
-      await next();
-    })
-    .use(cors({ origin: '*', allowMethods: ['GET', 'HEAD'], allowHeaders: ['Content-Type'] }))
-    .use(async (c, next) => (c.req.method === 'GET' || c.req.method === 'HEAD' ? next() : error(405, 'read only')))
-    .get('/api/wind', wind)
-    .use('/api/conditions/*', cached, withBucket)
-    .use('/api/tilesets/*', cached, withBucket)
-    .use('/api/search/*', cached)
-    .use('/api/routes/*', cached)
-    .use('/api/relay/*', cached)
-    .route('/api/conditions', conditions)
-    .route('/api/tilesets', tilesets)
-    .route('/api/search', search)
-    .route('/api/routes', routes)
-    .route('/api/relay', relay(upstream))
-    .notFound(() => error(404, 'not served here'))
-    .onError((err, c) => fail(c, 'error', 500, 'could not read the data', { err }));
+  return (
+    new Hono<App>()
+      .use(async (c, next) => {
+        setLevel(c.env?.LOG_LEVEL);
+        await next();
+      })
+      // Before the rest: the accounts Worker has CORS and methods of its own, and its answers are never cached.
+      .all('/api/account/*', (c) => passToAccounts(c.req.raw, c.env))
+      .use(cors({ origin: '*', allowMethods: ['GET', 'HEAD'], allowHeaders: ['Content-Type'] }))
+      .use(async (c, next) => (c.req.method === 'GET' || c.req.method === 'HEAD' ? next() : error(405, 'read only')))
+      .get('/api/wind', wind)
+      .use('/api/conditions/*', cached, withBucket)
+      .use('/api/tilesets/*', cached, withBucket)
+      .use('/api/search/*', cached)
+      .use('/api/routes/*', cached)
+      .use('/api/relay/*', cached)
+      .route('/api/conditions', conditions)
+      .route('/api/tilesets', tilesets)
+      .route('/api/search', search)
+      .route('/api/routes', routes)
+      .route('/api/relay', relay(upstream))
+      .notFound(() => error(404, 'not served here'))
+      .onError((err, c) => fail(c, 'error', 500, 'could not read the data', { err }))
+  );
 }
 
 /** One client per Worker instance: its settings don't change while it runs. */

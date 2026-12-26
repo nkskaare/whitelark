@@ -15,6 +15,7 @@ docker compose -f infra/docker-compose.yml --profile sync up -d --build
 | `open-meteo-sync-history` | Keeps 15 days of MET Nordic on that disk for the daily history, hourly (profile `sync`)                                                                          | the same machine                |
 | `storage`                 | An S3 bucket: tiles, core files, manifest, stations, map tile sets (SeaweedFS here)                                                                              | S3, R2 or GCS                   |
 | `conditions-builder`      | After each model run: its tiles over the built regions; every hour: the core files; every 20 min: the stations (one copy). Writes to the bucket, answers nothing | a long-running or scheduled job |
+| `accounts`                | Signing in, with its own database (`services/accounts`); optional, profile `accounts`. Only the `worker` reaches it                                              | a second Worker, and D1         |
 | `worker`                  | The app's whole `/api`, on port 8787 (`services/edge`, in Wrangler's local runtime): everything from the bucket, and `/api/wind` passed on to `WIND_ORIGIN`      | the Worker on Cloudflare        |
 
 The app's dev server proxies `/api` to the Worker on http://localhost:8787, as on whitelark.app. Map and terrain tiles
@@ -28,6 +29,10 @@ hides the wind model (as on whitelark.app for now).
 Ready-made routes (`/api/routes`) come from geo.admin.ch, Geonorge and the Province of Bolzano, asked by the Worker with the same contact as below.
 Place search (`/api/search`) asks Kartverket, geo.admin.ch, IGMI, South Tyrol, IGN and Tirol from the Worker. geo.admin.ch asks for a contact in the
 User-Agent: put `SEARCH_CONTACT=` (your e-mail address or site) in `infra/.env`; unset, the Worker sends whitelark.app's.
+
+Accounts (signing in, sync, hearts) are off. To turn them on, set a secret and how to send the codes in `infra/.env` and
+start the profile `accounts`: `services/accounts/README.md`, "In Docker Compose". The database is the volume `accounts`,
+the only data here that can't be fetched again: back it up.
 
 ## Our prebuilt map tile sets
 
