@@ -1,6 +1,8 @@
 // What an account may show others (docs/PLAN-accounts.md, "A tag and an avatar"): a tag, and an avatar: a symbol on a
 // colour, or a picture. Both are optional, and neither says anything about the e-mail address. Used by the app and the accounts Worker.
 
+import { wordsProblem } from './report';
+
 /** What a person can pick as their symbol. The app draws them (apps/app/src/account/Avatar.tsx). */
 export const AVATAR_SYMBOLS = [
   'mountain',
@@ -29,7 +31,8 @@ export type Avatar = DrawnAvatar | { picture: string };
 /** The most pixels across and down, and the most characters of the data URL (about 45 KB). The app makes it square. */
 export const PICTURE = { side: 256, length: 60_000 } as const;
 export const PICTURE_START = 'data:image/jpeg;base64,';
-export type Profile = { tag?: string; avatar?: Avatar };
+/** `refused`: others don't see them: hidden by reports until a moderator has looked, or taken away by one. */
+export type Profile = { tag?: string; avatar?: Avatar; refused?: 'hidden' | 'removed' };
 /** What to change; null takes it away, and what isn't named stays. */
 export type ProfileChange = { tag?: string | null; avatar?: Avatar | null };
 
@@ -68,7 +71,7 @@ export function tagProblem(tag: string): TagProblem | undefined {
   if (tag.length < TAG_LENGTH.min) return 'short';
   if (tag.length > TAG_LENGTH.max) return 'long';
   const bare = tag.replace(/[0-9_]/g, '');
-  if (bare.includes('whitelark') || BLOCKED.includes(bare)) return 'blocked';
+  if (bare.includes('whitelark') || BLOCKED.includes(bare) || wordsProblem(tag)) return 'blocked';
 }
 
 const FIRST = 'quiet swift early snowy windy sunny misty mossy rocky frosty steady happy'.split(' ');

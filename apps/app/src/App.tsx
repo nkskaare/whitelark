@@ -36,6 +36,7 @@ import {
   libraryGpx,
   openLibraryRoute,
   sharedAsLibrary,
+  SHARED_SOURCE,
 } from '@whitelark/core';
 import {
   TbCloudComputing,
@@ -123,6 +124,7 @@ import { loadRail, onRailElsewhere, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
+import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
 import { useShared } from './route/shared';
 import { loadRoutes, onRoutesElsewhere, saveRoutes } from './route/store';
@@ -341,6 +343,7 @@ export function App() {
   const [draft, setDraft] = useState<Route>();
   /** The open route's sharing form, and the line it would share, drawn instead of the route's own. */
   const [sharing, setSharing] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [sharePreview, setSharePreview] = useState<LatLon[]>();
   /** The open route's points before each change, the last one last: for Undo. */
   const [pointsBefore, setPointsBefore] = useState<LatLon[][]>([]);
@@ -430,6 +433,7 @@ export function App() {
     setDraft(undefined);
     setPointsBefore([]);
     setSharing(false);
+    setReporting(false);
     setCursor(undefined);
     setTrail([]);
   };
@@ -1587,6 +1591,26 @@ export function App() {
             }
           : undefined
       }
+      report={
+        ready?.credit.source === SHARED_SOURCE && !sharedCopy && online && !pack
+          ? {
+              onToggle: () => setReporting(!reporting),
+              form: reporting && (
+                <ReportForm
+                  key={ready.id}
+                  route={ready.credit.sourceId}
+                  person={
+                    ready.credit.authorId
+                      ? { id: ready.credit.authorId, tag: ready.credit.author?.replace(/^@/, '') }
+                      : undefined
+                  }
+                  onClose={() => setReporting(false)}
+                  onHidden={closeCard}
+                />
+              ),
+            }
+          : undefined
+      }
       onDelete={() => {
         setRoutes(routes.filter((x) => x.id !== r.id));
         openRoute(undefined);
@@ -2001,6 +2025,10 @@ export function App() {
             onHistory={(history) => set({ history })}
             rail={rail}
             onRail={setRail}
+            onRoute={(r) => {
+              setSettings(undefined);
+              openShared(r);
+            }}
             legend={legend}
           />
         </Guard>

@@ -135,6 +135,13 @@ export function ProfileSettings({ offline }: { offline: boolean }) {
       <Avatar avatar={profile?.avatar} />
       <div>
         <b>{profile?.tag ? `@${profile.tag}` : 'No tag yet'}</b>
+        {profile?.refused && (
+          <p className="account-error" role="status">
+            {profile.refused === 'hidden'
+              ? 'Reported as offensive: others don’t see your tag and avatar until we have looked.'
+              : 'Your tag and avatar were taken away: reported as offensive. Pick others.'}
+          </p>
+        )}
       </div>
       <Chip disabled={offline} onClick={() => setEditing(true)}>
         <TbPencil /> {profile?.tag || profile?.avatar ? 'Change' : 'Pick a tag and avatar'}

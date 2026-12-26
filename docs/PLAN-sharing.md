@@ -1,7 +1,7 @@
 # Plan: sharing routes
 
-Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Step 1 is built** ("What step 1
-settled"), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
+Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 and 2 are built** ("What step 1
+settled", and 2), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
 
 Share a route of your own, for anyone to find on the map, open and give a heart. The hearts your routes get add up, and
 bring badges. The aim: **make it worth sharing good routes.** It builds on accounts (`docs/PLAN-accounts.md`), with their
@@ -149,6 +149,20 @@ sharing, the route is checked against official maps, country by country, where a
   points.
 - **One shared copy per route.** The server keeps which of your routes it came from, and tells only you.
 - **The tag can't be removed** while routes are shared, as it is their credit. It can be changed.
+
+### What step 2 settled
+
+- **Code:** reasons and words in `packages/core/src/report.ts`, `services/accounts/src/reports.ts`, and in the app `route/ReportForm.tsx`,
+  `route/hiddenPeople.ts` and `account/Reported.tsx`.
+- **Three people must give the same reason.** Someone who reports a route again replaces their last report.
+- **After "It is fine" or "Show it again",** those who reported the route don't count for it any more, or the same three could hide it
+  for ever. What they send still reaches the list.
+- **Hidden three times** counts routes hidden or taken down, also when the author has removed them since. A moderator's "Show it again"
+  takes one off, "Let them share again" all of them. It stops new routes; those already shared stay.
+- **The words check** finds web and e-mail addresses, and a short list of whole words, chosen so that ordinary words and places in other
+  languages pass ("slutt", "Hora"). `SHARING_BLOCKED` adds more. It won't stop someone who is determined: reports have to.
+- **The daily mail** goes out when someone reports, or opens the app signed in, not at a fixed time. It says only how many.
+- **Not signed in:** ten reports a day per sender, and 20 kept per route.
 
 ## When something goes away
 
