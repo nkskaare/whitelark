@@ -2,6 +2,7 @@
 // what an item must be to be kept. Used by both sides.
 
 import type { LatLon } from './domain';
+import type { Profile } from './profile';
 import type { LibraryRoute, RouteCredit, RouteMeta } from './routeLibrary';
 
 export type SyncKind = 'route' | 'view' | 'heart' | 'setting';
@@ -115,6 +116,8 @@ export type AccountExport = {
   email: string;
   /** When the account was made. */
   since: string;
+  /** The tag and avatar, when picked. */
+  profile: Profile;
   /** Each device signed in: since when, when it was last renewed, and until when. */
   signedIn: { since: string; renewed: string; until: string }[];
   routes: ExportedItem[];
