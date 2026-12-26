@@ -17,6 +17,10 @@
     flex-basis: 100%;
     margin: 0;
   }
+  /* A description's own lines. */
+  p {
+    white-space: pre-line;
+  }
   summary {
     cursor: pointer;
     padding: 4px 0;

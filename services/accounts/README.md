@@ -11,6 +11,7 @@ address and one cookie. This Worker has no public address.
   the network, and how much one account can hold, is in `packages/core/src/sync.ts`, shared with the app.
 - `src/profiles.ts`: the tag and avatar someone has picked (`POST /api/account/profile`). What can be a tag is in
   `packages/core/src/profile.ts`, shared with the app.
+- `src/shared.ts`: routes people share (`POST /api/account/shared/<list|add|edit|remove>`, `docs/PLAN-sharing.md`). Off unless `SHARING=on`.
 - `src/picture.ts`: checks an uploaded avatar picture, and takes out all but the picture itself.
 - `src/limits.ts`: how often something may be asked, counted under a keyed hash.
 - `src/log.ts`: a line for each answer that failed (`packages/log`), without who asked or an address.
@@ -45,6 +46,12 @@ The `worker` reaches it over the stack's own network (`ACCOUNTS_ORIGIN`); it has
 the volume `accounts`, its tables made when the service starts. The codes are in
 `docker compose -f infra/docker-compose.yml logs accounts`. A changed secret signs everyone out.
 
+To let people share routes, add this too. Read `SHARING.md` and `PRIVACY.md` first: you answer for what they share.
+
+```
+SHARING=on
+```
+
 Without Docker: `pnpm --filter @whitelark/accounts migrate:local` once, then the `worker-accounts` entry in
 `.claude/launch.json` (port 8798) runs both Workers with the service binding, as Cloudflare does. `app-accounts` is the app
 against it.
@@ -70,6 +77,8 @@ print everyone's codes. Accounts need a domain of your own (`WHITELARK_DOMAIN`).
 2. The secret, long and random (`openssl rand -hex 32`):
    `pnpm --filter @whitelark/accounts exec wrangler secret put ACCOUNTS_SECRET`.
 3. Your domain set up for sending in Cloudflare Email Service (its docs), for the address above.
+
+Sharing routes is a choice of its own: `SHARING=on` in `infra/.env`, as above.
 
 Then `pnpm deploy:web` as before: with `ACCOUNTS_DB_ID` set it updates the tables, deploys this Worker, and then the main
 one bound to it. Without it, only the main Worker is deployed, without accounts.

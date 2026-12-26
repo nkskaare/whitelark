@@ -24,6 +24,12 @@ export function words(e: unknown): string {
       return 'Someone else has that tag. Try another one.';
     case 'picture':
       return 'That picture can’t be used. Try another one, such as a JPEG or PNG.';
+    case 'needed':
+      return 'Your shared routes need a tag.';
+    case 'route':
+      return 'This route can’t be shared.';
+    case 'full':
+      return 'You have no room for more shared routes.';
     case 'unsent':
       return 'Some routes or views here are not in your account yet, so they were not removed. Keep them here, or try again.';
     case 'offline':

@@ -1,7 +1,8 @@
 // The accounts Worker, asked by the main one (services/edge) for /api/account: signing in with an e-mail address and a code,
-// sync, hearts, tags and export. Only the library's endpoints we use are open.
+// sync, hearts, tags, shared routes and export. Only the library's endpoints we use are open.
 import { readSyncRequest, SYNC_LIMITS, type AccountExport } from '@whitelark/core/src/sync';
 import { PICTURE, readProfileChange } from '@whitelark/core/src/profile';
+import { readSharedWords, readShareDraft } from '@whitelark/core/src/sharedRoute';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { BASE, makeAuth } from './auth';
@@ -11,6 +12,7 @@ import { endpointOf, log, setLevel } from './log';
 import { mailSender, type MailEnv, type MailSender } from './mail';
 import { cleanPicture } from './picture';
 import { d1Profiles } from './profiles';
+import { d1Shared } from './shared';
 
 /** `ACCOUNTS_ORIGINS`: the addresses the app is served from, comma-separated, the web address first. Without a secret and mail: no accounts. */
 export type Env = MailEnv & {
@@ -19,6 +21,8 @@ export type Env = MailEnv & {
   ACCOUNTS_ORIGINS?: string;
   /** debug, info (the default), warn, error or silent (log.ts). */
   LOG_LEVEL?: string;
+  /** 'on': routes can be shared. Whoever turns it on looks after what people share (docs/PLAN-sharing.md). */
+  SHARING?: string;
 };
 
 const error = (status: number, message: string, code?: string) =>
@@ -42,6 +46,11 @@ const EXPORT_USER: Limit = { name: 'export-user', max: 20, seconds: HOUR };
 
 /** Also what keeps anyone from trying long lists of tags. */
 const PROFILE_USER: Limit = { name: 'profile-user', max: 120, seconds: HOUR };
+
+const SHARED_USER: Limit = { name: 'shared-user', max: 240, seconds: HOUR };
+const SHARE_NEW: Limit = { name: 'share-new', max: 10, seconds: 24 * HOUR };
+/** Characters in a request to share: SHARE_LIMITS' points and words, with room. */
+const SHARE_REQUEST = 150_000;
 
 const OPEN = new Set([
   'POST /email-otp/send-verification-otp',
@@ -80,15 +89,48 @@ export const accounts = new Hono<{ Bindings: Env }>()
         change.avatar = { picture };
       }
       const now = await d1Profiles(db).change(who.user.id, change);
-      return now === 'taken' ? error(409, 'someone else has that tag', 'TAG_TAKEN') : Response.json(now);
+      if (now === 'taken') return error(409, 'someone else has that tag', 'TAG_TAKEN');
+      return now === 'needed' ? error(409, 'shared routes are credited to it', 'TAG_NEEDED') : Response.json(now);
     }),
   )
+  // The signed-in user's shared routes: `add` one, `edit` its words, `remove` it, or only ask. All answer the list.
+  .post('/shared/:act{list|add|edit|remove}', (c) => {
+    if (c.env.SHARING !== 'on') return error(404, 'no sharing here');
+    return forUser(c, SHARED_USER, async ({ db, secret, who: { user } }) => {
+      const text = await c.req.text();
+      if (text.length > SHARE_REQUEST) return error(413, 'too large', 'ROUTE_INVALID');
+      const body = parsed(text) as { id?: unknown } | null | undefined,
+        id = typeof body?.id === 'string' ? body.id : '',
+        store = d1Shared(db);
+      switch (c.req.param('act')) {
+        case 'add': {
+          const draft = readShareDraft(body);
+          if (!draft) return error(400, 'not a route we can share', 'ROUTE_INVALID');
+          if (!(await d1Profiles(db).of(user.id)).tag) return error(409, 'pick a tag first', 'TAG_NEEDED');
+          const wait = await take(db, secret, SHARE_NEW, user.id);
+          if (wait) return tooMany(wait);
+          if (await store.add(user.id, draft)) return error(409, 'no more room', 'SHARED_FULL');
+          break;
+        }
+        case 'edit': {
+          const words = readSharedWords(body);
+          if (!words || !id) return error(400, 'not a route we can share', 'ROUTE_INVALID');
+          await store.edit(user.id, id, words);
+          break;
+        }
+        case 'remove':
+          await store.remove(user.id, id);
+      }
+      return Response.json({ shared: await store.of(user.id) });
+    });
+  })
   // Everything we keep about the signed-in user. A POST, as sync is: only our own pages can ask.
   .post('/export', (c) =>
     forUser(c, EXPORT_USER, async ({ db, who }) => {
       const items = await d1Items(db).everything(who.user.id),
-        profile = await d1Profiles(db).of(who.user.id);
-      return Response.json({ ...items, profile } satisfies AccountExport);
+        profile = await d1Profiles(db).of(who.user.id),
+        shared = await d1Shared(db).of(who.user.id);
+      return Response.json({ ...items, profile, shared } satisfies AccountExport);
     }),
   )
   // For anyone, signed in or not: only the number.

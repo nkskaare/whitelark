@@ -36,6 +36,7 @@ import {
   heartedRoute,
   libraryGpx,
   openLibraryRoute,
+  sharedAsLibrary,
 } from '@whitelark/core';
 import {
   TbCloudComputing,
@@ -54,7 +55,7 @@ import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
 import { LayerPanel } from './ui/LayerPanel';
 import { RouteList } from './route/RouteList';
-import { openRouteQuery } from './data/routes';
+import { haveWholeRoute, openRouteQuery } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import {
@@ -116,12 +117,15 @@ import { useOnline } from './data/search';
 import { useSyncing } from './account/syncing';
 import { HeartButton } from './account/HeartButton';
 import { useHearts } from './account/hearts';
+import { getAccount } from './account/store';
 import { PhotoViewer, type Photos } from './ui/PhotoViewer';
 import { sunModelOf, usePrefs } from './prefs';
 import { loadRail, onRailElsewhere, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
+import { ShareForm } from './route/ShareForm';
+import { useShared } from './route/shared';
 import { loadRoutes, onRoutesElsewhere, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
@@ -336,6 +340,9 @@ export function App() {
   const [library, setLibrary] = useState<LibraryRoute[]>();
   /** The open ready-made route with what the user changed (pace, direction), before it is saved. */
   const [draft, setDraft] = useState<Route>();
+  /** The open route's sharing form, and the line it would share, drawn instead of the route's own. */
+  const [sharing, setSharing] = useState(false);
+  const [sharePreview, setSharePreview] = useState<LatLon[]>();
   /** The open route's points before each change, the last one last: for Undo. */
   const [pointsBefore, setPointsBefore] = useState<LatLon[][]>([]);
   const [obs, setObs] = useState<Observation>();
@@ -361,6 +368,7 @@ export function App() {
   useEffect(() => saveViews(views), [views]);
   useSyncing(online && !pack);
   const hearts = useHearts();
+  const shared = useShared(online && !pack);
   useEffect(() => onRoutesElsewhere(setRoutes), []);
   useEffect(() => saveRoutes(routes), [routes]);
   useEffect(() => localStorage.setItem('whitelark.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
@@ -401,6 +409,7 @@ export function App() {
     route?.from?.sourceId ? `${route.from.source}/${route.from.sourceId}` : (route?.id ?? ''),
     pack?.manifest.id ?? 'online',
   );
+  const sharedCopy = shared?.find((s) => s.origin === savedRoute?.id || `user:${s.id}` === ready?.id);
   const updateRoute = (r: Route) =>
     savedRoute ? setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x))) : setDraft(r);
   /** New points for the open route, with the ones before kept for Undo. */
@@ -421,6 +430,7 @@ export function App() {
     setEditing(edit);
     setDraft(undefined);
     setPointsBefore([]);
+    setSharing(false);
     setCursor(undefined);
     setTrail([]);
   };
@@ -1105,6 +1115,13 @@ export function App() {
     openRoute(found.length === 1 ? openId(found[0]) : undefined, found);
     show('route');
   };
+  /** One that somebody shared, with its line at hand. */
+  const openShared = (r: LibraryRoute) => {
+    haveWholeRoute(r);
+    openRoute(r.id, [r]);
+    show('route');
+    goTo(r.lines[0][0]);
+  };
   /** A ready-made route becomes one of the user's: only now is anything saved. */
   const saveRoute = (edit = false) => {
     if (!route?.points.length) return;
@@ -1416,6 +1433,8 @@ export function App() {
           openRoute(r.id, undefined, edit);
           show('route');
         }}
+        shared={shared}
+        onShared={(s) => openShared(sharedAsLibrary(s, getAccount().profile))}
         hearts={hearts}
         online={online && !pack}
         onHeart={(h) => {
@@ -1533,7 +1552,11 @@ export function App() {
           : undefined
       }
       editing={editing}
-      onEditing={(on) => (ready ? saveRoute(on) : setEditing(on))}
+      onEditing={(on) => {
+        setSharing(false);
+        if (ready) saveRoute(on);
+        else setEditing(on);
+      }}
       observations={insight ? bundle.observations : undefined}
       onObservation={openNearObs}
       stations={nearStations(r.points)}
@@ -1545,6 +1568,27 @@ export function App() {
           online={online && !pack}
           onSignIn={() => setSettings('account')}
         />
+      }
+      share={
+        // Someone else's is already there, under its own terms.
+        sharedCopy || (shared && savedRoute && !r.from && r.points.length > 1)
+          ? {
+              shared: !!sharedCopy,
+              onToggle: () => {
+                setEditing(false);
+                setSharing(!sharing);
+              },
+              form: sharing && (
+                <ShareForm
+                  key={`${r.id}/${sharedCopy?.id}`}
+                  route={r}
+                  copy={sharedCopy}
+                  onPreview={setSharePreview}
+                  onClose={() => setSharing(false)}
+                />
+              ),
+            }
+          : undefined
       }
       onDelete={() => {
         setRoutes(routes.filter((x) => x.id !== r.id));
@@ -1799,8 +1843,8 @@ export function App() {
         onControls={setMapCtl}
         route={
           route && {
-            points: route.points,
-            profile: routeProfile,
+            points: sharePreview ?? route.points,
+            profile: sharePreview ? undefined : routeProfile,
             editable: editing && tab === 'route',
             endsOnly: !!route.from,
             libraryId: route.from && `${route.from.source}:${route.from.sourceId}`,
