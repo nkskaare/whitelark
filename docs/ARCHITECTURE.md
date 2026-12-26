@@ -67,7 +67,8 @@ The terrain tiles also give the slope-angle map and route statistics.
 - The worker proxies and caches all upstream APIs. Clients never call MET, NVE or regObs directly.
   This respects MET's terms (identifying User-Agent, caching) and lets one bundle serve offline use.
 - Hosting: Cloudflare R2 + a Worker with a cron trigger, or any S3-compatible storage + CDN. Cheap and stateless.
-- No database or accounts in v0. Add Postgres/PostGIS when there are users, saved trips or our own observations.
+- Accounts are optional and a Worker of their own with their own database (D1): `docs/PLAN-accounts.md`. Nothing else has a
+  database. Add Postgres/PostGIS if we get our own observations.
 
 ### 5. Ports and adapters for every data source
 

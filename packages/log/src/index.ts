@@ -22,7 +22,7 @@ export interface Logger {
 }
 
 export type Options = {
-  service: 'app' | 'edge' | 'conditions' | 'ingest' | 'wind';
+  service: 'app' | 'accounts' | 'edge' | 'conditions' | 'ingest' | 'wind';
   version?: string;
   level?: Level;
   /** Fields only this program may write (clean.ts, EXTRA). */
