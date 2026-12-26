@@ -13,3 +13,5 @@ apps/app/public/packs/
 
 # Wrangler's local state
 .wrangler/
+# Made and removed by services/accounts/deploy.sh
+wrangler.deploy.jsonc

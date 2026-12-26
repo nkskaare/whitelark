@@ -43,6 +43,53 @@
         "--show-interactive-dev-session=false"
       ],
       "port": 8797
+    },
+    {
+      "name": "worker-accounts",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "S3_ENDPOINT=http://localhost:8333",
+        "S3_REGION=us-east-1",
+        "S3_BUCKET=whitelark",
+        "S3_ACCESS_KEY_ID=whitelark",
+        "S3_SECRET_ACCESS_KEY=whitelark-local-only",
+        "ACCOUNTS_MAIL=log",
+        "ACCOUNTS_SECRET=whitelark-local-only-0123456789abcdef",
+        "ACCOUNTS_ORIGINS=http://localhost:5298,http://two.localhost:5298,capacitor://localhost",
+        "CLOUDFLARE_INCLUDE_PROCESS_ENV=true",
+        "WRANGLER_SEND_METRICS=false",
+        "pnpm",
+        "--filter",
+        "@whitelark/edge",
+        "exec",
+        "wrangler",
+        "dev",
+        "--config",
+        "wrangler.accounts.jsonc",
+        "--config",
+        "../accounts/wrangler.jsonc",
+        "--persist-to",
+        "../accounts/.wrangler/state",
+        "--port",
+        "8798",
+        "--show-interactive-dev-session=false"
+      ],
+      "port": 8798
+    },
+    {
+      "name": "app-accounts",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "WORKER_URL=http://localhost:8798",
+        "VITE_DISCLAIMER=off",
+        "pnpm",
+        "--filter",
+        "@whitelark/app",
+        "dev",
+        "--port",
+        "5298"
+      ],
+      "port": 5298
     }
   ]
 }

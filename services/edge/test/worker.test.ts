@@ -109,3 +109,34 @@ test('wind: a 404 without a wind service; with one, passed on and never kept', a
     globalThis.fetch = real;
   }
 });
+
+test('accounts go to their own Worker, past the cache, with who asks; without one, 404', async () => {
+  const cache = new MemoryCache(),
+    app = makeApp(
+      () => bucket,
+      () => cache as unknown as Cache,
+    );
+  const asked: Request[] = [];
+  const ACCOUNTS = {
+    fetch: async (req: Request) => {
+      asked.push(req);
+      return new Response('{}', { headers: { 'Set-Cookie': 's=1', 'Access-Control-Allow-Origin': 'https://app' } });
+    },
+  };
+  const post = {
+    method: 'POST',
+    body: '{"a":1}',
+    headers: { Cookie: 's=0', 'CF-Connecting-IP': '203.0.113.9', 'X-Whitelark-Sender': 'me' },
+  };
+  const res = await app.request('https://w/api/account/sign-out', post, { ACCOUNTS }, ctx());
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Set-Cookie'), 's=1');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://app');
+  assert.equal(asked[0]!.url, 'https://w/api/account/sign-out');
+  assert.equal(asked[0]!.method, 'POST');
+  assert.equal(asked[0]!.headers.get('Cookie'), 's=0');
+  assert.equal(asked[0]!.headers.get('X-Whitelark-Sender'), '203.0.113.9'); // not the one the caller wrote
+  assert.equal(await asked[0]!.text(), '{"a":1}');
+  assert.equal(cache.stored.size, 0);
+  assert.equal((await app.request('https://w/api/account/get-session', {}, {}, ctx())).status, 404);
+});

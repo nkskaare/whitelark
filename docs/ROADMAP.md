@@ -98,10 +98,10 @@ by the library's own lines once their source has an adapter.
   Strava (check the current agreement first; tightened in 2024). Without sign-in, a shared route's GPX comes in
   through the GPX import.
 
-### Accounts and device sync (planned, `docs/PLAN-accounts.md`)
+### Accounts and device sync (built, not deployed yet; `docs/PLAN-accounts.md`)
 
-A small account in Whitelark: the user's routes, points, saved views and kept places follow them between devices
-(phone and web). The same account holds linked services, such as the Strava connection above (its tokens stay on our
+A small account in Whitelark: the user's routes, saved views, hearts and settings follow them between devices
+(phone and web). Later the same account holds linked services, such as the Strava connection above (its tokens stay on our
 server, never in the app). Offline first as now: everything works without signing in, and changes sync when online.
 
 ### Usage counts (planned, `docs/PLAN-usage.md`)
