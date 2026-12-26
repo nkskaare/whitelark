@@ -1,27 +1,14 @@
-// Saved routes: localStorage for the POC (like views). GPX import/export lives in core.
+// Saved routes, in the item store (store/items.ts). GPX import/export lives in core.
 import { MUNTER_SKI, type Route } from '@whitelark/core';
+import { items } from '../store';
+import { trackedList } from '../store/tracked';
 
-const KEY = 'whitelark.routes';
+const saved = trackedList<Route>(items, 'route', (r) => ({ ...r, pace: r.pace ?? MUNTER_SKI }));
 
-export const loadRoutes = (): Route[] => {
-  try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? '[]') as Route[]).map((r) => ({
-      ...r,
-      pace: r.pace ?? MUNTER_SKI,
-    }));
-  } catch {
-    return [];
-  }
-};
-/** Tells when another tab changed the saved routes: without it, the tab that saves last would undo the others. */
-export const onRoutesElsewhere = (f: (r: Route[]) => void) => {
-  const h = (e: StorageEvent) => {
-    if (e.key === KEY) f(loadRoutes());
-  };
-  addEventListener('storage', h);
-  return () => removeEventListener('storage', h);
-};
-export const saveRoutes = (r: Route[]) => localStorage.setItem(KEY, JSON.stringify(r));
+export const loadRoutes = saved.load;
+export const saveRoutes = saved.save;
+/** Tells when another tab (or sync) changed the saved routes, so that this one shows them too. */
+export const onRoutesElsewhere = saved.onElsewhere;
 
 export const newRoute = (n: number): Route => ({
   id: crypto.randomUUID(),

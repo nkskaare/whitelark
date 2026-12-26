@@ -64,6 +64,7 @@ export function RouteCard({
   onObservation,
   stations,
   avalanche,
+  heart,
   pages,
 }: {
   route: Route;
@@ -88,6 +89,8 @@ export function RouteCard({
   stations?: React.ReactNode;
   /** The avalanche forecast along the route (RouteAvalanche), with avalanche insight on. */
   avalanche?: React.ReactNode;
+  /** The heart of a ready-made route (account/HeartButton). */
+  heart?: React.ReactNode;
   /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
   pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
@@ -156,6 +159,7 @@ export function RouteCard({
             )
           }
         />
+        {heart}
         <span style={{ flex: 1 }} />
         <label className="pace" title="Munter pace: effort units per hour (1 unit = 1 km, or 100 m up / 200 m down)">
           <TbArrowUpRight size={15} />
@@ -197,7 +201,7 @@ export function RouteCard({
       {unsaved?.state === 'loading' && <p className="hint">Loading the whole route…</p>}
       {unsaved?.state === 'failed' && (
         <p className="hint" role="status">
-          The whole route could not be loaded: the map has only the part near here. Try again in a moment.
+          The whole route could not be loaded: the map has at most the part near here. Try again in a moment.
         </p>
       )}
 

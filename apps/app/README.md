@@ -224,6 +224,24 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 - **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
   camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
   saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.
+- **Account** (Settings → Account; `src/account/`, `docs/PLAN-accounts.md`): sign in with an e-mail address and a code, when
+  it last synced, sign out (keeping the routes and views here or not), download
+  everything the account holds, delete the account. What we keep is in `PRIVACY.md`, only linked here: no
+  explaining text on the page. Nothing in the app needs it. Hidden where the server has no accounts. `client.ts` talks to the server, `store.ts` holds who is
+  signed in, and `token.ts` keeps the iOS app's token in the Keychain (the web has a cookie). `data/saveFile.ts` saves a file: a download on
+  the web, the share sheet in the iOS app, where a download does nothing. To try it: the
+  `worker-accounts` and `app-accounts` entries in `.claude/launch.json`; the code is in the Worker's log. `VITE_OPERATOR`
+  (`OPERATOR` in `infra/.env`) names who answers for the copy.
+- **Hearts** (`src/account/hearts.ts`, `HeartButton.tsx`): a heart on a ready-made route's card, with how many it has from
+  everyone (never who), and "Hearted" under Routes in the side panel. Needs an account: signed out, tapping it opens
+  Settings → Account. Hearts are kept on the device and synced; opening a hearted route needs the network.
+- **Sync** (`src/account/sync.ts`, `syncing.ts`): signed in, your routes, saved views, theme, colour scales, rail and search
+  switch are the same on every device. Everything is read and written on the device first, through the item store
+  (`src/store/`), which remembers what the server hasn't got. `sync.ts` is one round against the server; `syncing.ts` says
+  when: at start, two seconds after a change, when the app is looked at again, and every five minutes. Never signed out,
+  offline or in pack mode. A route changed in two places is kept twice ("… (copy)"), a view or setting takes the latest
+  change, and an edit wins over a deletion. A new synced setting: its id in `SETTINGS` (`store/localItems.ts`) and a
+  `trackedSetting`. To try two browsers on one computer: `http://localhost:5298` and `http://two.localhost:5298`.
 - **Settings** (the gear at the top of the right rail, or `,`; `ui/Settings.tsx`): themes (light, dark, paper, ink, and night: red on black), the legend
   with editable colour scales, which buttons stay on the rail, the sun model and map detail, hotkeys, release notes
   (`releaseNotes.ts`: one file per release in `release-notes/`, read at build time; the newest is the version shown, and a
