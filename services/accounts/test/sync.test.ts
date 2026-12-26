@@ -452,10 +452,12 @@ test('the export has everything the server keeps about the user, and nothing of 
   await eve.sync();
 
   const cookie = await s.signIn(ADA);
+  await s.call('/profile', { body: { tag: 'fjellrev', avatar: { symbol: 'ski', colour: 'blue' } }, headers: cookie });
   const { status, body, headers } = await s.call('/export', { body: {}, headers: cookie });
   assert.equal(status, 200);
   assert.equal(headers.get('Cache-Control'), 'no-store');
   assert.equal(body.email, ADA);
+  assert.deepEqual(body.profile, { tag: 'fjellrev', avatar: { symbol: 'ski', colour: 'blue' } });
   assert.equal(body.signedIn.length, 2);
   const ids = (list: { id: string }[]) => list.map((i) => i.id).sort();
   assert.deepEqual(ids(body.routes), ['big-0', 'big-1', 'big-2', 'big-3', 'big-4', 'big-5']);

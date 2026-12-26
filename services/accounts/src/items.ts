@@ -22,8 +22,8 @@ export interface AccountStore {
   sync(who: Who, req: SyncRequest): Promise<SyncAnswer>;
   /** How many accounts have a heart on this route. Never whose. */
   hearts(route: string): Promise<number>;
-  /** Everything kept about this user. */
-  everything(user: string): Promise<AccountExport>;
+  /** Everything kept about this user, but for the tag and avatar (profiles.ts). */
+  everything(user: string): Promise<Omit<AccountExport, 'profile'>>;
 }
 
 type Row = { kind: SyncKind; id: string; rev: number; deleted: number; at: number; body: string | null };

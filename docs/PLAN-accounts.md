@@ -32,11 +32,12 @@ The rule (decision 3): **store so little that a breach does little harm.**
 | E-mail address                                 | To send the code; it is the login |
 | Routes, saved views, hearts, settings          | What sync is for                  |
 | Sessions (as few fields as the library allows) | To stay signed in                 |
+| A tag and an avatar, if picked                 | To credit shared routes, later    |
 | Codes, hashed, for a few minutes               | To sign in                        |
 
 **Kept only for a short time:** who asked for a code, to limit how often (decision 16).
 
-**Not stored:** names, pictures, passwords, searches, the last map position, packs, or
+**Not stored:** real names, the picture an avatar was made from, passwords, searches, the last map position, packs, or
 anything from the usage counts (`docs/PLAN-usage.md`).
 
 This is still personal data under GDPR: an e-mail address is, and a route or a view tied to one can show where someone
@@ -164,6 +165,33 @@ transactions.
 - **With an offline pack open** nothing is asked, checked in the browser with a real pack: a change waits, and is sent once the
   online map is back.
 - **In the iOS app** a download link does nothing, so there the share sheet opens, with "Save to Files".
+
+### A tag and an avatar
+
+Agreed and built 2026-12-24, ahead of sharing: `packages/core/src/profile.ts`, `services/accounts/src/profiles.ts`,
+`apps/app/src/account/ProfileSettings.tsx`. They are to credit a shared route without showing the e-mail address. Until routes can
+be shared, only the person sees their own.
+
+- **Both are optional.** Syncing and hearts work without them; the app is to ask for a tag the first time someone shares a
+  route.
+- **A tag is unique, and can be changed** (`@fjellrev`): 3 to 20 small letters a to z, numbers and `_`. No other letters, as some
+  look the same and could pass for someone else's. A shared route is to point to the account, not to the tag's text, so the
+  credit follows a change. A tag let go is free for others at once.
+- **Never made from the e-mail address.** A suggested tag is random words.
+- **Some names are blocked** (`admin`, `whitelark`). Reporting a tag comes with sharing.
+- **The avatar is a symbol and a colour** the person picks from sixteen and eight, drawn by the app, **or a
+  picture they upload** (asked for by the maintainer 2026-12-24). No
+  ptarmigan: our icon set has none.
+- **A picture is made ready on the device** (`apps/app/src/account/picture.ts`): the middle of it, 256 by 256 pixels, drawn anew as
+  a JPEG. So the original never leaves the device, and neither does where it was taken. The server checks again
+  (`services/accounts/src/picture.ts`): one small JPEG, with everything but the picture itself taken out.
+- **Pictures are in the same table,** as text, 45 KB at most: no second store to protect, and a deleted account takes its
+  picture along.
+- **Before anyone else can see pictures,** sharing needs a way to report and take down one, and someone who does it.
+- **A table of their own,** not a synced item: a tag is one person's only, so the server decides, and changing one needs the
+  network. `POST /api/account/profile` changes what it is sent and answers both; 120 an hour per account.
+- **In "Download my data"** and in `PRIVACY.md`, and deleted with the account.
+- **To settle in the sharing plan:** what a shared route shows once its author has deleted their account.
 
 ### Sending the mail
 
