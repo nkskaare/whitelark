@@ -3,12 +3,20 @@
 import { Button, Chip } from '../ui/Button';
 import { useRef, useState } from 'react';
 import { MUNTER_SKI, parseGpx, type Heart, type Route, type SharedRoute } from '@whitelark/core';
-import { TbFileImport, TbHeartFilled, TbPlus, TbRoute, TbShare2 } from 'react-icons/tb';
+import { TbFileImport, TbHeartFilled, TbPlus, TbRoute, TbShare2, TbEyeOff } from 'react-icons/tb';
 import { newRoute } from './store';
 import { Section } from '../ui/Section';
 import './RoutesPanel.css';
 
-const SharedSign = () => <TbShare2 size={12} aria-label="Shared" />;
+/** Shared, or no longer shown to others. */
+function SharedSign({ route }: { route?: SharedRoute }) {
+  if (!route) return null;
+  return route.state ? (
+    <TbEyeOff size={12} aria-label={route.state === 'hidden' ? 'Hidden' : 'Taken down'} />
+  ) : (
+    <TbShare2 size={12} aria-label="Shared" />
+  );
+}
 
 export function RoutesPanel({
   routes,
@@ -50,7 +58,7 @@ export function RoutesPanel({
       <div className="chips">
         {routes.map((r) => (
           <Chip key={r.id} on={r.id === activeId} onClick={() => onSelect(r.id)}>
-            {shared?.some((s) => s.origin === r.id) && <SharedSign />} {r.name}
+            <SharedSign route={shared?.find((s) => s.origin === r.id)} /> {r.name}
           </Chip>
         ))}
         <Button
@@ -95,7 +103,7 @@ export function RoutesPanel({
           <div className="chips">
             {alone.map((s) => (
               <Chip key={s.id} on={`user:${s.id}` === activeId} onClick={() => onShared(s)}>
-                <SharedSign /> {s.name}
+                <SharedSign route={s} /> {s.name}
               </Chip>
             ))}
           </div>

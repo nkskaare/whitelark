@@ -55,6 +55,7 @@
         "S3_SECRET_ACCESS_KEY=whitelark-local-only",
         "ACCOUNTS_MAIL=log",
         "SHARING=on",
+        "MODERATORS=noor@example.test",
         "ACCOUNTS_SECRET=whitelark-local-only-0123456789abcdef",
         "ACCOUNTS_ORIGINS=http://localhost:5298,http://two.localhost:5298,capacitor://localhost",
         "CLOUDFLARE_INCLUDE_PROCESS_ENV=true",

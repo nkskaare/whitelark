@@ -16,7 +16,7 @@ const LIST_KINDS = Object.keys(LISTS) as ListKind[];
 const MARKS = 'whitelark.items';
 const SERVER = 'whitelark.sync';
 /** The settings that are synced, one item each: what depends on the device's screen or power stays out. */
-export const SETTINGS = ['theme', 'scales', 'rail', 'search'] as const;
+export const SETTINGS = ['theme', 'scales', 'rail', 'search', 'hiddenPeople'] as const;
 export type SettingId = (typeof SETTINGS)[number];
 const settingKey = (id: string) => `whitelark.${id}`;
 const isSetting = (id: string): id is SettingId => (SETTINGS as readonly string[]).includes(id);
