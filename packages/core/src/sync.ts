@@ -3,6 +3,7 @@
 
 import type { LatLon } from './domain';
 import type { Profile } from './profile';
+import type { SharedRoute } from './sharedRoute';
 import type { LibraryRoute, RouteCredit, RouteMeta } from './routeLibrary';
 
 export type SyncKind = 'route' | 'view' | 'heart' | 'setting';
@@ -120,6 +121,8 @@ export type AccountExport = {
   profile: Profile;
   /** Each device signed in: since when, when it was last renewed, and until when. */
   signedIn: { since: string; renewed: string; until: string }[];
+  /** Routes shared with others. */
+  shared: SharedRoute[];
   routes: ExportedItem[];
   views: ExportedItem[];
   hearts: ExportedItem[];

@@ -307,13 +307,8 @@ Creating the live database, setting up the mail domain and deploying are the mai
 
 ## Later: sharing routes
 
-Upload a GPX track, share it, and others can heart it. `docs/PLAN-routes.md` ("Later: routes shared by users") lists what
-it needs: a licence chosen at upload, reporting and taking down, closed areas, and trimming the ends of tracks that start
-at someone's home. It needs its own plan. What this plan leaves ready:
-
-- A shared route gets **a new id and its own table.** Sharing makes a public copy; it doesn't open up the private one.
-- It can be hearted like the ready-made ones.
-- An author needs **a public name they choose**, never the e-mail address.
+Its own plan now: [PLAN-sharing.md](PLAN-sharing.md). What this plan leaves ready: hearts that work on any route with an id,
+and a tag and an avatar for the author, never the e-mail address.
 
 ## Later: Strava
 
