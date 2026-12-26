@@ -35,6 +35,9 @@ importers:
       '@capacitor/ios':
         specifier: ^9.1.1
         version: 9.1.1(@capacitor/core@9.1.1)
+      '@capgo/capacitor-secure-storage':
+        specifier: 9.0.3
+        version: 9.0.3(@capacitor/core@9.1.1)
       '@tanstack/react-query':
         specifier: 5.108.9
         version: 5.108.9(@types/react@19.3.3)(react@19.3.1)
@@ -516,6 +519,11 @@ packages:
     resolution: {integrity: sha512-fg4ylRnk52MsxcHdwZrXqw8+TT1oULDXX+eowHIwu68aUahBuz+Wgj1WzM/T+SHc0k6gEsKMNBNLnyeZQ+F2xg==}
     peerDependencies:
       '@capacitor/core': ^9.1.0
+
+  '@capgo/capacitor-secure-storage@9.0.3':
+    resolution: {integrity: sha512-zB2MUjj9LvDKc2S1m7XE3YIl/jTNoeg12/Wo4ebuO2a8aHudJ1yJBTVbBBIMrfuqmEYSBd1lh4ho/DnBMru+NQ==}
+    peerDependencies:
+      '@capacitor/core': ^9.0.0
 
   '@cloudflare/kv-asset-handler@0.5.1':
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
@@ -2987,6 +2995,10 @@ snapshots:
       '@capacitor/core': 9.1.1
 
   '@capacitor/ios@9.1.1(@capacitor/core@9.1.1)':
+    dependencies:
+      '@capacitor/core': 9.1.1
+
+  '@capgo/capacitor-secure-storage@9.0.3(@capacitor/core@9.1.1)':
     dependencies:
       '@capacitor/core': 9.1.1
 

@@ -1,0 +1,67 @@
+/* Settings → Account (AccountSettings.tsx). */
+.account {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.account-form {
+  display: grid;
+  gap: 10px;
+  width: min(340px, 100%);
+  label {
+    display: grid;
+    gap: 4px;
+    font-weight: 600;
+  }
+  input {
+    /* 16px: an iPhone zooms in on a field with smaller text. */
+    font-size: 16px;
+    font-weight: 400;
+    padding: 8px 10px;
+    border: var(--bw) solid var(--line);
+    border-radius: 3px;
+    background: var(--bg);
+  }
+  .account-code {
+    width: 9em;
+    letter-spacing: 0.25em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.account-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.account .btn {
+  color: inherit;
+  font: inherit;
+  padding: 8px 12px;
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+.account-error {
+  font-weight: 600;
+}
+.account-ask {
+  border: var(--bw) solid var(--line);
+  border-radius: 3px;
+  padding: 10px 12px;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.account-sync {
+  display: grid;
+  gap: 8px;
+  ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+}
+.account a {
+  color: inherit;
+}

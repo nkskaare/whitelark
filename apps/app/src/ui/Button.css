@@ -164,6 +164,10 @@
     outline: 2px solid var(--fg);
     outline-offset: 2px;
   }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
   /* A view changed since it was saved. */
   &.edited {
     border-style: dashed;

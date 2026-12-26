@@ -1,0 +1,11 @@
+/* The heart on a route's card (HeartButton.tsx): as wide as its number needs. */
+.ib.small.heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-width: var(--btn-s);
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+}

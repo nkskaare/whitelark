@@ -20,8 +20,11 @@ import {
   TbPalette,
   TbPinned,
   TbRestore,
+  TbUser,
   TbX,
 } from 'react-icons/tb';
+import { AccountSettings } from '../account/AccountSettings';
+import { checkAccount, useAccount } from '../account/store';
 import { MAPS, SOURCES, TERRAINS, type Scale, type ScaleId } from '@whitelark/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
@@ -49,10 +52,11 @@ import {
 import './Settings.css';
 
 export type SettingsTab =
-  'help' | 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'sources' | 'notes' | 'disclaimer';
+  'help' | 'account' | 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'sources' | 'notes' | 'disclaimer';
 
 const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
   { id: 'help', icon: TbHelp, label: 'Help' },
+  { id: 'account', icon: TbUser, label: 'Account' },
   { id: 'appearance', icon: TbPalette, label: 'Appearance' },
   { id: 'legend', icon: TbBook2, label: 'Legend and colours' },
   { id: 'rail', icon: TbPinned, label: 'Rail' },
@@ -79,18 +83,26 @@ export function Settings(p: {
   onHistory: (on: boolean) => void;
   rail: RailItem[];
   onRail: (r: RailItem[]) => void;
+  /** No network, or an offline pack open: nothing is asked. */
+  offline: boolean;
   /** What is on the map now, for Help. */
   legend?: LegendProps;
 }) {
   useEffect(() => {
     if (p.tab === 'notes') markNotesSeen();
   }, [p.tab]);
+  const account = useAccount();
+  useEffect(() => {
+    if (!p.offline) void checkAccount();
+  }, [p.offline]);
+  // Hidden where the server has no accounts, as the wind model is.
+  const tabs = TABS.filter((t) => t.id !== 'account' || account.served || account.email);
   return (
     <div className="settings-backdrop" onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}>
       <div className="panel settings" role="dialog" aria-label="Settings">
         <nav className="settings-nav" aria-label="Settings sections">
           <h2>Settings</h2>
-          {TABS.map(({ id, icon: Icon, label }) => (
+          {tabs.map(({ id, icon: Icon, label }) => (
             <button
               key={id}
               className={p.tab === id ? 'on' : ''}
@@ -109,7 +121,7 @@ export function Settings(p: {
             label="Settings sections"
             value={p.tab}
             onPick={(id) => id && p.onTab(id)}
-            items={TABS.map(({ id, icon: Icon, label }) => ({ id, content: <Icon />, title: label }))}
+            items={tabs.map(({ id, icon: Icon, label }) => ({ id, content: <Icon />, title: label }))}
           />
         </nav>
         <div className="settings-body">
@@ -118,6 +130,7 @@ export function Settings(p: {
             <Button small icon={TbX} label="Close (Esc)" onClick={p.onClose} />
           </header>
           {p.tab === 'help' && <Help legend={p.legend} onTab={p.onTab} />}
+          {p.tab === 'account' && <AccountSettings offline={p.offline} />}
           {p.tab === 'appearance' && <Appearance {...p} />}
           {p.tab === 'legend' && <FullLegend />}
           {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}
@@ -183,7 +196,7 @@ function SearchSwitch() {
       <input type="checkbox" checked={prefs.search} onChange={(e) => setPrefs({ search: e.target.checked })} />
       <span>
         Search for place names ({searchCountries('and')}) and coordinates: the magnifier at the top of the right bar, or
-        / and Ctrl K. Kept on this device, not in saved views.
+        / and Ctrl K. Not part of saved views.
       </span>
     </label>
   );
