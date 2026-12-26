@@ -234,6 +234,54 @@ test('reports are in the reporter’s own export, and go with the account; the h
   assert.equal(s.count('reports'), 0);
 });
 
+test('three people hide a person’s tag and avatar; a moderator shows them again, or takes them away', async () => {
+  const s = start(),
+    [ada, a, b, c] = await people(s, 'ada', 'ann', 'ben', 'cat'),
+    mod = await s.signIn(MOD);
+  const avatar = { symbol: 'fish', colour: 'red' };
+  await post(s, '/profile', ada!, { avatar });
+  const route = await share(s, ada!);
+  const seen = async () => (await s.call(`/api/routes/user/route/${route}`)).body.route.credit;
+  const id = (await seen()).authorId;
+  const say = (who: Headers, reason = 'offensive') => post(s, '/report', who, { person: id, reason });
+  const all = async () => {
+    for (const who of [a, b, c]) assert.equal((await say(who!)).status, 200);
+  };
+  await say(ada!);
+  await say({});
+  await say(a!);
+  await say(b!);
+  await say(c!, 'other');
+  assert.equal((await seen()).author, '@ada');
+  await all();
+  assert.equal((await seen()).author, undefined);
+  const page = async () => (await s.call(`/api/routes/user/person/${id}`)).body.person;
+  assert.deepEqual(
+    [(await page()).tag, (await page()).avatar, (await page()).routes.length],
+    [undefined, undefined, 1],
+  );
+  assert.equal((await post(s, '/profile', ada!, { tag: 'ada_2' })).body.refused, 'hidden', 'a new tag waits too');
+
+  const list = (await post(s, '/moderate', mod)).body;
+  assert.deepEqual(list.routes, []);
+  assert.deepEqual([list.people[0].tag, list.people[0].avatar, list.people[0].hidden], ['ada_2', avatar, true]);
+  assert.equal(list.people[0].reports.length, 4);
+  assert.equal((await post(s, '/export', a!)).body.reports[0].person, id);
+
+  assert.deepEqual((await post(s, '/moderate', mod, { act: 'keep', person: id })).body.people, []);
+  assert.equal((await seen()).author, '@ada_2');
+  await all();
+  assert.equal((await seen()).author, '@ada_2', 'the same three');
+
+  await post(s, '/moderate', mod, { act: 'clear', person: id });
+  assert.equal((await seen()).author, undefined);
+  assert.deepEqual((await post(s, '/profile', ada!)).body, { refused: 'removed' });
+  assert.deepEqual((await post(s, '/profile', ada!, { tag: 'ada_3' })).body, { tag: 'ada_3' });
+  assert.equal((await seen()).author, '@ada_3');
+  await post(s, '/delete-user', ada!);
+  assert.equal(s.count('reports'), 0);
+});
+
 test('no reporting where sharing is off', async () => {
   const s = server({ SHARING: undefined, MODERATORS: MOD }),
     mod = await s.signIn(MOD);

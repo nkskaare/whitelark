@@ -5,7 +5,7 @@
 import { CardHead, type CardBack } from '../ui/CardHead';
 import { Button } from '../ui/Button';
 import { InfoTip } from '../ui/InfoTip';
-import { toGpx, type Observation, type Route } from '@whitelark/core';
+import { SHARED_SOURCE, toGpx, type Observation, type Route } from '@whitelark/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp,
@@ -31,6 +31,7 @@ import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
 import { RouteCredits } from './RouteCredits';
 import { RouteFacts } from './RouteFacts';
+import { SharedBy } from './SharedBy';
 import './RouteCard.css';
 /** More legs than this say nothing (a GPX track). A ready-made route shows none: its points are only the line's bends. */
 const MANY_LEGS = 40;
@@ -39,8 +40,8 @@ const MANY_POINTS = 40;
 
 /** A ready-made route just opened from the map. */
 export type Unsaved = {
-  /** The whole line is on its way, or could not be had. */
-  state: 'loading' | 'failed' | 'ready';
+  /** The whole line is on its way, or could not be had; `gone`: the one who shared it no longer does. */
+  state: 'loading' | 'failed' | 'gone' | 'ready';
   /** What the line leaves out of the source's: parts across a gap, or side branches. */
   leftOut?: 'gap' | 'branches';
   /** The source's whole line as GPX; absent once the user has changed it. */
@@ -69,6 +70,7 @@ export function RouteCard({
   heart,
   share,
   report,
+  onPerson,
   pages,
 }: {
   route: Route;
@@ -99,6 +101,8 @@ export function RouteCard({
   share?: { shared: boolean; label?: string; onToggle: () => void; form?: React.ReactNode };
   /** Reporting one that somebody else shared. */
   report?: { onToggle: () => void; form?: React.ReactNode };
+  /** Opens everything a person shares; absent when that can't be asked for. */
+  onPerson?: (id: string) => void;
   /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
   pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
@@ -236,6 +240,12 @@ export function RouteCard({
         </p>
       )}
 
+      {unsaved?.state === 'gone' && (
+        <p className="hint" role="status">
+          This route is no longer shared.
+        </p>
+      )}
+
       {!unsaved && (editing || route.points.length < 2) && (
         <p className="hint">
           {editing ? 'Tap the map to add points at the end.' : 'Press the pencil, then tap the map to add points.'}
@@ -294,7 +304,11 @@ export function RouteCard({
           <p className="hint">
             A line on a map: snow, weather and avalanche danger decide whether it can be done today.
           </p>
-          <RouteCredits credit={route.from} />
+          {route.from.source === SHARED_SOURCE ? (
+            <SharedBy credit={route.from} onPerson={onPerson} />
+          ) : (
+            <RouteCredits credit={route.from} />
+          )}
         </>
       )}
 

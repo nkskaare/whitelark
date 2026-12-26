@@ -15,16 +15,23 @@ test('a database that fails: a line with the pattern, and nothing about who or w
     ACCOUNTS_DB: { prepare: broken, batch: broken },
     ACCOUNTS_SECRET: 'x'.repeat(40),
     ACCOUNTS_MAIL: 'log',
+    SHARING: 'on',
   };
   const id = '3f2b8c1e-0000-4000-8000-1234567890ab';
   const ctx = { waitUntil() {}, passThroughOnException() {} };
-  const res = await worker.fetch(
-    new Request(`https://w/api/account/hearts?route=user:${id}`, { headers: { Cookie: 'session=hidden' } }) as never,
-    env as never,
-    ctx as never,
-  );
-  assert.equal(res.status, 500);
-  assert.equal(lines.length, 1);
-  assert.deepEqual([lines[0].service, lines[0].endpoint, lines[0].status], ['accounts', '/api/account/hearts', 500]);
-  assert.doesNotMatch(JSON.stringify(lines), new RegExp(`${id}|example\\.test|hidden`));
+  for (const [address, endpoint] of [
+    [`/api/routes/user/person/${id}`, '/api/routes/user/person/:id'],
+    [`/api/account/hearts?route=user:${id}`, '/api/account/hearts'],
+  ]) {
+    lines.length = 0;
+    const res = await worker.fetch(
+      new Request(`https://w${address}`, { headers: { Cookie: 'session=hidden' } }) as never,
+      env as never,
+      ctx as never,
+    );
+    assert.equal(res.status, 500);
+    assert.equal(lines.length, 1);
+    assert.deepEqual([lines[0].service, lines[0].endpoint, lines[0].status], ['accounts', endpoint, 500]);
+    assert.doesNotMatch(JSON.stringify(lines), new RegExp(`${id}|example\\.test|hidden`));
+  }
 });

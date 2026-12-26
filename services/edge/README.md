@@ -16,7 +16,7 @@ ready-made routes in one map square, asked live of that source's service through
 need no bucket. `/api/wind` is passed on to the wind service when
 `WIND_ORIGIN` is set (a variable in `wrangler.jsonc` or a secret); without it the answer is 404 and the app hides the
 wind model. `/api/account/…` is passed on to the accounts Worker (`services/accounts`), bound as `ACCOUNTS` on
-Cloudflare (`wrangler.accounts.jsonc`) or at `ACCOUNTS_ORIGIN` in Docker Compose, otherwise 404 (`src/accounts.ts`); this Worker never reaches the accounts' database.
+Cloudflare (`wrangler.accounts.jsonc`) or at `ACCOUNTS_ORIGIN` in Docker Compose, otherwise 404 (`src/accounts.ts`); this Worker never reaches the accounts' database. `/api/routes/user/…`, the routes people share, comes from the accounts Worker too, asked without the cookie and kept five minutes at most.
 `/api/search/<region>/<text>` (`src/search.ts`, `docs/PLAN-search.md`) asks that country's place-name
 APIs (Kartverket; geo.admin.ch; IGMI and South Tyrol; IGN; Tirol; the adapters in `@whitelark/adapters`) and answers its
 places, kept a day in Cloudflare's cache (a minute when one of a country's sources failed); no bucket. geo.admin.ch asks for a contact in the User-Agent: set `SEARCH_CONTACT` (an e-mail

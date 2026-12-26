@@ -234,7 +234,9 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   `worker-accounts` and `app-accounts` entries in `.claude/launch.json`; the code is in the Worker's log. `VITE_OPERATOR`
   (`OPERATOR` in `infra/.env`) names who answers for the copy.
 - **Sharing a route** (`src/route/ShareForm.tsx`, `shared.ts`; `docs/PLAN-sharing.md`): on the card of a route of your own, where the server has it
-  on. The rules are in `SHARING.md`. Hidden where the server has no sharing. Others don't see shared routes yet (step 3 of the plan). **Reporting** a route or a person
+  on. The rules are in `SHARING.md`. **Shared routes** are ready-made ones with source `user`: "Shared by users" among the route switches (`sharedRoutes`
+  in a view, on by default), drawn by `map/libraryRoutes.ts`, those with the most hearts first and fewer when zoomed out. The card says who shared it
+  (`SharedBy.tsx`); their tag opens all they share (`PersonCard.tsx`). Hidden where the server has no sharing. **Reporting** a route or a person
   (`ReportForm.tsx`) and hiding a person (`hiddenPeople.ts`, a synced setting) are on those cards. Accounts named as moderators have the list
   under Settings → Account (`src/account/Reported.tsx`).
 - **Hearts** (`src/account/hearts.ts`, `HeartButton.tsx`): a heart on a ready-made route's card, with how many it has from

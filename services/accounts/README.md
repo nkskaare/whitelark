@@ -12,6 +12,8 @@ address and one cookie. This Worker has no public address.
 - `src/profiles.ts`: the tag and avatar someone has picked (`POST /api/account/profile`). What can be a tag is in
   `packages/core/src/profile.ts`, shared with the app.
 - `src/shared.ts`: routes people share (`POST /api/account/shared/<list|add|edit|remove>`, `docs/PLAN-sharing.md`). Off unless `SHARING=on`.
+- `src/everyone.ts`: what anyone may read of them (`GET /api/routes/user/…`): the routes in a map square, one whole route, and one person's.
+  It never knows who asks, as the main Worker passes these on without the cookie, and it must never answer an account's id or address.
 - `src/reports.ts`: reports on shared routes and on people (`POST /api/account/report`, open to anyone) and the moderators' list
   (`POST /api/account/moderate`). `MODERATORS`: the e-mail addresses of the accounts that may use it, comma-separated; they get a
   mail once a day at most. `SHARING_BLOCKED`: more words that can't be used, comma-separated.

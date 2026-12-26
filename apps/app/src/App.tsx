@@ -35,6 +35,7 @@ import {
   heartedRoute,
   libraryGpx,
   openLibraryRoute,
+  personRouteAsLibrary,
   sharedAsLibrary,
   SHARED_SOURCE,
 } from '@whitelark/core';
@@ -55,7 +56,7 @@ import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
 import { LayerPanel } from './ui/LayerPanel';
 import { RouteList } from './route/RouteList';
-import { haveWholeRoute, openRouteQuery } from './data/routes';
+import { haveWholeRoute, NotShared, openRouteQuery, useSharingHere } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
 import {
@@ -117,16 +118,17 @@ import { useOnline } from './data/search';
 import { useSyncing } from './account/syncing';
 import { HeartButton } from './account/HeartButton';
 import { useHearts } from './account/hearts';
-import { getAccount } from './account/store';
+import { getAccount, useAccount } from './account/store';
 import { PhotoViewer, type Photos } from './ui/PhotoViewer';
 import { sunModelOf, usePrefs } from './prefs';
 import { loadRail, onRailElsewhere, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
+import { PersonCard } from './route/PersonCard';
 import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
-import { useShared } from './route/shared';
+import { useOwnId, useShared } from './route/shared';
 import { loadRoutes, onRoutesElsewhere, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
@@ -339,6 +341,8 @@ export function App() {
   const [editing, setEditing] = useState(false);
   /** Ready-made routes under the last tap: with no route open, the list to pick from. */
   const [library, setLibrary] = useState<LibraryRoute[]>();
+  /** With no route open: the page of someone who shares routes, and the route it was opened from. */
+  const [person, setPerson] = useState<{ id: string; from?: { id: string; library?: LibraryRoute[] } }>();
   /** The open ready-made route with what the user changed (pace, direction), before it is saved. */
   const [draft, setDraft] = useState<Route>();
   /** The open route's sharing form, and the line it would share, drawn instead of the route's own. */
@@ -371,6 +375,9 @@ export function App() {
   useSyncing(online && !pack);
   const hearts = useHearts();
   const shared = useShared(online && !pack);
+  const { email } = useAccount();
+  const me = useOwnId(online && !pack);
+  const sharingHere = useSharingHere(online && !pack);
   useEffect(() => onRoutesElsewhere(setRoutes), []);
   useEffect(() => saveRoutes(routes), [routes]);
   useEffect(() => localStorage.setItem('whitelark.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
@@ -426,9 +433,10 @@ export function App() {
     setPointsBefore(pointsBefore.slice(0, -1));
   };
   /** Every way to a route ends here: whatever belonged to the one before is let go. */
-  const openRoute = (id: string | undefined, found?: LibraryRoute[], edit = false) => {
+  const openRoute = (id: string | undefined, found?: LibraryRoute[], edit = false, by?: typeof person) => {
     setRouteId(id);
     setLibrary(found);
+    setPerson(by);
     setEditing(edit);
     setDraft(undefined);
     setPointsBefore([]);
@@ -948,7 +956,7 @@ export function App() {
     narrow &&
     ((tab === 'station' && station) ||
       (tab === 'obs' && obs && insight) ||
-      (tab === 'route' && (route || library)) ||
+      (tab === 'route' && (route || library || person)) ||
       (tab === 'point' && pick))
   );
   const hadCard = useRef(false);
@@ -1116,6 +1124,11 @@ export function App() {
     openRoute(found.length === 1 ? openId(found[0]) : undefined, found);
     show('route');
   };
+  /** Everything somebody shares; `from`: the open route, to go back to. */
+  const openPerson = (id: string, from?: { id: string; library?: LibraryRoute[] }) => {
+    openRoute(undefined, undefined, false, { id, from });
+    show('route');
+  };
   /** One that somebody shared, with its line at hand. */
   const openShared = (r: LibraryRoute) => {
     haveWholeRoute(r);
@@ -1134,7 +1147,8 @@ export function App() {
   };
   const pointTab = tab === 'point' && pick,
     routeTab = tab === 'route' && route,
-    listTab = tab === 'route' && !route && library,
+    personTab = tab === 'route' && !route && person,
+    listTab = tab === 'route' && !route && !person && library,
     stationTab = tab === 'station' && station;
   // What the map rings: the open card's observation or station, or the last one opened while another tab shows.
   const shown = tab === 'obs' || tab === 'station' ? tab : tab === 'point' || tab === 'route' ? undefined : marked;
@@ -1435,7 +1449,7 @@ export function App() {
           show('route');
         }}
         shared={shared}
-        onShared={(s) => openShared(sharedAsLibrary(s, getAccount().profile))}
+        onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me }))}
         hearts={hearts}
         online={online && !pack}
         onHeart={(h) => {
@@ -1541,16 +1555,18 @@ export function App() {
       onUndo={pointsBefore.length ? undoPoints : undefined}
       unsaved={
         ready && {
-          state: opened ? 'ready' : whole.isError ? 'failed' : 'loading',
+          state: opened ? 'ready' : whole.isError ? (whole.error instanceof NotShared ? 'gone' : 'failed') : 'loading',
           leftOut: opened?.gap ? 'gap' : opened?.rest.length ? 'branches' : undefined,
           gpx: opened && r.points === opened.route.points ? () => libraryGpx(opened.whole) : undefined,
           onSave: () => saveRoute(),
         }
       }
       back={
-        library && library.length > 1
-          ? { label: 'Back to the routes here', onClick: () => openRoute(undefined, library) }
-          : undefined
+        person
+          ? { label: 'Back to the person’s routes', onClick: () => openPerson(person.id) }
+          : library && library.length > 1
+            ? { label: 'Back to the routes here', onClick: () => openRoute(undefined, library) }
+            : undefined
       }
       editing={editing}
       onEditing={(on) => {
@@ -1567,6 +1583,7 @@ export function App() {
           route={r}
           at={r.points[0] ?? ready?.lines[0]?.[0]}
           online={online && !pack}
+          own={!!ready && !!sharedCopy}
           onSignIn={() => setSettings('account')}
         />
       }
@@ -1589,7 +1606,9 @@ export function App() {
                 />
               ),
             }
-          : undefined
+          : sharingHere && !email && savedRoute && !r.from && r.points.length > 1
+            ? { shared: false, label: 'Share with others: sign in first', onToggle: () => setSettings('account') }
+            : undefined
       }
       report={
         ready?.credit.source === SHARED_SOURCE && !sharedCopy && online && !pack
@@ -1616,6 +1635,7 @@ export function App() {
         openRoute(undefined);
         setTab('layers');
       }}
+      onPerson={sharingHere ? (id) => openPerson(id, { id: r.id, library }) : undefined}
       onClose={closeCard}
       pages={pages}
     />
@@ -1651,6 +1671,7 @@ export function App() {
           state={look}
           onChange={set}
           packMode={!!pack}
+          sharing={sharingHere}
           forecast={
             insight && centreRegion
               ? (() => {
@@ -1677,6 +1698,24 @@ export function App() {
     />
   ) : tab === 'obs' && obs && insight ? (
     <ObservationCard obs={obs} onPhoto={(list, i) => setPhotos({ photos: list, i })} back={back} onClose={closeCard} />
+  ) : personTab ? (
+    <PersonCard
+      key={personTab.id}
+      id={personTab.id}
+      own={personTab.id === me}
+      back={
+        personTab.from && {
+          label: 'Back to the route',
+          onClick: () => openRoute(personTab.from!.id, personTab.from!.library),
+        }
+      }
+      onPick={(r, by) => {
+        const found = personRouteAsLibrary(r, by);
+        openRoute(openId(found), [found], false, { id: by.id });
+        goTo(r.at);
+      }}
+      onClose={closeCard}
+    />
   ) : listTab ? (
     <RouteList routes={listTab} onPick={(r) => openRoute(openId(r), listTab)} onClose={closeCard} />
   ) : tab === 'wind' ? (
@@ -1690,33 +1729,34 @@ export function App() {
   );
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
-  const drawer = listTab ? undefined : station && range && (stationTab || (!pointTab && !routeTab)) ? (
-    <StationDrawer
-      station={station}
-      series={stationSeries}
-      grid={pickCells.grid!}
-      range={range}
-      onTime={setTimeFromChart}
-    />
-  ) : routeTab || (!pointTab && route) ? (
-    <RouteDrawer
-      profile={routeProfile}
-      timing={timing}
-      marks={!route!.from}
-      waiting={route!.points.length > 1 || (!!ready && !whole.isError)}
-      cursor={routeCursorIdx}
-      onCursor={setCursor}
-    />
-  ) : pick ? (
-    <PointDrawer
-      bundle={pickCells.bundle!}
-      grid={pickCells.grid!}
-      range={range}
-      point={pick}
-      elevation={terrain?.elevation}
-      onTime={setTimeFromChart}
-    />
-  ) : undefined;
+  const drawer =
+    listTab || personTab ? undefined : station && range && (stationTab || (!pointTab && !routeTab)) ? (
+      <StationDrawer
+        station={station}
+        series={stationSeries}
+        grid={pickCells.grid!}
+        range={range}
+        onTime={setTimeFromChart}
+      />
+    ) : routeTab || (!pointTab && route) ? (
+      <RouteDrawer
+        profile={routeProfile}
+        timing={timing}
+        marks={!route!.from}
+        waiting={route!.points.length > 1 || (!!ready && !whole.isError)}
+        cursor={routeCursorIdx}
+        onCursor={setCursor}
+      />
+    ) : pick ? (
+      <PointDrawer
+        bundle={pickCells.bundle!}
+        grid={pickCells.grid!}
+        range={range}
+        point={pick}
+        elevation={terrain?.elevation}
+        onTime={setTimeFromChart}
+      />
+    ) : undefined;
 
   /**
    * Phone: the picked thing as pages in the bottom sheet (ui/SheetPages): what is here, its graphs, the avalanche
@@ -1875,6 +1915,7 @@ export function App() {
         onRoutePoints={changePoints}
         routeKinds={look.routeKinds}
         routeSeason={look.routeSeason}
+        sharedRoutes={look.sharedRoutes && sharingHere}
         online={online}
         libraryId={ready?.id}
         onLibraryRoutes={openLibrary}

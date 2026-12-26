@@ -1,6 +1,7 @@
 // Routes people share (docs/PLAN-sharing.md): what is sent, what must be in it, and cutting off the ends of a line, as a
 // recording often starts at home. Used by the app and the accounts Worker.
 import type { LatLon } from './domain';
+import type { Avatar } from './profile';
 import type { ReportMark, ReportReason } from './report';
 import { distanceM } from './route';
 import { ACTIVITIES, ROUTE_ZOOM, type Activity, type LibraryRoute, type RouteMeta } from './routeLibrary';
@@ -56,7 +57,33 @@ export function sharedAsLibrary(
   };
 }
 
-// ---------- On the map ----------
+// ---------- What others see ----------
+
+/** On a person's page: enough for the list, and to open it. */
+export type PersonRoute = Omit<SharedWords, 'description'> & {
+  id: string;
+  shared: string;
+  hearts: number;
+  /** Its first point. */
+  at: LatLon;
+};
+/** Someone who shares routes, by the id others know them by. */
+export type Person = {
+  id: string;
+  tag?: string;
+  avatar?: Avatar;
+  /** On all their routes, but for their own. */
+  hearts: number;
+  routes: PersonRoute[];
+};
+
+/** A route from someone's page, to open: its line is still to be asked for. */
+export const personRouteAsLibrary = ({ at, hearts, ...r }: PersonRoute, by: Person): LibraryRoute => ({
+  ...sharedAsLibrary({ ...r, points: [at] }, by),
+  lines: [],
+  partial: true,
+  hearts,
+});
 
 /** The map squares (web map tiles at ROUTE_ZOOM) a line goes through, each once. */
 export function routeSquares(line: LatLon[]): [x: number, y: number][] {
