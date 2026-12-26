@@ -1,5 +1,5 @@
 // The account's part of the server (`/api/account`, services/accounts), and what its refusals mean for the user.
-import type { AccountExport, Profile, ProfileChange, SyncAnswer, SyncRequest } from '@whitelark/core';
+import type { AccountExport, Profile, ProfileChange, SharedRoute, SyncAnswer, SyncRequest } from '@whitelark/core';
 import type { TokenStore } from './token';
 
 export type Problem =
@@ -13,6 +13,9 @@ export type Problem =
   | 'tag' // not a tag that can be used
   | 'taken' // someone else has the tag
   | 'picture' // not a picture that can be used
+  | 'needed' // shared routes need a tag
+  | 'route' // not a route that can be shared
+  | 'full' // no room for more shared routes
   | 'unsent' // changes that couldn't be sent would be lost
   | 'offline'
   | 'failed';
@@ -112,6 +115,15 @@ export function accountClient(base: string, token?: TokenStore, send: typeof fet
       return { tag, avatar };
     },
 
+    /** The signed-in user's shared routes, after adding, changing or taking back one; null where routes can't be shared. */
+    async shared(act: 'list' | 'add' | 'edit' | 'remove', body: object = {}): Promise<SharedRoute[] | null> {
+      const { res, body: got } = await ask(`/shared/${act}`, body);
+      if (res.status === 404) return null;
+      if (!res.ok) throw refusal(res, got?.code);
+      if (!Array.isArray(got?.shared)) throw new AccountError('failed');
+      return got.shared as SharedRoute[];
+    },
+
     /** Everything the server keeps about the signed-in user. */
     async everything(): Promise<AccountExport> {
       const { body } = await post('/export', {});
@@ -136,6 +148,9 @@ const CODES: Record<string, Problem> = {
   TAG_INVALID: 'tag',
   TAG_TAKEN: 'taken',
   PICTURE_INVALID: 'picture',
+  TAG_NEEDED: 'needed',
+  ROUTE_INVALID: 'route',
+  SHARED_FULL: 'full',
 };
 
 function refusal(res: Response, code: unknown): AccountError {
