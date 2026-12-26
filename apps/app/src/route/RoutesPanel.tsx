@@ -25,7 +25,7 @@ export function RoutesPanel({
       id="routes"
       title={
         <>
-          <TbRoute size={14} /> Routes
+          <TbRoute size={14} /> My routes
         </>
       }
     >

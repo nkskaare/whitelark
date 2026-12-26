@@ -79,7 +79,7 @@ export const FEATURE_INFO: Partial<Record<OverlayId, LayerInfo>> = {
     text: 'Weather stations from MET Norway (Frost, which also carries many of NVE’s and Statens vegvesen’s), NVE’s snow stations and Statens vegvesen’s road weather stations: what was measured, hour by hour. Each dot shows what the weather layer shows, in its colours: wind with an arrow where it blows, temperature, precipitation in the last hour, snow depth. In the past: the value in that hour (14 days kept); from now on: the latest value, hollow when it is over 3 hours old or the slider is in the future. Grey: the station doesn’t measure it. Click one for its card and graphs.',
   },
   routes: {
-    text: 'Ready-made routes from open route databases, in a colour per activity. Pick the activities in the map layers tab. A thick line has a name and a grade; a thin one is drawn without more information. Click a route for its card, and to open it as a route of your own. It is a line on a map: conditions decide whether it can be done today.',
+    text: 'Routes from open route databases, in a colour per activity. Pick the activities in the map layers tab. A thick line has a name and a grade; a thin one is drawn without more information. Click a route for its card, and to open it as a route of your own. It is a line on a map: conditions decide whether it can be done today.',
   },
   regions: { text: 'Avalanche forecast regions, outlined and tinted by the day’s danger level.' },
 };
