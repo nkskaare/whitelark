@@ -1,0 +1,53 @@
+// Tags and avatars, in the accounts' database (docs/PLAN-accounts.md, "A tag and an avatar"). Kept apart from the synced
+// items because a tag is one person's only: the server decides, not the device.
+import { isAvatar, type Avatar, type DrawnAvatar, type Profile, type ProfileChange } from '@whitelark/core/src/profile';
+
+export interface ProfileStore {
+  of(user: string): Promise<Profile>;
+  /** Changes what `change` names, all or nothing; 'taken' when someone else has the tag. */
+  change(user: string, change: ProfileChange): Promise<Profile | 'taken'>;
+}
+
+export type AvatarRow = { symbol: string | null; colour: string | null; picture: string | null };
+type Row = AvatarRow & { tag: string | null };
+
+export function avatarOf(row: AvatarRow | null): { avatar?: Avatar } {
+  const avatar = row?.picture ? { picture: row.picture } : { symbol: row?.symbol, colour: row?.colour };
+  return isAvatar(avatar) ? { avatar } : {};
+}
+
+export const d1Profiles = (db: D1Database): ProfileStore => {
+  const of = async (user: string): Promise<Profile> => {
+    const row = await db
+      .prepare('SELECT tag, symbol, colour, picture FROM profiles WHERE "user" = ?1')
+      .bind(user)
+      .first<Row>();
+    return { ...(row?.tag && { tag: row.tag }), ...avatarOf(row) };
+  };
+  return {
+    of,
+    async change(user, { tag, avatar }) {
+      const writes: D1PreparedStatement[] = [];
+      if (tag !== undefined) writes.push(db.prepare('UPDATE profiles SET tag = ?2 WHERE "user" = ?1').bind(user, tag));
+      if (avatar !== undefined) {
+        const { symbol, colour, picture }: Partial<DrawnAvatar & { picture: string }> = avatar ?? {};
+        writes.push(
+          db
+            .prepare('UPDATE profiles SET symbol = ?2, colour = ?3, picture = ?4 WHERE "user" = ?1')
+            .bind(user, symbol ?? null, colour ?? null, picture ?? null),
+        );
+      }
+      if (writes.length)
+        try {
+          // A batch is one transaction, and the table lets a tag be there once: two asking at the same time can't both get it.
+          await db.batch([db.prepare('INSERT OR IGNORE INTO profiles ("user") VALUES (?1)').bind(user), ...writes]);
+        } catch (e) {
+          const other =
+            tag && (await db.prepare('SELECT 1 FROM profiles WHERE tag = ?1 AND "user" <> ?2').bind(tag, user).first());
+          if (other) return 'taken';
+          throw e;
+        }
+      return of(user);
+    },
+  };
+};

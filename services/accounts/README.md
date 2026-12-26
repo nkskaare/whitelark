@@ -1,6 +1,6 @@
 # @whitelark/accounts
 
-The accounts Worker: signing in with an e-mail address and a code, sync, hearts and export
+The accounts Worker: signing in with an e-mail address and a code, sync, hearts, tags and export
 (`docs/PLAN-accounts.md` has the why and what is built). It is the only part that reaches the accounts' database, the sign-in
 secret and the mail. The main Worker (`services/edge`) holds none of them: it passes `/api/account/*` on, so the app has one
 address and one cookie. This Worker has no public address.
@@ -9,6 +9,9 @@ address and one cookie. This Worker has no public address.
 - `src/auth.ts`: Better Auth, set up to keep as little as it can.
 - `src/items.ts`: sync: takes a device's changes in and answers what others changed (`POST /api/account/sync`). What goes over
   the network, and how much one account can hold, is in `packages/core/src/sync.ts`, shared with the app.
+- `src/profiles.ts`: the tag and avatar someone has picked (`POST /api/account/profile`). What can be a tag is in
+  `packages/core/src/profile.ts`, shared with the app.
+- `src/picture.ts`: checks an uploaded avatar picture, and takes out all but the picture itself.
 - `src/limits.ts`: how often something may be asked, counted under a keyed hash.
 - `src/log.ts`: a line for each answer that failed (`packages/log`), without who asked or an address.
 - `src/mail.ts`: sending the code, behind a port: `cloudflare` (Cloudflare Email Service) or `log`, which prints it.

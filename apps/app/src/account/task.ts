@@ -18,6 +18,12 @@ export function words(e: unknown): string {
       return `Too many tries. Wait ${minutes === 1 ? 'a minute' : minutes > 90 ? `${Math.ceil(minutes / 60)} hours` : `${minutes} minutes`}, then try again.`;
     case 'out':
       return 'You are no longer signed in here. Sign in again first.';
+    case 'tag':
+      return 'That can’t be a tag. Try another one.';
+    case 'taken':
+      return 'Someone else has that tag. Try another one.';
+    case 'picture':
+      return 'That picture can’t be used. Try another one, such as a JPEG or PNG.';
     case 'unsent':
       return 'Some routes or views here are not in your account yet, so they were not removed. Keep them here, or try again.';
     case 'offline':

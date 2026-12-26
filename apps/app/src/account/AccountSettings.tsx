@@ -1,9 +1,10 @@
-// Settings → Account: sign in with an e-mail address and a code, what syncs, download it all, sign out, delete the account.
+// Settings → Account: sign in with an e-mail address and a code, tag and avatar, what syncs, download it all, sign out, delete the account.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { SyncRefusal } from '@whitelark/core';
 import { TbDownload, TbLogout, TbMail, TbRefresh, TbTrash } from 'react-icons/tb';
 import { Chip } from '../ui/Button';
 import { AccountError } from './client';
+import { ProfileSettings } from './ProfileSettings';
 import { SOURCE_URL } from '../releaseNotes';
 import { saveFile } from '../data/saveFile';
 import { deleteAccount, sendCode, signIn, useAccount } from './store';
@@ -194,6 +195,7 @@ function SignedIn({ email, offline }: { email: string; offline: boolean }) {
       <p>
         Signed in as <b>{email}</b>.
       </p>
+      <ProfileSettings offline={offline} />
       <SyncStatus offline={offline} />
       {!deleting && !leaving && (
         <div className="account-act">

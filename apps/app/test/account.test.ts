@@ -55,6 +55,8 @@ test('refusals, in terms of what to do next', async () => {
     [json(400, { code: 'INVALID_EMAIL' }), 'address'],
     [json(400, { code: 'SESSION_EXPIRED' }), 'again'],
     [json(401, { code: 'UNAUTHORIZED' }), 'out'],
+    [json(400, { code: 'TAG_INVALID' }), 'tag'],
+    [json(409, { code: 'TAG_TAKEN' }), 'taken'],
     [json(502, { error: 'the mail was not sent' }), 'mail'],
     [json(500, {}), 'failed'],
   ];

@@ -1,41 +1,47 @@
-// Who is signed in, for the whole app. The address is kept on the device too, so that it shows offline; the server has
+// Who is signed in, for the whole app. The address, tag and avatar are kept on the device too, so that they show offline; the server has
 // the last word when it is asked: while Settings is open, and by sync (syncing.ts). Signed out, only the first; the number
 // of hearts on a route (hearts.ts) is asked without saying who asks.
 import { useSyncExternalStore } from 'react';
+import { isAvatar, type Profile, type ProfileChange } from '@whitelark/core';
 import { DATA_BASE } from '../data/base';
 import { items } from '../store';
 import { AccountError, accountClient } from './client';
 import { token } from './token';
 
 /** `served`: whether the server has accounts at all; undefined until it has been asked. */
-export type Account = { served?: boolean; email?: string };
+export type Account = { served?: boolean; email?: string; profile?: Profile };
 
 const KEY = 'whitelark.account';
 export const client = accountClient(DATA_BASE, token);
 
-const kept = (): string | undefined => {
+const kept = (): Pick<Account, 'email' | 'profile'> => {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { email?: unknown } | null;
-    return typeof v?.email === 'string' ? v.email : undefined;
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { email?: unknown; profile?: Partial<Profile> } | null;
+    if (typeof v?.email !== 'string') return {};
+    const { tag, avatar } = v.profile ?? {};
+    return {
+      email: v.email,
+      profile: { tag: typeof tag === 'string' ? tag : undefined, avatar: isAvatar(avatar) ? avatar : undefined },
+    };
   } catch {
-    return undefined;
+    return {};
   }
 };
 
-let account: Account = { email: kept() };
+let account: Account = kept();
 const subs = new Set<() => void>();
 function show(next: Account) {
   account = next;
   subs.forEach((f) => f());
 }
-function became(email?: string) {
-  if (email) localStorage.setItem(KEY, JSON.stringify({ email }));
+function became(email?: string, profile = email === account.email ? account.profile : undefined) {
+  if (email) localStorage.setItem(KEY, JSON.stringify({ email, profile }));
   else localStorage.removeItem(KEY);
-  show({ served: true, email });
+  show({ served: true, email, profile });
 }
 // Signed in or out in another tab.
 addEventListener('storage', (e) => {
-  if (e.key === KEY || e.key === null) show({ ...account, email: kept() });
+  if (e.key === KEY || e.key === null) show({ served: account.served, ...kept() });
 });
 
 export const getAccount = () => account;
@@ -50,6 +56,18 @@ export async function checkAccount() {
   if (s === null) return;
   if (s === 'no accounts') show({ ...account, served: false });
   else became(s?.email);
+}
+
+/** Changes the tag or avatar; without a change, only asks for them, as another device may have. */
+export async function changeProfile(change?: ProfileChange) {
+  const { email } = account;
+  try {
+    const profile = await client.profile(change);
+    if (email && account.email === email) became(email, profile);
+  } catch (e) {
+    if (e instanceof AccountError && e.problem === 'out') noLongerSignedIn();
+    throw e;
+  }
 }
 
 /** What another answer told about the server: whether it has accounts. */

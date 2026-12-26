@@ -1,6 +1,7 @@
 // The accounts Worker, asked by the main one (services/edge) for /api/account: signing in with an e-mail address and a code,
-// sync, hearts and export. Only the library's endpoints we use are open.
-import { readSyncRequest, SYNC_LIMITS } from '@whitelark/core/src/sync';
+// sync, hearts, tags and export. Only the library's endpoints we use are open.
+import { readSyncRequest, SYNC_LIMITS, type AccountExport } from '@whitelark/core/src/sync';
+import { PICTURE, readProfileChange } from '@whitelark/core/src/profile';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { BASE, makeAuth } from './auth';
@@ -8,6 +9,8 @@ import { d1Items } from './items';
 import { forgetOld, take, type Limit } from './limits';
 import { endpointOf, log, setLevel } from './log';
 import { mailSender, type MailEnv, type MailSender } from './mail';
+import { cleanPicture } from './picture';
+import { d1Profiles } from './profiles';
 
 /** `ACCOUNTS_ORIGINS`: the addresses the app is served from, comma-separated, the web address first. Without a secret and mail: no accounts. */
 export type Env = MailEnv & {
@@ -18,8 +21,8 @@ export type Env = MailEnv & {
   LOG_LEVEL?: string;
 };
 
-const error = (status: number, message: string) =>
-  Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
+const error = (status: number, message: string, code?: string) =>
+  Response.json({ error: message, code }, { status, headers: { 'Cache-Control': 'no-store' } });
 
 const tooMany = (wait: number) => {
   const res = error(429, 'too many tries');
@@ -36,6 +39,9 @@ const TRY_SENDER: Limit = { name: 'try-sender', max: 30, seconds: HOUR };
 /** Per account: a device asks when something changed, when it is looked at, and every few minutes. */
 const SYNC_USER: Limit = { name: 'sync-user', max: 1200, seconds: HOUR };
 const EXPORT_USER: Limit = { name: 'export-user', max: 20, seconds: HOUR };
+
+/** Also what keeps anyone from trying long lists of tags. */
+const PROFILE_USER: Limit = { name: 'profile-user', max: 120, seconds: HOUR };
 
 const OPEN = new Set([
   'POST /email-otp/send-verification-otp',
@@ -60,9 +66,30 @@ export const accounts = new Hono<{ Bindings: Env }>()
     })(c, next),
   )
   .post('/sync', (c) => sync(c))
+  // The signed-in user's tag and avatar: changes what the body names ({}: nothing), and answers both.
+  .post('/profile', (c) =>
+    forUser(c, PROFILE_USER, async ({ db, who }) => {
+      const text = await c.req.text();
+      if (text.length > PICTURE.length + 1000) return error(413, 'too large', 'PICTURE_INVALID');
+      const change = readProfileChange(parsed(text));
+      if (!change) return error(400, 'not a profile');
+      if (change === 'tag') return error(400, 'not a tag we can use', 'TAG_INVALID');
+      if (change.avatar && 'picture' in change.avatar) {
+        const picture = cleanPicture(change.avatar.picture);
+        if (!picture) return error(400, 'not a picture we can use', 'PICTURE_INVALID');
+        change.avatar = { picture };
+      }
+      const now = await d1Profiles(db).change(who.user.id, change);
+      return now === 'taken' ? error(409, 'someone else has that tag', 'TAG_TAKEN') : Response.json(now);
+    }),
+  )
   // Everything we keep about the signed-in user. A POST, as sync is: only our own pages can ask.
   .post('/export', (c) =>
-    forUser(c, EXPORT_USER, async ({ db, who }) => Response.json(await d1Items(db).everything(who.user.id))),
+    forUser(c, EXPORT_USER, async ({ db, who }) => {
+      const items = await d1Items(db).everything(who.user.id),
+        profile = await d1Profiles(db).of(who.user.id);
+      return Response.json({ ...items, profile } satisfies AccountExport);
+    }),
   )
   // For anyone, signed in or not: only the number.
   .get('/hearts', async (c) => {
