@@ -37,6 +37,7 @@ const CASES: [path: string, endpoint: string, status: number, level: string][] =
   ['/api/tilesets/kartverket-n50/13/4300/2280', '/api/tilesets/:name/:z/:x/:y', 500, 'error'],
   ['/api/search/no/galdh%C3%B8piggen', '/api/search/:region', 502, 'error'],
   ['/api/routes/swiss-snow-routes/11/1080/722', '/api/routes/:source/', 502, 'error'],
+  ['/api/closed/norway-closed/11/1076/569', '/api/closed/:source/', 502, 'error'],
   ['/api/relay/igmi/13/4300/2900', '/api/relay/:name', 502, 'warn'],
   ['/api/wind?lat=61.6123&lon=8.3123', '/api/wind', 502, 'error'],
 ];

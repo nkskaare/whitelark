@@ -27,6 +27,7 @@ The wind model (`services/wind`) isn't in Compose: run it with `pnpm wind` on po
 hides the wind model (as on whitelark.app for now).
 
 Ready-made routes (`/api/routes`) come from geo.admin.ch, Geonorge and the Province of Bolzano, asked by the Worker with the same contact as below.
+Closed areas (`/api/closed`, asked for when somebody shares a route) come from Miljødirektoratet and geo.admin.ch in the same way.
 Place search (`/api/search`) asks Kartverket, geo.admin.ch, IGMI, South Tyrol, IGN and Tirol from the Worker. geo.admin.ch asks for a contact in the
 User-Agent: put `SEARCH_CONTACT=` (your e-mail address or site) in `infra/.env`; unset, the Worker sends whitelark.app's.
 

@@ -70,6 +70,15 @@ entry in core's `SOURCES` says where a source has routes and for which `activiti
 | Province of Bolzano    | `italy/bolzanoroutes.ts`    | WFS with GeoJSON: South Tyrol's hiking trails and mountain bike routes, and Tirol's cycle and mountain bike routes (closed ones left out). CC0                                                                                                                                                                                                                   |
 | Kartverket (trails)    | `norway/trails.ts`          | WFS `turogfriluftsruter`, GML only. Three sources from one adapter: foot trails (`Fotrute`), ski tracks (`Skiløype`) and cycle routes (`Sykkelrute`). It has pieces of path, put together by route number; a piece may be in several routes. By box only the pieces there (`partial`), by number all of them. Up to 26 s in Oslo. No heights or times. CC BY 4.0 |
 
+For closed areas (`docs/PLAN-sharing.md`, "What step 5 settled"), run in the Worker (`services/edge/src/closed.ts`). Each one implements
+core's `ClosedSource`: areas with their seasons and rule, and the ways that are open where the source draws them. The rule stays in the
+source's own words. `closedSources` in the registry makes them.
+
+| Source            | Adapter                   | Notes                                                                                                                                                                                                                          |
+| ----------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Miljødirektoratet | `norway/restrictions.ts`  | ArcGIS layer "ferdselsforbud" of the restrictions in protected areas, by box, GeoJSON. Dates and rule are read out of one text that also has the bans on aircraft. Answers status 200 with an `error` when it fails. NLOD 2.0. |
+| FOEN and cantons  | `switzerland/wildlife.ts` | geo.admin.ch (`layers.ts`): wildlife zones and federal game reserves; areas and ways in one layer. Seasons partly in words. Ways "with restrictions" don't count as open.                                                      |
+
 For search (`docs/PLAN-search.md`), run in the Worker (`services/edge/src/search.ts`), not in the ingest. Each one
 implements core's `PlaceSearch` and maps the source's kinds to `PlaceKind` with a table next to it, keeping the
 source's own word (`sourceKind`). `placeSearches` in the registry makes them; the source's footprint in core's `SOURCES`

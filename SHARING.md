@@ -3,7 +3,8 @@
 Rules for routes shared in Whitelark. They hold for whitelark.app; somebody else's copy may have others.
 
 - **Share your own routes:** ones you drew or recorded. Not a line copied from a guidebook, a closed website or another person.
-- **Keep out of closed areas:** wildlife zones, seasonal bans, and private land where people may not go.
+- **Keep out of closed areas:** wildlife zones, seasonal bans, and private land where people may not go. In Norway and
+  Switzerland the app warns about many of them when you share, but not all: check for yourself.
 - **Think of who lives there:** don't start or end a route at a private home, yours or others'.
 - **Be honest and decent.** Say what you know about the route. No advertising, and nothing that hurts others.
 

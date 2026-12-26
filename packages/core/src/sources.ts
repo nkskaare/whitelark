@@ -19,7 +19,8 @@ export type Port =
   | 'stations' //      weather station networks (StationSource)
   | 'radar' //         precipitation radar (RadarSource)
   | 'places' //        place-name search (PlaceSearch, places.ts), live, through the Worker
-  | 'routes'; //       ready-made routes (RouteSource, routeLibrary.ts), live, through the Worker
+  | 'routes' //        ready-made routes (RouteSource, routeLibrary.ts), live, through the Worker
+  | 'closed'; //       places to keep out of (ClosedSource, closed.ts), live, through the Worker
 
 /**
  * Where a source has data (docs/PLAN-footprints.md): everywhere, or inside any of `boxes` and in one of `countries`
@@ -507,6 +508,29 @@ export const SOURCES: SourceInfo[] = [
     attribution: '© Kartverket',
     note: 'Slow round the cities: up to 26 seconds for a map square.',
   },
+  // Places to keep out of (docs/PLAN-sharing.md): live, asked by the Worker when somebody shares a route.
+  {
+    id: 'norway-closed',
+    name: 'Protected areas closed to people',
+    provider: 'Miljødirektoratet',
+    ports: ['closed'],
+    footprint: { boxes: [NORWAY, SVALBARD], countries: ['no'] },
+    access: 'open',
+    licence: 'NLOD 2.0',
+    attribution: 'Miljødirektoratet',
+    note: 'Bans in protected areas only, not those a municipality makes for wildlife or avalanches.',
+  },
+  {
+    id: 'swiss-closed',
+    name: 'Wildlife zones and game reserves',
+    provider: 'Federal Office for the Environment FOEN and the cantons',
+    ports: ['closed'],
+    footprint: { boxes: [SWITZERLAND], countries: ['ch'] },
+    access: 'open',
+    licence: 'geo.admin.ch, free with attribution',
+    attribution: '© FOEN, cantons',
+    note: 'Updated at the start of winter. Not every canton has reported all its zones.',
+  },
   // Radar.
   {
     id: 'rainviewer',
@@ -562,6 +586,7 @@ export const ORDER: Record<Port, string[]> = {
     'norway-foot-trails',
     'norway-cycling',
   ],
+  closed: ['norway-closed', 'swiss-closed'],
 };
 
 /**
@@ -705,15 +730,18 @@ export const placeSources = (country: string): string[] =>
     return !!f && f !== 'world' && !!f.countries?.includes(country);
   });
 
-/** The route sources with something in a box, for any of these activities, in the global order. */
-export const routeSourcesIn = (b: BBox, activities: readonly Activity[]): SourceInfo[] =>
-  sourcesFor('routes').filter((s) => {
+/** A port's sources that may have something in a box, in the global order. */
+export const sourcesInBox = (port: Port, b: BBox): SourceInfo[] =>
+  sourcesFor(port).filter((s) => {
     const boxes = s.footprint === 'world' ? undefined : s.footprint.boxes;
     return (
-      s.activities?.some((a) => activities.includes(a)) &&
-      (!boxes || boxes.some((c) => c.south <= b.north && c.north >= b.south && c.west <= b.east && c.east >= b.west))
+      !boxes || boxes.some((c) => c.south <= b.north && c.north >= b.south && c.west <= b.east && c.east >= b.west)
     );
   });
+
+/** The route sources with something in a box, for any of these activities. */
+export const routeSourcesIn = (b: BBox, activities: readonly Activity[]): SourceInfo[] =>
+  sourcesInBox('routes', b).filter((s) => s.activities?.some((a) => activities.includes(a)));
 
 /** The activities some source has routes for, in one order: the map's switches. */
 export const routeActivities = (): Activity[] => [...new Set(sourcesFor('routes').flatMap((s) => s.activities ?? []))];
