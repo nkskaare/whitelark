@@ -3,6 +3,7 @@
 
 import type { LatLon } from './domain';
 import type { Profile } from './profile';
+import type { Report } from './report';
 import type { SharedRoute } from './sharedRoute';
 import type { LibraryRoute, RouteCredit, RouteMeta } from './routeLibrary';
 
@@ -123,6 +124,10 @@ export type AccountExport = {
   signedIn: { since: string; renewed: string; until: string }[];
   /** Routes shared with others. */
   shared: SharedRoute[];
+  /** Those hidden or taken down, and whether a moderator stopped the sharing. */
+  sharing: { strikes: number; stopped: boolean };
+  /** What this account reported. */
+  reports: (Report & { at: string })[];
   routes: ExportedItem[];
   views: ExportedItem[];
   hearts: ExportedItem[];

@@ -7,7 +7,8 @@
   padding-top: 8px;
   border-top: 1px solid var(--soft);
   font-size: 12px;
-  > span {
+  > span,
+  > b {
     display: inline-flex;
     align-items: center;
     gap: 4px;

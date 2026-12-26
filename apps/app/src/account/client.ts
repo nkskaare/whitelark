@@ -1,5 +1,15 @@
 // The account's part of the server (`/api/account`, services/accounts), and what its refusals mean for the user.
-import type { AccountExport, Profile, ProfileChange, SharedRoute, SyncAnswer, SyncRequest } from '@whitelark/core';
+import type {
+  AccountExport,
+  Moderation,
+  ModeratorAct,
+  Profile,
+  ProfileChange,
+  Report,
+  SharedRoute,
+  SyncAnswer,
+  SyncRequest,
+} from '@whitelark/core';
 import type { TokenStore } from './token';
 
 export type Problem =
@@ -16,6 +26,9 @@ export type Problem =
   | 'needed' // shared routes need a tag
   | 'route' // not a route that can be shared
   | 'full' // no room for more shared routes
+  | 'words' // a web address or a blocked word
+  | 'stopped' // may not share now
+  | 'gone' // the route isn't shared any more
   | 'unsent' // changes that couldn't be sent would be lost
   | 'offline'
   | 'failed';
@@ -28,6 +41,9 @@ export class AccountError extends Error {
     super(problem);
   }
 }
+
+/** The user's own shared routes, and whether they look after everyone's. */
+export type Shared = { routes: SharedRoute[]; moderator: boolean };
 
 /** What the server says: it has no accounts, nobody is signed in, or who is. */
 export type Session = 'no accounts' | undefined | { email: string };
@@ -111,17 +127,29 @@ export function accountClient(base: string, token?: TokenStore, send: typeof fet
     async profile(change: ProfileChange = {}): Promise<Profile> {
       const { body } = await post('/profile', change);
       if (!body) throw new AccountError('failed');
-      const { tag, avatar } = body as Profile;
-      return { tag, avatar };
+      const { tag, avatar, refused } = body as Profile;
+      return { tag, avatar, refused };
     },
 
     /** The signed-in user's shared routes, after adding, changing or taking back one; null where routes can't be shared. */
-    async shared(act: 'list' | 'add' | 'edit' | 'remove', body: object = {}): Promise<SharedRoute[] | null> {
+    async shared(act: 'list' | 'add' | 'edit' | 'remove', body: object = {}): Promise<Shared | null> {
       const { res, body: got } = await ask(`/shared/${act}`, body);
       if (res.status === 404) return null;
       if (!res.ok) throw refusal(res, got?.code);
       if (!Array.isArray(got?.shared)) throw new AccountError('failed');
-      return got.shared as SharedRoute[];
+      return { routes: got.shared as SharedRoute[], moderator: got.moderator === true };
+    },
+
+    /** Something is wrong with a shared route: from anyone, signed in or not. */
+    async report(report: Report) {
+      await post('/report', report);
+    },
+
+    /** The reported routes, after doing `act`. For moderators. */
+    async moderate(act?: ModeratorAct): Promise<Moderation> {
+      const { body } = await post('/moderate', act ?? {});
+      if (!Array.isArray(body?.routes) || !Array.isArray(body?.people)) throw new AccountError('failed');
+      return body as Moderation;
     },
 
     /** Everything the server keeps about the signed-in user. */
@@ -151,6 +179,9 @@ const CODES: Record<string, Problem> = {
   TAG_NEEDED: 'needed',
   ROUTE_INVALID: 'route',
   SHARED_FULL: 'full',
+  WORDS_BLOCKED: 'words',
+  SHARING_STOPPED: 'stopped',
+  ROUTE_GONE: 'gone',
 };
 
 function refusal(res: Response, code: unknown): AccountError {

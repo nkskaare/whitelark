@@ -14,6 +14,11 @@ if [[ "${ACCOUNTS_MAIL:-}" != cloudflare || -z "${ACCOUNTS_MAIL_FROM:-}" ]]; the
   echo "Set ACCOUNTS_MAIL=cloudflare and ACCOUNTS_MAIL_FROM (services/accounts/README.md). Not deploying." >&2
   exit 1
 fi
+# Sharing routes, off unless asked for: whoever turns it on looks after what people share.
+if [[ "${SHARING:-}" == on && -z "${MODERATORS:-}" ]]; then
+  echo "SHARING=on needs MODERATORS: the e-mail addresses of who looks after shared routes. Not deploying." >&2
+  exit 1
+fi
 # The config with the real id: beside the original (its paths are relative), git-ignored, and gone afterwards.
 config=wrangler.deploy.jsonc
 trap 'rm -f "$config"' EXIT
@@ -29,4 +34,4 @@ fi
 pnpm exec wrangler deploy -c "$config" --var "ACCOUNTS_MAIL:$ACCOUNTS_MAIL" \
   --var "ACCOUNTS_MAIL_FROM:$ACCOUNTS_MAIL_FROM" \
   --var "ACCOUNTS_ORIGINS:https://$WHITELARK_DOMAIN,capacitor://localhost" \
-  --var "SHARING:${SHARING:-off}" "$@"
+  --var "SHARING:${SHARING:-off}" --var "MODERATORS:${MODERATORS:-}" --var "SHARING_BLOCKED:${SHARING_BLOCKED:-}" "$@"
