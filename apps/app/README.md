@@ -95,11 +95,17 @@ Shared parts: `ui/Rail.tsx`, `ui/Button.tsx` (`Button`, `ButtonGroup`, `Segmente
 bar). Each component has its CSS file next to it; `styles.css` is only the base. Plans: `docs/PLAN-rails.md`, `PLAN-sidebar.md`,
 `PLAN-mobile.md`, `PLAN-phone-sheet.md`, `PLAN-sheet-pages.md`, `PLAN-consolidate.md`, `PLAN-css-split.md`.
 
-**Time** is the main control. Past hours (hatched) show history and the snow model, future hours the chosen model.
-Sums (new snow, rain) total over a window of 24 h to 7 days before or after the slider. While dragging, the thumb
-follows the finger on its own and the map follows in a React transition, so a slow map never holds it back
-(`ui/TimeSlider.tsx`). Move the finger up over the map while dragging and time slows to a half, a quarter or an eighth
-of the finger's movement, for fine scrubbing.
+**Time** is the main control. Past hours (hatched) show history and the snow model, future hours the chosen model. With
+history on, now is in the middle of the track, and the past gets narrower and coarser with age: it stops at every hour
+for the last 2 days, every 3 hours to 7 days, every 6 hours before that (heavy lines mark the changes). Its ruler
+(`ui/TrackTicks.tsx`) has a line per day and shorter ones at 12, 6, 3 and 1 hours, as far as the track stops there and
+there is room. The forecast stops at its own steps, hourly and then 3-hourly. Dragging, the arrow keys and play all use
+these stops. The point's and station's graphs draw on the same scale (`timeScale` in `packages/core/src/timeScale.ts`).
+With history off, or under 2 days of it, the track is one even scale in hours. Sums (new snow, rain) total over a
+window of 24 h to 7 days before or after the slider. While dragging, the thumb follows the finger on its own and the
+map follows in a React transition, so a slow map never holds it back (`ui/TimeSlider.tsx`). Move the finger up over the
+map while dragging and time slows to a half, a quarter or an eighth of the finger's movement, for fine scrubbing. In
+the iOS app each new stop gives a soft haptic tick, and a new day a firmer one (`ui/haptics.ts`).
 
 ## Layers
 
@@ -154,7 +160,7 @@ WebGL2 is required; there is no CPU fallback.
 
 - **Point card** (tap the map): the terrain under the point (height, slope, aspect), a weather symbol and values for
   the hour, the day's sun (`ui/SunDay.tsx`), the avalanche forecast for that slope, and observations and stations
-  nearby. Its graphs (`ui/chart.ts`, d3) cover the slider's whole span: the past day by day, the forecast hour by hour.
+  nearby. Its graphs (`ui/chart.ts`, d3) cover the slider's whole span, on its scale: the past day by day, the forecast hour by hour.
   Weather values are at the model's ground height, not the point's.
   A tap on a name or a sign of the maps we draw ourselves (`map/nameAt.ts`; also over imagery) opens the card for that
   summit, hut or place, with its name, what it is and its height where the tiles have it. While drawing a route the

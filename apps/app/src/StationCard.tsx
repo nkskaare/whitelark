@@ -19,6 +19,7 @@ import {
   type StationLatest,
   type StationSeries,
   type TimeRange,
+  type TimeScale,
   type WeatherGrid,
 } from '@whitelark/core';
 import { useQuery } from '@tanstack/react-query';
@@ -226,19 +227,19 @@ export function StationDrawer({
   station,
   series,
   grid,
-  range,
+  scale,
   onTime,
 }: {
   station: Station;
   series?: StationSeries;
   grid: WeatherGrid;
-  range: TimeRange;
+  scale: TimeScale;
   onTime: (t: number) => void;
 }) {
   const S = useScales();
   return (
     <GraphDrawer
-      graph={(width) => <StationTimeline width={width} range={range} series={series} grid={grid} onTime={onTime} />}
+      graph={(width) => <StationTimeline width={width} scale={scale} series={series} grid={grid} onTime={onTime} />}
       note={
         <>
           <b>{station.name}</b>

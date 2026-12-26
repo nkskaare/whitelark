@@ -1,5 +1,6 @@
 // The main control: one instant drives every layer, the forecast day and (later) route timing.
-// Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play.
+// Past = history (hatched), future = forecast. Drag, click, arrow keys (shift = a day), or play. With history on, now
+// is in the middle and the past gets narrower and coarser with age: the scale and its stops are core's timeScale.ts.
 // Fine scrubbing, as on an iPhone: while dragging, move the finger up off the track and the arrow moves slower (half,
 // a quarter, an eighth of the finger's movement), so an exact hour is easy to hit; back down, full speed again.
 import { Button } from './Button';
@@ -12,13 +13,16 @@ import {
   TbPlayerPauseFilled,
   TbPlayerPlayFilled,
 } from 'react-icons/tb';
-import type { TimeRange } from '@whitelark/core';
+import type { TimeScale } from '@whitelark/core';
+import { dragTicks } from './haptics';
+import { TrackTicks } from './TrackTicks';
 import { useWidth } from './useWidth';
 import type { SunSeries } from '../sunHours';
 import { useTime } from '../time';
 import './TimeSlider.css';
 
-const HOUR = 3600e3;
+const HOUR = 3600e3,
+  DAY = 24 * HOUR;
 
 /** Scrubbing speed by how far (px) the finger is above the track: [from, speed, what the label says]. */
 const SCRUB: [number, number, string][] = [
@@ -49,8 +53,8 @@ function relative(t: number, now: number) {
 }
 
 export function TimeSlider(props: {
-  range: TimeRange;
-  /** Minutes count (the sun animation); else the track shows whole hours. The time itself comes from the store. */
+  scale: TimeScale;
+  /** Minutes count (the sun animation); else the track stops where its scale does (whole hours, coarser far back). The time itself comes from the store. */
   fine?: boolean;
   onTime: (t: number) => void;
   playing: boolean;
@@ -61,7 +65,7 @@ export function TimeSlider(props: {
   compact?: boolean;
   /** Shown after the time on the one-line row (compact): the picked point's avalanche danger. */
   badge?: ReactNode;
-  /** Snap and play step (default an hour). */
+  /** Snap to this step instead of the scale's stops (the sun animation's minutes). */
   step?: number;
   /** Play is driven from outside (the sun animation, paced by drawing): no timer here. */
   paced?: boolean;
@@ -70,20 +74,23 @@ export function TimeSlider(props: {
 }) {
   // The time from the store (time.ts), at once: the track never waits for the rest of the app.
   const exact = useTime();
-  const { start, end, now, forecastStart } = props.range;
+  const { scale } = props;
+  const { start, end, now, forecastStart } = scale.range;
   const inRange = Math.min(end, Math.max(start, exact));
   const p = { ...props, time: props.fine ? inRange : Math.floor(inRange / HOUR) * HOUR };
   const [track, trackW] = useWidth<HTMLDivElement>();
-  const pct = (t: number) => `${((t - start) / (end - start)) * 100}%`;
-  const step = p.step ?? HOUR;
-  const clamp = (t: number) => Math.min(end, Math.max(start, Math.round(t / step) * step));
+  const pct = (t: number) => `${scale.at(t) * 100}%`;
+  const { step } = p;
+  const clamp = (t: number) => (step ? Math.min(end, Math.max(start, Math.round(t / step) * step)) : scale.snap(t));
   const set = (t: number) => p.onTime(clamp(t));
+  /** To the stop before or after, or a whole day. */
+  const move = (dir: 1 | -1, day: boolean) => (day ? set(p.time + dir * DAY) : p.onTime(scale.next(p.time, dir)));
   // Dragging: the thumb, the arrow and the time label follow the finger at once (this component's own state); the
   // time in the store, which the map follows, changes at most once a frame, so a slow map never holds the thumb back.
   const [drag, setDrag] = useState<number>();
   const dragging = useRef(false);
-  // The drag's own time, unrounded (the thumb shows it rounded to the step), and where the finger was last.
-  const scrub = useRef({ x: 0, raw: 0 });
+  // The drag's own place along the track (0 to 1; the thumb shows the stop nearest to it), and where the finger was last.
+  const scrub = useRef({ x: 0, at: 0 });
   // Slower than the finger: the label over the arrow ("½ speed"); none at full speed.
   const [rate, setRate] = useState<string | null>(null);
   const pending = useRef<number | undefined>(undefined);
@@ -96,6 +103,7 @@ export function TimeSlider(props: {
   };
   const dragTo = (t: number) => {
     const c = clamp(t);
+    dragTicks.move(c);
     setDrag(c);
     pending.current = c;
     if (!frame.current) frame.current = requestAnimationFrame(flush);
@@ -103,6 +111,7 @@ export function TimeSlider(props: {
   // When the finger lifts, the last time goes to the store first, so the thumb never jumps back.
   const endDrag = () => {
     dragging.current = false;
+    dragTicks.end();
     flush();
     setDrag(undefined);
     setRate(null);
@@ -111,7 +120,7 @@ export function TimeSlider(props: {
 
   const fromX = (clientX: number) => {
     const r = track.current!.getBoundingClientRect();
-    return start + ((clientX - r.left) / r.width) * (end - start);
+    return (clientX - r.left) / r.width;
   };
 
   // Play: a step per tick; stop at the end. (Paced play is driven from outside.)
@@ -121,20 +130,18 @@ export function TimeSlider(props: {
     if (!p.playing || p.paced) return;
     const id = setInterval(() => {
       if (time.current >= end) return p.onPlay(false);
-      p.onTime(clamp(time.current + step));
+      p.onTime(scale.next(time.current, 1));
     }, 350);
     return () => clearInterval(id);
-  }, [p.playing, p.paced, end, step]);
+  }, [p.playing, p.paced, scale]);
 
-  // Local midnights for ticks and labels.
+  // Local midnights, for the day labels.
   const days: number[] = [];
   for (let d = new Date(start); d.getTime() <= end; d.setDate(d.getDate() + 1)) {
     d.setHours(0, 0, 0, 0);
     if (d.getTime() >= start) days.push(d.getTime());
   }
-  // Thin out day labels so they never touch: a label ("M 30") needs ~34 px.
-  const dayPx = (trackW || 600) / ((end - start) / (24 * HOUR));
-  const labelEvery = Math.max(1, Math.ceil(34 / dayPx));
+  const labelled = dayLabels(days, scale, trackW || 600);
 
   const past = shownTime < forecastStart;
   const play = (
@@ -178,8 +185,9 @@ export function TimeSlider(props: {
           /* not a real pointer */
         }
         dragging.current = true;
-        scrub.current = { x: e.clientX, raw: fromX(e.clientX) };
-        dragTo(scrub.current.raw);
+        dragTicks.start(shownTime);
+        scrub.current = { x: e.clientX, at: fromX(e.clientX) };
+        dragTo(scale.time(scrub.current.at));
       }}
       onPointerMove={(e) => {
         if (!dragging.current) return;
@@ -188,20 +196,16 @@ export function TimeSlider(props: {
         const r = track.current!.getBoundingClientRect();
         const slow = scrubRate(r.top - e.clientY);
         const s = scrub.current;
-        s.raw = Math.min(
-          end,
-          Math.max(start, s.raw + ((e.clientX - s.x) / r.width) * (end - start) * (slow?.[1] ?? 1)),
-        );
+        s.at = Math.min(1, Math.max(0, s.at + ((e.clientX - s.x) / r.width) * (slow?.[1] ?? 1)));
         s.x = e.clientX;
         setRate(slow?.[2] ?? null);
-        dragTo(s.raw);
+        dragTo(scale.time(s.at));
       }}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onKeyDown={(e) => {
-        const step = (e.shiftKey ? 24 : 1) * HOUR;
-        if (e.key === 'ArrowLeft') set(p.time - step);
-        else if (e.key === 'ArrowRight') set(p.time + step);
+        if (e.key === 'ArrowLeft') move(-1, e.shiftKey);
+        else if (e.key === 'ArrowRight') move(1, e.shiftKey);
         else if (e.key === 'Home') set(start);
         else if (e.key === 'End') set(end);
         else if (e.key === ' ') p.onPlay(!p.playing);
@@ -210,25 +214,15 @@ export function TimeSlider(props: {
       }}
     >
       <div className="past" style={{ left: 0, width: pct(forecastStart) }} />
-      {p.sun && (
-        <SunStrip
-          s={p.sun}
-          left={pct(p.sun.start)}
-          width={`${((p.sun.colours.length * p.sun.step) / (end - start)) * 100}%`}
-        />
-      )}
-      {days.map((d, i) => (
-        <div key={d}>
-          <div className={`tick ${new Date(d).getDay() === 1 ? 'major' : ''}`} style={{ left: pct(d) }} />
-          {/* Centred on its noon: only a day that is all on the track, so the last one doesn't stick out past the
-              edge (on a phone that widens the page). */}
-          {i % labelEvery === 0 && d + 24 * HOUR <= end && (
-            <div className="daylbl" style={{ left: pct(d + 12 * HOUR) }}>
-              {new Date(d).toLocaleDateString('en-GB', { weekday: 'narrow', day: 'numeric' })}
-            </div>
-          )}
-        </div>
-      ))}
+      {p.sun && <SunStrip s={p.sun} scale={scale} width={trackW} />}
+      <TrackTicks scale={scale} width={trackW} />
+      {days
+        .filter((d) => labelled.has(d))
+        .map((d) => (
+          <div key={d} className="daylbl" style={{ left: pct(d + DAY / 2) }}>
+            {new Date(d).toLocaleDateString('en-GB', { weekday: 'narrow', day: 'numeric' })}
+          </div>
+        ))}
       {p.windowH &&
         (() => {
           // Positive: the hours before the time; negative: the hours after it.
@@ -265,15 +259,15 @@ export function TimeSlider(props: {
               small
               icon={TbChevronLeft}
               className="step"
-              label="−1 h (shift: −1 day)"
-              onClick={(e) => set(p.time - (e.shiftKey ? 24 : 1) * HOUR)}
+              label="A step back (shift: a day)"
+              onClick={(e) => move(-1, e.shiftKey)}
             />
             <Button
               small
               icon={TbChevronRight}
               className="step"
-              label="+1 h (shift: +1 day)"
-              onClick={(e) => set(p.time + (e.shiftKey ? 24 : 1) * HOUR)}
+              label="A step on (shift: a day)"
+              onClick={(e) => move(1, e.shiftKey)}
             />
             {when(fmtWhen(shownTime))}
             {src}
@@ -284,23 +278,51 @@ export function TimeSlider(props: {
   );
 }
 
-/** The sun at a point, every 10 minutes, as one row of pixels stretched along the track. */
-function SunStrip({ s, left, width }: { s: SunSeries & { where: string }; left: string; width: string }) {
+/**
+ * The days to label, so that labels never touch: counted from now both ways, as days get narrower further back. A
+ * label ("M 30") needs about 34 px, centred on its day's noon, and may not stick out past the track's ends (on a phone
+ * that widens the page).
+ */
+function dayLabels(days: number[], scale: TimeScale, width: number): Set<number> {
+  const LABEL = 34;
+  const out = new Set<number>();
+  const px = (d: number) => scale.at(d + DAY / 2) * width;
+  const today = Math.max(0, days.filter((d) => d <= scale.range.now).length - 1);
+  const add = (some: number[]) => {
+    let last = out.size ? px(days[today]) : -Infinity;
+    for (const d of some) {
+      const x = px(d);
+      if (x < LABEL / 2 || x > width - LABEL / 2 || Math.abs(x - last) < LABEL) continue;
+      out.add(d);
+      last = x;
+    }
+  };
+  add(days.slice(today));
+  add(days.slice(0, today).reverse());
+  return out;
+}
+
+/** The sun at a point, every 10 minutes, as one row of pixels along the track, each the colour at its own time. */
+function SunStrip({ s, scale, width }: { s: SunSeries & { where: string }; scale: TimeScale; width: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
-    c.width = s.colours.length;
+    const w = Math.max(1, Math.round(width));
+    c.width = w;
     c.height = 1;
-    const img = new ImageData(s.colours.length, 1);
+    const img = new ImageData(w, 1);
     // Scale colours are made to lie over terrain; on the footer they need more body.
-    s.colours.forEach(([r, g, b, a], i) => img.data.set([r, g, b, Math.min(255, a * 2)], 4 * i));
+    for (let i = 0; i < w; i++) {
+      const colour = s.colours[Math.floor((scale.time((i + 0.5) / w) - s.start) / s.step)];
+      if (colour) img.data.set([colour[0], colour[1], colour[2], Math.min(255, colour[3] * 2)], 4 * i);
+    }
     c.getContext('2d')!.putImageData(img, 0, 0);
-  }, [s]);
+  }, [s, scale, width]);
   return (
     <canvas
       ref={ref}
       className="sunstrip"
-      style={{ left, width }}
+      style={{ left: 0, width: '100%' }}
       title={`Sun ${s.where}: blue facing away, violet behind terrain, amber in sun; faded under cloud.`}
     />
   );

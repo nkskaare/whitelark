@@ -4,38 +4,36 @@
 // Each graph keeps only its rows and what they show.
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
-import type { Scale, TimeRange } from '@whitelark/core';
+import type { Scale, TimeScale } from '@whitelark/core';
 import { TimeCursor } from './TimeCursor';
-import { lin, midnights, scaleStops } from './chart';
+import { midnights, scaleStops } from './chart';
 
-const HOUR = 3600e3;
 /** Value labels start right of the row symbols. */
 export const LX = 22;
 export type Row = readonly [number, number];
 
-/** The svg: tap or drag sets the time (to the hour); the cursor follows the time. `children` is the drawn graph,
+/** The svg: tap or drag sets the time (to the track's nearest stop); the cursor follows the time. `children` is the drawn graph,
  *  memoized by the caller, so an hour step only moves the cursor. */
 export function TimeChart({
   width: W,
   height: H,
-  range,
+  scale,
   label,
   onTime,
   children,
 }: {
   width: number;
   height: number;
-  range: TimeRange;
+  scale: TimeScale;
   /** What the graph shows, for screen readers. */
   label: string;
   onTime: (t: number) => void;
   children: ReactNode;
 }) {
-  const { start, end } = range;
+  const { start, end } = scale.range;
   const pick = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const t = start + ((e.clientX - r.left) / r.width) * (end - start);
-    onTime(Math.round(Math.min(end, Math.max(start, t)) / HOUR) * HOUR);
+    onTime(scale.snap(scale.time((e.clientX - r.left) / r.width)));
   };
   if (W < 50) return null;
   return (
@@ -53,7 +51,7 @@ export function TimeChart({
       onPointerMove={(e) => e.buttons && pick(e)}
     >
       {children}
-      <TimeCursor x={lin(start, end, 0, W)} start={start} end={end} y2={H} />
+      <TimeCursor x={(t) => scale.at(t) * W} start={start} end={end} y2={H} />
     </svg>
   );
 }
@@ -83,31 +81,30 @@ export function ScaleGradient({
   );
 }
 
-/** The past shaded (as on the track) up to `pastEnd`, and a line at each midnight (Mondays stronger). */
+/** The past shaded (as on the track) up to `pastEnd`, and a line at each midnight (stronger on Mondays and where the
+ *  past's scale changes). */
 export function Days({
   x,
-  start,
-  end,
+  scale,
   pastEnd,
   height: H,
 }: {
   x: (t: number) => number;
-  start: number;
-  end: number;
+  scale: TimeScale;
   pastEnd: number;
   height: number;
 }) {
   return (
     <>
       <rect x={0} y={0} width={x(pastEnd)} height={H} className="past" />
-      {midnights(start, end + 1).map((d) => (
+      {midnights(scale.range.start, scale.range.end + 1).map((d) => (
         <line
           key={d}
           x1={x(d)}
           x2={x(d)}
           y1={0}
           y2={H}
-          className={new Date(d).getDay() === 1 ? 'grid strong' : 'grid'}
+          className={new Date(d).getDay() === 1 || scale.breaks.includes(d) ? 'grid strong' : 'grid'}
         />
       ))}
     </>

@@ -22,3 +22,38 @@ export function installHaptics() {
 export function tick() {
   if (Capacitor.isNativePlatform()) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
 }
+
+const HOUR = 3600e3;
+/** Least time between ticks while dragging (ms): a quick swipe over many hours stays a row of ticks, not a buzz. */
+const STOP_GAP = 50,
+  DAY_GAP = 25;
+
+/**
+ * Ticks while the time track is dragged, as in iOS's own time pickers: a soft one for each new stop, a firmer one
+ * when the day changes (local midnight). Nothing outside the iOS app.
+ */
+export const dragTicks = {
+  time: 0,
+  at: -Infinity,
+  start(t: number) {
+    if (!Capacitor.isNativePlatform()) return;
+    dragTicks.time = t;
+    dragTicks.at = -Infinity;
+    void Haptics.selectionStart().catch(() => {});
+  },
+  move(t: number) {
+    if (!Capacitor.isNativePlatform()) return;
+    const was = dragTicks.time;
+    // The sun animation's track moves in minutes: a tick an hour there too.
+    if (Math.floor(t / HOUR) === Math.floor(was / HOUR)) return;
+    dragTicks.time = t;
+    const day = new Date(t).toDateString() !== new Date(was).toDateString();
+    const now = performance.now();
+    if (now - dragTicks.at < (day ? DAY_GAP : STOP_GAP)) return;
+    dragTicks.at = now;
+    void (day ? Haptics.impact({ style: ImpactStyle.Light }) : Haptics.selectionChanged()).catch(() => {});
+  },
+  end() {
+    if (Capacitor.isNativePlatform()) void Haptics.selectionEnd().catch(() => {});
+  },
+};

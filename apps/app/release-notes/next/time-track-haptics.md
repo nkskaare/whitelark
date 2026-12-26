@@ -1,0 +1,1 @@
+- In the iPhone app you feel a light tick for each step as you drag the time track, and a firmer one for each new day.
