@@ -17,6 +17,7 @@ import { cleanPicture } from './picture';
 import { d1Profiles } from './profiles';
 import { d1Reports } from './reports';
 import { d1Shared } from './shared';
+import { d1Standing } from './standing';
 
 /** `ACCOUNTS_ORIGINS`: the addresses the app is served from, comma-separated, the web address first. Without a secret and mail: no accounts. */
 export type Env = MailEnv & {
@@ -169,6 +170,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
       return Response.json({
         shared: await store.of(user.id),
         person: await store.person(user.id),
+        standing: await d1Standing(db, user.id),
         ...(moderatorsOf(c.env).includes(user.email.toLowerCase()) && { moderator: true }),
       });
     });

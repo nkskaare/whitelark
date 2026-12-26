@@ -138,9 +138,14 @@ const SEASONS: Record<Season, number[]> = { winter: [12, 1, 2, 3, 4], summer: [6
 
 /** Whether a route belongs to a season: some of its months are in it, or nothing says that it has another. */
 export function inSeason(meta: RouteMeta, season: Season): boolean {
-  const months = routeSeason(meta)?.months;
-  const has = (s: Season) => !!months?.some((m) => SEASONS[s].includes(m));
-  return has(season) || !has(season === 'winter' ? 'summer' : 'winter');
+  const seasons = seasonsOf(meta);
+  return !seasons.length || seasons.includes(season);
+}
+
+/** The seasons a route's months are in; none when nothing says so. */
+export function seasonsOf(meta: RouteMeta): Season[] {
+  const months = routeSeason(meta)?.months ?? [];
+  return (['winter', 'summer'] as const).filter((s) => months.some((m) => SEASONS[s].includes(m)));
 }
 
 // ---------- For the map ----------

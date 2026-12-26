@@ -1,19 +1,11 @@
 // What everyone sees of shared routes (docs/PLAN-sharing.md), asked by the main Worker for /api/routes/user, which keeps the
 // answers a few minutes. Nothing here knows who asks, and nothing hidden or taken down is told, nor an account's own id.
 import { thinForMap, type LibraryRoute } from '@whitelark/core/src/routeLibrary';
-import {
-  SHARED_SOURCE,
-  sharedAsLibrary,
-  type Person,
-  type PersonRoute,
-  type SharedWords,
-} from '@whitelark/core/src/sharedRoute';
+import { sharedAsLibrary, type Person, type PersonRoute, type SharedWords } from '@whitelark/core/src/sharedRoute';
+import { d1Standing, HEARTS } from './standing';
 import { avatarOf, type AvatarRow } from './profiles';
 import { marksOf } from './shared';
 
-/** The hearts on a shared route `s`, but for its author's own. */
-const HEARTS = `(SELECT COUNT(*) FROM items h
-  WHERE h.kind = 'heart' AND h.deleted = 0 AND h.id = '${SHARED_SOURCE}:' || s.id AND h."user" <> s."user")`;
 /** In one map square: those with the most hearts. */
 const IN_SQUARE = 100;
 
@@ -92,10 +84,12 @@ export const d1Everyone = (db: D1Database): EveryoneStore => {
         .bind(row.user)
         .all<{ id: string; name: string; meta: string; at: number; start: string; hearts: number }>();
       if (!results.length) return;
+      const { hearts, badges } = await d1Standing(db, row.user, results);
       return {
         id,
         ...(!row.state && { ...(row.tag && { tag: row.tag }), ...avatarOf(row) }),
-        hearts: results.reduce((n, r) => n + r.hearts, 0),
+        hearts,
+        badges,
         routes: results.map((r): PersonRoute => {
           const { activity, months } = JSON.parse(r.meta) as SharedWords;
           return {

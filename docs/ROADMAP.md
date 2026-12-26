@@ -106,7 +106,7 @@ server, never in the app). Offline first as now: everything works without signin
 
 ### Sharing routes (built, off until turned on; `docs/PLAN-sharing.md`)
 
-Share a route of your own for others to find on the map. The hearts it gets will add up by your tag and bring badges.
+Share a route of your own for others to find on the map. The hearts it gets add up by your tag and bring badges.
 
 ### Usage counts (planned, `docs/PLAN-usage.md`)
 

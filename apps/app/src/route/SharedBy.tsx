@@ -4,6 +4,7 @@ import type { RouteCredit } from '@whitelark/core';
 import { Avatar } from '../account/Avatar';
 import { personQuery } from '../data/routes';
 import { Chip } from '../ui/Button';
+import { Badges } from './Badges';
 import './PersonCard.css';
 
 export function SharedBy({ credit, onPerson }: { credit: RouteCredit; onPerson?: (id: string) => void }) {
@@ -16,6 +17,7 @@ export function SharedBy({ credit, onPerson }: { credit: RouteCredit; onPerson?:
       <Chip disabled={!id || !onPerson} title="Everything they share" onClick={() => id && onPerson?.(id)}>
         <Avatar avatar={person?.avatar} /> {tag ?? 'No tag'}
       </Chip>
+      {person && <Badges badges={person.badges} />}
       <span className="muted">
         {shared &&
           `Shared ${new Date(shared).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · `}

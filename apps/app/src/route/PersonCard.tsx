@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TbFlag, TbUser } from 'react-icons/tb';
-import type { Person, PersonRoute } from '@whitelark/core';
+import type { OwnStanding, Person, PersonRoute } from '@whitelark/core';
 import { Avatar } from '../account/Avatar';
 import { NotShared, personQuery } from '../data/routes';
 import { Button } from '../ui/Button';
 import { CardHead, type CardBack } from '../ui/CardHead';
 import { RouteLine } from '../ui/RouteKinds';
-import { Hearts } from './Badges';
+import { BadgeList, Badges, Hearts } from './Badges';
 import { ReportForm } from './ReportForm';
 import './RouteList.css';
 import './PersonCard.css';
@@ -22,8 +22,8 @@ export function PersonCard({
 }: {
   /** The id others know them by. */
   id: string;
-  /** The user's own page. */
-  own: boolean;
+  /** The user's own page: how they stand now. */
+  own?: OwnStanding;
   back?: CardBack;
   onPick: (r: PersonRoute, by: Person) => void;
   onClose: () => void;
@@ -52,7 +52,8 @@ export function PersonCard({
               <span>
                 {person.routes.length} {person.routes.length === 1 ? 'route' : 'routes'}
               </span>
-              <Hearts n={person.hearts} />
+              <Hearts n={(own ?? person).hearts} />
+              <Badges badges={(own ?? person).badges} />
             </div>
             {!own && (
               <Button
@@ -67,6 +68,7 @@ export function PersonCard({
           {reporting && (
             <ReportForm person={{ id, tag: person.tag }} onClose={() => setReporting(false)} onHidden={onClose} />
           )}
+          {own && <BadgeList standing={own} />}
           <ul>
             {person.routes.map((r) => (
               <li key={r.id}>
