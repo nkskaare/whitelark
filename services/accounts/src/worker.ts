@@ -2,7 +2,8 @@
 // sync, hearts, tags, shared routes and export. Only the library's endpoints we use are open.
 import { readSyncRequest, SYNC_LIMITS, type AccountExport } from '@whitelark/core/src/sync';
 import { PICTURE, readProfileChange } from '@whitelark/core/src/profile';
-import { readSharedWords, readShareDraft } from '@whitelark/core/src/sharedRoute';
+import { readModeratorAct, readReport, REPORT_LIMITS, wordsProblem } from '@whitelark/core/src/report';
+import { readSharedWords, readShareDraft, type SharedWords } from '@whitelark/core/src/sharedRoute';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { BASE, makeAuth } from './auth';
@@ -12,6 +13,7 @@ import { endpointOf, log, setLevel } from './log';
 import { mailSender, type MailEnv, type MailSender } from './mail';
 import { cleanPicture } from './picture';
 import { d1Profiles } from './profiles';
+import { d1Reports } from './reports';
 import { d1Shared } from './shared';
 
 /** `ACCOUNTS_ORIGINS`: the addresses the app is served from, comma-separated, the web address first. Without a secret and mail: no accounts. */
@@ -23,6 +25,10 @@ export type Env = MailEnv & {
   LOG_LEVEL?: string;
   /** 'on': routes can be shared. Whoever turns it on looks after what people share (docs/PLAN-sharing.md). */
   SHARING?: string;
+  /** The e-mail addresses of the accounts that look after shared routes, comma-separated. */
+  MODERATORS?: string;
+  /** Words that can't be used in shared routes, on top of ours: comma-separated. */
+  SHARING_BLOCKED?: string;
 };
 
 const error = (status: number, message: string, code?: string) =>
@@ -52,6 +58,11 @@ const SHARE_NEW: Limit = { name: 'share-new', max: 10, seconds: 24 * HOUR };
 /** Characters in a request to share: SHARE_LIMITS' points and words, with room. */
 const SHARE_REQUEST = 150_000;
 
+const REPORT_USER: Limit = { name: 'report-user', max: 30, seconds: 24 * HOUR };
+const REPORT_SENDER: Limit = { name: 'report-sender', max: 10, seconds: 24 * HOUR };
+const MODERATE_USER: Limit = { name: 'moderate-user', max: 1200, seconds: HOUR };
+const REPORTED_MAIL: Limit = { name: 'reported-mail', max: 1, seconds: 24 * HOUR };
+
 const OPEN = new Set([
   'POST /email-otp/send-verification-otp',
   'POST /sign-in/email-otp',
@@ -62,6 +73,9 @@ const OPEN = new Set([
 
 const listOf = (setting?: string) => (setting ?? '').split(',').flatMap((v) => v.trim() || []);
 const originsOf = (env: Env) => listOf(env.ACCOUNTS_ORIGINS);
+const moderatorsOf = (env: Env) => listOf(env.MODERATORS?.toLowerCase());
+const wordsRefused = (env: Env, { name, description = '' }: SharedWords) =>
+  wordsProblem(`${name}\n${description}`, listOf(env.SHARING_BLOCKED?.toLowerCase()));
 
 export const accounts = new Hono<{ Bindings: Env }>()
   .basePath(BASE)
@@ -93,6 +107,30 @@ export const accounts = new Hono<{ Bindings: Env }>()
       return now === 'needed' ? error(409, 'shared routes are credited to it', 'TAG_NEEDED') : Response.json(now);
     }),
   )
+  // Something is wrong with a shared route. From anyone, but only accounts count towards marking or hiding it.
+  .post('/report', async (c) => {
+    if (c.env.SHARING !== 'on') return error(404, 'no sharing here');
+    const act = async ({ db, secret, who }: Asker) => {
+      const report = readReport(parsed(await c.req.text()));
+      if (!report) return error(400, 'not a report');
+      if (await d1Reports(db).add(who?.user.id, report)) return error(404, 'not shared any more', 'ROUTE_GONE');
+      c.executionCtx.waitUntil(tellModerators(c.env, db, secret));
+      return Response.json({ ok: true });
+    };
+    return forAnyone(c, (who) => (who ? [REPORT_USER, who.user.id] : [REPORT_SENDER, senderOf(c)]), act);
+  })
+  // The moderators' list, after doing what the body says ({}: nothing).
+  .post('/moderate', (c) => {
+    if (c.env.SHARING !== 'on') return error(404, 'no sharing here');
+    return forUser(c, MODERATE_USER, async ({ db, who }) => {
+      if (!moderatorsOf(c.env).includes(who.user.email.toLowerCase())) return error(403, 'only for moderators');
+      const body = parsed(await c.req.text()),
+        act = readModeratorAct(body);
+      if (act) await d1Reports(db).decide(act);
+      else if (!body || Object.keys(body).length) return error(400, 'not something a moderator can do');
+      return Response.json(await d1Reports(db).list());
+    });
+  })
   // The signed-in user's shared routes: `add` one, `edit` its words, `remove` it, or only ask. All answer the list.
   .post('/shared/:act{list|add|edit|remove}', (c) => {
     if (c.env.SHARING !== 'on') return error(404, 'no sharing here');
@@ -106,6 +144,9 @@ export const accounts = new Hono<{ Bindings: Env }>()
         case 'add': {
           const draft = readShareDraft(body);
           if (!draft) return error(400, 'not a route we can share', 'ROUTE_INVALID');
+          if (wordsRefused(c.env, draft)) return error(400, 'words that can’t be used', 'WORDS_BLOCKED');
+          const { strikes, stopped } = await store.standing(user.id);
+          if (stopped || strikes >= REPORT_LIMITS.strikes) return error(403, 'can’t share now', 'SHARING_STOPPED');
           if (!(await d1Profiles(db).of(user.id)).tag) return error(409, 'pick a tag first', 'TAG_NEEDED');
           const wait = await take(db, secret, SHARE_NEW, user.id);
           if (wait) return tooMany(wait);
@@ -115,13 +156,18 @@ export const accounts = new Hono<{ Bindings: Env }>()
         case 'edit': {
           const words = readSharedWords(body);
           if (!words || !id) return error(400, 'not a route we can share', 'ROUTE_INVALID');
+          if (wordsRefused(c.env, words)) return error(400, 'words that can’t be used', 'WORDS_BLOCKED');
           await store.edit(user.id, id, words);
           break;
         }
         case 'remove':
           await store.remove(user.id, id);
       }
-      return Response.json({ shared: await store.of(user.id) });
+      c.executionCtx.waitUntil(tellModerators(c.env, db, secret));
+      return Response.json({
+        shared: await store.of(user.id),
+        ...(moderatorsOf(c.env).includes(user.email.toLowerCase()) && { moderator: true }),
+      });
     });
   })
   // Everything we keep about the signed-in user. A POST, as sync is: only our own pages can ask.
@@ -129,8 +175,11 @@ export const accounts = new Hono<{ Bindings: Env }>()
     forUser(c, EXPORT_USER, async ({ db, who }) => {
       const items = await d1Items(db).everything(who.user.id),
         profile = await d1Profiles(db).of(who.user.id),
-        shared = await d1Shared(db).of(who.user.id);
-      return Response.json({ ...items, profile, shared } satisfies AccountExport);
+        store = d1Shared(db),
+        shared = await store.of(who.user.id),
+        sharing = await store.standing(who.user.id),
+        reports = await store.reported(who.user.id);
+      return Response.json({ ...items, profile, shared, sharing, reports } satisfies AccountExport);
     }),
   )
   // For anyone, signed in or not: only the number.
@@ -206,17 +255,44 @@ async function answer(auth: ReturnType<typeof makeAuth>, req: Request): Promise<
   return [res.body, { status: res.status, headers: res.headers }];
 }
 
-type Who = { session: { id: string }; user: { id: string } };
+type Who = { session: { id: string }; user: { id: string; email: string } };
 type Asked = { db: D1Database; secret: string; who: Who };
+type Asker = Omit<Asked, 'who'> & { who?: Who };
 
 /** Written by the main Worker, the only one that reaches this one (services/edge/src/accounts.ts). */
 const senderOf = (c: Context<{ Bindings: Env }>) => c.req.header('X-Whitelark-Sender') ?? 'unknown';
 
+/** A mail to the moderators when there are reports they don't know of, once a day at most. Never in the way of an answer. */
+async function tellModerators(env: Env, db: D1Database, secret: string) {
+  try {
+    const mail = mailSender(env),
+      to = moderatorsOf(env),
+      reports = d1Reports(db);
+    if (!mail || !to.length) return;
+    const count = await reports.untold();
+    if (!count || (await take(db, secret, REPORTED_MAIL, 'moderators'))) return;
+    const sent = await Promise.allSettled(to.map((address) => mail.sendReported(address, count)));
+    // When none got through, it is tried again tomorrow.
+    if (sent.some((s) => s.status === 'fulfilled')) await reports.told();
+    else log.error('no mail to the moderators was sent');
+  } catch (e) {
+    log.error('telling the moderators failed', { err: e });
+  }
+}
+
 /** For the signed-in user's own things: who asks comes from the session alone, never from the body. */
-async function forUser(
+const forUser = (c: Context<{ Bindings: Env }>, limit: Limit, act: (asked: Asked) => Promise<Response>) =>
+  forAnyone(
+    c,
+    (who) => who && [limit, who.user.id],
+    ({ who, ...on }) => act({ ...on, who: who! }),
+  );
+
+/** `limit`: how often this one may ask, and what is counted; undefined when they may not. */
+async function forAnyone(
   c: Context<{ Bindings: Env }>,
-  limit: Limit,
-  act: (asked: Asked) => Promise<Response>,
+  limit: (who?: Who) => [Limit, string] | undefined,
+  act: (asked: Asker) => Promise<Response>,
 ): Promise<Response> {
   const { ACCOUNTS_DB: db, ACCOUNTS_SECRET: secret } = c.env,
     mail = mailSender(c.env),
@@ -235,10 +311,11 @@ async function forUser(
     new Request(`${origin}${BASE}/get-session`, { headers }),
   );
   if (!asked.ok) return error(500, 'something went wrong');
-  const who = await asked.json<Who | null>();
-  if (!who) return error(401, 'not signed in');
+  const who = (await asked.json<Who | null>()) ?? undefined,
+    counted = limit(who);
+  if (!counted) return error(401, 'not signed in');
 
-  const wait = await take(db, secret, limit, who.user.id);
+  const wait = await take(db, secret, ...counted);
   if (wait) return tooMany(wait);
   const res = await act({ db, secret, who });
   res.headers.set('Cache-Control', 'no-store');

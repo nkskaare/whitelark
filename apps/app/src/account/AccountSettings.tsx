@@ -1,9 +1,12 @@
 // Settings → Account: sign in with an e-mail address and a code, tag and avatar, what syncs, download it all, sign out, delete the account.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import type { SyncRefusal } from '@whitelark/core';
-import { TbDownload, TbLogout, TbMail, TbRefresh, TbTrash } from 'react-icons/tb';
+import type { LibraryRoute, SyncRefusal } from '@whitelark/core';
+import { TbDownload, TbLogout, TbMail, TbRefresh, TbTrash, TbX } from 'react-icons/tb';
 import { Chip } from '../ui/Button';
 import { AccountError } from './client';
+import { showPerson, useHiddenPeople } from '../route/hiddenPeople';
+import { useModerator } from '../route/shared';
+import { Reported } from './Reported';
 import { ProfileSettings } from './ProfileSettings';
 import { SOURCE_URL } from '../releaseNotes';
 import { saveFile } from '../data/saveFile';
@@ -266,13 +269,37 @@ function SignedIn({ email, offline }: { email: string; offline: boolean }) {
 /** Who runs this copy and how to reach them: VITE_OPERATOR, set when it is built (services/accounts/README.md). */
 const OPERATOR: string | undefined = import.meta.env.VITE_OPERATOR;
 
-export function AccountSettings({ offline }: { offline: boolean }) {
+/** People whose shared routes the user has hidden. */
+function HiddenPeople() {
+  const people = useHiddenPeople();
+  if (!people.length) return null;
+  return (
+    <div className="account-act">
+      <b>Hidden people</b>
+      {people.map((p) => (
+        <Chip key={p.id} title="Show their routes again" onClick={() => showPerson(p.id)}>
+          {p.tag ? `@${p.tag}` : 'No tag'} <TbX />
+        </Chip>
+      ))}
+    </div>
+  );
+}
+
+type Props = {
+  offline: boolean;
+  /** Opens a shared route on the map. */
+  onRoute: (r: LibraryRoute) => void;
+};
+export function AccountSettings({ offline, onRoute }: Props) {
+  const moderator = useModerator(!offline);
   const { email } = useAccount();
   return (
     <div className="account">
       {!email && <p>Your routes, views and settings on all your devices, and hearts for routes you like.</p>}
       {offline && <p className="hint">Needs the network.</p>}
       {email ? <SignedIn email={email} offline={offline} /> : <SignIn offline={offline} />}
+      <HiddenPeople />
+      {email && moderator && <Reported offline={offline} onOpen={onRoute} />}
       <p className="hint">
         <a href={`${SOURCE_URL}/blob/main/PRIVACY.md`} target="_blank" rel="noopener noreferrer">
           Privacy

@@ -39,7 +39,7 @@ const wholeRouteQuery = (r: LibraryRoute) =>
     staleTime: 24 * HOUR,
   });
 
-/** One at hand with its whole line: it isn't asked for, as others don't see it (one's own). */
+/** One at hand with its whole line: it isn't asked for, as others may not see it (one's own, or a reported one). */
 export const haveWholeRoute = (r: LibraryRoute) => queryClient.setQueryData(wholeRouteQuery(r).queryKey, r);
 
 /** The whole route, to open; the thinned one the map has when that can't be had, unless it is only a part. */

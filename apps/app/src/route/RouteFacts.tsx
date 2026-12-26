@@ -1,6 +1,6 @@
 // What the source of a ready-made route says about it (its activity, season, grade, own numbers and text): on the route
 // card, for one just opened from the map and for a saved copy.
-import { TbCalendar, TbFlag, TbSignRight, TbTrack } from 'react-icons/tb';
+import { TbAlertTriangle, TbCalendar, TbFlag, TbSignRight, TbTrack } from 'react-icons/tb';
 import { distanceM, routeSeason, type LatLon, type RouteMeta } from '@whitelark/core';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
 import { MONTHS } from '../ui/MonthBar';
@@ -42,6 +42,11 @@ export function RouteFacts({ meta }: { meta: RouteMeta }) {
   const said = stated?.filter(Boolean).join(' · ');
   return (
     <div className="route-facts">
+      {meta.reported?.map((m) => (
+        <b key={m}>
+          <TbAlertTriangle size={14} /> Reported as {m}
+        </b>
+      ))}
       <span>
         <RouteLine activity={meta.activities[0]} /> {ACTIVITY_SYMBOLS[meta.activities[0]].name}
       </span>

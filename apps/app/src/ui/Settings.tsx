@@ -25,7 +25,7 @@ import {
 } from 'react-icons/tb';
 import { AccountSettings } from '../account/AccountSettings';
 import { checkAccount, useAccount } from '../account/store';
-import { MAPS, SOURCES, TERRAINS, type Scale, type ScaleId } from '@whitelark/core';
+import { MAPS, SOURCES, TERRAINS, type LibraryRoute, type Scale, type ScaleId } from '@whitelark/core';
 import { rendererFor } from '../map/fieldRenderers';
 import type { WindStyle } from '../map/wind';
 import type { RailItem } from '../rail';
@@ -85,6 +85,8 @@ export function Settings(p: {
   onRail: (r: RailItem[]) => void;
   /** No network, or an offline pack open: nothing is asked. */
   offline: boolean;
+  /** Opens a shared route on the map. */
+  onRoute: (r: LibraryRoute) => void;
   /** What is on the map now, for Help. */
   legend?: LegendProps;
 }) {
@@ -130,7 +132,7 @@ export function Settings(p: {
             <Button small icon={TbX} label="Close (Esc)" onClick={p.onClose} />
           </header>
           {p.tab === 'help' && <Help legend={p.legend} onTab={p.onTab} />}
-          {p.tab === 'account' && <AccountSettings offline={p.offline} />}
+          {p.tab === 'account' && <AccountSettings offline={p.offline} onRoute={p.onRoute} />}
           {p.tab === 'appearance' && <Appearance {...p} />}
           {p.tab === 'legend' && <FullLegend />}
           {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}

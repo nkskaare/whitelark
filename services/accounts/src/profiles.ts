@@ -9,7 +9,7 @@ export interface ProfileStore {
 }
 
 export type AvatarRow = { symbol: string | null; colour: string | null; picture: string | null };
-type Row = AvatarRow & { tag: string | null };
+type Row = AvatarRow & { tag: string | null; state: 'hidden' | 'removed' | null };
 
 export function avatarOf(row: AvatarRow | null): { avatar?: Avatar } {
   const avatar = row?.picture ? { picture: row.picture } : { symbol: row?.symbol, colour: row?.colour };
@@ -19,10 +19,10 @@ export function avatarOf(row: AvatarRow | null): { avatar?: Avatar } {
 export const d1Profiles = (db: D1Database): ProfileStore => {
   const of = async (user: string): Promise<Profile> => {
     const row = await db
-      .prepare('SELECT tag, symbol, colour, picture FROM profiles WHERE "user" = ?1')
+      .prepare('SELECT tag, symbol, colour, picture, state FROM profiles WHERE "user" = ?1')
       .bind(user)
       .first<Row>();
-    return { ...(row?.tag && { tag: row.tag }), ...avatarOf(row) };
+    return { ...(row?.tag && { tag: row.tag }), ...avatarOf(row), ...(row?.state && { refused: row.state }) };
   };
   return {
     of,
@@ -30,7 +30,16 @@ export const d1Profiles = (db: D1Database): ProfileStore => {
       if (tag === null && (await db.prepare('SELECT 1 FROM shared WHERE "user" = ?1').bind(user).first()))
         return 'needed';
       const writes: D1PreparedStatement[] = [];
-      if (tag !== undefined) writes.push(db.prepare('UPDATE profiles SET tag = ?2 WHERE "user" = ?1').bind(user, tag));
+      if (tag !== undefined)
+        // A new one after a moderator took the last away: shown again. While hidden, a moderator looks first.
+        writes.push(
+          db
+            .prepare(
+              `UPDATE profiles SET tag = ?2, state = CASE WHEN state = 'removed' AND ?2 IS NOT NULL THEN NULL ELSE state END
+               WHERE "user" = ?1`,
+            )
+            .bind(user, tag),
+        );
       if (avatar !== undefined) {
         const { symbol, colour, picture }: Partial<DrawnAvatar & { picture: string }> = avatar ?? {};
         writes.push(
