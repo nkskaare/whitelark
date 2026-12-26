@@ -1,7 +1,7 @@
 # Plan: sharing routes
 
-Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 to 4 are built** ("What step 1
-settled", and 2 to 4), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
+Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **All five steps are built** ("What step 1
+settled", and 2 to 5), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
 
 Share a route of your own, for anyone to find on the map, open and give a heart. The hearts your routes get add up, and
 bring badges. The aim: **make it worth sharing good routes.** It builds on accounts (`docs/PLAN-accounts.md`), with their
@@ -117,8 +117,8 @@ What others ask of us (looked up 2026-12-25, to be read in full before launch):
 - Someone who knows the law should read the rules, the privacy note and the licence before launch.
 
 **Closed areas:** wildlife zones, seasonal bans. The rules ask people to keep out of them, and it is a reason to report. When
-sharing, the route is checked against official maps, country by country, where a live open source exists
-(step 5, not built yet).
+sharing, the route is checked against official maps, country by country, where a live open source exists: Norway and Switzerland
+so far ("What step 5 settled").
 
 ## How it is built
 
@@ -202,6 +202,26 @@ sharing, the route is checked against official maps, country by country, where a
   comes back is no news.
 - **Counted for one person at a time,** never for a map square. A person with 50 routes and some 350 hearts, among 3,000 routes: about
   0.1 s the first time, then from the cache for five minutes. Your own numbers are always fresh.
+
+### What step 5 settled
+
+- **It warns, and never stops anyone.** No source has every ban, and most areas have ways that are open. The share form names the
+  areas, says when they are closed, and links to the official page. The rule is behind the "i", in the source's own words.
+- **What counts:** at least 30 m inside the area, more than 40 m from a way drawn as open, in a month the route is good. A route with
+  no months, or an area without dates ("En cas de neige"), counts. A rule for snow sports only is left out for other activities.
+- **Norway:** Miljødirektoratet's "Restriksjonsområder - Naturvern", NLOD 2.0: 651 areas in nature reserves and other protected
+  areas, all with dates. Mostly bird reserves by the coast and at wetlands. Paths that are open are only in the text, so a route on a
+  marked path may be warned about.
+- **Switzerland:** the environment office's and the cantons' wildlife zones (1146) and federal game reserves (43), from geo.admin.ch,
+  free with the source named. Some zones ask people to keep out, others tell them to; the warning says which. The open ways are drawn.
+- **Tried on real routes, 2026-12-26:** of 763 official Swiss ski routes in seven areas, 38 get a warning (5 %). Without the open
+  ways it would be 140.
+- **Not covered:** bans a municipality makes (avalanche, wild reindeer, camping), private land, other countries, and Swiss zones a canton has
+  not reported. Routes already shared are not checked again when an area changes. Someone opening a shared route sees no warning.
+- **Code:** `packages/core/src/closed.ts` (what counts), `norway/restrictions.ts` and `switzerland/wildlife.ts` in the adapters,
+  `services/edge/src/closed.ts` (`/api/closed/<source>/11/<x>/<y>`, kept a day), and in the app `data/closed.ts` and
+  `route/ClosedAreas.tsx`. Another country is one more adapter. The app asks for the map squares the route goes through, never sending
+  the line.
 
 ## When something goes away
 

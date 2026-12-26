@@ -1,5 +1,6 @@
 // The lines of a geo.admin.ch layer, live: `identify` by box, and a feature by its id. Free, no key, fair use. It
-// answers whole features, also where the box cuts them, at most 200 at a time. Used by the route adapters here.
+// answers whole features, also where the box cuts them, at most 200 at a time. Used by the route adapters here, and
+// for the wildlife zones (wildlife.ts), which are areas and lines in one layer.
 import type { BBox } from '@whitelark/core';
 import type { LineFeature } from '../common/geojson';
 import { LiveSourceError, USER_AGENT } from '../common/http';
@@ -39,7 +40,7 @@ export class GeoAdminLines {
       out.push(...found);
       if (found.length < PAGE) return out;
     }
-    notice('too many routes in one box, the rest left out', { source: layer, reason: `more than ${MAX_PAGES * PAGE}` });
+    notice('too many in one box, the rest left out', { source: layer, reason: `more than ${MAX_PAGES * PAGE}` });
     return out;
   }
 

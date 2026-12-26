@@ -154,6 +154,8 @@ const LATER = new Set([
   'norway-cycling',
   'norway-ski-tracks',
   'norway-foot-trails',
+  'norway-closed',
+  'swiss-closed',
 ]);
 
 const PORT_LIST = Object.keys(ORDER) as Port[];

@@ -22,6 +22,8 @@ export { NorwayTrails, piecesFromGml, routesFromPieces } from './norway/trails';
 export { SwitzerlandMobility } from './switzerland/mobility';
 export { BolzanoRoutes } from './italy/bolzanoroutes';
 export { SwissSnowRoutes, routeFromSwiss } from './switzerland/snowroutes';
+export { SwissWildlife, closedFromSwiss } from './switzerland/wildlife';
+export { NorwayRestrictions, closedFromNorway } from './norway/restrictions';
 export { TirolPlaces, placesFromTirol } from './austria/tirol';
 export { IgnPlaces, placesFromIgn } from './france/ign';
 export { IgmiPlaces, placesFromIgmi } from './italy/igmi';
@@ -33,5 +35,6 @@ export {
   dailySources,
   placeSearches,
   routeSources,
+  closedSources,
   type SourceKeys,
 } from './registry';

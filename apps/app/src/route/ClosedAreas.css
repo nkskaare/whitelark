@@ -1,0 +1,8 @@
+/* Closed areas a route goes through, in the share form (ClosedAreas.tsx). */
+.closed-areas {
+  margin: 0;
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+}

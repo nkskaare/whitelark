@@ -21,6 +21,7 @@ import { ACTIVITY_SYMBOLS } from '../ui/activities';
 import { Chip } from '../ui/Button';
 import { MonthBar } from '../ui/MonthBar';
 import { REASONS } from './reasons';
+import { ClosedAreas } from './ClosedAreas';
 import { editShared, shareRoute, takeBack } from './shared';
 import './ShareForm.css';
 
@@ -151,6 +152,7 @@ function Words({ route, copy, onPreview, onClose, tag }: Props & { tag: string }
           </div>
         </>
       )}
+      <ClosedAreas line={shown} months={months} activity={activity || undefined} />
       {error && (
         <p className="share-error" role="alert">
           {error}
