@@ -33,6 +33,7 @@ import {
   forecastDay,
   pick as pickSource,
   sourceInfo,
+  heartedRoute,
   libraryGpx,
   openLibraryRoute,
 } from '@whitelark/core';
@@ -56,7 +57,18 @@ import { RouteList } from './route/RouteList';
 import { openRouteQuery } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewsPanel } from './ViewsPanel';
-import { AUTO_MODEL, loadCurrent, loadViews, saveCurrent, saveViews, type SavedView, type ViewState } from './views';
+import {
+  AUTO_MODEL,
+  loadCurrent,
+  loadViews,
+  onThemeElsewhere,
+  onViewsElsewhere,
+  saveCurrent,
+  saveTheme,
+  saveViews,
+  type SavedView,
+  type ViewState,
+} from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
 import {
   ALOFT_COARSEST,
@@ -101,9 +113,12 @@ import { hasUnseenNotes } from './releaseNotes';
 import { moveTo } from './map/moveTo';
 import { SearchBar, type SearchPick } from './ui/SearchBar';
 import { useOnline } from './data/search';
+import { useSyncing } from './account/syncing';
+import { HeartButton } from './account/HeartButton';
+import { useHearts } from './account/hearts';
 import { PhotoViewer, type Photos } from './ui/PhotoViewer';
 import { sunModelOf, usePrefs } from './prefs';
-import { loadRail, saveRail, type RailItem } from './rail';
+import { loadRail, onRailElsewhere, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
@@ -340,11 +355,17 @@ export function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
   useEffect(() => saveCurrent(look), [look]);
+  useEffect(() => saveTheme(theme), [theme]);
+  useEffect(() => onThemeElsewhere((theme) => set({ theme })), []);
+  useEffect(() => onViewsElsewhere(setViews), []);
   useEffect(() => saveViews(views), [views]);
+  useSyncing(online && !pack);
+  const hearts = useHearts();
   useEffect(() => onRoutesElsewhere(setRoutes), []);
   useEffect(() => saveRoutes(routes), [routes]);
   useEffect(() => localStorage.setItem('whitelark.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
   useEffect(() => localStorage.setItem('whitelark.footer', footer), [footer]);
+  useEffect(() => onRailElsewhere(setRail), []);
   useEffect(() => saveRail(rail), [rail]);
   /**
    * Show a picked point or route: in the side panel, and its graphs under the timeline. On a phone the card goes into
@@ -1395,6 +1416,14 @@ export function App() {
           openRoute(r.id, undefined, edit);
           show('route');
         }}
+        hearts={hearts}
+        online={online && !pack}
+        onHeart={(h) => {
+          const r = heartedRoute(h);
+          openRoute(openId(r), [r]);
+          show('route');
+          if (h.at) goTo(h.at);
+        }}
       />
 
       <ViewsPanel
@@ -1509,6 +1538,14 @@ export function App() {
       onObservation={openNearObs}
       stations={nearStations(r.points)}
       avalanche={routeAvalanche}
+      heart={
+        <HeartButton
+          route={r}
+          at={r.points[0] ?? ready?.lines[0]?.[0]}
+          online={online && !pack}
+          onSignIn={() => setSettings('account')}
+        />
+      }
       onDelete={() => {
         setRoutes(routes.filter((x) => x.id !== r.id));
         openRoute(undefined);
@@ -1909,6 +1946,7 @@ export function App() {
           <Settings
             tab={settings}
             onTab={setSettings}
+            offline={!!pack || !online}
             onClose={closeSettings}
             theme={theme}
             onTheme={setTheme}

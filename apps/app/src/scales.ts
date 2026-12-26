@@ -2,27 +2,19 @@
 // only changes which colour means which amount, once, for every map layer, legend and chart.
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_SCALES, type Scale, type ScaleId } from '@whitelark/core';
-
-const KEY = 'whitelark.scales';
+import { readScales } from './scaleEdits';
+import { items } from './store';
+import { trackedSetting } from './store/tracked';
 
 type Scales = Record<ScaleId, Scale>;
 
-function load(): Scales {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Scales>;
-    const out = { ...DEFAULT_SCALES };
-    for (const id of Object.keys(saved) as ScaleId[]) {
-      const s = saved[id];
-      if (DEFAULT_SCALES[id] && s?.stops?.length && (s.rev ?? 0) === (DEFAULT_SCALES[id].rev ?? 0))
-        out[id] = { ...DEFAULT_SCALES[id], stops: s.stops, mode: s.mode ?? DEFAULT_SCALES[id].mode };
-    }
-    return out;
-  } catch {
-    return { ...DEFAULT_SCALES };
-  }
-}
-
-let scales: Scales = load();
+const saved = trackedSetting(items, 'scales', (v) => {
+  const { usable, newer } = readScales(v);
+  return { ...newer, ...usable };
+});
+const inUse = (v: unknown): Scales => ({ ...DEFAULT_SCALES, ...readScales(v).usable });
+let kept = saved.load();
+let scales = inUse(kept);
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -30,15 +22,24 @@ const listeners = new Set<() => void>();
 export const getScales = () => scales;
 export const scalesVersion = () => version;
 
-function commit(next: Scales) {
+function show(next: Scales) {
   scales = next;
   version++;
+  listeners.forEach((l) => l());
+}
+
+function commit(next: Scales) {
   const edited = Object.fromEntries(
     (Object.keys(next) as ScaleId[]).filter((id) => next[id] !== DEFAULT_SCALES[id]).map((id) => [id, next[id]]),
   );
-  localStorage.setItem(KEY, JSON.stringify(edited));
-  listeners.forEach((l) => l());
+  kept = { ...readScales(kept).newer, ...edited };
+  saved.save(kept);
+  show(next);
 }
+saved.onElsewhere((v) => {
+  kept = v;
+  show(inUse(v));
+});
 
 export function setScale(s: Scale) {
   const stops = [...s.stops].sort((a, b) => a[0] - b[0]);
