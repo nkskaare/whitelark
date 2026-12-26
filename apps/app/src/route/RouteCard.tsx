@@ -17,6 +17,7 @@ import {
   TbFileExport,
   TbPencil,
   TbRoute,
+  TbFlag,
   TbRuler,
   TbShare2,
   TbSun,
@@ -67,6 +68,7 @@ export function RouteCard({
   avalanche,
   heart,
   share,
+  report,
   pages,
 }: {
   route: Route;
@@ -95,6 +97,8 @@ export function RouteCard({
   heart?: React.ReactNode;
   /** Sharing it: whether it is shared, and the form while that is open. Absent where it can't be. */
   share?: { shared: boolean; label?: string; onToggle: () => void; form?: React.ReactNode };
+  /** Reporting one that somebody else shared. */
+  report?: { onToggle: () => void; form?: React.ReactNode };
   /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
   pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
@@ -182,6 +186,9 @@ export function RouteCard({
             onClick={share.onToggle}
           />
         )}
+        {report && (
+          <Button small icon={TbFlag} on={!!report.form} label="Report this route" onClick={report.onToggle} />
+        )}
         <span style={{ flex: 1 }} />
         <label className="pace" title="Munter pace: effort units per hour (1 unit = 1 km, or 100 m up / 200 m down)">
           <TbArrowUpRight size={15} />
@@ -207,6 +214,7 @@ export function RouteCard({
       </div>
 
       {share?.form}
+      {report?.form}
       {unsaved && ready && (
         <div className="keep">
           <button type="button" className="btn" onClick={unsaved.onSave}>

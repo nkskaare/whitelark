@@ -1,0 +1,23 @@
+/* Settings → Account → Reported routes (Reported.tsx). */
+.reported {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  h3 {
+    margin: 6px 0 0;
+  }
+  ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .reported-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .share-form {
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+}

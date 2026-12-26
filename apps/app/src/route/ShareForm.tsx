@@ -20,6 +20,7 @@ import { SOURCE_URL } from '../releaseNotes';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
 import { Chip } from '../ui/Button';
 import { MonthBar } from '../ui/MonthBar';
+import { REASONS } from './reasons';
 import { editShared, shareRoute, takeBack } from './shared';
 import './ShareForm.css';
 
@@ -49,6 +50,22 @@ export function ShareForm(p: Props) {
       <ProfileEdit offline={false} onDone={() => getAccount().profile?.tag || p.onClose()} />
     </div>
   );
+}
+
+/** What came of others' reports. */
+function Standing({ copy: { state, why, note, marks } }: { copy: SharedRoute }) {
+  const reason = why && REASONS[why].toLowerCase();
+  const said =
+    state === 'hidden'
+      ? `Hidden for now, reported as: ${reason}. We will look at it.`
+      : state === 'down'
+        ? `Taken down: ${reason}.${note ? ` “${note}”` : ''}`
+        : marks && `Reported as ${marks.join(' and ')}. Change the description to answer.`;
+  return said ? (
+    <p className="share-error" role="status">
+      {said}
+    </p>
+  ) : null;
 }
 
 function Words({ route, copy, onPreview, onClose, tag }: Props & { tag: string }) {
@@ -81,6 +98,7 @@ function Words({ route, copy, onPreview, onClose, tag }: Props & { tag: string }
   };
   return (
     <form className="share-form" onSubmit={submit}>
+      {copy && <Standing copy={copy} />}
       <label>
         Name
         <input required maxLength={SHARE_LIMITS.name} value={name} onChange={(e) => setName(e.target.value)} />

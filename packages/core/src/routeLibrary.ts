@@ -2,6 +2,7 @@
 // turns such a route into one of the user's own. Nothing here knows any source: each has its adapter
 // (packages/adapters), which maps to these types. A route's line may come in parts, so joinParts() finds the one to follow.
 import type { BBox, LatLon } from './domain';
+import type { ReportMark } from './report';
 import {
   BESIDE,
   distanceM,
@@ -56,6 +57,8 @@ export type RouteMeta = {
   stated?: { ascent?: number; descent?: number; upHours?: number; downHours?: number; hours?: number };
   /** The source's own text, never translated. */
   description?: string;
+  /** Shared by a person, and reported by several others as this. */
+  reported?: ReportMark[];
 };
 
 /** Where a route comes from, and what may be done with it. */
