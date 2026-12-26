@@ -1,0 +1,15 @@
+/* A person's avatar (Avatar.tsx). */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fff;
+  object-fit: cover;
+  svg {
+    width: 62%;
+    height: 62%;
+  }
+}

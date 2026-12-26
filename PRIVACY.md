@@ -10,6 +10,8 @@ copy of their own: they answer for that copy, and are named under Settings → A
 - **Your e-mail address,** to send you sign-in codes. We don't ask for your name, and there is no password.
 - **What you save:** your routes, saved views, hearts and settings, and when you changed them. A route can show where you live or plan
   to be. Whoever runs the copy could read them. Others see how many hearts a route has, never whose.
+- **Your tag and avatar,** if you pick them. Of a picture we keep only a small copy, without where or when it was taken. Nothing
+  shows them to others yet.
 - **That you are signed in,** on each device, until you sign out or haven't used it for 90 days.
 - **Codes** for a few minutes, scrambled so that they can't be read back.
 - **Your IP address, for a short time,** to stop people from guessing codes or flooding an inbox. We count it scrambled for an hour,
