@@ -1,5 +1,5 @@
 // The account's part of the server (`/api/account`, services/accounts), and what its refusals mean for the user.
-import type { AccountExport, SyncAnswer, SyncRequest } from '@whitelark/core';
+import type { AccountExport, Profile, ProfileChange, SyncAnswer, SyncRequest } from '@whitelark/core';
 import type { TokenStore } from './token';
 
 export type Problem =
@@ -10,6 +10,9 @@ export type Problem =
   | 'busy' // asked too often, `minutes` to wait
   | 'again' // signed in too long ago for this: a new code first
   | 'out' // no longer signed in
+  | 'tag' // not a tag that can be used
+  | 'taken' // someone else has the tag
+  | 'picture' // not a picture that can be used
   | 'unsent' // changes that couldn't be sent would be lost
   | 'offline'
   | 'failed';
@@ -101,6 +104,14 @@ export function accountClient(base: string, token?: TokenStore, send: typeof fet
       return n;
     },
 
+    /** The signed-in user's tag and avatar, after changing what `change` names. */
+    async profile(change: ProfileChange = {}): Promise<Profile> {
+      const { body } = await post('/profile', change);
+      if (!body) throw new AccountError('failed');
+      const { tag, avatar } = body as Profile;
+      return { tag, avatar };
+    },
+
     /** Everything the server keeps about the signed-in user. */
     async everything(): Promise<AccountExport> {
       const { body } = await post('/export', {});
@@ -122,6 +133,9 @@ const CODES: Record<string, Problem> = {
   OTP_EXPIRED: 'code',
   TOO_MANY_ATTEMPTS: 'spent',
   SESSION_EXPIRED: 'again',
+  TAG_INVALID: 'tag',
+  TAG_TAKEN: 'taken',
+  PICTURE_INVALID: 'picture',
 };
 
 function refusal(res: Response, code: unknown): AccountError {

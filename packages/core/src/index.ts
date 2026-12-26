@@ -36,3 +36,4 @@ export * from './cells';
 export * from './places';
 export * from './coords';
 export * from './sync';
+export * from './profile';
