@@ -87,8 +87,9 @@ model lacks comes from one that has it. Wind direction is a button beside the we
 - S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
   the map, no Routes button on the rail and no route tools on the point card. A route already open stays. It is on in
   Touring and Trail running, and on by default for new users, so that drawing a route can be found.
-- T. _Decided:_ **the point card** has "Draw a route from here", which opens the editor with that point as its first, and
-  **routes nearby**, like observations and stations. _Proposed:_ within 5 km, the nearest first, yours and ready-made ones.
+- T. _Decided:_ **the point card** has "Draw route" in its header, which opens the editor with that point as its first, and
+  **routes nearby**, like observations and stations. Within 5 km, the nearest first, at most five of yours and five ready-made ones
+  of the kinds the map shows.
 - U. _Decided:_ **editing shows no observations or stations nearby**; looking at a route shows them, with the weather graphs.
 - V. _Decided_ (the user said yes to start, 2026-12-27): on a phone the routes menu is a page of the left drawer, and the open route stays in the bottom sheet, as now.
 
@@ -108,6 +109,8 @@ mix with picture maps where a pack crosses into Switzerland. Then Norway no long
 
 ## Status
 
+- 2026-12-27: **step 5 built** (`route/NearbyRoutes.tsx`, `nearbyRoutes` in core): "Draw route" and routes nearby on the
+  point card, both only with Routes on.
 - 2026-12-27: plan written from the user's notes; the menu, the views and S confirmed the same day.
 - 2026-12-27: **steps 1 and 2 built** (`ui/ViewBar.tsx`, `useViews.ts`, `viewChanges.ts` with tests). Until step 4 "My routes" is a
   section of the menu, and Routes off hides only the ready-made ones. Tried in a browser at 1280 and 375 px; the haptic tick and

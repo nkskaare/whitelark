@@ -1,4 +1,4 @@
-// A folding list of things near a picked point or along a route (observations, stations), nearest or most relevant
+// A folding list of things near a picked point or along a route (observations, stations, routes), nearest or most relevant
 // first. Each row: its mark, its name and elevation (and how much higher or lower than the point), how far away (or
 // where along the route), and one more line of its own; tap to open it.
 import type { ReactNode } from 'react';
@@ -15,6 +15,8 @@ export type NearbyRow = {
   /** Before the name: what kind it is. */
   mark: ReactNode;
   name: string;
+  /** Under the name, for what has no height of its own. */
+  about?: string;
   /** Its height (m), if known. */
   elevation?: number;
   distanceM: number;
@@ -33,6 +35,7 @@ export function NearbyList({
   empty,
   rows,
   className = '',
+  children,
 }: {
   /** Remembers whether it is folded (ui/Section). */
   id: string;
@@ -44,6 +47,8 @@ export function NearbyList({
   empty: string;
   rows: NearbyRow[];
   className?: string;
+  /** Under the list. */
+  children?: ReactNode;
 }) {
   return (
     <Section
@@ -67,6 +72,7 @@ export function NearbyList({
                 <span className="what">
                   <b>{r.name}</b>
                   <span className="muted">
+                    {r.about}
                     {r.elevation != null && Number.isFinite(r.elevation) && (
                       <>
                         {Math.round(r.elevation)} m
@@ -94,6 +100,7 @@ export function NearbyList({
           ))}
         </ul>
       )}
+      {children}
     </Section>
   );
 }

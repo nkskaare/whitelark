@@ -1,2 +1,3 @@
 - Routes have a menu of their own, with a list of your routes and their length, climb and time, a new route, GPX import, and which ready-made routes show on the map. Turn Routes on among the map features, and its button is on the rail.
 - While you change a route's points, the card leaves out observations and stations nearby. They are back when you are done.
+- Tap the map to see routes nearby, your own and ready-made ones, or to draw a new route from that spot.

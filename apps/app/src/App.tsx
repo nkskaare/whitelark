@@ -47,6 +47,7 @@ import type { MapPick } from './map/nameAt';
 import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
 import { BaseMapPanel, FeaturesPanel, LookPanel } from './ui/LayerPanel';
+import { NearbyRoutes } from './route/NearbyRoutes';
 import { RouteList } from './route/RouteList';
 import { haveWholeRoute, NotShared, openRouteQuery, useSharingHere } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
@@ -113,7 +114,7 @@ import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
 import { useOwn, useShared } from './route/shared';
 import { useNewBadge } from './route/standing';
-import { loadRoutes, onRoutesElsewhere, saveRoutes } from './route/store';
+import { loadRoutes, newRoute, onRoutesElsewhere, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
@@ -1109,6 +1110,18 @@ export function App() {
     openRoute(found.length === 1 ? openId(found[0]) : undefined, found);
     show('route');
   };
+  /** From the point card; that is where Back goes. */
+  const openNearRoute = (id: string, found?: LibraryRoute[]) => {
+    openRoute(id, found);
+    show('route');
+    fromCard();
+  };
+  /** A new one of the user's. */
+  const addRoute = (r: Route, edit: boolean) => {
+    setRoutes([...routes, r]);
+    openRoute(r.id, undefined, edit);
+    show('route');
+  };
   /** Everything somebody shares; `from`: the open route, to go back to. */
   const openPerson = (id: string, from?: { id: string; library?: LibraryRoute[] }) => {
     openRoute(undefined, undefined, false, { id, from });
@@ -1501,11 +1514,7 @@ export function App() {
         if (id !== routeId) openRoute(id);
         show('route');
       }}
-      onAdd={(r, edit) => {
-        setRoutes([...routes, r]);
-        openRoute(r.id, undefined, edit);
-        show('route');
-      }}
+      onAdd={addRoute}
       shared={shared}
       onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me?.person }))}
       hearts={hearts}
@@ -1560,7 +1569,10 @@ export function App() {
           ? { label: 'Back to the person’s routes', onClick: () => openPerson(person.id) }
           : library && library.length > 1
             ? { label: 'Back to the routes here', onClick: () => openRoute(undefined, library) }
-            : toRoutes
+            : // From the point card's list. An open route is never its own way back.
+              backTo && backTo.tab !== 'route'
+              ? back
+              : toRoutes
       }
       editing={editing}
       onEditing={(on) => {
@@ -1648,6 +1660,25 @@ export function App() {
       observations={insight ? bundle.observations : undefined}
       onObservation={openNearObs}
       stations={nearStations(p, terrain?.elevation)}
+      routes={
+        look.layers.routes && (
+          <NearbyRoutes
+            target={p}
+            routes={routes}
+            kinds={look.routeKinds}
+            season={look.routeSeason}
+            shared={look.sharedRoutes && sharingHere}
+            online={online && !pack}
+            onRoute={(r) => openNearRoute(r.id)}
+            onReady={(r) => openNearRoute(r.id, [r])}
+          />
+        )
+      }
+      onDraw={
+        look.layers.routes
+          ? () => addRoute({ ...newRoute(routes.length + 1), points: [{ lat: p.lat, lon: p.lon }] }, true)
+          : undefined
+      }
       terrainFilter={look.layers.filter ? look.terrainFilter : undefined}
       pages={pages}
     />

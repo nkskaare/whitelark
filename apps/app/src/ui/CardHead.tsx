@@ -20,6 +20,7 @@ export function CardHead({
   icon: Icon,
   title,
   sub,
+  action,
   back,
   onClose,
 }: {
@@ -28,6 +29,8 @@ export function CardHead({
   title: ReactNode;
   /** More about it, small: under the title, or at the top of the card in the sheet. */
   sub?: ReactNode;
+  /** A button of the card's own, after the title. */
+  action?: ReactNode;
   back?: CardBack;
   onClose: () => void;
 }) {
@@ -40,6 +43,7 @@ export function CardHead({
             <>
               <Icon size={16} />
               <div className="title">{title}</div>
+              {action}
             </>,
             sheet,
           )}
@@ -53,6 +57,7 @@ export function CardHead({
         {title}
         {sub && <div className="card-sub">{sub}</div>}
       </div>
+      {action}
       <Button small icon={TbX} label="Close (Esc)" onClick={onClose} />
     </header>
   );

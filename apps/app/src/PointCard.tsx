@@ -19,7 +19,7 @@ import {
   type TerrainRule,
   type WeatherGrid,
 } from '@whitelark/core';
-import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain } from 'react-icons/tb';
+import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute } from 'react-icons/tb';
 import { useSky } from './sunHours';
 import { SunDay } from './ui/SunDay';
 import { WeatherHere } from './ui/WeatherHere';
@@ -53,6 +53,9 @@ type Props = {
   onObservation?: (o: Observation) => void;
   /** Weather stations nearby (a list made by the caller). */
   stations?: React.ReactNode;
+  /** Routes nearby, likewise; and what starts a new one here (Routes on among the map features). */
+  routes?: React.ReactNode;
+  onDraw?: () => void;
   /** The terrain filter's rules, when it is on: the card says which rule the point matches. */
   terrainFilter?: TerrainRule[];
   /**
@@ -92,6 +95,8 @@ export function PointCard({
   observations,
   onObservation,
   stations,
+  routes,
+  onDraw,
   terrainFilter,
   pages,
 }: Props) {
@@ -178,6 +183,13 @@ export function PointCard({
         icon={TbMapPin}
         title={<b>{point.place?.name ?? coords}</b>}
         sub={about}
+        action={
+          onDraw && (
+            <Button small icon={TbRoute} label="Draw a route from here" className="draw-route" onClick={onDraw}>
+              <span>Draw route</span>
+            </Button>
+          )
+        }
         back={back}
         onClose={onClose}
       />
@@ -201,8 +213,9 @@ export function PointCard({
   if (pages) {
     // Each page is a card of its own, so the card's styles hold on every page.
     const nearby =
-      still.observations || stations ? (
+      still.observations || stations || routes ? (
         <div className="card point-card">
+          {routes}
           {still.observations}
           {stations}
         </div>
@@ -229,6 +242,7 @@ export function PointCard({
           {still.danger}
         </Section>
       )}
+      {routes}
       {still.observations}
       {stations}
     </div>

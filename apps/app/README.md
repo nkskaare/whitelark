@@ -159,8 +159,8 @@ WebGL2 is required; there is no CPU fallback.
 ## Point card, stations and routes
 
 - **Point card** (tap the map): the terrain under the point (height, slope, aspect), a weather symbol and values for
-  the hour, the day's sun (`ui/SunDay.tsx`), the avalanche forecast for that slope, and observations and stations
-  nearby. Its graphs (`ui/chart.ts`, d3) cover the slider's whole span, on its scale: the past day by day, the forecast hour by hour.
+  the hour, the day's sun (`ui/SunDay.tsx`), the avalanche forecast for that slope, and the routes, observations and stations
+  nearby. With Routes on, it also starts a new route at the point (`route/NearbyRoutes.tsx` lists the user's own and the ready-made ones within 5 km). Its graphs (`ui/chart.ts`, d3) cover the slider's whole span, on its scale: the past day by day, the forecast hour by hour.
   Weather values are at the model's ground height, not the point's.
   A tap on a name or a sign of the maps we draw ourselves (`map/nameAt.ts`; also over imagery) opens the card for that
   summit, hut or place, with its name, what it is and its height where the tiles have it. While drawing a route the

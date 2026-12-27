@@ -26,7 +26,7 @@ async function get<T>(path: string, signal: AbortSignal): Promise<T> {
 /** A square of one source: web map tile x, y at ROUTE_ZOOM. */
 export type RouteSquare = { source: string; x: number; y: number };
 
-const squareQuery = ({ source, x, y }: RouteSquare) =>
+export const squareQuery = ({ source, x, y }: RouteSquare) =>
   queryOptions({
     queryKey: ['routes', source, x, y],
     queryFn: async ({ signal }) =>

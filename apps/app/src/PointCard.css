@@ -13,3 +13,18 @@
     border: var(--bw) solid var(--line);
   }
 }
+/* In the card's head, or the sheet's. */
+.ib.small.draw-route {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 5px;
+  padding: 0 8px;
+  white-space: nowrap;
+  /* The name needs the room in the sheet's one line. */
+  @media (max-width: 720px) {
+    padding: 0 7px;
+    > svg {
+      display: none;
+    }
+  }
+}
