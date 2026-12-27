@@ -2,13 +2,14 @@
 // `worker`). The web app's files never come here: Cloudflare serves them itself. This is the app's whole /api: the
 // conditions (conditions.ts) and our prebuilt map tiles (tilesets.ts) from the bucket (bucket.ts, over the S3 API),
 // with Cloudflare's cache in front; place search (search.ts), asking each country's place-name API, cached the same
-// way; ready-made routes (routes.ts), asked of each source's live service, cached the same way;
-// providers' map tiles the app can't read itself (relay.ts), passed on and cached; the wind model, passed on
+// way; ready-made routes (routes.ts), asked of each source's live service, cached the same way; closed
+// areas (closed.ts), likewise; providers' map tiles the app can't read itself (relay.ts), passed on and cached; the wind model, passed on
 // to its own service where one is set (WIND_ORIGIN); and accounts, passed on to a Worker of their own (services/accounts).
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { passToAccounts } from './accounts';
 import { S3Bucket, type Bucket } from './bucket';
+import { closed } from './closed';
 import { conditions } from './conditions';
 import { error, send, type App, type Env } from './http';
 import { fail, setLevel } from './log';
@@ -91,11 +92,13 @@ export function makeApp(
       .use('/api/tilesets/*', cached, withBucket)
       .use('/api/search/*', cached)
       .use('/api/routes/*', cached)
+      .use('/api/closed/*', cached)
       .use('/api/relay/*', cached)
       .route('/api/conditions', conditions)
       .route('/api/tilesets', tilesets)
       .route('/api/search', search)
       .route('/api/routes', routes)
+      .route('/api/closed', closed)
       .route('/api/relay', relay(upstream))
       .notFound(() => error(404, 'not served here'))
       .onError((err, c) => fail(c, 'error', 500, 'could not read the data', { err }))
