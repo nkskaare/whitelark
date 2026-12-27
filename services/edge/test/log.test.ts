@@ -57,7 +57,8 @@ for (const [path, endpoint, status, level] of CASES)
     assert.ok(String(l.endpoint).startsWith(endpoint), String(l.endpoint));
     assert.match(l.err!.message, /the bucket is down|fetch failed/);
     assert.match(l.err!.stack, /\.ts:\d+:\d+/);
-    assert.doesNotMatch(JSON.stringify(l).replace(/:\d+:\d+/g, ''), FORBIDDEN);
+    // Not the time: its digits can be any of these.
+    assert.doesNotMatch(JSON.stringify({ ...l, time: 0 }).replace(/:\d+:\d+/g, ''), FORBIDDEN);
   });
 
 test('the search text is in the line of a failed search', async () => {
