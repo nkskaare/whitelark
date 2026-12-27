@@ -7,6 +7,7 @@ import { AccountError } from './client';
 import { showPerson, useHiddenPeople } from '../route/hiddenPeople';
 import { useModerator } from '../route/shared';
 import { Reported } from './Reported';
+import { OwnHearts } from './OwnHearts';
 import { ProfileSettings } from './ProfileSettings';
 import { SOURCE_URL } from '../releaseNotes';
 import { saveFile } from '../data/saveFile';
@@ -168,7 +169,7 @@ function SyncStatus({ offline }: { offline: boolean }) {
   );
 }
 
-function SignedIn({ email, offline }: { email: string; offline: boolean }) {
+function SignedIn({ email, offline, onPerson }: { email: string; offline: boolean; onPerson: (id: string) => void }) {
   const [deleting, setDeleting] = useState<'ask' | 'code'>();
   const [leaving, setLeaving] = useState(false);
   const { busy, error, run } = useTask();
@@ -199,6 +200,7 @@ function SignedIn({ email, offline }: { email: string; offline: boolean }) {
         Signed in as <b>{email}</b>.
       </p>
       <ProfileSettings offline={offline} />
+      <OwnHearts offline={offline} onPerson={onPerson} />
       <SyncStatus offline={offline} />
       {!deleting && !leaving && (
         <div className="account-act">
@@ -289,15 +291,17 @@ type Props = {
   offline: boolean;
   /** Opens a shared route on the map. */
   onRoute: (r: LibraryRoute) => void;
+  /** Opens everything a person shares. */
+  onPerson: (id: string) => void;
 };
-export function AccountSettings({ offline, onRoute }: Props) {
+export function AccountSettings({ offline, onRoute, onPerson }: Props) {
   const moderator = useModerator(!offline);
   const { email } = useAccount();
   return (
     <div className="account">
       {!email && <p>Your routes, views and settings on all your devices, and hearts for routes you like.</p>}
       {offline && <p className="hint">Needs the network.</p>}
-      {email ? <SignedIn email={email} offline={offline} /> : <SignIn offline={offline} />}
+      {email ? <SignedIn email={email} offline={offline} onPerson={onPerson} /> : <SignIn offline={offline} />}
       <HiddenPeople />
       {email && moderator && <Reported offline={offline} onOpen={onRoute} />}
       <p className="hint">

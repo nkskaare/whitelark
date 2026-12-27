@@ -15,7 +15,7 @@ copy of their own: they answer for that copy, and are named under Settings → A
 - **Routes you share:** a copy with its name, activity, months, description and line, and when you shared it. No times or heights. The app
   can cut off the ends of the line, and then the shared copy never has them. Your own route, which only you see, still does.
   If others report it, we keep what came of that, and how many of your routes were hidden.
-  **Anyone can see these copies,** without an account, on the map and on a page with all you share, by your tag, with the hearts they got. Your e-mail address is
+  **Anyone can see these copies,** without an account, on the map and on a page with all you share, by your tag, with the hearts and badges they got. Your e-mail address is
   never shown. When you stop sharing one, it is gone for others within five minutes, but not from those who have saved it.
 - **What you report:** the route or person, the reason, your words and when. It is kept with your account, so that each person counts once, until
   what you reported or your account is deleted. Moderators see the reason and the words, never who sent them. Reports sent

@@ -129,7 +129,8 @@ import { RoutesPanel } from './route/RoutesPanel';
 import { PersonCard } from './route/PersonCard';
 import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
-import { useOwnId, useShared } from './route/shared';
+import { useOwn, useShared } from './route/shared';
+import { useNewBadge } from './route/standing';
 import { loadRoutes, onRoutesElsewhere, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
@@ -377,7 +378,8 @@ export function App() {
   const hearts = useHearts();
   const shared = useShared(online && !pack);
   const { email } = useAccount();
-  const me = useOwnId(online && !pack);
+  const me = useOwn(online && !pack),
+    newBadge = useNewBadge(online && !pack);
   const sharingHere = useSharingHere(online && !pack);
   useEffect(() => onRoutesElsewhere(setRoutes), []);
   useEffect(() => saveRoutes(routes), [routes]);
@@ -1452,7 +1454,7 @@ export function App() {
           show('route');
         }}
         shared={shared}
-        onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me }))}
+        onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me?.person }))}
         hearts={hearts}
         online={online && !pack}
         onHeart={(h) => {
@@ -1705,7 +1707,7 @@ export function App() {
     <PersonCard
       key={personTab.id}
       id={personTab.id}
-      own={personTab.id === me}
+      own={personTab.id === me?.person ? me.standing : undefined}
       back={
         personTab.from && {
           label: 'Back to the route',
@@ -1961,9 +1963,9 @@ export function App() {
               <Button
                 icon={TbSettings}
                 className="settings-btn"
-                dot={news}
-                label={`Settings (,)${news ? ': new release notes' : ''}`}
-                onClick={() => openSettings()}
+                dot={news || newBadge}
+                label={`Settings (,)${newBadge ? ': a new badge' : news ? ': new release notes' : ''}`}
+                onClick={() => openSettings(newBadge ? 'account' : undefined)}
               />
               {mapCtl && (
                 <MapButtons
@@ -2072,6 +2074,10 @@ export function App() {
             onRoute={(r) => {
               setSettings(undefined);
               openShared(r);
+            }}
+            onPerson={(id) => {
+              setSettings(undefined);
+              openPerson(id);
             }}
             legend={legend}
           />
