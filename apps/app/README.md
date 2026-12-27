@@ -227,9 +227,9 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
   core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is under
   the satellite maps, only where such a map is in view (Sweden, Austria, Italy, France); not in pack mode.
-- **Views** (`views.ts`; `docs/PLAN-one-menu.md`): base map, layers, opacities, wind style, model and avalanche insight, as pills at
+- **Views** (`views.ts`; `docs/PLAN-one-menu.md`): base map, layers, opacities, wind style, model and avalanche insight, as tabs at
   the top of the menu (`ui/ViewBar.tsx`). Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New
-  snow). What you change is an edit to the picked view (`useViews.ts`): a `*` on its pill until you save it, save it as a new
+  snow). What you change is an edit to the picked view (`useViews.ts`): a `*` on its tab until you save it, save it as a new
   one or undo it, also after picking another view or a restart. Autosave is per view: in the ▾ menu, or by holding Save on a
   touch screen. A built-in view can be saved over (kept among yours under its own id) and reset. A view moves the map only if you
   give it a place ("Go to this place"). What counts as a change is `viewChanges.ts`. A new view field needs a default in `complete()`.

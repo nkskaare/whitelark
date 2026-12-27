@@ -47,7 +47,7 @@ import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControl
 import type { MapPick } from './map/nameAt';
 import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
-import { LayerPanel, LookPanel } from './ui/LayerPanel';
+import { BaseMapPanel, FeaturesPanel, LookPanel } from './ui/LayerPanel';
 import { RouteList } from './route/RouteList';
 import { haveWholeRoute, NotShared, openRouteQuery, useSharingHere } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
@@ -1241,6 +1241,8 @@ export function App() {
         <ViewBar views={views} />
       </header>
 
+      <BaseMapPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
+
       <Section id="weather" title="Weather layers">
         {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
         <div className="ibar">
@@ -1423,8 +1425,7 @@ export function App() {
         </div>
       </Section>
 
-      <LayerPanel
-        area={view ?? bundle.area.bbox}
+      <FeaturesPanel
         state={look}
         onChange={set}
         packMode={!!pack}

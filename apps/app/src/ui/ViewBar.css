@@ -1,24 +1,38 @@
-/* The views at the top of the menu (ViewBar.tsx): a row of pills that scrolls sideways, and the picked view's row. */
+/* The views at the top of the menu (ViewBar.tsx): a row of tabs that scrolls sideways, and the picked view's row. */
 .view-bar {
   flex: 1 0 100%;
   min-width: 0;
   display: grid;
   gap: 6px;
 }
-.view-pills {
+/* The line under the tabs is the row's own, so that it stays while they scroll; the picked tab covers it. */
+.view-tabs {
   position: relative;
   display: flex;
-  gap: 4px;
-  /* Room for the focus ring, which the scrolling would cut. */
-  margin: -4px;
-  padding: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  .pill {
+  box-shadow: inset 0 calc(-1 * var(--bw)) var(--line);
+  .view-tab {
     flex: none;
-    border-radius: 999px;
-    padding: 4px 11px;
+    padding: 6px 10px;
+    border-color: transparent;
+    border-bottom: none;
+    border-radius: 3px 3px 0 0;
+    background: transparent;
+    color: var(--muted);
     white-space: nowrap;
+    &:hover {
+      color: var(--fg);
+    }
+    &.on {
+      border-color: var(--line);
+      background: var(--bg);
+      color: var(--fg);
+      font-weight: 700;
+    }
+    &:focus-visible {
+      outline-offset: -4px;
+    }
   }
 }
 .view-row,

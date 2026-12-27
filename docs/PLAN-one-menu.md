@@ -26,23 +26,24 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 
 ### The menu
 
-- A. _Decided:_ **one menu**, under the stack icon. The ☰ button goes. From the top: views, weather layers, map (Topo or
-  Satellite), map features, avalanche forecast, "Advanced map" (folded).
+- A. _Decided:_ **one menu**, under the stack icon. The ☰ button goes. From the top: views, map (Topo or
+  Satellite: the layer all others lie on), weather layers, map features, avalanche forecast, "Advanced map" (folded).
 - B. _Decided:_ **Offline maps and Data sources** stay at the bottom of it, folded, until they get a better place.
 - C. _Decided:_ **L** opens and closes the menu; **P** still folds whatever is open.
 
 ### Views
 
-- D. _Decided:_ **views are pills at the top**, and changes to the layers are edits to the picked view. They are saved only
-  on purpose: **Save**, **Save as new**, and **autosave**, switched by holding Save.
-- E. _Decided:_ the pills are one row that scrolls sideways and stays in place while the menu scrolls. Under it the picked
+- D. _Decided:_ **views are tabs at the top** (pills were tried first; the user didn't like the rounded look), and changes to
+  the layers are edits to the picked view. They are saved only on purpose: **Save**, **Save as new**, and **autosave**,
+  switched by holding Save.
+- E. _Decided:_ the tabs are one row that scrolls sideways and stays in place while the menu scrolls. Under it the picked
   view's row: Save (always there, so that it can be held), and with edits Save as new and Undo. An unsaved change is a
-  `*` on the pill.
+  `*` on the tab.
 - F. _Decided:_ **a small ▾ beside Save** has autosave too, with rename, delete, export and import: nobody finds a hold by
   themselves, and a keyboard can't do it. Autosave is set per view; its Save button then says
   Autosave. It saves the view's layers and map, never the place (I). The hold is for touch, with a haptic tick.
 - G. _Decided:_ **built-in views can be saved over.** Yours then replaces it, and "Reset to original" brings it back.
-- H. _Decided:_ **unsaved edits stay with their view** when you pick another one, with the dot on the pill, until you save or
+- H. _Decided:_ **unsaved edits stay with their view** when you pick another one, with the `*` on the tab, until you save or
   undo them. The picked view and the edits are remembered over a restart.
 - I. _Decided:_ **the place on the map is no longer saved by itself.** "Go to this place" in the ▾ menu does it. Otherwise
   autosave would move the view every time the map moves. Views saved with a place keep it.
@@ -71,7 +72,7 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 
 ### Routes
 
-- R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** as pills at the top, in the menu and
+- R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** as tabs at the top, in the menu and
   while editing, so it shows which route is being changed. New, import, shared and hearted are there too.
 - S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
   the map, no Routes button on the rail and no route tools on the point card. A route already open stays. It is on in
@@ -85,7 +86,7 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 
 Each is tried in the browser at 1280 and 375 px, and by the user, before the next.
 
-1. **One menu:** the two panels joined, in the order of A. Views as pills on top, looking as in E, saving as today.
+1. **One menu:** the two panels joined, in the order of A. Views as tabs on top, looking as in E, saving as today.
 2. **Views:** the picked view, its edits, Save, Save as new, autosave and the ▾ menu (D to J). Tests for old saved views.
 3. **Map:** Topo and Satellite, Paper or Vector, the presets, Advanced map, drawn rock (K to P).
 4. **Routes:** the menu and the editor (R, S, U, V).

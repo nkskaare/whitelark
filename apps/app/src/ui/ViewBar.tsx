@@ -1,4 +1,4 @@
-// The views at the top of the menu (docs/PLAN-one-menu.md): a pill each, `*` on one with unsaved changes, and under
+// The views at the top of the menu (docs/PLAN-one-menu.md): a tab each, `*` on one with unsaved changes, and under
 // them what can be done with the picked one. Save held down turns autosave on or off on a touch screen; the ▾ has it for
 // everyone, with the rest that is seldom needed.
 import { useEffect, useRef, useState } from 'react';
@@ -29,13 +29,13 @@ export function ViewBar({ views }: { views: Views }) {
   const [naming, setNaming] = useState<{ as: 'new' | 'rename'; name: string }>();
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string>();
-  const pills = useRef<HTMLDivElement>(null),
+  const tabs = useRef<HTMLDivElement>(null),
     file = useRef<HTMLInputElement>(null);
   const auto = !!view?.autosave;
 
-  // The picked pill in sight, also when it was picked before the menu opened.
+  // The picked tab in sight, also when it was picked before the menu opened.
   useEffect(() => {
-    const row = pills.current,
+    const row = tabs.current,
       on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!row || !on) return;
     const left = on.offsetLeft - row.offsetLeft;
@@ -57,14 +57,14 @@ export function ViewBar({ views }: { views: Views }) {
 
   return (
     <div className="view-bar">
-      <div className="view-pills" ref={pills} role="group" aria-label="Views">
+      <div className="view-tabs" ref={tabs} role="group" aria-label="Views">
         {all.map((v) => {
           const unsaved = views.unsaved(v.id);
           return (
             <Chip
               key={v.id}
               on={v.id === view?.id}
-              className="pill"
+              className="view-tab"
               title={[
                 `${v.name}: ${v.builtin ? 'a built-in view' : 'your view'}`,
                 v.autosave && 'saves changes by itself',
@@ -81,7 +81,7 @@ export function ViewBar({ views }: { views: Views }) {
           );
         })}
         {!view && (
-          <Chip className="pill" onClick={() => setNaming({ as: 'new', name: '' })}>
+          <Chip className="view-tab" onClick={() => setNaming({ as: 'new', name: '' })}>
             <TbPlus size={13} /> New view
           </Chip>
         )}
