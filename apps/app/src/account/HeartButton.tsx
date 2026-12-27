@@ -12,6 +12,8 @@ export function HeartButton(p: {
   at?: LatLon;
   /** The number may be asked for: online, and no offline pack open. */
   online: boolean;
+  /** The user shared it: no heart to give, only the number. */
+  own?: boolean;
   /** A heart needs an account. */
   onSignIn: () => void;
 }) {
@@ -20,6 +22,18 @@ export function HeartButton(p: {
     heart = useHeart(id, p.online);
   if (!id || !from || !heart) return null;
   const { on, total, signedIn } = heart;
+  if (p.own)
+    return total ? (
+      <Button
+        small
+        className="heart"
+        icon={TbHeart}
+        label={`${total} ${total === 1 ? 'heart' : 'hearts'} so far`}
+        disabled
+      >
+        <span>{total}</span>
+      </Button>
+    ) : null;
   const act = !signedIn
     ? 'I like this route: sign in first'
     : on

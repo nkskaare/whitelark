@@ -67,6 +67,29 @@ test('other sources, places off the map and other zooms are refused; outside the
   assert.deepEqual([await res.json(), seen.length], [{ routes: [] }, 0]);
 });
 
+test('routes people share are the accounts Worker’s, asked with nothing about who asks', async () => {
+  const seen: Request[] = [],
+    ACCOUNTS = {
+      fetch: async (r: Request) => {
+        seen.push(r);
+        return r.url.endsWith('/gone')
+          ? Response.json({}, { status: 404 })
+          : Response.json({ routes: [] }, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=240' } });
+      },
+    };
+  const headers = { Cookie: 'session=secret', Authorization: 'Bearer secret', 'CF-Connecting-IP': '192.0.2.9' };
+  const ask = (path: string, env: object = { ACCOUNTS }) => app.request(`/api/routes/user${path}`, { headers }, env);
+  const res = await ask('/11/1/2');
+  assert.deepEqual([res.status, res.headers.get('Cache-Control')], [200, 'public, max-age=60, s-maxage=240']);
+  assert.doesNotMatch(JSON.stringify([...seen[0].headers]), /secret|192\.0\.2\.9/);
+  assert.equal((await ask('/route/gone')).status, 404);
+  const asked = seen.length;
+  assert.equal((await ask('/11/1/2?again=1')).status, 404);
+  assert.equal(seen.length, asked, 'not a second address for the same answer');
+  assert.equal((await ask('/11/1/2', {})).status, 404);
+  assert.deepEqual(await (await ask('', {})).json(), { sharing: false });
+});
+
 test('busy, slow and broken: 503, 504, 502, none kept', async () => {
   for (const [answer, status] of [
     [() => new Response('', { status: 429 }), 503],

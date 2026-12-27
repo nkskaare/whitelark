@@ -1,7 +1,7 @@
 # Plan: sharing routes
 
-Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 and 2 are built** ("What step 1
-settled", and 2), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
+Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **Steps 1 to 3 are built** ("What step 1
+settled", and 2 and 3), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
 
 Share a route of your own, for anyone to find on the map, open and give a heart. The hearts your routes get add up, and
 bring badges. The aim: **make it worth sharing good routes.** It builds on accounts (`docs/PLAN-accounts.md`), with their
@@ -127,7 +127,7 @@ sharing, the route is checked against official maps, country by country, where a
 - **In the accounts' database,** behind a port: only the accounts Worker reaches it. A table `shared` (id, account, words, line,
   state, times), one with the map squares each route touches, and one for reports. The line has at most 2000 points.
 - **Read at the same addresses as the others:** `/api/routes/user/11/<x>/<y>` and `/api/routes/user/route/<id>`. The main Worker passes
-  them on to the accounts Worker, without the cookie. At most 100 routes a square, those with the most hearts first.
+  them on to the accounts Worker, without the cookie. At most 20 routes of each activity a square, those with the most hearts first.
 - **Cached for five minutes,** not a day: what is taken down must be gone soon. The app asks for shared routes only online, with
   the source on, and never in pack mode.
 - **An author has a public id of their own,** random and kept in `profiles`. The account's id never leaves the server, and the tag can
@@ -164,6 +164,31 @@ sharing, the route is checked against official maps, country by country, where a
   Web and e-mail addresses are still refused in a route's text, against adverts.
 - **The daily mail** goes out when someone reports, or opens the app signed in, not at a fixed time. It says only how many.
 - **Not signed in:** ten reports a day per sender, and 20 kept per route.
+
+### What step 3 settled
+
+- **Code:** what everyone may read in `services/accounts/src/everyone.ts`; in the app `map/libraryRoutes.ts`, `route/PersonCard.tsx` and
+  `route/SharedBy.tsx`.
+- **"Shared by users" is on** wherever ready-made routes are on and the server has sharing. One switch turns it off. All
+  activities show, also those no other source has (paddling, climbing).
+- **Only the most popular show** (the maintainer, 2026-12-27), also so that people heart a route that is there rather than share it
+  once more: of each activity in each square, the 6 with the most hearts below zoom 12, 12 below zoom 13, and 20 from there. The rest are
+  found on their authors' pages only. Each activity is ranked by itself: turning one on never hides another.
+- **The same routes at every zoom.** The squares are the same size however close the map is, so zooming in only adds routes. One
+  through several squares counts with its best place in those loaded (`map/sharedRank.ts`), whichever came first.
+- **The more hearts, the stronger the line:** wider and less pale, up to 50 hearts. It goes by the number of hearts, not by the routes
+  around it, so that a route looks the same everywhere.
+- **Tried with 3,000 made-up routes and 20,000 hearts** in one place, on one computer. A square that 1,989 routes touch took 0.06 s to
+  answer, 0.01 s from the cache, and is 37 KB.
+- **Five minutes at most:** a route that is hidden, taken down or taken back can still be on others' maps that long. Opening it asks the
+  server, so it may say "This route is no longer shared" before it is off the map.
+- **A route touches at most 300 squares.** Longer lines can't be shared.
+- **Hearts on your own route aren't counted,** and its card has no heart to give.
+- **Reporting a person** is about their tag and picture, so there are two reasons: offensive or spam, and something else. Three people
+  hide the tag and the picture, not the routes. A moderator shows them again or takes them away; then the person must pick a new tag.
+- **Hiding a person** takes their routes off your map at once.
+- **Signed out,** "Share" shows where the server has sharing, and opens signing in.
+- **`SHARING=on` can't be deployed without `MODERATORS`.**
 
 ## When something goes away
 

@@ -1,8 +1,9 @@
 // Where several ready-made routes meet under a tap: a list to pick from. The pick opens in the route card.
 import { TbRoute2 } from 'react-icons/tb';
-import type { LibraryRoute } from '@whitelark/core';
+import { SHARED_SOURCE, type LibraryRoute } from '@whitelark/core';
 import { CardHead } from '../ui/CardHead';
 import { RouteLine } from '../ui/RouteKinds';
+import { Hearts } from './Badges';
 import { lengthM } from './RouteFacts';
 import { km } from './timing';
 import './RouteList.css';
@@ -25,9 +26,14 @@ export function RouteList({
           <li key={r.id}>
             <button type="button" onClick={() => onPick(r)}>
               <RouteLine activity={r.meta.activities[0]} />
-              <span>{r.name ?? 'Unnamed route'}</span>
+              <span>
+                {r.name ?? 'Unnamed route'}
+                {r.credit.author && r.credit.source === SHARED_SOURCE && (
+                  <span className="muted"> {r.credit.author}</span>
+                )}
+              </span>
               <span className="muted">
-                {r.meta.grade?.value}
+                <Hearts n={r.hearts} /> {r.meta.grade?.value}
                 {/* Of a part, the length would say nothing. */}
                 {!r.partial && ` ${km(r.lines.reduce((s, l) => s + lengthM(l), 0))}`}
               </span>
