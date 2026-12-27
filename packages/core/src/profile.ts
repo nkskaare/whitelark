@@ -1,8 +1,6 @@
 // What an account may show others (docs/PLAN-accounts.md, "A tag and an avatar"): a tag, and an avatar: a symbol on a
 // colour, or a picture. Both are optional, and neither says anything about the e-mail address. Used by the app and the accounts Worker.
 
-import { wordsProblem } from './report';
-
 /** What a person can pick as their symbol. The app draws them (apps/app/src/account/Avatar.tsx). */
 export const AVATAR_SYMBOLS = [
   'mountain',
@@ -71,7 +69,7 @@ export function tagProblem(tag: string): TagProblem | undefined {
   if (tag.length < TAG_LENGTH.min) return 'short';
   if (tag.length > TAG_LENGTH.max) return 'long';
   const bare = tag.replace(/[0-9_]/g, '');
-  if (bare.includes('whitelark') || BLOCKED.includes(bare) || wordsProblem(tag)) return 'blocked';
+  if (bare.includes('whitelark') || BLOCKED.includes(bare)) return 'blocked';
 }
 
 const FIRST = 'quiet swift early snowy windy sunny misty mossy rocky frosty steady happy'.split(' ');

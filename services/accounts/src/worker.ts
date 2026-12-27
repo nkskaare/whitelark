@@ -2,8 +2,8 @@
 // sync, hearts, tags, shared routes and export. Only the library's endpoints we use are open.
 import { readSyncRequest, SYNC_LIMITS, type AccountExport } from '@whitelark/core/src/sync';
 import { PICTURE, readProfileChange } from '@whitelark/core/src/profile';
-import { readModeratorAct, readReport, REPORT_LIMITS, wordsProblem } from '@whitelark/core/src/report';
-import { readSharedWords, readShareDraft, type SharedWords } from '@whitelark/core/src/sharedRoute';
+import { readModeratorAct, readReport, REPORT_LIMITS } from '@whitelark/core/src/report';
+import { readSharedWords, readShareDraft } from '@whitelark/core/src/sharedRoute';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { BASE, makeAuth } from './auth';
@@ -14,7 +14,7 @@ import { mailSender, type MailEnv, type MailSender } from './mail';
 import { cleanPicture } from './picture';
 import { d1Profiles } from './profiles';
 import { d1Reports } from './reports';
-import { d1Shared } from './shared';
+import { d1Shared, hasAddress } from './shared';
 
 /** `ACCOUNTS_ORIGINS`: the addresses the app is served from, comma-separated, the web address first. Without a secret and mail: no accounts. */
 export type Env = MailEnv & {
@@ -27,8 +27,6 @@ export type Env = MailEnv & {
   SHARING?: string;
   /** The e-mail addresses of the accounts that look after shared routes, comma-separated. */
   MODERATORS?: string;
-  /** Words that can't be used in shared routes, on top of ours: comma-separated. */
-  SHARING_BLOCKED?: string;
 };
 
 const error = (status: number, message: string, code?: string) =>
@@ -74,8 +72,6 @@ const OPEN = new Set([
 const listOf = (setting?: string) => (setting ?? '').split(',').flatMap((v) => v.trim() || []);
 const originsOf = (env: Env) => listOf(env.ACCOUNTS_ORIGINS);
 const moderatorsOf = (env: Env) => listOf(env.MODERATORS?.toLowerCase());
-const wordsRefused = (env: Env, { name, description = '' }: SharedWords) =>
-  wordsProblem(`${name}\n${description}`, listOf(env.SHARING_BLOCKED?.toLowerCase()));
 
 export const accounts = new Hono<{ Bindings: Env }>()
   .basePath(BASE)
@@ -144,7 +140,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
         case 'add': {
           const draft = readShareDraft(body);
           if (!draft) return error(400, 'not a route we can share', 'ROUTE_INVALID');
-          if (wordsRefused(c.env, draft)) return error(400, 'words that can’t be used', 'WORDS_BLOCKED');
+          if (hasAddress(draft)) return error(400, 'no web addresses', 'HAS_ADDRESS');
           const { strikes, stopped } = await store.standing(user.id);
           if (stopped || strikes >= REPORT_LIMITS.strikes) return error(403, 'can’t share now', 'SHARING_STOPPED');
           if (!(await d1Profiles(db).of(user.id)).tag) return error(409, 'pick a tag first', 'TAG_NEEDED');
@@ -156,7 +152,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
         case 'edit': {
           const words = readSharedWords(body);
           if (!words || !id) return error(400, 'not a route we can share', 'ROUTE_INVALID');
-          if (wordsRefused(c.env, words)) return error(400, 'words that can’t be used', 'WORDS_BLOCKED');
+          if (hasAddress(words)) return error(400, 'no web addresses', 'HAS_ADDRESS');
           await store.edit(user.id, id, words);
           break;
         }

@@ -30,8 +30,8 @@ export function words(e: unknown): string {
       return 'This route can’t be shared.';
     case 'full':
       return 'You have no room for more shared routes.';
-    case 'words':
-      return 'Web addresses and some words can’t be used here. Change the text and try again.';
+    case 'link':
+      return 'Web addresses can’t be used here. Change the text and try again.';
     case 'stopped':
       return 'You can’t share more routes for now.';
     case 'gone':

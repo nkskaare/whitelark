@@ -1,5 +1,4 @@
-// Reporting shared routes, and looking after them (docs/PLAN-sharing.md): the reasons, what each does, and which words
-// can't be used. Used by the app and the accounts Worker.
+// Reporting shared routes, and looking after them (docs/PLAN-sharing.md): the reasons, and what each does. Used by the app and the accounts Worker.
 import type { Avatar } from './profile';
 import type { SharedRoute } from './sharedRoute';
 
@@ -84,26 +83,4 @@ export function readModeratorAct(v: unknown): ModeratorAct | undefined {
   if (v.act === 'keep') return isId(v.route) ? { act: 'keep', route: v.route } : undefined;
   const report = v.act === 'down' && readReport(v);
   return report && 'route' in report ? { act: 'down', ...report } : undefined;
-}
-
-// ---------- Words ----------
-
-/**
- * Whole words only, and none that is a decent word or a place in another language: "slut" is "end" in Norwegian, "fag" a
- * subject at school, "Hora" a mountain. Whoever runs a copy adds their own (SHARING_BLOCKED).
- */
-const BLOCKED = [
-  ...['fuck', 'fucker', 'fucking', 'motherfucker', 'shit', 'bullshit', 'cunt', 'asshole', 'whore', 'nigger', 'nigga'],
-  ...['faggot', 'fitte', 'kuk', 'neger', 'arschloch', 'fotze', 'hurensohn', 'connard', 'salope', 'stronzo', 'puttana'],
-  ...['porn', 'porno', 'viagra', 'casino'],
-];
-/** Small letters, so that "the hut.No water" is no address. */
-const ADDRESS =
-  /:\/\/|\bwww\.|[\p{L}\d-]{2,}\.(?:com|net|org|info|io|app|xyz|shop|site|online|link|co|me|no|se|dk|fi|de|ch|at|fr|it|es|uk|eu|ru)(?![\p{L}\d-])/u;
-
-/** What can't be in the text of a shared route, or a tag: a web or e-mail address, or a word on the list. */
-export function wordsProblem(text: string, more: string[] = []): 'address' | 'word' | undefined {
-  if (ADDRESS.test(text)) return 'address';
-  const words = text.toLowerCase().split(/[^\p{L}\p{M}]+/u);
-  return words.some((w) => BLOCKED.includes(w) || more.includes(w)) ? 'word' : undefined;
 }

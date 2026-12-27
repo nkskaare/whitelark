@@ -10,6 +10,13 @@ import {
 } from '@whitelark/core/src/sharedRoute';
 import type { AccountExport } from '@whitelark/core/src/sync';
 
+/** Small letters, so that "the hut.No water" is no address. */
+const ADDRESS =
+  /:\/\/|\bwww\.|[\p{L}\d-]{2,}\.(?:com|net|org|info|io|app|xyz|shop|site|online|link|co|me|no|se|dk|fi|de|ch|at|fr|it|es|uk|eu|ru)(?![\p{L}\d-])/u;
+
+/** A web or e-mail address in what a route is called or said about it: no adverts. */
+export const hasAddress = ({ name, description = '' }: SharedWords) => ADDRESS.test(`${name}\n${description}`);
+
 export interface SharedStore {
   /** The user's own, newest first. */
   of(user: string): Promise<SharedRoute[]>;

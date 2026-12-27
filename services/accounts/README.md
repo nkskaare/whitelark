@@ -14,7 +14,7 @@ address and one cookie. This Worker has no public address.
 - `src/shared.ts`: routes people share (`POST /api/account/shared/<list|add|edit|remove>`, `docs/PLAN-sharing.md`). Off unless `SHARING=on`.
 - `src/reports.ts`: reports on shared routes and on people (`POST /api/account/report`, open to anyone) and the moderators' list
   (`POST /api/account/moderate`). `MODERATORS`: the e-mail addresses of the accounts that may use it, comma-separated; they get a
-  mail once a day at most. `SHARING_BLOCKED`: more words that can't be used, comma-separated.
+  mail once a day at most.
 - `src/picture.ts`: checks an uploaded avatar picture, and takes out all but the picture itself.
 - `src/limits.ts`: how often something may be asked, counted under a keyed hash.
 - `src/log.ts`: a line for each answer that failed (`packages/log`), without who asked or an address.
@@ -54,7 +54,6 @@ To let people share routes, add this too. Read `SHARING.md` and `PRIVACY.md` fir
 ```
 SHARING=on
 MODERATORS=<e-mail addresses of the accounts that look after it, comma-separated>
-SHARING_BLOCKED=<more words that can't be used, comma-separated; optional>
 ```
 
 Without Docker: `pnpm --filter @whitelark/accounts migrate:local` once, then the `worker-accounts` entry in

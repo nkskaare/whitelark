@@ -99,7 +99,7 @@ must mostly run by itself.
 - **Unsafe and wrong mark a route, they don't hide it:** a warning helps more than a gap on the map, and people disagree about both.
   The mark goes when the author has changed the description, and comes back with three new reports.
 - **An author whose routes are hidden three times** can't share more until the maintainer has looked.
-- **Text and tags with web addresses or words from a block list** are refused when sharing. Ten new routes a day per account.
+- **Text with web addresses** is refused when sharing. Ten new routes a day per account.
 - **Hide this person:** you no longer see what they share. Kept with your settings.
 - **The list** of what is hidden or reported is in the app for the accounts named in `MODERATORS`: show again, take down with a reason, or
   stop a person from sharing. A mail, once a day at most, when something new is on it. Hidden routes stay hidden until
@@ -109,7 +109,7 @@ must mostly run by itself.
 What others ask of us (looked up 2026-12-25, to be read in full before launch):
 
 - **Apple** (guideline 1.2) wants a filter before things are posted, a way to report with a timely answer, a way to block
-  people, and likely a published contact. Without a person looking first, the filter is only the block list and the limits: Apple may
+  people, and likely a published contact. Without a person looking first, there is only the check for web addresses and the limits: Apple may
   ask for more. Reviewers have asked for an answer within 24 hours, according to posts in Apple's forum.
 - **The EU's Digital Services Act** spares small operators most of the rules for platforms, but not, as we read it, a way to report
   and a reason when something is taken down. It had not been taken into Norwegian law in what we found, but a law is on its way,
@@ -152,15 +152,16 @@ sharing, the route is checked against official maps, country by country, where a
 
 ### What step 2 settled
 
-- **Code:** reasons and words in `packages/core/src/report.ts`, `services/accounts/src/reports.ts`, and in the app `route/ReportForm.tsx`,
+- **Code:** reasons in `packages/core/src/report.ts`, `services/accounts/src/reports.ts`, and in the app `route/ReportForm.tsx`,
   `route/hiddenPeople.ts` and `account/Reported.tsx`.
 - **Three people must give the same reason.** Someone who reports a route again replaces their last report.
 - **After "It is fine" or "Show it again",** those who reported the route don't count for it any more, or the same three could hide it
   for ever. What they send still reaches the list.
 - **Hidden three times** counts routes hidden or taken down, also when the author has removed them since. A moderator's "Show it again"
   takes one off, "Let them share again" all of them. It stops new routes; those already shared stay.
-- **The words check** finds web and e-mail addresses, and a short list of whole words, chosen so that ordinary words and places in other
-  languages pass ("slutt", "Hora"). `SHARING_BLOCKED` adds more. It won't stop someone who is determined: reports have to.
+- **No filter for bad words** (the maintainer, 2026-12-27). Lists and packages were tried: they miss disguises, and refuse ordinary
+  words of other languages ("con", "bitte", "slutt") and names of places (Helvete, Regina). Reports and moderators take care of those.
+  Web and e-mail addresses are still refused in a route's text, against adverts.
 - **The daily mail** goes out when someone reports, or opens the app signed in, not at a fixed time. It says only how many.
 - **Not signed in:** ten reports a day per sender, and 20 kept per route.
 
@@ -199,7 +200,7 @@ Each can be shipped on its own, but nobody else sees a shared route before step 
 
 1. **Share and take back:** the table, the endpoints, the sharing step with the cut ends, "my shared routes". Only you see them. Tests:
    signed out can't share; another account can't change them; the cut ends are never in the shared copy, nor in any answer to others.
-2. **Reporting:** the reasons and what they do, hiding a person, the block list, the list for `MODERATORS`, the rules, the daily mail. Tests:
+2. **Reporting:** the reasons and what they do, hiding a person, the list for `MODERATORS`, the rules, the daily mail. Tests:
    who may do what; three accounts mark or hide, one account three times doesn't, and neither do reports without an account.
 3. **On the map for everyone:** the source, the card with the author, a person's page. Checked with a few thousand made-up routes in
    one place, for speed and for what a crowded map looks like.

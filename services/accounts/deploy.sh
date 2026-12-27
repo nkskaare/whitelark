@@ -34,4 +34,4 @@ fi
 pnpm exec wrangler deploy -c "$config" --var "ACCOUNTS_MAIL:$ACCOUNTS_MAIL" \
   --var "ACCOUNTS_MAIL_FROM:$ACCOUNTS_MAIL_FROM" \
   --var "ACCOUNTS_ORIGINS:https://$WHITELARK_DOMAIN,capacitor://localhost" \
-  --var "SHARING:${SHARING:-off}" --var "MODERATORS:${MODERATORS:-}" --var "SHARING_BLOCKED:${SHARING_BLOCKED:-}" "$@"
+  --var "SHARING:${SHARING:-off}" --var "MODERATORS:${MODERATORS:-}" "$@"

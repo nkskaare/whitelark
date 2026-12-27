@@ -180,16 +180,12 @@ test('three hidden routes stop the sharing, also when they are taken back, until
   assert.equal((await post(s, '/shared/add', ada!, draft('r5'))).status, 403);
 });
 
-test('web addresses and blocked words are refused, when sharing and when changing the words', async () => {
-  const s = server({ SHARING_BLOCKED: 'Grusom, x' }),
+test('web addresses are refused, when sharing and when changing the words', async () => {
+  const s = server(),
     [ada] = await people(s, 'ada');
-  for (const more of [
-    { name: 'See www.example.test' },
-    { description: 'more on spam.com' },
-    { name: 'En GRUSOM tur' },
-  ]) {
+  for (const more of [{ name: 'See www.example.test' }, { description: 'more on spam.com' }]) {
     const res = await post(s, '/shared/add', ada!, draft('r1', more));
-    assert.deepEqual([res.status, res.body.code], [400, 'WORDS_BLOCKED'], JSON.stringify(more));
+    assert.deepEqual([res.status, res.body.code], [400, 'HAS_ADDRESS'], JSON.stringify(more));
   }
   const id = await share(s, ada!);
   assert.equal((await post(s, '/shared/edit', ada!, { ...draft(), id, name: 'https://a.test' })).status, 400);

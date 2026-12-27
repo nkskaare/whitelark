@@ -26,7 +26,7 @@ export type Problem =
   | 'needed' // shared routes need a tag
   | 'route' // not a route that can be shared
   | 'full' // no room for more shared routes
-  | 'words' // a web address or a blocked word
+  | 'link' // a web address in the text
   | 'stopped' // may not share now
   | 'gone' // the route isn't shared any more
   | 'unsent' // changes that couldn't be sent would be lost
@@ -179,7 +179,7 @@ const CODES: Record<string, Problem> = {
   TAG_NEEDED: 'needed',
   ROUTE_INVALID: 'route',
   SHARED_FULL: 'full',
-  WORDS_BLOCKED: 'words',
+  HAS_ADDRESS: 'link',
   SHARING_STOPPED: 'stopped',
   ROUTE_GONE: 'gone',
 };
