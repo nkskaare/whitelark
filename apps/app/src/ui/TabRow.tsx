@@ -1,5 +1,4 @@
-// A row of tabs that scrolls sideways: the views (ui/ViewBar) and the user's routes (route/RouteTabs). Each tab is a Chip
-// with the class `tab-item`.
+// A row of tabs that scrolls sideways: the views (ui/ViewBar). Each tab is a Chip with the class `tab-item`.
 import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import { TbChevronLeft, TbChevronRight } from 'react-icons/tb';
 import { Button } from './Button';

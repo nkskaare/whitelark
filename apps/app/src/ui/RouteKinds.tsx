@@ -5,7 +5,6 @@ import { useRoutesStatus, type RoutesStatus } from '../map/libraryRoutes';
 import { TbUsers } from 'react-icons/tb';
 import { ACTIVITY_SYMBOLS } from './activities';
 import { Chip } from './Button';
-import { InfoTip } from './InfoTip';
 import { Segmented } from './Segmented';
 import './RouteKinds.css';
 
@@ -34,6 +33,30 @@ const SAYS: Partial<Record<RoutesStatus, string>> = {
   none: 'No routes from our sources here.',
 };
 
+/** Where they come from and what they are, behind the "i" of their section. */
+export function RouteKindsInfo({ shared }: { shared: boolean }) {
+  return (
+    <>
+      <p>
+        From{' '}
+        {[...new Set(sourcesFor('routes').map((s) => s.provider))]
+          .map((by) => {
+            const sets = sourcesFor('routes').filter((s) => s.provider === by);
+            return `${by} (${sets.map((s) => s.name.toLowerCase()).join(', ')})`;
+          })
+          .join('; ')}
+        {shared && ', and from other users'}. Tap a route to see what it is.
+      </p>
+      <p>
+        Winter is December to April, summer June to October. Where the source gives no season, the usual one for the
+        activity counts.
+      </p>
+      <p>A thin line has no name or grade in the source.</p>
+      <p>A route is a line on a map. Snow, weather and avalanche danger decide whether it can be done today.</p>
+    </>
+  );
+}
+
 export function RouteKinds({
   kinds,
   season,
@@ -58,27 +81,6 @@ export function RouteKinds({
       : SAYS[status];
   return (
     <>
-      <h3 className="menu-h">
-        On the map{' '}
-        <InfoTip label="Where the routes come from">
-          <p>
-            From{' '}
-            {[...new Set(sourcesFor('routes').map((s) => s.provider))]
-              .map((by) => {
-                const sets = sourcesFor('routes').filter((s) => s.provider === by);
-                return `${by} (${sets.map((s) => s.name.toLowerCase()).join(', ')})`;
-              })
-              .join('; ')}
-            {shared !== undefined && ', and from other users'}. Tap a route to see what it is.
-          </p>
-          <p>
-            Winter is December to April, summer June to October. Where the source gives no season, the usual one for the
-            activity counts.
-          </p>
-          <p>A thin line has no name or grade in the source.</p>
-          <p>A route is a line on a map. Snow, weather and avalanche danger decide whether it can be done today.</p>
-        </InfoTip>
-      </h3>
       <div className="chips route-kinds" role="group" aria-label="Which routes to show">
         {of.map((a) => {
           const { icon: Icon, plural } = ACTIVITY_SYMBOLS[a],

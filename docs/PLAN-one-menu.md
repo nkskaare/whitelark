@@ -81,8 +81,9 @@ model lacks comes from one that has it. Wind direction is a button beside the we
 
 ### Routes
 
-- R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** as tabs at the top, in the menu and
-  while editing, so it shows which route is being changed. New, import, shared and hearted are there too.
+- R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** at the top, as a list in a section of its
+  own (tabs were tried first; a list has room for more about each: length, climb, time, activity, grade). New, import, ready-made, shared and
+  hearted are there too. An open route has a way back to the list.
 - S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
   the map, no Routes button on the rail and no route tools on the point card. A route already open stays. It is on in
   Touring and Trail running, and on by default for new users, so that drawing a route can be found.
@@ -113,6 +114,6 @@ mix with picture maps where a pack crosses into Switzerland. Then Norway no long
   the hold not yet on a real iPhone.
 - 2026-12-27: views became tabs, and the base map moved to the top, with the map features next. **Step 3 in part:** the two maps, the presets Colour, Muted and Grey,
   and drawn rock and the names over satellite as map features. Left: Paper or Vector, picking a map by name, and looks for themes.
-- 2026-12-27: **step 4 built** (`route/RoutesPanel.tsx`, `route/RouteTabs.tsx`): the routes menu has the user's routes as tabs, over the menu and
-  over the open route; on a phone also in the sheet while a route is edited. What ready-made routes show moved there. The route tools on the point
+- 2026-12-27: **step 4 built** (`route/RoutesPanel.tsx`): the routes menu, with the user's routes as a list the same day (`route/summaries.ts`
+  works out climb and time once per route). What ready-made routes show moved there. The route tools on the point
   card are step 5's. Tried in a browser at 1280 and 375 px.

@@ -1,7 +1,7 @@
 // Where several ready-made routes meet under a tap: a list to pick from. The pick opens in the route card.
 import { TbRoute2 } from 'react-icons/tb';
 import { SHARED_SOURCE, type LibraryRoute } from '@whitelark/core';
-import { CardHead } from '../ui/CardHead';
+import { CardHead, type CardBack } from '../ui/CardHead';
 import { RouteLine } from '../ui/RouteKinds';
 import { Hearts } from './Badges';
 import { lengthM } from './RouteFacts';
@@ -10,17 +10,19 @@ import './RouteList.css';
 
 export function RouteList({
   routes,
+  back,
   onPick,
   onClose,
 }: {
   /** The nearest first. */
   routes: LibraryRoute[];
+  back?: CardBack;
   onPick: (r: LibraryRoute) => void;
   onClose: () => void;
 }) {
   return (
     <div className="card route-list">
-      <CardHead icon={TbRoute2} title={<b>{routes.length} routes here</b>} onClose={onClose} />
+      <CardHead icon={TbRoute2} title={<b>{routes.length} routes here</b>} back={back} onClose={onClose} />
       <ul>
         {routes.map((r) => (
           <li key={r.id}>

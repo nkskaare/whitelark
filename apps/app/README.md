@@ -170,7 +170,7 @@ WebGL2 is required; there is no CPU fallback.
   the same as on the point card), and what it measured hour by hour, carried on by the forecast
   (`ui/StationTimeline.tsx`). The networks are in [packages/adapters](../../packages/adapters/README.md#weather-stations).
 - **Routes** (`route/`): a menu of their own on the rail (`route/RoutesPanel.tsx`), there while Routes is on among the map
-  features: the user's routes as tabs (`route/RouteTabs.tsx`, also over an open route), draw one or import GPX, and which
+  features: the user's routes as a list (their climb and time are worked out once and kept on the device, `route/summaries.ts`), draw one or import GPX, and which
   ready-made ones show. All of them, ready-made ones too, open in one card
   (`route/RouteCard.tsx`). The pencil turns editing on, and the points change on the map (`map/routePoints.ts`): tap the
   map to add one at the end, drag one to move it, tap it to remove it, drag a small one to put a point in between. Undo

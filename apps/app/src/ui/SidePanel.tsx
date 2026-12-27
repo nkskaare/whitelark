@@ -9,7 +9,7 @@ import { Rail } from './Rail';
 import type { IconType } from 'react-icons';
 import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbRoute, TbStack2, TbWindmill } from 'react-icons/tb';
 
-/** `routes` is the routes menu, `route` the open route under its tabs: one button for both. */
+/** `routes` is the routes menu, `route` the open route: one button for both. */
 export type SideTab = 'layers' | 'routes' | 'point' | 'route' | 'wind' | 'obs' | 'station';
 
 const TABS: { id: SideTab; icon: IconType; label: string }[] = [

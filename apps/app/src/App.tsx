@@ -107,8 +107,7 @@ import { loadRail, onRailElsewhere, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
-import { RouteTabs } from './route/RouteTabs';
-import { RouteKinds } from './ui/RouteKinds';
+import { RouteKinds, RouteKindsInfo } from './ui/RouteKinds';
 import { PersonCard } from './route/PersonCard';
 import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
@@ -1476,37 +1475,32 @@ export function App() {
     else setTab('routes');
     setSideOpen(true);
   };
-  const other = ready ? ready.name || 'Unnamed route' : library ? 'Routes here' : person ? 'Shared routes' : undefined;
-  const routeTabs = (inMenu: boolean) => (
-    <RouteTabs
-      routes={routes}
-      shared={shared}
-      picked={inMenu ? 'menu' : (savedRoute?.id ?? 'other')}
-      other={route && !ready ? undefined : other}
-      onMenu={showRoutesMenu}
-      onSelect={(id) => {
-        if (id !== routeId) openRoute(id);
-        show('route');
-      }}
-      onOther={() => show('route')}
-    />
-  );
+  /** From an open route, or a list of them, to the menu. */
+  const toRoutes = look.layers.routes ? { label: 'Back to all routes', onClick: showRoutesMenu } : undefined;
   const routesBody = (
     <RoutesPanel
-      tabs={routeTabs(true)}
       kinds={
         look.layers.routes && (
-          <RouteKinds
-            kinds={look.routeKinds}
-            season={look.routeSeason}
-            shared={sharingHere ? look.sharedRoutes : undefined}
-            onChange={set}
-            packMode={!!pack}
-          />
+          <Section id="ready-routes" title="Ready-made routes" info={<RouteKindsInfo shared={sharingHere} />}>
+            <div className="map-layers">
+              {' '}
+              <RouteKinds
+                kinds={look.routeKinds}
+                season={look.routeSeason}
+                shared={sharingHere ? look.sharedRoutes : undefined}
+                onChange={set}
+                packMode={!!pack}
+              />
+            </div>
+          </Section>
         )
       }
       routes={routes}
       activeId={routeId}
+      onSelect={(id) => {
+        if (id !== routeId) openRoute(id);
+        show('route');
+      }}
       onAdd={(r, edit) => {
         setRoutes([...routes, r]);
         openRoute(r.id, undefined, edit);
@@ -1566,7 +1560,7 @@ export function App() {
           ? { label: 'Back to the person’s routes', onClick: () => openPerson(person.id) }
           : library && library.length > 1
             ? { label: 'Back to the routes here', onClick: () => openRoute(undefined, library) }
-            : undefined
+            : toRoutes
       }
       editing={editing}
       onEditing={(on) => {
@@ -1658,7 +1652,7 @@ export function App() {
       pages={pages}
     />
   );
-  const card = stationTab ? (
+  const body = stationTab ? (
     <StationCard
       station={station}
       latest={st.latest?.[station.id]}
@@ -1678,10 +1672,12 @@ export function App() {
       id={personTab.id}
       own={personTab.id === me?.person ? me.standing : undefined}
       back={
-        personTab.from && {
-          label: 'Back to the route',
-          onClick: () => openRoute(personTab.from!.id, personTab.from!.library),
-        }
+        personTab.from
+          ? {
+              label: 'Back to the route',
+              onClick: () => openRoute(personTab.from!.id, personTab.from!.library),
+            }
+          : toRoutes
       }
       onPick={(r, by) => {
         const found = personRouteAsLibrary(r, by);
@@ -1691,7 +1687,7 @@ export function App() {
       onClose={closeCard}
     />
   ) : listTab ? (
-    <RouteList routes={listTab} onPick={(r) => openRoute(openId(r), listTab)} onClose={closeCard} />
+    <RouteList routes={listTab} back={toRoutes} onPick={(r) => openRoute(openId(r), listTab)} onClose={closeCard} />
   ) : tab === 'wind' ? (
     windPanel
   ) : routeTab ? (
@@ -1703,15 +1699,6 @@ export function App() {
   ) : (
     layersBody
   );
-  const body =
-    !narrow && (routeTab || personTab || listTab) ? (
-      <>
-        <div className="route-tabs">{routeTabs(false)}</div>
-        {card}
-      </>
-    ) : (
-      card
-    );
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
   const drawer =
@@ -1782,15 +1769,7 @@ export function App() {
             id: 'here',
             word: 'Route',
             label: 'The route: distance, climb, timing, legs',
-            // Which one is being changed, among the user's others.
-            node: editing ? (
-              <>
-                {routeTabs(false)}
-                {p.route}
-              </>
-            ) : (
-              p.route
-            ),
+            node: p.route,
           },
           graphs('Profile', 'The profile along the route, at the hour you pass'),
           avalanche(
