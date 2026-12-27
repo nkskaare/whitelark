@@ -10,11 +10,9 @@ import type { TileSource } from './tileSources';
 
 export type BasemapKind = 'topo' | 'grey' | 'winter' | 'satellite';
 
-/** The picker's main choice, in its order; each kind's maps follow, by source (the first is the kind's default). */
-export const BASEMAP_KINDS: { id: BasemapKind; name: string; note: string }[] = [
+/** The maps to choose from: each an Auto stack, by its id. A single map can't be picked for now (docs/PLAN-one-menu.md). */
+export const BASEMAP_KINDS: { id: 'topo' | 'satellite'; name: string; note: string }[] = [
   { id: 'topo', name: 'Topo', note: 'A topographic map: the national map where there is one' },
-  { id: 'grey', name: 'Grey', note: 'A topographic map in greyscale: weather colours stand out' },
-  { id: 'winter', name: 'Winter', note: 'A winter map, with ski and snowshoe routes' },
   { id: 'satellite', name: 'Satellite', note: 'Imagery' },
 ];
 

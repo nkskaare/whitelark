@@ -10,7 +10,6 @@ import {
   SNOW_CM_PER_MM,
   phaseEstimator,
   basemap,
-  basemapsFor,
   dayOf,
   fieldAt,
   groupOf,
@@ -912,9 +911,7 @@ export function App() {
         ({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's'],
       );
     else if ((k === 'b' || k === 'B') && bundle && !pack) {
-      const all = basemapsFor(view ?? bundle.area.bbox),
-        i = all.findIndex((b) => b.id === look.basemap);
-      set({ basemap: all[(i + 1) % all.length].id });
+      set({ basemap: basemap(look.basemap).kind === 'topo' ? 'satellite' : 'topo' });
     } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
     else if (k === 'l' || k === 'L') toggleMenu();
     else if (k === 'p' || k === 'P') setSideOpen(!sideOpen);
@@ -1426,6 +1423,7 @@ export function App() {
       </Section>
 
       <FeaturesPanel
+        area={view ?? bundle.area.bbox}
         state={look}
         onChange={set}
         packMode={!!pack}

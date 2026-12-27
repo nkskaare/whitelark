@@ -1,12 +1,12 @@
 // Norway's topo map drawn by us from Kartverket's open data (N50, contour lines made from its 1 m terrain model, marked
 // winter routes), as vector tiles we build and host (pipeline/packs/build_kartverket_map.py, docs/PLAN-norway-map.md).
-// Not in Auto yet: picked by name. Kartverket's own tiles (kartverket.ts) stay the map of Norway, and what offline packs hold.
+// Not in Auto yet, so not shown: the app has only the Auto maps for now (docs/PLAN-one-menu.md). Kartverket's own tiles (kartverket.ts) stay the map of Norway, and what offline packs hold.
 import type { MapSource } from '../types';
 import { NORWAY_DRAWN } from './outline';
 
 export class KartverketData implements MapSource {
   readonly id = 'kartverket-n50';
-  readonly name = 'Kartverket, drawn by us';
+  readonly name = 'Kartverket (vector)';
   readonly provider = { name: 'Kartverket, drawn by Whitelark', url: 'https://www.kartverket.no' };
   readonly attribution = '© Kartverket (CC BY 4.0)';
   readonly terms = {

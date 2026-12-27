@@ -134,8 +134,8 @@ export function ViewBar({ views }: { views: Views }) {
               small
               icon={more ? TbChevronUp : TbChevronDown}
               label="More for this view"
+              className="expand"
               aria-expanded={more}
-              on={more}
               onClick={() => setMore(!more)}
             />
           </div>

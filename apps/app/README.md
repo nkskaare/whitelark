@@ -205,9 +205,9 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 
 ## Maps, views and settings
 
-- **Base maps** (one file per map in `packages/core/src/maps/`, its README for adding one): **Topo**, **Topo grey** and
-  **Satellite** stack each country's own map over a map for everywhere (OpenTopoMap, Esri's imagery), so there is no
-  choice to make (imagery: France, Switzerland and Austria have their own photos); each map can still be picked by name, with its grey, imagery or winter edition. The stacks, the greys
+- **Base maps** (one file per map in `packages/core/src/maps/`, its README for adding one): **Topo** and
+  **Satellite**, the two in the menu, stack each country's own map over a map for everywhere (OpenTopoMap, Esri's imagery), so there is no
+  choice to make (imagery: France, Switzerland and Austria have their own photos); each map by itself, with its grey, imagery or winter edition, is still in core, but not in the menu for now; grey is a colour of the topo map under "Opacity and colour". The stacks, the greys
   of maps without one (the colour map at saturation −1) and each map's boxes are made from the maps' files, in the
   order of `maps/index.ts` (the first on top where two meet). In a stack each national map is drawn only in its own
   country, grown or shrunk by its `growKm` (`map/tileMask.ts` clips the tiles across the border and never fetches those
@@ -220,13 +220,13 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 - **Drawn rock, a trial** (development server only; `rock` in the view, off by default, `docs/PLAN-rock.md`): rock in the Swiss manner,
   worked out from laser-scanned terrain, from zoom 13 (`map/vector/rock.ts`; the areas in core's `rock.ts`). Only over the
   topo maps we draw ourselves (`takesRock`), never over imagery, except
-  on the dev server, to check it against the photo (`offersRock`). The switch is under the base maps, only where there is
+  on the dev server, to check it against the photo (`offersRock`). The switch is among the map features, only where there is
   some in view; not in pack mode.
 - **Other terrain to try**, on the dev server only: `?terrain=direct` (`docs/PLAN-lidar.md`).
 - **Names and signs over imagery** (`names` in the view, off by default): the names, heights and signs of the maps we
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
-  core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is under
-  the satellite maps, only where such a map is in view (Sweden, Austria, Italy, France); not in pack mode.
+  core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is among
+  the map features, over satellite and only where such a map is in view (Sweden, Austria, Italy, France); not in pack mode.
 - **Views** (`views.ts`; `docs/PLAN-one-menu.md`): base map, layers, opacities, wind style, model and avalanche insight, as tabs at
   the top of the menu (`ui/ViewBar.tsx`). Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New
   snow). What you change is an edit to the picked view (`useViews.ts`): a `*` on its tab until you save it, save it as a new

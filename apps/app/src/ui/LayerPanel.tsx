@@ -1,31 +1,22 @@
 // The map's sections of the menu: the base map, map features (terrain and the season's state: slope, aspect, danger,
 // observations, regions) and, apart and folded, opacity per layer and the base map's colour. Weather layers, which move
 // with the time slider, are between the two (App).
-import { Button, Chip, Tile } from './Button';
+import { Button, ButtonGroup, Tile } from './Button';
 import type { IconType } from 'react-icons';
 import {
   TbArrowNarrowUp,
   TbBrightnessHalf,
   TbColorFilter,
+  TbLetterCase,
   TbMap,
   TbMountain,
   TbPalette,
   TbPhoto,
   TbSatellite,
-  TbSnowflake,
   TbSparkles,
   TbWind,
 } from 'react-icons/tb';
-import {
-  BASEMAP_KINDS,
-  basemap,
-  basemapsFor,
-  namesFor,
-  rockIn,
-  type AvalancheProblem,
-  type BBox,
-  type BasemapKind,
-} from '@whitelark/core';
+import { BASEMAP_KINDS, basemap, namesFor, rockIn, type AvalancheProblem, type BBox } from '@whitelark/core';
 import { TerrainFilterEditor } from './TerrainFilter';
 import { offersRock } from '../map/vector/rock';
 import type { LayerOpacity } from '../map/MapView';
@@ -37,12 +28,7 @@ import { RouteKinds } from './RouteKinds';
 import { Section } from './Section';
 import './LayerPanel.css';
 
-const KIND_ICON: Record<BasemapKind, IconType> = {
-  topo: TbMap,
-  grey: TbMap,
-  winter: TbSnowflake,
-  satellite: TbSatellite,
-};
+const KIND_ICON = { topo: TbMap, satellite: TbSatellite };
 export const WIND_STYLES: { id: WindStyle; icon: IconType; label: string }[] = [
   { id: 'arrows', icon: TbArrowNarrowUp, label: 'Arrows: where the wind blows, longer = stronger' },
   { id: 'barbs', icon: TbWind, label: 'Barbs: where the wind comes from; feathers = knots (half 5, full 10, flag 50)' },
@@ -103,97 +89,42 @@ export function BaseMapPanel({
   /** In pack mode the base map is the pack's own. */
   packMode: boolean;
 }) {
-  // Names over imagery: offered only where one of our own maps has them.
-  const nameMaps = basemap(state.basemap).kind === 'satellite' ? namesFor(area) : [],
-    rock = offersRock(basemap(state.basemap)) ? rockIn(area) : [],
-    namesOn = nameMaps.length > 0 && state.names && !packMode;
+  const { kind } = basemap(state.basemap),
+    signs = kind === 'topo' || (state.names && !packMode && namesFor(area).length > 0);
   return (
     <Section id="basemap" title="Base map">
-      {(() => {
-        // The kind first (Topo, Grey, Winter, Satellite: those with a map here), then that kind's maps by source. The
-        // map in use stays listed when the view moves off its country.
-        const maps = basemapsFor(area),
-          current = basemap(state.basemap);
-        const kinds = BASEMAP_KINDS.filter((k) => k.id === current.kind || maps.some((p) => p.kind === k.id));
-        // Auto (a stack) first, then the national maps, then the ones for everywhere.
-        const rank = (p: typeof current) => (p.under && !p.tiles ? 0 : p.coverage.some((c) => c.west <= -179) ? 2 : 1);
-        const sources = maps.filter((p) => p.kind === current.kind).sort((a, b) => rank(a) - rank(b));
-        if (!sources.includes(current)) sources.unshift(current);
-        return (
-          <div title={packMode ? 'Offline pack in use: base map from the pack' : undefined}>
-            <div className="ibar basemaps">
-              {kinds.map((k) => {
-                const Icon = KIND_ICON[k.id],
-                  on = current.kind === k.id;
-                return (
-                  <Tile
-                    key={k.id}
-                    className={k.id}
-                    on={on}
-                    disabled={packMode}
-                    title={k.note}
-                    onClick={() => !on && onChange({ basemap: maps.find((p) => p.kind === k.id)!.id })}
-                  >
-                    <Icon size={18} />
-                    <span>{k.name}</span>
-                  </Tile>
-                );
-              })}
-              {(['topo', 'grey'].includes(current.kind) || namesOn) && <MapSigns />}
-            </div>
-            {sources.length > 1 && (
-              <div className="chips" role="group" aria-label="Map source">
-                {sources.map((p) => (
-                  <Chip
-                    key={p.id}
-                    on={p.id === current.id}
-                    disabled={packMode}
-                    title={[p.name, p.note, p.attribution].filter(Boolean).join('\n')}
-                    onClick={() => onChange({ basemap: p.id })}
-                  >
-                    {p.label}
-                  </Chip>
-                ))}
-              </div>
-            )}
-            {(nameMaps.length > 0 || rock.length > 0) && (
-              <div className="chips">
-                {nameMaps.length > 0 && (
-                  <Chip
-                    on={state.names}
-                    disabled={packMode}
-                    title={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
-                    onClick={() => onChange({ names: !state.names })}
-                  >
-                    Names and signs
-                  </Chip>
-                )}
-                {rock.length > 0 && (
-                  <Chip
-                    on={state.rock}
-                    disabled={packMode}
-                    title={`Rock faces, ridges and gullies in the Swiss manner, worked out from laser-scanned terrain: not a surveyed rock drawing, and not a judgement of a slope. From zoom 13\nHere: ${rock.map((r) => r.name).join(', ')}`}
-                    onClick={() => onChange({ rock: !state.rock })}
-                  >
-                    Drawn rock (trial)
-                  </Chip>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })()}
+      <div className="ibar basemaps" title={packMode ? 'Offline pack in use: base map from the pack' : undefined}>
+        {BASEMAP_KINDS.map((k) => {
+          const Icon = KIND_ICON[k.id];
+          return (
+            <Tile
+              key={k.id}
+              className={k.id}
+              on={kind === k.id}
+              disabled={packMode}
+              title={k.note}
+              onClick={() => onChange({ basemap: k.id })}
+            >
+              <Icon size={18} />
+              <span>{k.name}</span>
+            </Tile>
+          );
+        })}
+        {signs && <MapSigns />}
+      </div>
     </Section>
   );
 }
 
 export function FeaturesPanel({
+  area,
   state,
   onChange,
   packMode,
   sharing,
   forecast,
 }: {
+  area: BBox;
   /** The forecast at the map centre (avalanche insight on): the terrain filter's "From the forecast". */
   forecast?: { region: string; problems: AvalancheProblem[] };
   state: ViewState;
@@ -202,7 +133,11 @@ export function FeaturesPanel({
   /** Users share routes here. */
   sharing: boolean;
 }) {
-  const { layers } = state;
+  const { layers } = state,
+    map = basemap(state.basemap);
+  // Only where there is something to show: names over imagery from the maps we draw ourselves, and drawn rock (a trial).
+  const nameMaps = !packMode && map.kind === 'satellite' ? namesFor(area) : [],
+    rock = !packMode && offersRock(map) ? rockIn(area) : [];
   return (
     <Section id="features" title="Map features">
       <div className="map-layers">
@@ -221,6 +156,24 @@ export function FeaturesPanel({
               />
             );
           })}
+          {nameMaps.length > 0 && (
+            <Button
+              small
+              icon={TbLetterCase}
+              on={state.names}
+              label={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
+              onClick={() => onChange({ names: !state.names })}
+            />
+          )}
+          {rock.length > 0 && (
+            <Button
+              small
+              icon={TbMountain}
+              on={state.rock}
+              label={`Drawn rock (trial): rock faces, ridges and gullies in the Swiss manner, worked out from laser-scanned terrain: not a surveyed rock drawing, and not a judgement of a slope. From zoom 13\nHere: ${rock.map((r) => r.name).join(', ')}`}
+              onClick={() => onChange({ rock: !state.rock })}
+            />
+          )}
         </div>
 
         {layers.routes && (
@@ -250,6 +203,13 @@ export function FeaturesPanel({
   );
 }
 
+/** The base map's colour in one tap; the sliders under them go in between. */
+const MAP_COLOURS = [
+  { name: 'Colour', saturation: 0, note: 'The base map in its own colours' },
+  { name: 'Muted', saturation: -0.5, note: 'Paler colours: the layers stand out more' },
+  { name: 'Grey', saturation: -1, note: 'No colour: the weather colours stand out most' },
+];
+
 /** Opacity per layer, and the base map's colour. */
 export function LookPanel({
   state,
@@ -263,6 +223,18 @@ export function LookPanel({
   const { opacity } = state;
   return (
     <Section id="look" title="Opacity and colour" defaultClosed>
+      <ButtonGroup className="fill" label="Base map colour">
+        {MAP_COLOURS.map((c) => (
+          <Button
+            key={c.name}
+            label={c.note}
+            on={opacity.saturation === c.saturation && opacity.brightness === 1}
+            onClick={() => onChange({ opacity: { ...opacity, brightness: 1, saturation: c.saturation } })}
+          >
+            {c.name}
+          </Button>
+        ))}
+      </ButtonGroup>
       <div className="layers">
         {SLIDERS.filter((r) => state.avalanche || !isAvalancheFeature(r.key)).map((r) => {
           const Icon = r.icon;
@@ -285,12 +257,6 @@ export function LookPanel({
             </label>
           );
         })}
-        <button
-          className="btn small"
-          onClick={() => onChange({ opacity: { ...opacity, brightness: 1, saturation: 0 } })}
-        >
-          Reset base map colour
-        </button>
       </div>
     </Section>
   );

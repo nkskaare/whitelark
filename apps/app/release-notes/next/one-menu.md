@@ -4,3 +4,4 @@
 - Autosave for a view: hold Save on a phone, or open the small menu beside it.
 - A view no longer moves the map or changes the theme. To have it go to a place, pick "Go to this place" in its menu.
 - Routes show on the map from the start for new users.
+- Two base maps: Topo and Satellite, each with the best map of every country. Grey is now a colour of the topo map, under Opacity and colour. Picking a single provider's map, and Switzerland's winter map, are gone for now.

@@ -11,7 +11,7 @@ export const HOTKEYS: [string, string][] = [
   ['W', 'Wind direction on / off'],
   ['E', 'Terrain filter on / off'],
   ['S A D O R', 'Slope, aspect, danger, observations, regions'],
-  ['B', 'Next base map'],
+  ['B', 'Topo / satellite'],
   ['T', '3D terrain on / off'],
   ['+ −', 'Zoom in / out'],
   ['L', 'Menu: views, weather and map'],

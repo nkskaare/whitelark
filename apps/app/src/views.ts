@@ -1,5 +1,6 @@
 // Saved views: a map + layer combination the user can come back to. In the item store, exportable as JSON.
-import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type Activity, type Season, type TerrainRule } from '@whitelark/core';
+import { DEFAULT_BASEMAP, type Activity, type Season, type TerrainRule } from '@whitelark/core';
+import { mainMap } from './viewChanges';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import { items } from './store';
@@ -97,6 +98,8 @@ export const DEFAULT_STATE: ViewState = {
 };
 
 const L = { ...DEFAULT_STATE.layers, routes: false };
+/** The snow's colours stand out on it. */
+const GREY_MAP = { ...DEFAULT_OPACITY, saturation: -1 };
 export const BUILTIN_VIEWS: SavedView[] = [
   {
     id: 'touring',
@@ -145,7 +148,7 @@ export const BUILTIN_VIEWS: SavedView[] = [
     state: {
       ...DEFAULT_STATE,
       avalanche: true,
-      basemap: 'grey',
+      opacity: GREY_MAP,
       field: 'snowDepth',
       layers: { ...L, danger: false, arrows: false },
     },
@@ -157,7 +160,7 @@ export const BUILTIN_VIEWS: SavedView[] = [
     state: {
       ...DEFAULT_STATE,
       avalanche: true,
-      basemap: 'grey',
+      opacity: GREY_MAP,
       field: 'snow',
       windowH: 72,
       layers: { ...L, danger: false, arrows: true },
@@ -177,17 +180,20 @@ const read = <T>(key: string, fallback: T): T => {
 };
 
 /** Fill in fields added after a view was saved (avalanche insight: by the season, today). Views had a theme once. */
-export const complete = ({ theme: _, ...s }: Partial<ViewState> & { theme?: unknown }): ViewState => ({
-  ...DEFAULT_STATE,
-  avalanche: avalancheSeason(),
-  ...s,
-  // Views saved before the history setting: history where insight is on, as the track used to show.
-  history: s.history ?? s.avalanche ?? avalancheSeason(),
-  basemap: (s.basemap && RENAMED_BASEMAPS[s.basemap]) ?? s.basemap ?? DEFAULT_STATE.basemap,
-  // Routes are on for someone new, but not in what was saved before there were any.
-  layers: { ...DEFAULT_STATE.layers, ...(s.layers && { routes: false }), ...s.layers },
-  opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },
-});
+export const complete = ({ theme: _, ...s }: Partial<ViewState> & { theme?: unknown }): ViewState => {
+  const map = mainMap(s.basemap ?? DEFAULT_BASEMAP);
+  return {
+    ...DEFAULT_STATE,
+    avalanche: avalancheSeason(),
+    ...s,
+    // Views saved before the history setting: history where insight is on, as the track used to show.
+    history: s.history ?? s.avalanche ?? avalancheSeason(),
+    basemap: map.basemap,
+    // Routes are on for someone new, but not in what was saved before there were any.
+    layers: { ...DEFAULT_STATE.layers, ...(s.layers && { routes: false }), ...s.layers },
+    opacity: { ...DEFAULT_STATE.opacity, ...s.opacity, ...(map.grey && { saturation: -1 }) },
+  };
+};
 
 const saved = trackedList<SavedView>(items, 'view', (v) => ({ ...v, state: complete(v.state) }));
 export const loadViews = saved.load;

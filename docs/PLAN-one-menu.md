@@ -70,6 +70,10 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
   comparison by the user). Kartverket's tiles then leave the picker, but **the code must stay for offline packs**: they hold
   pictures only, so without it Norway has no offline map. Removing it altogether needs packs that hold vector tiles.
 
+**For now** (the user, 2026-12-27): only Topo and Satellite, always Auto. The rows of kinds and sources under them are gone, until
+a better place is found for picking a map (O, and Paper or Vector in L). With them went swisstopo's winter map, and the way to see our
+vector map of Norway, "Kartverket (vector)", which is not in Auto (Q). A saved view with another map gets Topo or Satellite.
+
 ### Routes
 
 - R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** as tabs at the top, in the menu and
@@ -102,3 +106,5 @@ mix with picture maps where a pack crosses into Switzerland. Then Norway no long
 - 2026-12-27: **steps 1 and 2 built** (`ui/ViewBar.tsx`, `useViews.ts`, `viewChanges.ts` with tests). Until step 4 "My routes" is a
   section of the menu, and Routes off hides only the ready-made ones. Tried in a browser at 1280 and 375 px; the haptic tick and
   the hold not yet on a real iPhone.
+- 2026-12-27: views became tabs, and the base map moved to the top. **Step 3 in part:** the two maps, the presets Colour, Muted and Grey,
+  and drawn rock and the names over satellite as map features. Left: Paper or Vector, picking a map by name, and looks for themes.

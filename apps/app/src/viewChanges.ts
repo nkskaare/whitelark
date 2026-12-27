@@ -1,4 +1,14 @@
 // What a view's changes are, apart from the screen and the storage (views.ts, useViews.ts; docs/PLAN-one-menu.md).
+import { basemap } from '@whitelark/core';
+
+/**
+ * The map a view shows, now that there are two (docs/PLAN-one-menu.md, K): one saved with a single country's map gets the
+ * stack it is part of, and one with a grey map the topo map with its colour taken out.
+ */
+export const mainMap = (id: string): { basemap: 'topo' | 'satellite'; grey: boolean } => {
+  const { kind } = basemap(id);
+  return { basemap: kind === 'satellite' ? 'satellite' : 'topo', grey: kind === 'grey' };
+};
 
 /** What is read of a view's state (ViewState) and of a view (SavedView): not those types, so that the tests need no map. */
 type State = {

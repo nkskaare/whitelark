@@ -65,3 +65,24 @@
     cursor: default;
   }
 }
+/* Discreet: no frame, no taller than the words beside it. A finger still finds it: the tap area is larger. */
+.view-row .ib.expand {
+  width: 24px;
+  height: 24px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  > svg {
+    width: 16px;
+    height: 16px;
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  &:hover,
+  &[aria-expanded="true"] {
+    color: var(--fg);
+  }
+}

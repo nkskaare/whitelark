@@ -1,7 +1,7 @@
 // Views (src/viewChanges.ts): what counts as a change, and built-in ones saved over.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allViews, sameLook, withView } from '../src/viewChanges';
+import { allViews, mainMap, sameLook, withView } from '../src/viewChanges';
 
 const base = {
   basemap: 'topo',
@@ -62,4 +62,14 @@ test('saving one view leaves the others as they are', () => {
   const next = withView(builtin, [mine, other], { ...mine, state: look({ field: null }) });
   assert.equal(next[1], other);
   assert.equal(next[0].state.field, null);
+});
+
+test('a view saved with a map that is no longer picked by itself gets one of the two', () => {
+  const now = (id: string) => mainMap(id).basemap + (mainMap(id).grey ? ', grey' : '');
+  assert.deepEqual(
+    ['topo', 'kartverket-n50', 'swisstopo-winter', 'kartverket-topo', 'gone'].map(now),
+    Array(5).fill('topo'),
+  );
+  assert.deepEqual(['grey', 'swisstopo-grey', 'kartverket-greyscale'].map(now), Array(3).fill('topo, grey'));
+  assert.deepEqual(['satellite', 'esri-imagery', 'ign-ortho'].map(now), Array(3).fill('satellite'));
 });
