@@ -1,11 +1,13 @@
 // The views at the top of the menu (docs/PLAN-one-menu.md): a tab each, `*` on one with unsaved changes, and under
 // them what can be done with the picked one. Save held down turns autosave on or off on a touch screen; the ▾ has it for
 // everyone, with the rest that is seldom needed.
-import { useEffect, useRef, useState } from 'react';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   TbArrowBackUp,
   TbCheck,
   TbChevronDown,
+  TbChevronLeft,
+  TbChevronRight,
   TbChevronUp,
   TbDeviceFloppy,
   TbFileExport,
@@ -29,19 +31,8 @@ export function ViewBar({ views }: { views: Views }) {
   const [naming, setNaming] = useState<{ as: 'new' | 'rename'; name: string }>();
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string>();
-  const tabs = useRef<HTMLDivElement>(null),
-    file = useRef<HTMLInputElement>(null);
+  const file = useRef<HTMLInputElement>(null);
   const auto = !!view?.autosave;
-
-  // The picked tab in sight, also when it was picked before the menu opened.
-  useEffect(() => {
-    const row = tabs.current,
-      on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!row || !on) return;
-    const left = on.offsetLeft - row.offsetLeft;
-    if (left < row.scrollLeft || left + on.offsetWidth > row.scrollLeft + row.clientWidth)
-      row.scrollLeft = left - (row.clientWidth - on.offsetWidth) / 2;
-  }, [view?.id]);
 
   const hold = useHold(
     () => views.setAutosave(!auto),
@@ -57,7 +48,7 @@ export function ViewBar({ views }: { views: Views }) {
 
   return (
     <div className="view-bar">
-      <div className="view-tabs" ref={tabs} role="group" aria-label="Views">
+      <TabRow picked={view?.id}>
         {all.map((v) => {
           const unsaved = views.unsaved(v.id);
           return (
@@ -85,7 +76,7 @@ export function ViewBar({ views }: { views: Views }) {
             <TbPlus size={13} /> New view
           </Chip>
         )}
-      </div>
+      </TabRow>
 
       {naming ? (
         <form
@@ -109,24 +100,30 @@ export function ViewBar({ views }: { views: Views }) {
       ) : (
         view && (
           <div className="view-row">
-            <Chip
+            <Button
+              small
+              icon={auto ? TbRefresh : TbDeviceFloppy}
               on={auto}
               // Not `disabled`: it can still be held.
               aria-disabled={!auto && !edited}
               className="save"
-              title={auto ? 'Changes are saved to this view as you make them' : `Save the changes to “${view.name}”`}
+              label={auto ? 'Autosave: changes are saved to this view as you make them' : `Save to “${view.name}”`}
               {...hold}
-            >
-              {auto ? <TbRefresh size={14} /> : <TbDeviceFloppy size={14} />} {auto ? 'Autosave' : 'Save'}
-            </Chip>
+            />
             {!auto && edited && (
               <>
-                <Chip onClick={() => setNaming({ as: 'new', name: '' })}>
-                  <TbPlus size={14} /> Save as new
-                </Chip>
-                <Chip onClick={views.undo} title="Back to the view as it was saved">
-                  <TbArrowBackUp size={14} /> Undo
-                </Chip>
+                <Button
+                  small
+                  icon={TbPlus}
+                  label="Save as a new view"
+                  onClick={() => setNaming({ as: 'new', name: '' })}
+                />
+                <Button
+                  small
+                  icon={TbArrowBackUp}
+                  label="Undo: back to the view as it was saved"
+                  onClick={views.undo}
+                />
               </>
             )}
             <span className="gap" />
@@ -206,6 +203,78 @@ export function ViewBar({ views }: { views: Views }) {
         </div>
       )}
       {error && <p className="hint">{error}</p>}
+    </div>
+  );
+}
+
+/** The width of the fade at a side with more tabs (`.more-tabs` in ViewBar.css). */
+const FADE = 44;
+
+/**
+ * The row of tabs: it scrolls sideways, by finger, wheel or the arrow that shows, over a fade, at a side with more.
+ */
+function TabRow({ picked, children }: { picked?: string; children: ReactNode }) {
+  const tabs = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+
+  // The picked tab in sight, also when it was picked before the menu opened.
+  useEffect(() => {
+    const row = tabs.current,
+      on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !on) return;
+    const left = on.offsetLeft - row.offsetLeft;
+    // Clear of the fades too (ViewBar.css); at the ends of the row there are none, and it can't scroll further.
+    if (left < row.scrollLeft + FADE || left + on.offsetWidth > row.scrollLeft + row.clientWidth - FADE)
+      row.scrollLeft = left - (row.clientWidth - on.offsetWidth) / 2;
+  }, [picked]);
+
+  useEffect(() => {
+    const row = tabs.current!;
+    const look = () => {
+      const left = row.scrollLeft > 1,
+        right = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+    };
+    // An ordinary wheel only goes up and down. React's own onWheel can't keep the menu from scrolling with it.
+    const wheel = (e: WheelEvent) => {
+      if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      row.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY;
+    };
+    look();
+    row.addEventListener('scroll', look, { passive: true });
+    row.addEventListener('wheel', wheel, { passive: false });
+    // The row's own width, and that of its tabs (a view added, renamed or edited).
+    const size = new ResizeObserver(look);
+    size.observe(row);
+    for (const tab of row.children) size.observe(tab);
+    return () => {
+      row.removeEventListener('scroll', look);
+      row.removeEventListener('wheel', wheel);
+      size.disconnect();
+    };
+  }, [Children.count(children), picked]);
+
+  const go = (dir: -1 | 1) =>
+    tabs.current?.scrollBy({ left: dir * tabs.current.clientWidth * 0.7, behavior: 'smooth' });
+  // The arrows are for the mouse: the keyboard and screen readers have the tabs themselves.
+  const arrow = (side: 'left' | 'right') => (
+    <Button
+      icon={side === 'left' ? TbChevronLeft : TbChevronRight}
+      label={`More views to the ${side}`}
+      className={`more-tabs ${side} ${more[side] ? 'shown' : ''}`}
+      tabIndex={-1}
+      aria-hidden
+      onClick={() => go(side === 'left' ? -1 : 1)}
+    />
+  );
+  return (
+    <div className="view-tabs-row">
+      <div className="view-tabs" ref={tabs} role="group" aria-label="Views">
+        {children}
+      </div>
+      {arrow('left')}
+      {arrow('right')}
     </div>
   );
 }

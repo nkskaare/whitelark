@@ -35,6 +35,42 @@
     }
   }
 }
+/* More tabs that way: they fade out under a small arrow. Above the row's line, which goes on. */
+.view-tabs-row {
+  position: relative;
+  min-width: 0;
+  .more-tabs {
+    position: absolute;
+    top: 0;
+    bottom: var(--bw);
+    width: 44px;
+    height: auto;
+    border: none;
+    border-radius: 0;
+    color: var(--fg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease-out;
+    > svg {
+      width: 16px;
+      height: 16px;
+    }
+    &.shown {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    &.left {
+      left: 0;
+      justify-items: start;
+      background: linear-gradient(to right, var(--bg) 40%, transparent);
+    }
+    &.right {
+      right: 0;
+      justify-items: end;
+      background: linear-gradient(to left, var(--bg) 40%, transparent);
+    }
+  }
+}
 .view-row,
 .view-more {
   display: flex;
@@ -60,8 +96,7 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   &[aria-disabled="true"] {
-    color: var(--muted);
-    border-color: var(--soft);
+    opacity: 0.35;
     cursor: default;
   }
 }

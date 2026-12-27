@@ -18,7 +18,7 @@ export function useSwipe(onDone: () => void, far = 60, dir: -1 | 1 = -1) {
         swiped.current = false;
         // Sliders and fields keep their own sideways drags (a range handle pulled right must not close the drawer).
         // So does a row that scrolls sideways (the view tabs).
-        if ((e.target as HTMLElement).closest('input, select, textarea, .view-tabs')) return;
+        if ((e.target as HTMLElement).closest('input, select, textarea, .view-tabs-row')) return;
         if (e.pointerType === 'touch') start.current = { x: e.clientX, y: e.clientY, on: false };
       },
       onClickCapture: (e: React.MouseEvent) => {
