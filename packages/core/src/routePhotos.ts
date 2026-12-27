@@ -95,3 +95,42 @@ export function photosAlong<P extends RoutePhoto>(line: LatLon[], photos: P[]): 
     .sort((a, b) => (a.sort === b.sort ? 0 : a.sort - b.sort))
     .map(({ photo, at, d }) => ({ photo, ...(at && { at }), ...(d !== undefined && { d }) }));
 }
+
+// ---- On a server (services/accounts/src/photos.ts), where one is set up for it ----
+
+/** `waiting` until the scanner, a program of its own, has looked at it. Only `clear` ones may ever be shown to others. */
+export type PhotoState = 'waiting' | 'clear' | 'refused';
+
+/** What the server is told of a photo: never when it was taken. */
+export type PhotoFacts = Omit<RoutePhoto, 'id' | 'taken'>;
+/** One of the user's own, as the server has it. `route`: the user's route it is on. */
+export type StoredPhoto = PhotoFacts & { id: string; route: string; state: PhotoState };
+
+/** Bytes: of each picture, and of all in one account. */
+export const PHOTO_BYTES = { large: 2_000_000, small: 100_000, account: 200_000_000 } as const;
+
+/** What came over the network, with nothing but the fields we know; undefined when it isn't what is known of a photo. */
+export function readPhotoFacts(v: unknown): PhotoFacts | undefined {
+  if (typeof v !== 'object' || v === null) return;
+  const { caption, at, pass, heading, width, height } = v as Record<string, unknown>;
+  const within = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && n >= min && n <= max;
+  const side = (n: unknown): n is number => Number.isInteger(n) && within(n, 1, PHOTO_LIMITS.large);
+  if (!side(width) || !side(height)) return;
+  if (caption !== undefined && (typeof caption !== 'string' || caption.length > PHOTO_LIMITS.caption)) return;
+  if (pass !== undefined && !within(pass, 0, 1e8)) return;
+  if (heading !== undefined && !within(heading, 0, 360)) return;
+  let place: LatLon | undefined;
+  if (at !== undefined) {
+    const { lat, lon } = (at ?? {}) as Record<string, unknown>;
+    if (!within(lat, -90, 90) || !within(lon, -180, 180)) return;
+    place = { lat, lon };
+  }
+  return {
+    ...(caption && { caption }),
+    ...(place && { at: place }),
+    ...(pass !== undefined && { pass }),
+    ...(heading !== undefined && { heading }),
+    width,
+    height,
+  };
+}

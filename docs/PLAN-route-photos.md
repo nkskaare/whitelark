@@ -1,8 +1,8 @@
 # Plan: descriptions and photos on routes
 
 Status: confirmed by the maintainer 2026-12-27. **Steps 2 and 3 are built:** descriptions, and photos on your own routes, kept on the
-device. Nothing of photos is on a server. That stays off in the cloud until scanning is in place, which is a program of its own
-("Scanning and moderation"). Step 1, trying real phones, is still to do.
+device. **The server's part of step 4 is built and off:** the app doesn't use it yet.
+It stays off in the cloud until scanning is in place, which is a program of its own ("Scanning and moderation"). Step 1, trying real phones, is still to do.
 
 Say more about a route than its line can: a proper description, and photos that show where along the way they were taken. For your own
 routes first, then for shared ones (`docs/PLAN-sharing.md`, which left photos out).
@@ -89,11 +89,14 @@ A photo tells more than a line: where, when, with what, and who is in it.
 - **On the device:** the pictures, and what is known of each, together in IndexedDB (`route/photoStore.ts`), not in the synced route:
   while photos aren't synced, other devices would list some they can't show, and the server would get the spots. Works offline.
 - **On the server:** a bucket of its own, `whitelark-photos`, that only the accounts Worker reaches. Never the public one with weather and maps. In the
-  EU, as the database. Locally the SeaweedFS we have. Off unless the bucket is set, so a self-hosted stack chooses.
+  EU, as the database. Bound to the Worker (R2), so there are no keys; locally Wrangler keeps it beside the database, as anyone can read our SeaweedFS.
+  The endpoints, and how to turn it on: `services/accounts/README.md`, "Photos".
 - **Shared photos** are copies under a random name, read through the Worker at `/api/routes/user/photo/<id>/<size>` and kept five minutes, so
   that one taken down is gone soon.
-- **Deleting:** the database can't delete from a bucket along with a row. What is to go is put on a list in the same statement, and cleared from the
-  bucket right after, and again daily if that failed. Deleting an account clears its photos the same way.
+- **When it was taken is never sent.** The app works out the pass from it first, and sends that.
+- **Deleting:** the database can't delete from a bucket along with a row. It puts what is to go on a list by itself (triggers), also when the route or the
+  account goes, and the list is cleared right after, and daily for what failed. When a deleted route comes back, by an edit on another device,
+  its photos on the server don't.
 - **"Download my data"** gets the pictures too, so it becomes a zip file.
 
 ### Limits and cost
@@ -108,7 +111,7 @@ Photos from strangers are the biggest step up in what must be looked after. The 
 from the Worker and the app**, by a program of their own. So the two agree on little, and neither knows how the other works:
 
 - **Every photo sent to a server starts as `waiting`.** Only the scanner makes it `clear` or `refused`. Nothing else can, and there is no
-  time after which a waiting one passes: with the scanner down, photos wait.
+  time after which a waiting one passes: with the scanner down, photos wait. A refused one is for nobody, its owner included.
 - **Only `clear` photos are ever answered to anyone but their owner.** The Worker checks this on each read, in one place, with a test
   for each state.
 - **The scanner asks, the Worker doesn't call it.** With a key of its own it can list what waits, read a picture and give its verdict, and
@@ -118,7 +121,8 @@ from the Worker and the app**, by a program of their own. So the two agree on li
 - **It can't be turned on without:** `PHOTOS=on` is refused at deploy, as `SHARING=on` is without `MODERATORS`, unless the scanner's
   key is set.
 
-Still to be found out, for the scanner's own plan: which tools (known pictures of child abuse, nudity, violence), what the law asks of us, and
+Still to be found out, for the scanner's own plan: which tools (known pictures of child abuse, nudity, violence), what the law asks of us (also whether a
+refused picture must be deleted or kept as evidence; now it stays, unseen, until its owner deletes it), and
 who looks at what a machine is unsure of. This belongs with the legal check that `docs/PLAN-sharing.md` asks for.
 
 ## Decisions
@@ -141,7 +145,9 @@ Each can ship alone.
 1. **Try real photos:** from an iPhone and an Android phone, in the browser and the iPhone app. Fill in the table above.
 2. ✅ **Description** on your own routes, taken along when sharing, in and out of GPX.
 3. ✅ **Photos on your own routes, on the device:** adding, placing, moving, the marks on map and profile, the row and the viewer.
-4. **Sync of photos:** the bucket, the states and the scanner's way in, the limits, deleting, the export. Off in the cloud.
+4. **Sync of photos.** Off in the cloud.
+   - ✅ The server: the bucket, the states and the scanner's way in, the limits, deleting, what is known of them in the export.
+   - The app: sending and fetching, what it says of a photo that waits or was refused, the pictures in "Download my data", `PRIVACY.md`.
 5. **Shared photos:** picking, the cut ends, the reports, the rules and the privacy note. Not live before the scanner and the legal check.
 
 ## Not in this plan

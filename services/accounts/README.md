@@ -18,7 +18,10 @@ address and one cookie. This Worker has no public address.
 - `src/reports.ts`: reports on shared routes and on people (`POST /api/account/report`, open to anyone) and the moderators' list
   (`POST /api/account/moderate`). `MODERATORS`: the e-mail addresses of the accounts that may use it, comma-separated; they get a
   mail once a day at most.
-- `src/picture.ts`: checks an uploaded avatar picture, and takes out all but the picture itself.
+- `src/photos.ts`: photos on people's own routes (`POST /api/account/photos/<list|add|change|remove|picture>`, "Photos" below). Off unless
+  `PHOTOS=on`, and the app doesn't use it yet. `src/upload.ts` reads a new one.
+- `src/scan.ts`: the way in for the scanner (`/api/account/scan/…`, "The scanner" below).
+- `src/picture.ts`: checks an uploaded picture, and takes out all but the picture itself.
 - `src/limits.ts`: how often something may be asked, counted under a keyed hash.
 - `src/log.ts`: a line for each answer that failed (`packages/log`), without who asked or an address.
 - `src/mail.ts`: sending the code, behind a port: `cloudflare` (Cloudflare Email Service) or `log`, which prints it.
@@ -59,6 +62,8 @@ SHARING=on
 MODERATORS=<e-mail addresses of the accounts that look after it, comma-separated>
 ```
 
+For photos on routes: "Photos" below.
+
 Without Docker: `pnpm --filter @whitelark/accounts migrate:local` once, then the `worker-accounts` entry in
 `.claude/launch.json` (port 8798) runs both Workers with the service binding, as Cloudflare does. `app-accounts` is the app
 against it.
@@ -89,3 +94,37 @@ Sharing routes is a choice of its own: `SHARING=on` and `MODERATORS` in `infra/.
 
 Then `pnpm deploy:web` as before: with `ACCOUNTS_DB_ID` set it updates the tables, deploys this Worker, and then the main
 one bound to it. Without it, only the main Worker is deployed, without accounts.
+
+## Photos
+
+Built, but off: **don't turn it on before a scanner runs** (`docs/PLAN-route-photos.md`, "Scanning and moderation"). There is none yet, and the app
+doesn't send photos yet either. Without a scanner's key of at least 32 characters every answer is a 404, whatever `PHOTOS` says.
+
+What is known of a photo is in the database. Its two pictures are in a bucket that only this Worker reaches (`PHOTOS_BUCKET`), under a random name
+that doesn't say whose they are. It is a bucket of Cloudflare's kind (R2), bound to the Worker, so there are no keys to it. Locally Wrangler keeps it in
+`.wrangler/state`, next to the database, and not in the stack's `storage`, which anyone who reaches it can read.
+
+A deleted photo's pictures go too, also when its route or account is deleted: the database puts them on a list by itself (`photos_gone`), and the list is
+cleared right after, and daily for what failed. `PHOTOS=off`, for a copy that had photos, closes everything but that clearing.
+
+- **In Docker Compose:** `PHOTOS=on` and `PHOTOS_SCANNER_KEY` (`openssl rand -hex 32`) in `infra/.env`.
+- **On Cloudflare:** the bucket, in the EU, which can't be changed later:
+  `pnpm --filter @whitelark/accounts exec wrangler r2 bucket create whitelark-photos --jurisdiction eu`. The key as a secret:
+  `pnpm --filter @whitelark/accounts exec wrangler secret put PHOTOS_SCANNER_KEY`. Then `PHOTOS=on` in `infra/.env`. The deploy stops if either is
+  missing.
+
+### The scanner
+
+A program apart from this one looks at each photo. It asks; this Worker never calls it. Every request has `Authorization: Bearer <PHOTOS_SCANNER_KEY>`.
+
+| Request                                      | Answer                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /api/account/scan/waiting?after=<key>`  | `{ "photos": [{ "key", "hash" }] }`: up to 100 that wait, by key. Ask again after the last one until it is empty |
+| `GET /api/account/scan/picture/<key>/<size>` | The JPEG, `large` or `small`, while it waits. **Look at both:** they can be different pictures                   |
+| `POST /api/account/scan/verdict`             | Takes `{ "key", "hash", "verdict": "clear" or "refused" }`. 409: no such photo, or it no longer waits            |
+
+- `hash` is the SHA-256 of the large picture's bytes followed by the small one's: the verdict is for those.
+- Unsure, or something failed: say nothing, and the photo waits.
+- `clear` only works on one that waits. `refused` also works later, on one that was clear, and can't be taken back.
+- It is never told whose a photo is, where it was taken or its caption.
+- A waiting photo can be seen by its owner alone; a refused one by nobody. Its pictures stay in the bucket until the owner deletes it.

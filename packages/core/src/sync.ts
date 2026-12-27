@@ -4,6 +4,7 @@
 import type { LatLon } from './domain';
 import type { Profile } from './profile';
 import type { Report } from './report';
+import type { StoredPhoto } from './routePhotos';
 import type { SharedRoute } from './sharedRoute';
 import type { LibraryRoute, RouteCredit, RouteMeta } from './routeLibrary';
 
@@ -128,6 +129,8 @@ export type AccountExport = {
   sharing: { strikes: number; stopped: boolean };
   /** What this account reported. */
   reports: (Report & { at: string })[];
+  /** What is known of the photos on their routes; the pictures are asked for one by one. */
+  photos: StoredPhoto[];
   routes: ExportedItem[];
   views: ExportedItem[];
   hearts: ExportedItem[];

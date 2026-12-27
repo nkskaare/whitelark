@@ -1,23 +1,28 @@
 // The accounts Worker, asked by the main one (services/edge) for /api/account: signing in with an e-mail address and a code,
 // sync, hearts, tags and export; and for /api/routes/user: the routes people share. Only the library's endpoints we use are open.
 import { readSyncRequest, SYNC_LIMITS, type AccountExport } from '@whitelark/core/src/sync';
+import { readPhotoFacts } from '@whitelark/core/src/routePhotos';
 import { PICTURE, readProfileChange } from '@whitelark/core/src/profile';
 import { readModeratorAct, readReport, REPORT_LIMITS } from '@whitelark/core/src/report';
 import { readSharedWords, readShareDraft, SHARED_SOURCE } from '@whitelark/core/src/sharedRoute';
 import { ROUTE_ZOOM } from '@whitelark/core/src/routeLibrary';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
+import { error, tooMany } from './answers';
 import { BASE, makeAuth } from './auth';
 import { d1Everyone } from './everyone';
 import { d1Items } from './items';
 import { forgetOld, take, type Limit } from './limits';
 import { endpointOf, log, setLevel } from './log';
 import { mailSender, type MailEnv, type MailSender } from './mail';
+import { d1Photos, isSize } from './photos';
 import { cleanPicture } from './picture';
 import { d1Profiles } from './profiles';
 import { d1Reports } from './reports';
+import { photosOf, scan } from './scan';
 import { d1Shared, hasAddress } from './shared';
 import { d1Standing } from './standing';
+import { isPhotoId, readUpload } from './upload';
 
 /** `ACCOUNTS_ORIGINS`: the addresses the app is served from, comma-separated, the web address first. Without a secret and mail: no accounts. */
 export type Env = MailEnv & {
@@ -30,15 +35,11 @@ export type Env = MailEnv & {
   SHARING?: string;
   /** The e-mail addresses of the accounts that look after shared routes, comma-separated. */
   MODERATORS?: string;
-};
-
-const error = (status: number, message: string, code?: string) =>
-  Response.json({ error: message, code }, { status, headers: { 'Cache-Control': 'no-store' } });
-
-const tooMany = (wait: number) => {
-  const res = error(429, 'too many tries');
-  res.headers.set('Retry-After', String(wait));
-  return res;
+  /** 'on': photos on one's own routes are kept here, once there is a scanner. 'off': no longer, but deleted ones are still cleared. */
+  PHOTOS?: string;
+  PHOTOS_BUCKET?: R2Bucket;
+  /** What the scanner signs in with (scan.ts), 32 characters or more. */
+  PHOTOS_SCANNER_KEY?: string;
 };
 
 /** Where the iOS app's page says it is from (Capacitor). */
@@ -58,6 +59,10 @@ const SHARED_USER: Limit = { name: 'shared-user', max: 240, seconds: HOUR };
 const SHARE_NEW: Limit = { name: 'share-new', max: 10, seconds: 24 * HOUR };
 /** Characters in a request to share: SHARE_LIMITS' points and words, with room. */
 const SHARE_REQUEST = 150_000;
+
+/** Per account. A new device asks for every picture there is, in both sizes. */
+const PHOTO_USER: Limit = { name: 'photo-user', max: 3000, seconds: HOUR };
+const PHOTO_NEW: Limit = { name: 'photo-new', max: 600, seconds: 24 * HOUR };
 
 const REPORT_USER: Limit = { name: 'report-user', max: 30, seconds: 24 * HOUR };
 const REPORT_SENDER: Limit = { name: 'report-sender', max: 10, seconds: 24 * HOUR };
@@ -171,6 +176,53 @@ export const accounts = new Hono<{ Bindings: Env }>()
       });
     });
   })
+  // The signed-in user's photos: what is known of them all, a new one (a form, upload.ts), what is known of one changed, or one gone.
+  .post('/photos/:act{list|add|change|remove}', (c) => {
+    const on = photosOf(c.env);
+    if (!on) return error(404, 'no photos here');
+    return forUser(c, PHOTO_USER, async ({ db, secret, who: { user } }) => {
+      const store = d1Photos(db),
+        act = c.req.param('act');
+      if (act === 'list') return Response.json({ photos: await store.of(user.id) });
+      if (act === 'add') {
+        const wait = await take(db, secret, PHOTO_NEW, user.id);
+        if (wait) return tooMany(wait);
+        const photo = await readUpload(c.req.raw);
+        if (photo === 'large') return error(413, 'too large', 'PHOTO_LARGE');
+        if (!photo) return error(400, 'not a photo we can keep', 'PHOTO_INVALID');
+        const not = await store.add(on.bucket, user.id, photo);
+        c.executionCtx.waitUntil(clearPhotos(c.env));
+        if (not === 'full') return error(409, 'no more room', 'PHOTOS_FULL');
+        if (not === 'gone') return error(409, 'its route is deleted', 'ROUTE_GONE');
+        if (not === 'other') return error(409, 'another photo has that id', 'PHOTO_INVALID');
+        return Response.json({ ok: true });
+      }
+      const body = parsed(await c.req.text()) as { id?: unknown } | null | undefined;
+      if (!isPhotoId(body?.id)) return error(400, 'which photo?');
+      if (act === 'remove') {
+        await store.remove(user.id, body.id);
+        c.executionCtx.waitUntil(clearPhotos(c.env));
+        return Response.json({ ok: true });
+      }
+      const facts = readPhotoFacts(body);
+      if (!facts) return error(400, 'not what is known of a photo', 'PHOTO_INVALID');
+      return (await store.change(user.id, body.id, facts)) ? Response.json({ ok: true }) : error(404, 'no such photo');
+    });
+  })
+  // One of their pictures. A POST, as only our own pages can ask then.
+  .post('/photos/picture', (c) => {
+    const on = photosOf(c.env);
+    if (!on) return error(404, 'no photos here');
+    return forUser(c, PHOTO_USER, async ({ db, who }) => {
+      const { id, size } = (parsed(await c.req.text()) ?? {}) as Record<string, unknown>;
+      if (!isPhotoId(id) || !isSize(size)) return error(400, 'which photo?');
+      const picture = await d1Photos(db).picture(on.bucket, who.user.id, id, size);
+      return picture
+        ? new Response(picture, { headers: { 'Content-Type': 'image/jpeg' } })
+        : error(404, 'no such photo');
+    });
+  })
+  .route('/scan', scan)
   // Everything we keep about the signed-in user. A POST, as sync is: only our own pages can ask.
   .post('/export', (c) =>
     forUser(c, EXPORT_USER, async ({ db, who }) => {
@@ -179,8 +231,9 @@ export const accounts = new Hono<{ Bindings: Env }>()
         store = d1Shared(db),
         shared = await store.of(who.user.id),
         sharing = await store.standing(who.user.id),
-        reports = await store.reported(who.user.id);
-      return Response.json({ ...items, profile, shared, sharing, reports } satisfies AccountExport);
+        reports = await store.reported(who.user.id),
+        photos = await d1Photos(db).of(who.user.id);
+      return Response.json({ ...items, profile, shared, sharing, reports, photos } satisfies AccountExport);
     }),
   )
   // For anyone, signed in or not: only the number.
@@ -233,6 +286,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
       )),
     );
     if (failed) return error(502, 'the mail was not sent');
+    if (path === '/delete-user') c.executionCtx.waitUntil(clearPhotos(c.env));
     res.headers.set('Cache-Control', 'no-store');
     // Only the iOS app needs the token; on the web the cookie does it, out of reach of the page's own scripts.
     if (c.req.header('Origin') !== APP_ORIGIN) res.headers.delete('set-auth-token');
@@ -283,6 +337,11 @@ export default {
     const shared = `${new URL(req.url).pathname}/`.startsWith(`${SHARED_ROUTES}/`);
     return (shared ? everyone : accounts).fetch(req, env, ctx);
   },
+  /** Once a day (wrangler.jsonc). */
+  scheduled(_, env, ctx) {
+    setLevel(env.LOG_LEVEL);
+    ctx.waitUntil(clearPhotos(env));
+  },
 } satisfies ExportedHandler<Env>;
 
 async function answer(auth: ReturnType<typeof makeAuth>, req: Request): Promise<[BodyInit | null, ResponseInit]> {
@@ -296,6 +355,14 @@ type Asker = Omit<Asked, 'who'> & { who?: Who };
 
 /** Written by the main Worker, the only one that reaches this one (services/edge/src/accounts.ts). */
 const senderOf = (c: Context<{ Bindings: Env }>) => c.req.header('X-Whitelark-Sender') ?? 'unknown';
+
+/** The pictures of deleted photos, out of the bucket: after each change, and daily for what failed. Also while photos are off. */
+async function clearPhotos({ ACCOUNTS_DB: db, PHOTOS_BUCKET: bucket }: Env) {
+  if (!db || !bucket) return;
+  await d1Photos(db)
+    .clearGone(bucket)
+    .catch((err) => log.error('the pictures of deleted photos are still there', { err }));
+}
 
 /** A mail to the moderators when there are reports they don't know of, once a day at most. Never in the way of an answer. */
 async function tellModerators(env: Env, db: D1Database, secret: string) {
