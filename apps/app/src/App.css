@@ -39,16 +39,11 @@
   font-size: 11px;
   color: var(--muted);
 }
-.weather-settings {
-  border-top: var(--bw) solid var(--line);
-  margin-top: 10px;
-  padding-top: 10px;
-  display: flex;
-  flex-direction: column;
+.weather-row {
+  flex-wrap: nowrap;
   gap: 8px;
-  align-items: flex-start;
-  .row {
-    margin-top: 0;
-    align-self: stretch;
+  > .btn-group {
+    flex: 1;
+    min-width: 0;
   }
 }

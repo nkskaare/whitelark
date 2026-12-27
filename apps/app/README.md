@@ -32,7 +32,7 @@ To skip the disclaimer while developing, start with `VITE_DISCLAIMER=off pnpm de
   folder `<id>.conditions`; "Update weather" fetches the latest run. In pack mode every read of the conditions API answers
   from that folder (`setPackConditions` in `data/conditions.ts`): the map's weather and daily tiles, wind aloft, the
   avalanche parts, and the point card's cells, cut out of the pack's tiles as the service cuts them (core's
-  `cellsFor`). The model picker offers the pack's model only, and no stations show.
+  `cellsFor`). Auto takes the pack's model, and no stations show.
   The offline panel (`OfflinePanel.tsx`) makes one: "New offline area" draws a box over the map in sight
   (`map/packBox.ts`: corner handles to change it, the middle one to move it; on a phone the panel folds away), and
   shows the size at each detail level against the limit (core's `planPack`), the forecast model, the maps' credits,
@@ -95,7 +95,7 @@ Shared parts: `ui/Rail.tsx`, `ui/Button.tsx` (`Button`, `ButtonGroup`, `Segmente
 bar). Each component has its CSS file next to it; `styles.css` is only the base. Plans: `docs/PLAN-rails.md`, `PLAN-sidebar.md`,
 `PLAN-mobile.md`, `PLAN-phone-sheet.md`, `PLAN-sheet-pages.md`, `PLAN-consolidate.md`, `PLAN-css-split.md`.
 
-**Time** is the main control. Past hours (hatched) show history and the snow model, future hours the chosen model. With
+**Time** is the main control. Past hours (hatched) show history and the snow model, future hours the best model for the place. With
 history on, now is in the middle of the track, and the past gets narrower and coarser with age: it stops at every hour
 for the last 2 days, every 3 hours to 7 days, every 6 hours before that (heavy lines mark the changes). Its ruler
 (`ui/TrackTicks.tsx`) has a line per day and shorter ones at 12, 6, 3 and 1 hours, as far as the track stops there and
@@ -226,7 +226,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 - **Names and signs over imagery** (`names` in the view, off by default): the names, heights and signs of the maps we
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
   core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is among
-  the map features, over satellite and only where such a map is in view (Sweden, Austria, Italy, France); not in pack mode.
+  the map features, over satellite and only where such a map is in view (Norway, Sweden, Austria, Italy, France); not in pack mode.
 - **Views** (`views.ts`; `docs/PLAN-one-menu.md`): base map, layers, opacities, wind style, model and avalanche insight, as tabs at
   the top of the menu (`ui/ViewBar.tsx`). Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New
   snow). What you change is an edit to the picked view (`useViews.ts`): a `*` on its tab until you save it, save it as a new

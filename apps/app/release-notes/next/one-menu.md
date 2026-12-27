@@ -5,3 +5,4 @@
 - A view no longer moves the map or changes the theme. To have it go to a place, pick "Go to this place" in its menu.
 - Routes show on the map from the start for new users.
 - Two base maps: Topo and Satellite, each with the best map of every country. Grey is now a colour of the topo map, under Opacity and colour. Picking a single provider's map, and Switzerland's winter map, are gone for now.
+- The weather model is always the best one for where the map is. Wind direction is a button beside the weather layers.

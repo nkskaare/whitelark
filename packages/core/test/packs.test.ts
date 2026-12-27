@@ -48,12 +48,19 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'swisstopo',
     'lantmateriet-topo',
     'kartverket',
+    'kartverket-n50',
   ]);
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(8.5, 60.9, 8.51, 60.91), 14)];
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
-    [['kartverket', 'whole']],
+    [
+      ['kartverket', 'whole'], // for packs: online our drawing keeps it out (tileUnder)
+      ['kartverket-n50', 'whole'],
+    ],
   );
+  const s = mercatorRange(box(15.6, 78.2, 15.61, 78.21), 12); // Longyearbyen: past our drawing
+  const svalbard = tileLayers(basemap('topo'), 12, s.x0, s.y0).map((t) => t.layer.map.id);
+  assert.ok(svalbard.includes('kartverket') && !svalbard.includes('kartverket-n50'), svalbard.join());
 });
 
 test('under a map we draw ourselves no other map shows, unless ours is missing; a pack still has them', () => {
@@ -78,7 +85,8 @@ test('under a map we draw ourselves no other map shows, unless ours is missing; 
   assert.equal(relief('bev-topo'), undefined);
   assert.deepEqual(names('igmi'), []);
   assert.deepEqual(names('bev', OTZTAL), ['bev-topo-14 part'], 'cut at the border, by its own country only');
-  assert.equal(names('kartverket'), undefined);
+  const hemsedal = mercatorBox(13, 4290, 2360);
+  assert.deepEqual(names('kartverket', hemsedal), ['kartverket-n50 whole']);
   assert.ok(packTileLayers(basemap('topo'), 13, 4356, 2872).some((t) => t.layer.map.id === 'bev'));
 });
 

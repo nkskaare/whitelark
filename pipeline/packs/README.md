@@ -76,7 +76,7 @@ uv run build_kartverket_map.py --bbox 8.2 61.5 8.6 61.7    # a try: only the blo
 Vector tiles from Kartverket's open data (CC BY 4.0), in `cache/kartverket-n50.pmtiles`: zooms 4–10 from N1000, N500 and
 N250, and zooms 11–14 from N50, contour lines every 5 m made from the 1 m terrain model (DTM1, read at 4 m, which its
 files hold too), and marked winter routes. The app draws it as Italy's; its map file is
-`packages/core/src/maps/norway/kartverket-data.ts`. Picked by name only, not in Auto.
+`packages/core/src/maps/norway/kartverket-data.ts`. It is the map of Norway in Auto.
 
 The terrain is never on disk: each square is
 read into memory and made into contour lines, kept in `cache/kartverket/lines/` (3.2 GB). The map is made in blocks, kept in

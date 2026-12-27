@@ -18,8 +18,8 @@ import { SwisstopoOrtho } from './switzerland/swisstopo-ortho';
 import type { MapClass, MapSource, MapKeys } from './types';
 
 export const MAP_CLASSES: MapClass[] = [
+  KartverketData, // our own drawing of Norway, over Kartverket's own map, which shows on Svalbard and where ours is missing
   Kartverket,
-  KartverketData, // a trial, picked by name only
   Lantmateriet, // our own drawing of its data, under Kartverket, which is empty past Norway
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   IgnData, // our own drawing of France

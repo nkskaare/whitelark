@@ -5,6 +5,11 @@
   display: grid;
   gap: 6px;
 }
+/* No view picked, so no row under the tabs: their line is the header's too. */
+.dock-body > header:has(.view-tabs-row:last-child) {
+  border-bottom: none;
+  padding-bottom: 0;
+}
 /* The line under the tabs is the row's own, so that it stays while they scroll; the picked tab covers it. */
 .view-tabs {
   position: relative;

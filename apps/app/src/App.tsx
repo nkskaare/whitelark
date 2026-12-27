@@ -39,7 +39,7 @@ import {
   sharedAsLibrary,
   SHARED_SOURCE,
 } from '@whitelark/core';
-import { TbCloudComputing, TbCube3dSphere, TbPointFilled, TbSearch, TbSettings, TbWifiOff } from 'react-icons/tb';
+import { TbCube3dSphere, TbPointFilled, TbSearch, TbSettings, TbWifiOff } from 'react-icons/tb';
 import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControls } from './map/MapView';
@@ -195,6 +195,10 @@ function useNarrow() {
 
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T | null) ?? fallback;
 
+/** Does a model's forecast lack a weather layer? */
+const lacks = (g: WeatherGrid, id: WeatherLayerId) =>
+  isGridField(id) && [FIELDS[id].hourly, FIELDS[id].second?.hourly].some((v) => v && !g.values[v]);
+
 /** The area's bundle with the cells read around a point or route in place of its grids, and the model's grid there. */
 function withCells<B extends { weather: WeatherGrid[] }>(
   bundle: B | undefined,
@@ -232,7 +236,6 @@ export function App() {
     () => (insight ? look.layers : { ...look.layers, danger: false, observations: false, regions: false }),
     [insight, look.layers],
   );
-  const setModelId = (modelId: string) => set({ modelId });
   // A layer picked: its button remembers it as the option to show next time.
   const setField = (field: WeatherLayerId | null) =>
     setLook((l) => {
@@ -526,7 +529,11 @@ export function App() {
     return [...out.values()];
   }, [manifest, bundle, packWeather]);
   const autoModel = pickSource('weather', mapAt, (id) => models.some((m) => m.id === id))?.id;
-  const modelId = look.modelId === AUTO_MODEL ? (autoModel ?? models[0]?.id ?? '') : look.modelId;
+  // A layer that model doesn't have comes from one that does.
+  const autoGrid = bundle?.weather.find((g) => g.model.id === autoModel);
+  const otherModel =
+    field && autoGrid && lacks(autoGrid, field) ? bundle?.weather.find((g) => !lacks(g, field))?.model.id : undefined;
+  const modelId = look.modelId === AUTO_MODEL ? (otherModel ?? autoModel ?? models[0]?.id ?? '') : look.modelId;
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
 
   // Wind aloft in 3D: over 3D terrain, with the wind direction on.
@@ -797,7 +804,8 @@ export function App() {
       b = bundle?.area.bbox;
     return !cc || !b || (cc[0] >= b.west && cc[0] <= b.east && cc[1] >= b.south && cc[1] <= b.north);
   })();
-  const aloftGrid = aloftTiles ?? (camIn && grid?.aloft ? grid : undefined);
+  // Offline too, another model's where the one in use has none.
+  const aloftGrid = aloftTiles ?? (camIn ? (grid?.aloft ? grid : bundle?.weather.find((g) => g.aloft)) : undefined);
   // The 3D columns stand on the ground arrows' cells, so each ground arrow lifts into its own column.
   const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn, wind);
   // The altitude slider fades in when wind aloft comes on, and out when it goes.
@@ -972,18 +980,11 @@ export function App() {
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
 
-  // What the chosen model can't show: greyed options, with the reason and a model that can (a click switches to it).
   const modelName = (id: string) =>
     models.find((m) => m.id === id)?.name ?? bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
-  const missing = (id: WeatherLayerId): { why: string; fix?: string } | undefined => {
-    const vars = isGridField(id) ? [FIELDS[id].hourly, FIELDS[id].second?.hourly].filter((v) => !!v) : [];
-    const lacks = (g: typeof grid) => vars.some((v) => !g.values[v!]);
-    if (!lacks(grid)) return undefined;
-    return {
-      why: `${grid.model.name} has no ${FIELD_SYMBOLS[id].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`,
-      fix: bundle.weather.find((g) => !lacks(g))?.model.id,
-    };
-  };
+  // Why a layer can't be shown (greyed): no model we have holds it. When only Auto's lacks it, another is used (modelId).
+  const missing = (id: WeatherLayerId): string | undefined =>
+    bundle.weather.some((g) => !lacks(g, id)) ? undefined : `No forecast here has ${FIELD_SYMBOLS[id].label}`;
   const cc = liveCamera?.center,
     b0 = bundle.area.bbox;
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
@@ -991,25 +992,22 @@ export function App() {
   const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
   // The national tiles hold the next two days (ALOFT_HOURS).
   const aloftEnds = aloftTiles?.times.length ? Date.parse(aloftTiles.times[aloftTiles.times.length - 1]) : undefined;
-  const aloftMissing: { why: string; fix?: string } | undefined =
+  const aloftMissing: string | undefined =
     aloftEnds !== undefined && t > aloftEnds
-      ? { why: 'Wind aloft covers the next two days' }
+      ? 'Wind aloft covers the next two days'
       : aloftGrid
         ? undefined
         : aloftLevel !== undefined
           ? aloftLevel > ALOFT_COARSEST
-            ? { why: 'Zoom in to a region to see wind aloft' }
+            ? 'Zoom in to a region to see wind aloft'
             : aloftLoading
-              ? { why: 'Loading wind aloft…' }
+              ? 'Loading wind aloft…'
               : undefined
           : !inArea
-            ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
-            : !grid.aloft
-              ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id }
-              : undefined;
+            ? `Wind aloft offline is only in ${bundle.area.name}`
+            : 'No forecast here has wind aloft';
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon,
-    ObsIcon = OVERLAY_SYMBOLS.observations.icon,
-    WindIcon = OVERLAY_SYMBOLS.arrows.icon;
+    ObsIcon = OVERLAY_SYMBOLS.observations.icon;
 
   const openObs = (o: Observation) => {
     setObs(o);
@@ -1242,7 +1240,7 @@ export function App() {
 
       <Section id="weather" title="Weather layers">
         {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
-        <div className="ibar">
+        <div className="ibar weather-row">
           <Segmented
             className="icons"
             label="Weather layer"
@@ -1253,6 +1251,13 @@ export function App() {
               const g = WEATHER_GROUPS.find((w) => w.id === (id ?? groupNow?.id));
               if (g) pickGroup(g);
             }}
+          />
+          {/* Not one of them: it shows on top of any. */}
+          <Button
+            icon={OVERLAY_SYMBOLS.arrows.icon}
+            on={layers.arrows}
+            label={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
+            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}
           />
         </div>
         {groupNow && (groupNow.options.length > 1 || groupNow.id === 'wind') && (
@@ -1272,15 +1277,11 @@ export function App() {
                       <span>{o.short}</span>
                     </>
                   ),
-                  title: na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label,
+                  title: na ?? label,
                 };
               })}
               onPick={(id) => {
-                if (!id) return;
-                const na = missing(id);
-                if (na && !na.fix) return;
-                if (na?.fix) setModelId(na.fix);
-                setField(id);
+                if (id && !missing(id)) setField(id);
               }}
             />
             {groupNow.id === 'wind' &&
@@ -1294,15 +1295,13 @@ export function App() {
                       on={on}
                       className={na ? 'na' : ''}
                       label={
-                        na
-                          ? `${na.why}${na.fix && !on ? `: click to switch to ${modelName(na.fix)}` : ''}`
-                          : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'
+                        na ??
+                        'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'
                       }
                       onClick={() => {
                         if (on) return set({ wind3d: { ...look.wind3d, on: false } });
-                        if (na && !na.fix) return;
+                        if (na) return;
                         set({
-                          ...(na?.fix ? { modelId: na.fix } : {}),
                           wind3d: { ...look.wind3d, on: true },
                           layers: { ...look.layers, arrows: true, terrain3d: true },
                         });
@@ -1316,7 +1315,7 @@ export function App() {
               })()}
           </div>
         )}
-        {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing.why}</p>}
+        {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing}</p>}
         {groupNow?.id === 'wind' && look.wind3d.on && !aloftMissing && aloftView && aloftModel !== tileModel && (
           <p className="hint">
             Wind aloft from {modelName(aloftModel)} ({modelName(tileModel)} has none)
@@ -1393,33 +1392,6 @@ export function App() {
                   : 'Radar covers the last 2 hours only: move the time slider to now.'}
           </p>
         )}
-        <div className="weather-settings">
-          <Chip
-            on={layers.arrows}
-            title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
-            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}
-          >
-            <WindIcon size={14} /> wind direction
-          </Chip>
-          <div className="row">
-            <TbCloudComputing size={18} title="Forecast model" />
-            <select
-              value={look.modelId === AUTO_MODEL ? AUTO_MODEL : modelId}
-              onChange={(e) => setModelId(e.target.value)}
-              title="Forecast model. Auto: the best model for where the map is"
-            >
-              <option value={AUTO_MODEL}>
-                Auto · {models.find((m) => m.id === autoModel)?.name ?? grid.model.name} here
-              </option>
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                  {m.resolutionKm ? ` · ${m.resolutionKm} km` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
       </Section>
 
       <FeaturesPanel

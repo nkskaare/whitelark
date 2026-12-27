@@ -15,7 +15,7 @@ with the advanced choices still there, folded away.
 - **Topo grey** is mostly the same map with its colour taken out: our own vector maps, OpenTopoMap and Austria's are drawn
   at saturation −1. Only Kartverket and swisstopo have grey tiles of their own.
 - **Vector maps**, ours: Sweden, France and Italy at every zoom, Austria zoomed out (BEV's paper map up close). Norway's
-  is built, but only picked by name, not in Auto. Switzerland has none: there swisstopo's paper map is the map.
+  was built, but only picked by name, until 2026-12-27 (Q). Switzerland has none: there swisstopo's paper map is the map.
 - **Drawn rock** is a trial, on the development server only, in a few small areas.
 - **Routes**: "My routes" is a section of the first menu; the route card has a tab of its own only while a route is open.
   Ready-made routes are a map feature. A new route starts empty from the "+" there.
@@ -66,13 +66,14 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
   winter map, a map of its own with ski routes, goes there too.
 - P. _Decided:_ **drawn rock is a map feature.** Shown only where there is some, and still on the development server
   only.
-- Q. _Later, not in this plan_ (the user): **Norway's vector map becomes the map of Norway** (decision G of `PLAN-norway-map.md`, which waited for a
+- Q. _Done 2026-12-27, but for the packs_ (the user): **Norway's vector map becomes the map of Norway** (decision G of `PLAN-norway-map.md`, which waited for a
   comparison by the user). Kartverket's tiles then leave the picker, but **the code must stay for offline packs**: they hold
   pictures only, so without it Norway has no offline map. Removing it altogether needs packs that hold vector tiles.
 
 **For now** (the user, 2026-12-27): only Topo and Satellite, always Auto. The rows of kinds and sources under them are gone, until
-a better place is found for picking a map (O, and Paper or Vector in L). With them went swisstopo's winter map, and the way to see our
-vector map of Norway, "Kartverket (vector)", which is not in Auto (Q). A saved view with another map gets Topo or Satellite.
+a better place is found for picking a map (O, and Paper or Vector in L). With them went swisstopo's winter map. Topo in Norway
+is our vector map, "Kartverket (vector)" (Q, the same day). The list of weather models is gone too: always Auto, and a layer that
+model lacks comes from one that has it. Wind direction is a button beside the weather layers. A saved view with another map gets Topo or Satellite.
 
 ### Routes
 

@@ -15,6 +15,8 @@ the Alps, a drawing of our own from its open data need not lack anything its pap
   tiles, the largest 131 kB, seen in the app at the places of step 7. Not in Auto: that waits for the
   user (decision G).
 - 2026-12-22: **in the live bucket** (the user said yes). The live Worker serves it once a version that knows the map is deployed.
+- 2026-12-27: **in Auto: the map of Norway in the app** (G). whitelark.app shows it once its Worker is deployed: until then it answers
+  404 for the set, and Kartverket's tiles show.
 
 ## The sources
 
@@ -74,8 +76,8 @@ show around it.
 - I. **The 3D terrain is not this plan's.** Norway moves to Mapterhorn, which has Kartverket's 1 m laser scans, in a change of
   its own (`docs/PLAN-lidar.md`), on `main` and under this branch since 2026-12-22.
 - F. **N250, N500 and N1000 zoomed out** (the user, 2026-12-22), as Sweden's, so that the map is ours at every zoom.
-- G. _Proposed:_ **in Auto above Kartverket's map, but only after the user has compared them** in the places below. Until then
-  picked by name. Kartverket's own map stays in the picker and in offline packs either way.
+- G. **In Auto, above Kartverket's map** (the user, 2026-12-27). Kartverket's own map shows on Svalbard and Jan Mayen, where our tile
+  set is missing, and in offline packs.
 
 ## All of Norway
 

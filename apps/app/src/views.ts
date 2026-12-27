@@ -8,7 +8,7 @@ import { trackedList, trackedSetting } from './store/tracked';
 import { THEMES, type ThemeId } from './themes';
 import type { WeatherGroupId, WeatherLayerId } from './ui/symbols';
 
-/** The model choice that follows the map: the region's preferred model. Saved views with a model keep theirs. */
+/** The model choice that follows the map: the region's preferred model. The only choice for now. */
 export const AUTO_MODEL = 'auto';
 
 /** Everything a view sets. Time is not part of it: a view is "how to look", not "when". */
@@ -189,6 +189,8 @@ export const complete = ({ theme: _, ...s }: Partial<ViewState> & { theme?: unkn
     // Views saved before the history setting: history where insight is on, as the track used to show.
     history: s.history ?? s.avalanche ?? avalancheSeason(),
     basemap: map.basemap,
+    // No model to pick for now (docs/PLAN-one-menu.md): one saved in a view follows the map again.
+    modelId: AUTO_MODEL,
     // Routes are on for someone new, but not in what was saved before there were any.
     layers: { ...DEFAULT_STATE.layers, ...(s.layers && { routes: false }), ...s.layers },
     opacity: { ...DEFAULT_STATE.opacity, ...s.opacity, ...(map.grey && { saturation: -1 }) },
