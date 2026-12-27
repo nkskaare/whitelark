@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { LatLon } from '../src/domain';
 import { MUNTER_FOOT, MUNTER_SKI, parseGpx, simplify, toGpx, type Route } from '../src/route';
 import {
-  inSeason,
+  filterMonths,
   joinParts,
   libraryGpx,
   openLibraryRoute,
@@ -105,14 +105,11 @@ test('simplify keeps a loop, whose ends are one place', () => {
   assert.deepEqual(simplify(loop), line([0, 0], [1, 0], [1, 1], [0, 1], [0, 0]));
 });
 
-test('inSeason: the stated months first, then the usual ones; in both when nothing tells', () => {
-  const is = (meta: RouteMeta) => (['winter', 'summer'] as const).filter((s) => inSeason(meta, s));
-  assert.deepEqual(is({ activities: ['ski-tour'] }), ['winter']);
-  assert.deepEqual(is({ activities: ['hike'] }), ['summer']);
-  assert.deepEqual(is({ activities: ['hike'], months: [12, 1, 2] }), ['winter']);
-  assert.deepEqual(is({ activities: ['hike'], months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }), ['winter', 'summer']);
-  assert.deepEqual(is({ activities: ['hike'], months: [5] }), ['winter', 'summer']);
-  assert.deepEqual(is({ activities: ['climb'] }), ['winter', 'summer']);
+test('filterMonths: the stated months first, then the usual ones; every month when nothing tells', () => {
+  assert.deepEqual(filterMonths({ activities: ['ski-tour'] }), [1, 2, 3, 4, 5, 12]);
+  assert.deepEqual(filterMonths({ activities: ['hike'], months: [12, 1, 2] }), [1, 2, 12]);
+  assert.deepEqual(filterMonths({ activities: ['hike'], months: [5] }), [5]);
+  assert.equal(filterMonths({ activities: ['climb'] }).length, 12);
 });
 
 test('openLibraryRoute: a bike goes faster than feet', () => {

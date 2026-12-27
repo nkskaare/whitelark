@@ -21,9 +21,16 @@ export function MonthBar({
 }) {
   const box = useRef<HTMLDivElement>(null);
   /** While pressed: the first, what was picked before (so that dragging back undoes), and whether it became a drag. */
-  const press = useRef<{ from: number; on: boolean; before: number[]; x: number; y: number; drag: boolean } | null>(
-    null,
-  );
+  const press = useRef<{
+    from: number;
+    /** The month last dragged to. */
+    to?: number;
+    on: boolean;
+    before: number[];
+    x: number;
+    y: number;
+    drag: boolean;
+  } | null>(null);
 
   const under = (x: number) => {
     const r = box.current!.getBoundingClientRect();
@@ -31,6 +38,8 @@ export function MonthBar({
   };
   const paint = (to: number) => {
     const { from, on, before } = press.current!;
+    if (to === press.current!.to) return;
+    press.current!.to = to;
     const crossed = (m: number) => m >= Math.min(from, to) && m <= Math.max(from, to);
     onChange(MONTHS.map((_, i) => i + 1).filter((m) => (crossed(m) ? on : before.includes(m))));
   };

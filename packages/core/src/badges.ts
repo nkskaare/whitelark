@@ -1,6 +1,7 @@
 // Badges for people whose shared routes others like (docs/PLAN-sharing.md, "Hearts and badges"). Hearts are the only
 // measure. Counted when asked for, never stored: a route that goes takes its hearts along.
-import { seasonsOf } from './routeLibrary';
+import { routeSeason } from './routeLibrary';
+import { SEASONS, shareMonth } from './seasons';
 import type { SharedWords } from './sharedRoute';
 
 /** For a number of hearts on all of someone's routes; the fewest first. Guesses, to be set again when we see how many people give. */
@@ -38,11 +39,11 @@ export function standingOf(
   counted: number,
   newGround: boolean,
 ): OwnStanding {
-  const seasons = routes
+  const months = routes
     .filter((r) => r.hearts >= BADGE_RULES.allYear)
-    .map(({ activity, months }) => seasonsOf({ activities: [activity], ...(months && { months }) }));
-  const allYear = seasons.some(
-    (a, i) => a.includes('winter') && seasons.some((b, j) => i !== j && b.includes('summer')),
+    .map(({ activity, months }) => routeSeason({ activities: [activity], ...(months && { months }) })?.months ?? []);
+  const allYear = months.some(
+    (a, i) => shareMonth(a, SEASONS.winter) && months.some((b, j) => i !== j && shareMonth(b, SEASONS.summer)),
   );
   return {
     hearts: routes.reduce((n, r) => n + r.hearts, 0),

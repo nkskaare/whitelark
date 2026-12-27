@@ -1919,7 +1919,7 @@ export function App() {
         }
         onRoutePoints={changePoints}
         routeKinds={look.routeKinds}
-        routeSeason={look.routeSeason}
+        routeMonths={look.routeMonths}
         sharedRoutes={look.sharedRoutes && sharingHere}
         online={online}
         libraryId={ready?.id}

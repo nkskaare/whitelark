@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from 'react';
 import {
   ACTIVITIES,
-  inSeason,
+  filterMonths,
   mercatorRange,
   ROUTE_ZOOM,
   routeSourcesIn,
@@ -16,7 +16,6 @@ import {
   type Activity,
   type BBox,
   type LibraryRoute,
-  type Season,
 } from '@whitelark/core';
 import type {
   ExpressionSpecification,
@@ -90,6 +89,10 @@ const width = (named: number, unnamed: number, picked: number): ExpressionSpecif
   return ['interpolate', ['linear'], ['zoom'], 10, at(0.6), 14, at(1)];
 };
 
+/** A route's months as one text (",1,2,12,"), as MapLibre can search a text but gives up lists on the way to the screen. */
+const monthsText = (months: readonly number[]) => `,${months.join()},`;
+const goodIn = (month: number): ExpressionSpecification => ['in', monthsText([month]), ['get', 'months']];
+
 const geometry = (lines: LibraryRoute['lines']): Geometry => ({
   type: 'MultiLineString',
   coordinates: lines.map((l) => l.map((p) => [p.lon, p.lat])),
@@ -106,8 +109,8 @@ function withNew(have: LibraryRoute['lines'], more: LibraryRoute['lines']): Libr
 export class LibraryRoutes {
   /** The activities shown now. */
   private shown = new Set<Activity>();
-  /** Only the routes of this season; all of them without one. */
-  private season?: Season;
+  /** Only the routes good in one of these months; all of them when there are none. */
+  private months: readonly number[] = [];
   /** Those users share too. */
   private shared = false;
   /** Per activity: what its running fade still has to do. */
@@ -177,19 +180,19 @@ export class LibraryRoutes {
   }
 
   /** What to show. Without a connection to use (`online` false: an offline pack is open), nothing is asked for. */
-  show(activities: readonly Activity[], season: Season | undefined, online: boolean, shared: boolean) {
+  show(activities: readonly Activity[], months: readonly number[], online: boolean, shared: boolean) {
     const next = new Set(activities.filter((a) => ACTIVITIES.includes(a)));
     const on = [...next].filter((a) => !this.shown.has(a)),
       off = [...this.shown].filter((a) => !next.has(a));
-    const turned = season !== this.season || shared !== this.shared;
+    const turned = `${months}` !== `${this.months}` || shared !== this.shared;
     if (!on.length && !off.length && !turned && online === this.online) return;
     this.shown = next;
     this.online = online;
-    this.season = season;
+    this.months = months;
     this.shared = shared;
     for (const a of off) this.fadeOut(a);
     const loaded = this.refresh();
-    // Another season, or those users share on or off: what shows fades out, and what should show fades in. A filter alone would make them jump.
+    // Other months, or those users share on or off: what shows fades out, and what should show fades in. A filter alone would make them jump.
     if (turned) for (const a of next) if (!on.includes(a)) this.fadeOut(a, () => this.fadeIn(a, loaded));
     for (const a of on) this.fadeIn(a, loaded);
   }
@@ -253,7 +256,7 @@ export class LibraryRoutes {
     return [
       'all',
       ['==', ['get', 'activity'], a],
-      this.season ? ['get', this.season] : true,
+      this.months.length ? ['any', ...this.months.map(goodIn)] : true,
       this.shared ? ['<', ['get', 'rank'], SHARED_SHOWN] : ['!', ['get', 'shared']],
     ];
   }
@@ -391,8 +394,7 @@ export class LibraryRoutes {
           rank: shared ? this.rank.of(r.id) : 0,
           hearts: r.hearts ?? 0,
           strength: shared ? strengthOf(r.hearts ?? 0) : 1,
-          winter: inSeason(r.meta, 'winter'),
-          summer: inSeason(r.meta, 'summer'),
+          months: monthsText(filterMonths(r.meta)),
         },
         geometry: geometry(r.lines),
       });

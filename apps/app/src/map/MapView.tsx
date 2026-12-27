@@ -38,7 +38,6 @@ import {
   type GridGeometry,
   type LatLon,
   type LibraryRoute,
-  type Season,
   type Observation,
   type RadarFrame,
   type Scale,
@@ -224,9 +223,9 @@ type Props = {
   onPick: (p: LatLon, named?: MapPick) => void;
   /** A tap on the open route's line (within a finger's width), with the place tapped. */
   onRouteTap?: (p: { lat: number; lon: number }) => void;
-  /** Ready-made routes: which activities and season, whether they can be asked for, the one whose card is open, and a tap on some. */
+  /** Ready-made routes: which activities and months, whether they can be asked for, the one whose card is open, and a tap on some. */
   routeKinds: Activity[];
-  routeSeason: Season | null;
+  routeMonths: number[];
   /** Those users share too. */
   sharedRoutes: boolean;
   online: boolean;
@@ -868,7 +867,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
   const library = libraries.get(m);
-  library?.show(p.layers.routes ? p.routeKinds : [], p.routeSeason ?? undefined, p.online && !p.pack, p.sharedRoutes);
+  library?.show(p.layers.routes ? p.routeKinds : [], p.routeMonths, p.online && !p.pack, p.sharedRoutes);
   library?.pick(p.libraryId);
 
   const packId = p.pack?.manifest.id ?? '';

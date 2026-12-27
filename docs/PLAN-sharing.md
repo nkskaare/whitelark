@@ -275,5 +275,5 @@ Store says that it has content from users.
 
 ## Not in this plan
 
-Comments, following people, photos of routes, trip reports, and one shared library for all self-hosted stacks. Strava's data
+Photos of routes (a plan of their own: `docs/PLAN-route-photos.md`), comments, following people, trip reports, and one shared library for all self-hosted stacks. Strava's data
 can't be shared (`docs/PLAN-accounts.md`, "Later: Strava").

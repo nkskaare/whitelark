@@ -223,7 +223,7 @@ export function LayerPanel({
       {layers.routes && (
         <RouteKinds
           kinds={state.routeKinds}
-          season={state.routeSeason}
+          months={state.routeMonths}
           shared={sharing ? state.sharedRoutes : undefined}
           onChange={onChange}
           packMode={packMode}
