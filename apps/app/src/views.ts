@@ -215,7 +215,11 @@ export const saveTheme = savedTheme.save;
 export const onThemeElsewhere = savedTheme.onElsewhere;
 
 /** The state the app was left in, restored on start. */
-export const loadCurrent = (): ViewState => complete(read<Partial<ViewState>>(CURRENT_KEY, {}));
+/** How the map looked last; for someone new, the first view. */
+export const loadCurrent = (): ViewState => {
+  const last = read<Partial<ViewState> | null>(CURRENT_KEY, null);
+  return last ? complete(last) : BUILTIN_VIEWS[0].state;
+};
 export const saveCurrent = (s: ViewState) => localStorage.setItem(CURRENT_KEY, JSON.stringify(s));
 
 const PICKED_KEY = 'whitelark.view',

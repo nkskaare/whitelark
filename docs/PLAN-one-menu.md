@@ -27,7 +27,7 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 ### The menu
 
 - A. _Decided:_ **one menu**, under the stack icon. The ☰ button goes. From the top: views, map (Topo or
-  Satellite: the layer all others lie on), weather layers, map features, avalanche forecast, "Advanced map" (folded).
+  Satellite: the layer all others lie on), map features, weather layers, avalanche forecast, "Advanced map" (folded).
 - B. _Decided:_ **Offline maps and Data sources** stay at the bottom of it, folded, until they get a better place.
 - C. _Decided:_ **L** opens and closes the menu; **P** still folds whatever is open.
 
@@ -49,6 +49,9 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
   autosave would move the view every time the map moves. Views saved with a place keep it.
 - J. _Decided:_ **the theme leaves the views.** It is a setting of its own already; else going to dark at night is an "edit". A theme may bring
   colours for the map, though, such as a night map (the user; with step 3's presets).
+
+- W. _Decided:_ **there is always one active view** (the user, 2026-12-27). Someone new starts in Touring. Deleting a view shows the one
+  before it. A look from before there were picked views becomes unsaved changes to the first view.
 
 ### Map
 

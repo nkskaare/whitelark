@@ -32,7 +32,7 @@ export function ViewBar({ views }: { views: Views }) {
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string>();
   const file = useRef<HTMLInputElement>(null);
-  const auto = !!view?.autosave;
+  const auto = !!view.autosave;
 
   const hold = useHold(
     () => views.setAutosave(!auto),
@@ -48,13 +48,13 @@ export function ViewBar({ views }: { views: Views }) {
 
   return (
     <div className="view-bar">
-      <TabRow picked={view?.id}>
+      <TabRow picked={view.id}>
         {all.map((v) => {
           const unsaved = views.unsaved(v.id);
           return (
             <Chip
               key={v.id}
-              on={v.id === view?.id}
+              on={v.id === view.id}
               className="view-tab"
               title={[
                 `${v.name}: ${v.builtin ? 'a built-in view' : 'your view'}`,
@@ -71,11 +71,6 @@ export function ViewBar({ views }: { views: Views }) {
             </Chip>
           );
         })}
-        {!view && (
-          <Chip className="view-tab" onClick={() => setNaming({ as: 'new', name: '' })}>
-            <TbPlus size={13} /> New view
-          </Chip>
-        )}
       </TabRow>
 
       {naming ? (
@@ -98,48 +93,41 @@ export function ViewBar({ views }: { views: Views }) {
           <Button small icon={TbX} label="Cancel" onClick={() => setNaming(undefined)} />
         </form>
       ) : (
-        view && (
-          <div className="view-row">
-            <Button
-              small
-              icon={auto ? TbRefresh : TbDeviceFloppy}
-              on={auto}
-              // Not `disabled`: it can still be held.
-              aria-disabled={!auto && !edited}
-              className="save"
-              label={auto ? 'Autosave: changes are saved to this view as you make them' : `Save to “${view.name}”`}
-              {...hold}
-            />
-            {!auto && edited && (
-              <>
-                <Button
-                  small
-                  icon={TbPlus}
-                  label="Save as a new view"
-                  onClick={() => setNaming({ as: 'new', name: '' })}
-                />
-                <Button
-                  small
-                  icon={TbArrowBackUp}
-                  label="Undo: back to the view as it was saved"
-                  onClick={views.undo}
-                />
-              </>
-            )}
-            <span className="gap" />
-            <Button
-              small
-              icon={more ? TbChevronUp : TbChevronDown}
-              label="More for this view"
-              className="expand"
-              aria-expanded={more}
-              onClick={() => setMore(!more)}
-            />
-          </div>
-        )
+        <div className="view-row">
+          <Button
+            small
+            icon={auto ? TbRefresh : TbDeviceFloppy}
+            on={auto}
+            // Not `disabled`: it can still be held.
+            aria-disabled={!auto && !edited}
+            className="save"
+            label={auto ? 'Autosave: changes are saved to this view as you make them' : `Save to “${view.name}”`}
+            {...hold}
+          />
+          {!auto && edited && (
+            <>
+              <Button
+                small
+                icon={TbPlus}
+                label="Save as a new view"
+                onClick={() => setNaming({ as: 'new', name: '' })}
+              />
+              <Button small icon={TbArrowBackUp} label="Undo: back to the view as it was saved" onClick={views.undo} />
+            </>
+          )}
+          <span className="gap" />
+          <Button
+            small
+            icon={more ? TbChevronUp : TbChevronDown}
+            label="More for this view"
+            className="expand"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          />
+        </div>
       )}
 
-      {more && view && !naming && (
+      {more && !naming && (
         <div className="view-more" role="group" aria-label={`More for ${view.name}`}>
           <Chip on={auto} onClick={() => views.setAutosave(!auto)} title="Save changes to this view as you make them">
             <TbRefresh size={14} /> Autosave

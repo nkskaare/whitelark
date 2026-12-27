@@ -1238,6 +1238,22 @@ export function App() {
 
       <BaseMapPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
 
+      <FeaturesPanel
+        area={view ?? bundle.area.bbox}
+        state={look}
+        onChange={set}
+        packMode={!!pack}
+        sharing={sharingHere}
+        forecast={
+          insight && centreRegion
+            ? (() => {
+                const f = forecasts.find((x) => x.regionId === centreRegion.id);
+                return f && { region: centreRegion.name, problems: f.problems };
+              })()
+            : undefined
+        }
+      />
+
       <Section id="weather" title="Weather layers">
         {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
         <div className="ibar weather-row">
@@ -1393,22 +1409,6 @@ export function App() {
           </p>
         )}
       </Section>
-
-      <FeaturesPanel
-        area={view ?? bundle.area.bbox}
-        state={look}
-        onChange={set}
-        packMode={!!pack}
-        sharing={sharingHere}
-        forecast={
-          insight && centreRegion
-            ? (() => {
-                const f = forecasts.find((x) => x.regionId === centreRegion.id);
-                return f && { region: centreRegion.name, problems: f.problems };
-              })()
-            : undefined
-        }
-      />
 
       <RoutesPanel
         routes={routes}

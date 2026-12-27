@@ -54,6 +54,16 @@ export const allViews = <V extends View>(builtin: V[], saved: V[]): V[] => [
   ...saved.filter((v) => !builtin.some((b) => b.id === v.id)),
 ];
 
+/**
+ * The view to start with, as there is always one: the one picked last; else the one that looks like the map does now; else
+ * the first, with how the map looks as its unsaved changes (so not one that would save them by itself).
+ */
+export const startView = <V extends View>(all: V[], picked: string | undefined, look: State): V =>
+  all.find((v) => v.id === picked) ??
+  all.find((v) => sameLook(v.state, look)) ??
+  all.find((v) => !v.autosave) ??
+  all[0];
+
 /** `saved` with this view in it. A built-in one that is as it came isn't kept: it follows the app's own again. */
 export function withView<V extends View>(builtin: V[], saved: V[], view: V): V[] {
   const original = builtin.find((b) => b.id === view.id),
