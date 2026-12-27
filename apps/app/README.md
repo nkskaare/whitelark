@@ -177,7 +177,7 @@ WebGL2 is required; there is no CPU fallback.
   avalanche problem, temperature, wind and precipitation, and time in sun. GPX export with a timed track.
   Core: `packages/core/src/route.ts`.
 - **A description and photos** on a route of your own (`docs/PLAN-route-photos.md`): `route/RouteAbout.tsx`, `route/RoutePhotos.tsx`. The description
-  is part of the route. Photos stay on this device (`route/photoStore.ts`, IndexedDB): drawn anew and smaller, after `route/exif.ts` has read where,
+  is part of the route. Photos are on this device (`route/photoStore.ts`, IndexedDB), and in the account where the server keeps them (`account/photoSync.ts`; off on whitelark.app): drawn anew and smaller, after `route/exif.ts` has read where,
   which way and when. Core's `routePhotos.ts` finds each one's place on the line. One without a place is put there with a tap on
   the map or the profile. Marks: `map/photoMarks.ts`. A deleted route takes its photos along.
 - **Ready-made routes** (`docs/PLAN-routes.md`): routes from open databases, the Routes button among the map features, a

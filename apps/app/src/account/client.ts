@@ -8,9 +8,12 @@ import type {
   ProfileChange,
   Report,
   SharedRoute,
+  StoredPhoto,
   SyncAnswer,
   SyncRequest,
 } from '@whitelark/core';
+import { readPhotoFacts } from '@whitelark/core/src/routePhotos';
+import type { PhotoRefusal, PhotoServer } from './photoSync';
 import type { TokenStore } from './token';
 
 export type Problem =
@@ -50,20 +53,25 @@ export type Shared = { routes: SharedRoute[]; own?: { person: string; standing: 
 export type Session = 'no accounts' | undefined | { email: string };
 
 export function accountClient(base: string, token?: TokenStore, send: typeof fetch = (...a) => fetch(...a)) {
-  async function ask(path: string, body?: object) {
+  async function request(path: string, body?: object) {
     const secret = await token?.get();
-    const res = await send(`${base}/api/account${path}`, {
+    return send(`${base}/api/account${path}`, {
       method: body ? 'POST' : 'GET',
       credentials: token ? 'omit' : 'same-origin',
       cache: 'no-store',
       headers: {
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        // A form says its own type.
+        ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
         ...(secret ? { Authorization: `Bearer ${secret}` } : {}),
       },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
     }).catch(() => {
       throw new AccountError('offline');
     });
+  }
+
+  async function ask(path: string, body?: object) {
+    const res = await request(path, body);
     return { res, body: (await res.json().catch(() => undefined)) as Record<string, unknown> | null | undefined };
   }
 
@@ -73,7 +81,49 @@ export function accountClient(base: string, token?: TokenStore, send: typeof fet
     return a;
   }
 
+  const photos: PhotoServer = {
+    async list() {
+      const { res, body } = await ask('/photos/list', {});
+      if (res.status === 404) return;
+      if (!res.ok) throw refusal(res, body?.code);
+      if (!Array.isArray(body?.photos) || !Array.isArray(body.deleted)) throw new AccountError('failed');
+      return { photos: body.photos as StoredPhoto[], deleted: body.deleted as string[] };
+    },
+    async add({ id, route, large, small, state: _, ...facts }) {
+      const form = new FormData();
+      form.set('id', id);
+      form.set('route', route);
+      form.set('facts', JSON.stringify(facts));
+      form.set('large', large);
+      form.set('small', small);
+      const { res, body } = await ask('/photos/add', form);
+      if (res.ok) return;
+      const why = PHOTO_CODES[String(body?.code)];
+      if (!why) throw refusal(res, body?.code);
+      return why;
+    },
+    async change({ id, ...facts }) {
+      const { res, body } = await ask('/photos/change', { ...readPhotoFacts(facts), id });
+      // 404: deleted since it was listed. The next round tells.
+      if (!res.ok && res.status !== 404) throw refusal(res, body?.code);
+    },
+    async remove(id) {
+      await post('/photos/remove', { id });
+    },
+    async picture(id, size) {
+      const res = await request('/photos/picture', { id, size });
+      if (res.status === 404) return;
+      if (!res.ok) throw refusal(res, undefined);
+      return res.blob().catch(() => {
+        throw new AccountError('offline');
+      });
+    },
+  };
+
   return {
+    /** The photos on the user's own routes (photoSync.ts). */
+    photos,
+
     async session(): Promise<Session> {
       const { res, body } = await ask('/get-session');
       if (res.status === 404) return 'no accounts';
@@ -171,6 +221,14 @@ export function accountClient(base: string, token?: TokenStore, send: typeof fet
     },
   };
 }
+
+const PHOTO_CODES: Record<string, PhotoRefusal | undefined> = {
+  PHOTOS_FULL: 'full',
+  PHOTO_LARGE: 'large',
+  PHOTO_INVALID: 'invalid',
+  PHOTO_GONE: 'deleted',
+  ROUTE_GONE: 'later',
+};
 
 const CODES: Record<string, Problem> = {
   INVALID_EMAIL: 'address',

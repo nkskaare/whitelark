@@ -136,7 +136,7 @@ export type AccountExport = {
   hearts: ExportedItem[];
   settings: ExportedItem[];
   /** What is left of deleted ones, so that no old device brings them back. */
-  deleted: { kind: SyncKind; id: string; changed?: string }[];
+  deleted: { kind: SyncKind | 'photo'; id: string; changed?: string }[];
 };
 /** `changed`: when, by the clock of the device it was done on; absent for a setting from before the account. */
 export type ExportedItem = { id: string; changed?: string; value: unknown };

@@ -52,6 +52,13 @@ export function server(more: Partial<Env> = {}) {
     const text = new TextDecoder().decode(bytes);
     return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : undefined };
   };
+  /** As the app's own client asks (apps/app/src/account/client.ts), with this cookie. */
+  const asApp = (headers: Record<string, string>) =>
+    (async (url: string, init: RequestInit) => {
+      const req = new Request(url, init);
+      for (const [k, v] of Object.entries({ Origin: WEB, ...headers })) req.headers.set(k, v);
+      return worker.fetch(req as Parameters<typeof worker.fetch>[0], env, ctx as unknown as ExecutionContext);
+    }) as typeof fetch;
   const send = (email: string, sender?: string) =>
     call('/email-otp/send-verification-otp', { body: { email, type: 'sign-in' }, sender });
   const code = () => sent.at(-1)!.subject.slice(0, 6);
@@ -77,5 +84,5 @@ export function server(more: Partial<Env> = {}) {
     if (daily) worker.scheduled({} as ScheduledController, env, ctx as unknown as ExecutionContext);
     while (work.length) await work.shift();
   };
-  return { call, send, enter, signIn, who, code, sent, db, count, work, bucket, settled };
+  return { call, asApp, send, enter, signIn, who, code, sent, db, count, work, bucket, settled };
 }

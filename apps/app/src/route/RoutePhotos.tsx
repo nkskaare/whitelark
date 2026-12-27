@@ -6,6 +6,7 @@ import { TbCameraPlus, TbMapPin, TbMapPinOff, TbTrash } from 'react-icons/tb';
 import { passesOf, PHOTO_FAR_M, PHOTO_LIMITS, type LatLon, type PlacedPhoto } from '@whitelark/core';
 import { log } from '../log/log';
 import { Chip } from '../ui/Button';
+import { useSyncState } from '../account/syncing';
 import { InfoTip } from '../ui/InfoTip';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { addPhoto, changePhoto, NotAPicture, removePhoto, type OwnPhoto } from './photoStore';
@@ -14,6 +15,9 @@ import { km } from './timing';
 import './RoutePhotos.css';
 
 export type OwnPlaced = PlacedPhoto<OwnPhoto>;
+
+/** Where the account keeps it too. */
+const STATE = { waiting: ' · Waiting to be checked', refused: ' · Refused: only on this device', clear: '' };
 
 const count = (n: number) => `${n} ${n === 1 ? 'photo' : 'photos'}`;
 
@@ -45,6 +49,8 @@ export function RoutePhotos({
   const file = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState<string>();
   const [says, setSays] = useState<string[]>([]);
+  const { photos: kept } = useSyncState(),
+    synced = kept || photos.some((p) => p.photo.state);
   const room = PHOTO_LIMITS.route - photos.length;
 
   const add = async (files: File[]) => {
@@ -95,7 +101,11 @@ export function RoutePhotos({
             it yourself.
           </p>
           <p>On an iPhone, pick from the library, with “Location” on under “Options”.</p>
-          <p>Photos stay on this device. They are not synced or shared.</p>
+          <p>
+            {synced
+              ? 'Photos are kept in your account, for your other devices. They are not shared.'
+              : 'Photos stay on this device. They are not synced or shared.'}
+          </p>
         </InfoTip>
       </h3>
       {placing && (
@@ -149,7 +159,6 @@ export function RoutePhotos({
 
 /** The photos big, with what can be changed under each. */
 export function RoutePhotoViewer({
-  route,
   photos,
   profile,
   start,
@@ -157,7 +166,6 @@ export function RoutePhotoViewer({
   onPlace,
   onClose,
 }: {
-  route: string;
   photos: OwnPlaced[];
   profile?: RouteProfilePoint[];
   /** The id of the first to show. */
@@ -184,8 +192,11 @@ export function RoutePhotoViewer({
         const { id, caption } = p.photo;
         return (
           <div className="photo-own">
-            <Caption key={id} text={caption} onSave={(caption) => changePhoto(route, id, { caption })} />
-            <span>{whereOf(p, profile)}</span>
+            <Caption key={id} text={caption} onSave={(caption) => changePhoto(id, { caption })} />
+            <span>
+              {whereOf(p, profile)}
+              {p.photo.state && STATE[p.photo.state]}
+            </span>
             <Chip onClick={() => onPlace(id)}>
               <TbMapPin size={14} /> {p.at ? 'Move' : 'Place on the map'}
             </Chip>
@@ -193,7 +204,7 @@ export function RoutePhotoViewer({
               onClick={() => {
                 if (asked !== id) return setAsked(id);
                 if (photos.length === 1) onClose();
-                void removePhoto(route, id);
+                void removePhoto(id);
               }}
             >
               <TbTrash size={14} /> {asked === id ? 'Remove for good?' : 'Remove'}

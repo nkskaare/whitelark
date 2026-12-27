@@ -12,8 +12,8 @@ export type Pictures = { large: Uint8Array; small: Uint8Array };
 export type PhotoSize = keyof Pictures;
 export const isSize = (v: unknown): v is PhotoSize => v === 'large' || v === 'small';
 export type NewPhoto = Pictures & { id: string; route: string; facts: PhotoFacts };
-/** `other`: another picture has that id. `gone`: its route is deleted. */
-export type NotKept = 'full' | 'other' | 'gone';
+/** `other`: another picture has that id. `deleted`: the user deleted it, on another device. `gone`: its route is deleted. */
+export type NotKept = 'full' | 'other' | 'deleted' | 'gone';
 
 /** An upload that hasn't finished after this long never will (ms). */
 const UNFINISHED = 3_600_000;
@@ -42,6 +42,15 @@ export const d1Photos = (db: D1Database) => ({
     return results.map(photo);
   },
 
+  /** The ids of those the user deleted. */
+  async deleted(user: string): Promise<string[]> {
+    const { results } = await db
+      .prepare('SELECT id FROM photos_deleted WHERE "user" = ?1 ORDER BY id')
+      .bind(user)
+      .all<{ id: string }>();
+    return results.map((r) => r.id);
+  },
+
   /** What is known of it, never the picture: another one is another photo. False: no such photo. */
   async change(user: string, id: string, facts: PhotoFacts): Promise<boolean> {
     const row = await db
@@ -53,7 +62,15 @@ export const d1Photos = (db: D1Database) => ({
 
   /** Its pictures follow (migrations/0006_photos.sql, clearGone). */
   remove: (user: string, id: string) =>
-    db.prepare('DELETE FROM photos WHERE "user" = ?1 AND id = ?2').bind(user, id).run(),
+    db.batch([
+      db
+        .prepare(
+          `INSERT INTO photos_deleted ("user", id) SELECT "user", id FROM photos WHERE "user" = ?1 AND id = ?2
+           ON CONFLICT DO NOTHING`,
+        )
+        .bind(user, id),
+      db.prepare('DELETE FROM photos WHERE "user" = ?1 AND id = ?2').bind(user, id),
+    ]),
 
   /** Keeps a new one, waiting. The same one again, when our answer was lost, is fine. */
   async add(bucket: R2Bucket, user: string, p: NewPhoto, now = Date.now()): Promise<NotKept | undefined> {
@@ -63,6 +80,9 @@ export const d1Photos = (db: D1Database) => ({
       db.prepare('SELECT hash FROM photos WHERE "user" = ?1 AND id = ?2').bind(user, p.id).first<{ hash: string }>();
     const before = await have();
     if (before) return before.hash === hash ? undefined : 'other';
+    const deleted = () =>
+      db.prepare('SELECT 1 FROM photos_deleted WHERE "user" = ?1 AND id = ?2').bind(user, p.id).first();
+    if (await deleted()) return 'deleted';
 
     // On the list of what is to go until it is kept: whatever fails on the way, no picture stays that nobody knows of.
     await db.prepare('INSERT INTO photos_gone (key, at) VALUES (?1, ?2)').bind(key, now).run();
@@ -78,6 +98,7 @@ export const d1Photos = (db: D1Database) => ({
            SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
            WHERE (SELECT COALESCE(SUM(size), 0) FROM photos WHERE "user" = ?2) + ?6 <= ?9
              AND (SELECT COUNT(*) FROM photos WHERE "user" = ?2 AND route = ?4) < ?10
+             AND NOT EXISTS (SELECT 1 FROM photos_deleted WHERE "user" = ?2 AND id = ?3)
              AND NOT EXISTS (SELECT 1 FROM items WHERE "user" = ?2 AND kind = 'route' AND id = ?4 AND deleted = 1)
            ON CONFLICT ("user", id) DO NOTHING`,
         )
@@ -97,6 +118,7 @@ export const d1Photos = (db: D1Database) => ({
     ]);
     const after = await have();
     if (after) return after.hash === hash ? undefined : 'other';
+    if (await deleted()) return 'deleted';
     const gone = await db
       .prepare(`SELECT 1 FROM items WHERE "user" = ?1 AND kind = 'route' AND id = ?2 AND deleted = 1`)
       .bind(user, p.route)

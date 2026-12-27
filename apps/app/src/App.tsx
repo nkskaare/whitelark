@@ -452,7 +452,7 @@ export function App() {
   const placePhoto = (at: LatLon, pass?: number) => {
     if (!savedRoute || !placing) return;
     setPlacing(undefined);
-    changePhoto(savedRoute.id, placing, { at, pass }).catch((err) => log.error('a photo was not moved', { err }));
+    changePhoto(placing, { at, pass }).catch((err) => log.error('a photo was not moved', { err }));
   };
   /** A finger's width from the line is on it, also where the map is far away. */
   const placeOnMap = (p: LatLon) => {
@@ -2160,7 +2160,6 @@ export function App() {
       {openPhoto && savedRoute && placedPhotos.length > 0 && (
         <Guard part="route photos" onClose={() => setOpenPhoto(undefined)}>
           <RoutePhotoViewer
-            route={savedRoute.id}
             photos={placedPhotos}
             profile={routeProfile}
             start={openPhoto}

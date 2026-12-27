@@ -183,7 +183,8 @@ export const accounts = new Hono<{ Bindings: Env }>()
     return forUser(c, PHOTO_USER, async ({ db, secret, who: { user } }) => {
       const store = d1Photos(db),
         act = c.req.param('act');
-      if (act === 'list') return Response.json({ photos: await store.of(user.id) });
+      if (act === 'list')
+        return Response.json({ photos: await store.of(user.id), deleted: await store.deleted(user.id) });
       if (act === 'add') {
         const wait = await take(db, secret, PHOTO_NEW, user.id);
         if (wait) return tooMany(wait);
@@ -194,6 +195,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
         c.executionCtx.waitUntil(clearPhotos(c.env));
         if (not === 'full') return error(409, 'no more room', 'PHOTOS_FULL');
         if (not === 'gone') return error(409, 'its route is deleted', 'ROUTE_GONE');
+        if (not === 'deleted') return error(409, 'it was deleted', 'PHOTO_GONE');
         if (not === 'other') return error(409, 'another photo has that id', 'PHOTO_INVALID');
         return Response.json({ ok: true });
       }
@@ -232,8 +234,12 @@ export const accounts = new Hono<{ Bindings: Env }>()
         shared = await store.of(who.user.id),
         sharing = await store.standing(who.user.id),
         reports = await store.reported(who.user.id),
-        photos = await d1Photos(db).of(who.user.id);
-      return Response.json({ ...items, profile, shared, sharing, reports, photos } satisfies AccountExport);
+        photos = await d1Photos(db).of(who.user.id),
+        deleted = [
+          ...items.deleted,
+          ...(await d1Photos(db).deleted(who.user.id)).map((id) => ({ kind: 'photo' as const, id })),
+        ];
+      return Response.json({ ...items, profile, shared, sharing, reports, photos, deleted } satisfies AccountExport);
     }),
   )
   // For anyone, signed in or not: only the number.

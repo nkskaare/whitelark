@@ -95,6 +95,20 @@ test('the same one again is fine, another picture with its id is not', async () 
   assert.deepEqual(await list(s, ada), [{ ...changed, route: 'r1', state: 'waiting' }]);
 });
 
+test('one deleted by its user is told of, and does not come back', async () => {
+  const s = server(),
+    ada = await s.signIn('ada@example.test');
+  const deleted = async () => (await s.call('/photos/list', { body: {}, headers: ada })).body.deleted;
+  await add(s, ada, 1);
+  assert.deepEqual(await deleted(), []);
+  for (const n of [1, 1, 2]) await s.call('/photos/remove', { body: { id: idOf(n) }, headers: ada });
+  assert.deepEqual(await deleted(), [idOf(1)], 'not one that never was here');
+  assert.equal((await add(s, ada, 1)).body.code, 'PHOTO_GONE');
+  assert.deepEqual((await s.call('/export', { body: {}, headers: ada })).body.deleted, [
+    { kind: 'photo', id: idOf(1) },
+  ]);
+});
+
 test('what is not a photo is refused', async () => {
   const s = server(),
     ada = await s.signIn('ada@example.test');
@@ -201,6 +215,7 @@ test('the pictures go with the photo, its route and the account', async () => {
   );
   assert.equal(s.bucket.kept.size, 4);
   assert.equal((await add(s, ada, 5)).body.code, 'ROUTE_GONE');
+  assert.equal(s.count('photos_deleted'), 1, 'only the one deleted by itself');
 
   assert.equal((await s.call('/delete-user', { body: {}, headers: ada })).status, 200);
   await s.settled();

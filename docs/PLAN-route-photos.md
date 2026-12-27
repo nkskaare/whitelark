@@ -1,7 +1,7 @@
 # Plan: descriptions and photos on routes
 
 Status: confirmed by the maintainer 2026-12-27. **Steps 2 and 3 are built:** descriptions, and photos on your own routes, kept on the
-device. **The server's part of step 4 is built and off:** the app doesn't use it yet.
+device. **Step 4, sync, is built and off:** the app asks once whether the server keeps photos, and does nothing when it doesn't.
 It stays off in the cloud until scanning is in place, which is a program of its own ("Scanning and moderation"). Step 1, trying real phones, is still to do.
 
 Say more about a route than its line can: a proper description, and photos that show where along the way they were taken. For your own
@@ -86,8 +86,11 @@ A photo tells more than a line: where, when, with what, and who is in it.
 
 - **Reading the photo:** a small EXIF reader of our own (`route/exif.ts`): place, direction and time.
 - **Two sizes,** made on the device: 1600 px on the long side (about 400 KB) and 320 px (about 25 KB). JPEG, as the server's check knows it.
-- **On the device:** the pictures, and what is known of each, together in IndexedDB (`route/photoStore.ts`), not in the synced route:
-  while photos aren't synced, other devices would list some they can't show, and the server would get the spots. Works offline.
+- **On the device:** the pictures, and what is known of each, together in IndexedDB (`route/photoStore.ts`), not in the synced route: a server may keep
+  routes and not photos. Works offline.
+- **Sync** (`apps/app/src/account/photoSync.ts`), after the routes: one list from the server, then one photo at a time. The last change to a caption or
+  place counts. A device deletes a photo only when the server says that the user deleted it. One that the server just doesn't have is sent again, so that a
+  server that lost its data takes nobody's photos. All photos are fetched to every device, also over a phone's own connection.
 - **On the server:** a bucket of its own, `whitelark-photos`, that only the accounts Worker reaches. Never the public one with weather and maps. In the
   EU, as the database. Bound to the Worker (R2), so there are no keys; locally Wrangler keeps it beside the database, as anyone can read our SeaweedFS.
   The endpoints, and how to turn it on: `services/accounts/README.md`, "Photos".
@@ -96,8 +99,8 @@ A photo tells more than a line: where, when, with what, and who is in it.
 - **When it was taken is never sent.** The app works out the pass from it first, and sends that.
 - **Deleting:** the database can't delete from a bucket along with a row. It puts what is to go on a list by itself (triggers), also when the route or the
   account goes, and the list is cleared right after, and daily for what failed. When a deleted route comes back, by an edit on another device,
-  its photos on the server don't.
-- **"Download my data"** gets the pictures too, so it becomes a zip file.
+  that device sends its photos again.
+- **"Download my data"** is a zip file when there are photos, with the pictures in it.
 
 ### Limits and cost
 
@@ -120,6 +123,16 @@ from the Worker and the app**, by a program of their own. So the two agree on li
 - **Moderation the same way:** a report on a photo puts it back to `waiting`. What a moderator uses to look at it is not this app.
 - **It can't be turned on without:** `PHOTOS=on` is refused at deploy, as `SHARING=on` is without `MODERATORS`, unless the scanner's
   key is set.
+
+**What there is to build it from,** looked up 2026-12-27, nothing tried:
+
+- **No ready service does it all.** The scanner is a small program of ours that asks others: a Worker that runs every few minutes is enough.
+- **Cloudflare's own [CSAM Scanning Tool](https://developers.cloudflare.com/cache/reference/csam-scanning/) doesn't fit.** It looks at pictures as they are served
+  through Cloudflare's cache. Ours never are while they wait, and it gives no verdict to act on. Worth turning on besides, once shared photos are cached.
+- **Known pictures of child abuse:** [PhotoDNA Cloud Service](https://www.microsoft.com/en-us/photodna) (Microsoft, free once they have approved you) or
+  [Image Intercept](https://www.iwf.org.uk/imageintercept) (IWF, for small businesses that qualify). Both must be applied for, which can take time and may be refused.
+- **Nudity and violence:** a picture model, run by a service or by ourselves. We found none made for this at Cloudflare, but didn't go through its whole list.
+- **What a machine is unsure of** needs a person, and a page for them.
 
 Still to be found out, for the scanner's own plan: which tools (known pictures of child abuse, nudity, violence), what the law asks of us (also whether a
 refused picture must be deleted or kept as evidence; now it stays, unseen, until its owner deletes it), and
@@ -147,7 +160,7 @@ Each can ship alone.
 3. ✅ **Photos on your own routes, on the device:** adding, placing, moving, the marks on map and profile, the row and the viewer.
 4. **Sync of photos.** Off in the cloud.
    - ✅ The server: the bucket, the states and the scanner's way in, the limits, deleting, what is known of them in the export.
-   - The app: sending and fetching, what it says of a photo that waits or was refused, the pictures in "Download my data", `PRIVACY.md`.
+   - ✅ The app: sending and fetching, what it says of a photo that waits or was refused, the pictures in "Download my data", `PRIVACY.md`.
 5. **Shared photos:** picking, the cut ends, the reports, the rules and the privacy note. Not live before the scanner and the legal check.
 
 ## Not in this plan

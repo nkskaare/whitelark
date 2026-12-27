@@ -19,7 +19,7 @@ address and one cookie. This Worker has no public address.
   (`POST /api/account/moderate`). `MODERATORS`: the e-mail addresses of the accounts that may use it, comma-separated; they get a
   mail once a day at most.
 - `src/photos.ts`: photos on people's own routes (`POST /api/account/photos/<list|add|change|remove|picture>`, "Photos" below). Off unless
-  `PHOTOS=on`, and the app doesn't use it yet. `src/upload.ts` reads a new one.
+  `PHOTOS=on`. `src/upload.ts` reads a new one.
 - `src/scan.ts`: the way in for the scanner (`/api/account/scan/…`, "The scanner" below).
 - `src/picture.ts`: checks an uploaded picture, and takes out all but the picture itself.
 - `src/limits.ts`: how often something may be asked, counted under a keyed hash.
@@ -29,7 +29,7 @@ address and one cookie. This Worker has no public address.
   number. A heart is an item like the others, one per account and route. And it makes the file for "Download my data"
   (`POST /api/account/export`, `AccountExport` in core). Something new kept about a user goes in there too, in what
   deleting an account removes, and in `PRIVACY.md`.
-- `test/sync.test.ts` runs the app's own sync code on several devices against this Worker.
+- `test/sync.test.ts` and `test/photoSync.test.ts` run the app's own sync code on several devices against this Worker.
 - `migrations/`: the database's tables (Cloudflare D1; a SQLite file in `.wrangler/state` locally).
 
 Settings: `ACCOUNTS_SECRET` (long and random), `ACCOUNTS_MAIL` (`log`, or `cloudflare` with `ACCOUNTS_MAIL_FROM`, the
@@ -97,8 +97,8 @@ one bound to it. Without it, only the main Worker is deployed, without accounts.
 
 ## Photos
 
-Built, but off: **don't turn it on before a scanner runs** (`docs/PLAN-route-photos.md`, "Scanning and moderation"). There is none yet, and the app
-doesn't send photos yet either. Without a scanner's key of at least 32 characters every answer is a 404, whatever `PHOTOS` says.
+Built, but off: **don't turn it on before a scanner runs** (`docs/PLAN-route-photos.md`, "Scanning and moderation"). There is none yet. The app asks
+once whether photos are kept here, and syncs them if so. Without a scanner's key of at least 32 characters every answer is a 404, whatever `PHOTOS` says.
 
 What is known of a photo is in the database. Its two pictures are in a bucket that only this Worker reaches (`PHOTOS_BUCKET`), under a random name
 that doesn't say whose they are. It is a bucket of Cloudflare's kind (R2), bound to the Worker, so there are no keys to it. Locally Wrangler keeps it in

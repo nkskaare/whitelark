@@ -1,10 +1,10 @@
 // Settings → Account: sign in with an e-mail address and a code, tag and avatar, what syncs, download it all, sign out, delete the account.
-import { countPhotos } from '../route/photoStore';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { LibraryRoute, SyncRefusal } from '@whitelark/core';
 import { TbDownload, TbLogout, TbMail, TbRefresh, TbTrash, TbX } from 'react-icons/tb';
 import { Chip } from '../ui/Button';
 import { AccountError } from './client';
+import { countOnlyHere } from '../route/photoStore';
 import { showPerson, useHiddenPeople } from '../route/hiddenPeople';
 import { useModerator } from '../route/shared';
 import { Reported } from './Reported';
@@ -140,7 +140,8 @@ function syncWords({ busy, at, problem }: Syncing, offline: boolean, now: number
 }
 
 function SyncStatus({ offline }: { offline: boolean }) {
-  const sync = useSyncState();
+  const sync = useSyncState(),
+    refused = [...sync.refused, ...sync.photosRefused];
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -154,11 +155,11 @@ function SyncStatus({ offline }: { offline: boolean }) {
           <TbRefresh /> Sync now
         </Chip>
       </div>
-      {sync.refused.length > 0 && (
+      {refused.length > 0 && (
         <>
           <p>Only on this device:</p>
           <ul>
-            {sync.refused.map((r, i) => (
+            {refused.map((r, i) => (
               <li key={i}>
                 <b>{r.name}</b>: {WHY[r.why]}
               </li>
@@ -185,16 +186,11 @@ function SignedIn({ email, offline, onPerson }: { email: string; offline: boolea
       }),
     );
   /** Made, and waiting for one more tap (iOS). */
-  const [file, setFile] = useState<[name: string, text: string, type: string]>();
+  const [file, setFile] = useState<{ name: string; data: Blob }>();
   const save = () =>
     run(async () => {
-      let made = file;
-      if (!made) {
-        const all = await everything();
-        const name = `whitelark-account-${all.made.slice(0, 10)}.json`;
-        made = [name, JSON.stringify(all, null, 2), 'application/json'];
-      }
-      setFile((await saveFile(...made)) ? undefined : made);
+      const made = file ?? (await everything());
+      setFile((await saveFile(made.name, made.data, made.data.type)) ? undefined : made);
     });
   return (
     <>
@@ -219,7 +215,7 @@ function SignedIn({ email, offline, onPerson }: { email: string; offline: boolea
             disabled={busy || offline}
             onClick={() => {
               setLeaving(true);
-              countPhotos().then(setPhotos, () => {});
+              countOnlyHere().then(setPhotos, () => {});
             }}
           >
             <TbLogout /> Sign out…
@@ -234,7 +230,7 @@ function SignedIn({ email, offline, onPerson }: { email: string; offline: boolea
           <p>
             <b>Keep your routes and views on this device?</b>
             {photos > 0 &&
-              ` Removing them deletes the ${photos === 1 ? 'photo' : `${photos} photos`} on your routes: they are only here.`}
+              ` Removing them deletes ${photos === 1 ? 'a photo that is' : `${photos} photos that are`} only here.`}
           </p>
           <div className="account-act">
             <button className="btn" disabled={busy || offline} onClick={() => void run(() => leave(false))}>
