@@ -127,7 +127,7 @@ sharing, the route is checked against official maps, country by country, where a
 - **In the accounts' database,** behind a port: only the accounts Worker reaches it. A table `shared` (id, account, words, line,
   state, times), one with the map squares each route touches, and one for reports. The line has at most 2000 points.
 - **Read at the same addresses as the others:** `/api/routes/user/11/<x>/<y>` and `/api/routes/user/route/<id>`. The main Worker passes
-  them on to the accounts Worker, without the cookie. At most 100 routes a square, those with the most hearts first.
+  them on to the accounts Worker, without the cookie. At most 20 routes of each activity a square, those with the most hearts first.
 - **Cached for five minutes,** not a day: what is taken down must be gone soon. The app asks for shared routes only online, with
   the source on, and never in pack mode.
 - **An author has a public id of their own,** random and kept in `profiles`. The account's id never leaves the server, and the tag can
@@ -171,9 +171,13 @@ sharing, the route is checked against official maps, country by country, where a
   `route/SharedBy.tsx`.
 - **"Shared by users" is on** wherever ready-made routes are on and the server has sharing. One switch turns it off. All
   activities show, also those no other source has (paddling, climbing).
-- **Fewer when zoomed out.** With the 100 best of each square on screen the paths under them could not be read. So the app draws the 12
-  with the most hearts per square below zoom 12, 30 below zoom 13, and all it has from there. More than 100 in one square: the rest are found
-  on their authors' pages only.
+- **Only the most popular show** (the maintainer, 2026-12-27), also so that people heart a route that is there rather than share it
+  once more: of each activity in each square, the 6 with the most hearts below zoom 12, 12 below zoom 13, and 20 from there. The rest are
+  found on their authors' pages only. Each activity is ranked by itself: turning one on never hides another.
+- **The same routes at every zoom.** The squares are the same size however close the map is, so zooming in only adds routes. One
+  through several squares counts with its best place in those loaded (`map/sharedRank.ts`), whichever came first.
+- **The more hearts, the stronger the line:** wider and less pale, up to 50 hearts. It goes by the number of hearts, not by the routes
+  around it, so that a route looks the same everywhere.
 - **Tried with 3,000 made-up routes and 20,000 hearts** in one place, on one computer. A square that 1,989 routes touch took 0.06 s to
   answer, 0.01 s from the cache, and is 37 KB.
 - **Five minutes at most:** a route that is hidden, taken down or taken back can still be on others' maps that long. Opening it asks the

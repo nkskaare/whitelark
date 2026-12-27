@@ -14,8 +14,8 @@ import { marksOf } from './shared';
 /** The hearts on a shared route `s`, but for its author's own. */
 const HEARTS = `(SELECT COUNT(*) FROM items h
   WHERE h.kind = 'heart' AND h.deleted = 0 AND h.id = '${SHARED_SOURCE}:' || s.id AND h."user" <> s."user")`;
-/** In one map square: those with the most hearts. */
-const IN_SQUARE = 100;
+/** In one map square, of each activity: those with the most hearts. */
+const IN_SQUARE = 20;
 
 export interface EveryoneStore {
   /** Thinned, and without their descriptions: opening one asks for it whole. */
@@ -56,11 +56,13 @@ export const d1Everyone = (db: D1Database): EveryoneStore => {
       const { results } = await db
         .prepare(
           `WITH best AS (
-             SELECT s.id, ${HEARTS} AS hearts FROM shared_squares q JOIN shared s ON s.id = q.route
-             WHERE q.x = ?1 AND q.y = ?2 AND s.state IS NULL ORDER BY hearts DESC, s.at DESC, s.id LIMIT ?3
+             SELECT id, hearts, row_number() OVER (PARTITION BY activity ORDER BY hearts DESC, at DESC, id) AS place FROM (
+               SELECT s.id, s.at, s.meta ->> 'activity' AS activity, ${HEARTS} AS hearts
+               FROM shared_squares q JOIN shared s ON s.id = q.route WHERE q.x = ?1 AND q.y = ?2 AND s.state IS NULL
+             )
            )
            SELECT ${COLUMNS}, best.hearts FROM best JOIN shared s ON s.id = best.id JOIN profiles p ON p."user" = s."user"
-           ORDER BY best.hearts DESC, s.at DESC, s.id`,
+           WHERE best.place <= ?3 ORDER BY best.hearts DESC, s.at DESC, s.id`,
         )
         .bind(x, y, IN_SQUARE)
         .all<Row & { hearts: number }>();

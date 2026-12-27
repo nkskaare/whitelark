@@ -20,6 +20,7 @@ import {
 } from '@whitelark/core';
 import type {
   ExpressionSpecification,
+  GeoJSONFeatureDiff,
   GeoJSONSource,
   LineLayerSpecification,
   Map as MlMap,
@@ -29,6 +30,7 @@ import type { Feature, Geometry } from 'geojson';
 import { getRouteSquare, SHARED_FRESH, type RouteSquare } from '../data/routes';
 import { fromHidden, onHiddenPeople } from '../route/hiddenPeople';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
+import { SharedRank, strengthOf } from './sharedRank';
 
 const SOURCE = 'library-routes';
 /** Routes load and show from this zoom: a computer's screen holds about 12 squares then. Farther out they would be many. */
@@ -40,9 +42,10 @@ const AT_ONCE = 4;
 /** Over this many squares held, those out of view are let go. */
 const HOLD = 200;
 const FADE_MS = 300;
-/** Of the shared routes in one square, those with the most hearts: more of them the closer the map is, or it would be hidden. */
-const SHARED_SHOWN: ExpressionSpecification = ['step', ['zoom'], 12, 12, 30, 13, 100];
-/** On, the lines come in over the first bit of zoom instead of popping. */
+/** Of the shared routes of one activity in one square, those with the most hearts: more of them the closer the map is, or it would be hidden. */
+const SHARED_SHOWN: ExpressionSpecification = ['step', ['zoom'], 6, 12, 12, 13, 20];
+const PICKED: ExpressionSpecification = ['boolean', ['feature-state', 'picked'], false];
+/** On, the lines come in over the first bit of zoom instead of popping. Shared ones are paler the fewer hearts they have. */
 const SHOWN: ExpressionSpecification = [
   'interpolate',
   ['linear'],
@@ -50,7 +53,7 @@ const SHOWN: ExpressionSpecification = [
   ROUTES_FROM_ZOOM,
   0,
   ROUTES_FROM_ZOOM + 0.3,
-  1,
+  ['case', PICKED, 1, ['+', 0.4, ['*', 0.6, ['get', 'strength']]]],
 ];
 
 export type RoutesStatus = 'off' | 'zoom' | 'loading' | 'failed' | 'offline' | 'ready' | 'none';
@@ -72,12 +75,14 @@ const lineId = (a: Activity) => `library-${a}`,
   casingId = (a: Activity) => `library-${a}-casing`;
 const key = (s: RouteSquare) => `${s.source}/${s.x}/${s.y}`;
 
-/** Named routes thicker than lines the source says nothing about; the picked one thickest. */
+/** Named routes thicker than lines the source says nothing about, shared ones by their hearts; the picked one thickest. */
 const width = (named: number, unnamed: number, picked: number): ExpressionSpecification => {
   const at = (k: number): ExpressionSpecification => [
     'case',
-    ['boolean', ['feature-state', 'picked'], false],
+    PICKED,
     picked * k,
+    ['get', 'shared'],
+    ['*', named * k, ['+', 0.55, ['*', 0.7, ['get', 'strength']]]],
     ['get', 'named'],
     named * k,
     unnamed * k,
@@ -111,6 +116,7 @@ export class LibraryRoutes {
   /** Squares on the map, with the ids of their routes, and when they came. A route may be in several. */
   private readonly held = new Map<string, { ids: string[]; at: number }>();
   private readonly routes = new Map<string, LibraryRoute>();
+  private readonly rank = new SharedRank();
   private picked?: string;
   /** What the source is still taking in: a fade in waits for it. */
   private adding: Promise<unknown> = Promise.resolve();
@@ -156,7 +162,7 @@ export class LibraryRoutes {
     // Every casing under every line, so that crossing routes don't cut each other.
     for (const a of ACTIVITIES)
       layer(casingId(a), a, {
-        'line-color': ['case', ['boolean', ['feature-state', 'picked'], false], '#000', '#fff'],
+        'line-color': ['case', PICKED, '#000', '#fff'],
         'line-width': width(5, 3, 8),
       });
     for (const a of ACTIVITIES) {
@@ -353,11 +359,15 @@ export class LibraryRoutes {
       shared = s.source === SHARED_SOURCE;
     if (this.gone || (before && !shared)) return;
     this.held.set(key(s), { ids: routes.map((r) => r.id), at: Date.now() });
+    // The places of those here, before and after: another square, or new hearts, may move them.
+    const here = shared ? [...new Set([...(before?.ids ?? []), ...routes.map((r) => r.id)])] : [],
+      were = here.map((id) => this.rank.of(id));
+    if (shared) this.rank.set(key(s), routes);
     // Asked again: what is no longer there goes.
     const remove = before ? this.dropUnheld(before.ids) : [];
     const add: Feature[] = [],
-      update: { id: string; newGeometry: Geometry }[] = [];
-    for (const [i, r] of routes.entries()) {
+      update: GeoJSONFeatureDiff[] = [];
+    for (const r of routes) {
       const had = this.routes.get(r.id);
       if (shared) {
         // Whole in every square, and its words may have changed.
@@ -378,15 +388,21 @@ export class LibraryRoutes {
           activity: r.meta.activities[0],
           named: !!r.name,
           shared,
-          // Its place in its square: the server puts those with the most hearts first.
-          rank: shared ? i : 0,
+          rank: shared ? this.rank.of(r.id) : 0,
           hearts: r.hearts ?? 0,
+          strength: shared ? strengthOf(r.hearts ?? 0) : 1,
           winter: inSeason(r.meta, 'winter'),
           summer: inSeason(r.meta, 'summer'),
         },
         geometry: geometry(r.lines),
       });
     }
+    const fresh = new Set([...add.map((f) => f.properties!.id as string), ...remove]);
+    here.forEach((id, i) => {
+      const value = this.rank.of(id);
+      if (value !== were[i] && this.routes.has(id) && !fresh.has(id))
+        update.push({ id, addOrUpdateProperties: [{ key: 'rank', value }] });
+    });
     if (add.length || update.length || remove.length)
       this.adding = (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ add, update, remove });
   }
@@ -410,7 +426,11 @@ export class LibraryRoutes {
 
   /** Drops the squares out of view, and the routes only they held. */
   private letGo(keep: Set<string>) {
-    for (const k of [...this.held.keys()]) if (!keep.has(k)) this.held.delete(k);
+    for (const k of [...this.held.keys()])
+      if (!keep.has(k)) {
+        this.held.delete(k);
+        this.rank.drop(k);
+      }
     const remove = this.dropUnheld([...this.routes.keys()]);
     if (remove.length) void (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ remove });
   }

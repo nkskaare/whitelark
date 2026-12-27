@@ -144,3 +144,25 @@ test('nothing where sharing is off, and nothing is written this way', async () =
   assert.equal((await s.call('/api/routes/user/route/a', { body: {} })).status, 404);
   assert.equal((await s.call('/api/routes/users')).status, 404);
 });
+
+test('a square holds the 20 best of each activity, so that one can’t push out another', async () => {
+  const s = server(),
+    ada = await person(s, 'ada'),
+    eve = await person(s, 'eve');
+  const { id: user } = s.db.prepare('select "user" as id from profiles where tag = ?').get('ada') as { id: string };
+  const first = await share(s, ada, 'hike-0', { activity: 'hike' });
+  const tour = await share(s, ada, 'tour');
+  // More than one account may share in a day: straight into the tables.
+  for (let i = 1; i < 25; i++) {
+    s.db.exec(
+      `insert into shared select 'h${i}', '${user}', 'hike-${i}', name, meta, at + ${i}, points, state, why, note from shared where id = '${first}'`,
+    );
+    s.db.exec(`insert into shared_squares select x, y, 'h${i}' from shared_squares where route = '${first}'`);
+  }
+  await heart(s, eve, first);
+  const routes: { id: string; meta: { activities: string[] } }[] = await square(s);
+  const hikes = routes.filter((r) => r.meta.activities[0] === 'hike').map((r) => r.id);
+  assert.equal(hikes.length, 20);
+  assert.deepEqual(hikes.slice(0, 2), [`user:${first}`, 'user:h24'], 'the hearts first, then the newest');
+  assert.ok(routes.some((r) => r.id === `user:${tour}`));
+});
