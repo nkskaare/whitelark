@@ -1,13 +1,11 @@
-/* The layers menu's content (LayerPanel.tsx): base maps, map features, the terrain filter, and opacity and colour
-   under a fold. */
-/* Its place: the right rail's panel (ui/Rail), under the panel's header. */
+/* The map's sections of the menu (LayerPanel.tsx): base maps, map features, the terrain filter, opacity and colour. */
 .map-layers {
   display: grid;
   gap: 8px;
-  padding-top: 8px;
   font-size: 12px;
 }
 .basemaps {
+  align-items: center;
   margin-bottom: 8px;
 }
 .menu-h {

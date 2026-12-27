@@ -120,6 +120,7 @@
     border-bottom: var(--bw) solid var(--line);
     z-index: 1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     .title {

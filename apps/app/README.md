@@ -68,7 +68,7 @@ The map fills the screen; the middle stays free.
 
 - **Two rails**, one component (`ui/Rail.tsx`, `docs/PLAN-rails.md`): columns of icons that always stay, float over
   the map, and never move.
-  - **Left** (`ui/SidePanel.tsx`): the panel's tabs (weather and data, map layers, the wind model, the picked point,
+  - **Left** (`ui/SidePanel.tsx`): the panel's tabs (the menu, the wind model, the picked point,
     the route) and the layer buttons you pinned there. A tab opens the panel beside it.
     A card's × (or Esc) folds the whole panel away and lets go of what was picked. A card opened from another one (a
     station from a point's nearby list) has a Back button instead of its icon (`trail` in `App.tsx`). The phone's sheet
@@ -227,9 +227,13 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
   core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is under
   the satellite maps, only where such a map is in view (Sweden, Austria, Italy, France); not in pack mode.
-- **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
-  camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
-  saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.
+- **Views** (`views.ts`; `docs/PLAN-one-menu.md`): base map, layers, opacities, wind style, model and avalanche insight, as pills at
+  the top of the menu (`ui/ViewBar.tsx`). Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New
+  snow). What you change is an edit to the picked view (`useViews.ts`): a `*` on its pill until you save it, save it as a new
+  one or undo it, also after picking another view or a restart. Autosave is per view: in the ▾ menu, or by holding Save on a
+  touch screen. A built-in view can be saved over (kept among yours under its own id) and reset. A view moves the map only if you
+  give it a place ("Go to this place"). What counts as a change is `viewChanges.ts`. A new view field needs a default in `complete()`.
+  The theme is not part of a view.
 - **Account** (Settings → Account; `src/account/`, `docs/PLAN-accounts.md`): sign in with an e-mail address and a code, when
   it last synced, a tag and avatar (`ProfileSettings.tsx`; `picture.ts` makes an uploaded picture small on the device; the avatar is drawn by `Avatar.tsx`, symbols and colours in core's
   `profile.ts`; others see them on routes you share), sign out (keeping the routes and views here or not), download
@@ -272,7 +276,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   in pack mode only coordinates and recent picks; nothing is kept for offline. Off in Settings → Appearance (a device
   preference, `prefs.search`).
 - **Hotkeys** (`ui/hotkeys.ts`, one list for the keys and the help): Space play · ←/→ an hour (Shift: a day) · N now ·
-  1–6 a weather layer · W wind · S A D O R E map features · B base map · T 3D · L map layers · P side panel ·
+  1–6 a weather layer · W wind · S A D O R E map features · B base map · T 3D · L menu · P side panel ·
   F footer · / or Ctrl/⌘ K search · ? legend · , settings · Esc close.
 - **Disclaimer** (`ui/Disclaimer.tsx`): accepted once per device and per version of its text, before the map loads.
 - Stored in localStorage under `whitelark.*`.

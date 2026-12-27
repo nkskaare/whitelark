@@ -1,5 +1,5 @@
 // Which ready-made routes show (docs/PLAN-routes.md): a switch per activity some source has routes for, in the colour
-// and dashes of its lines on the map, and what the map is doing about them. In the map layers tab while the layer is on.
+// and dashes of its lines on the map, and what the map is doing about them. Among the map features while the layer is on.
 import { ACTIVITIES, routeActivities, sourcesFor, type Activity, type Season } from '@whitelark/core';
 import { useRoutesStatus, type RoutesStatus } from '../map/libraryRoutes';
 import { TbUsers } from 'react-icons/tb';

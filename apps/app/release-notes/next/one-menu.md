@@ -1,0 +1,6 @@
+- One menu instead of two: views, weather, base map, map features and the avalanche forecast are together under the layers button (L).
+- Views are at the top of the menu. What you change is marked with a * on the view until you save it, save it as a new view or undo it. The changes stay there when you look at another view.
+- Built-in views can be changed too, and reset to how they came.
+- Autosave for a view: hold Save on a phone, or open the small menu beside it.
+- A view no longer moves the map or changes the theme. To have it go to a place, pick "Go to this place" in its menu.
+- Routes show on the map from the start for new users.

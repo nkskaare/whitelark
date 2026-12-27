@@ -70,7 +70,7 @@ export function Guard({ part, resetOn, onClose, children }: GuardProps) {
 
 /** Forget what was last on the map, if that is what breaks it. Saved views, routes and offline maps are not touched. */
 function startAfresh() {
-  for (const key of ['whitelark.current', 'whitelark.camera'])
+  for (const key of ['whitelark.current', 'whitelark.view', 'whitelark.view.drafts', 'whitelark.camera'])
     try {
       localStorage.removeItem(key);
     } catch {

@@ -46,12 +46,19 @@ export type ViewState = {
   terrainFilter: TerrainRule[];
   /** Where terrain filter rules overlap: false, the higher rule's colour; true, their colours mixed. */
   filterMix: boolean;
-  theme: ThemeId;
-  /** Absent: the view keeps the current camera (built-in views work anywhere). */
+  /** The place the view goes to when picked. Absent: the map stays where it is (docs/PLAN-one-menu.md, I). */
   camera?: Camera;
 };
 
-export type SavedView = { id: string; name: string; builtin?: boolean; state: ViewState };
+/** A built-in view the user saved over is kept among theirs under its own id. */
+export type SavedView = {
+  id: string;
+  name: string;
+  builtin?: boolean;
+  /** Changes are saved to it as they are made. */
+  autosave?: boolean;
+  state: ViewState;
+};
 
 /** The avalanche season (November to May): avalanche insight is on by default then. */
 export const avalancheSeason = (d = new Date()) => d.getMonth() >= 10 || d.getMonth() <= 4;
@@ -74,7 +81,7 @@ export const DEFAULT_STATE: ViewState = {
     observations: true,
     stations: true,
     regions: true,
-    routes: false,
+    routes: true,
     terrain3d: true,
   },
   routeKinds: ['ski-tour', 'snowshoe'],
@@ -87,10 +94,9 @@ export const DEFAULT_STATE: ViewState = {
   wind3d: { on: false, lo: 0, hi: 6000 },
   avalanche: avalancheSeason(),
   history: avalancheSeason(),
-  theme: 'light',
 };
 
-const L = DEFAULT_STATE.layers;
+const L = { ...DEFAULT_STATE.layers, routes: false };
 export const BUILTIN_VIEWS: SavedView[] = [
   {
     id: 'touring',
@@ -170,15 +176,16 @@ const read = <T>(key: string, fallback: T): T => {
   }
 };
 
-/** Fill in fields added after a view was saved (avalanche insight: by the season, today). */
-export const complete = (s: Partial<ViewState>): ViewState => ({
+/** Fill in fields added after a view was saved (avalanche insight: by the season, today). Views had a theme once. */
+export const complete = ({ theme: _, ...s }: Partial<ViewState> & { theme?: unknown }): ViewState => ({
   ...DEFAULT_STATE,
   avalanche: avalancheSeason(),
   ...s,
   // Views saved before the history setting: history where insight is on, as the track used to show.
   history: s.history ?? s.avalanche ?? avalancheSeason(),
   basemap: (s.basemap && RENAMED_BASEMAPS[s.basemap]) ?? s.basemap ?? DEFAULT_STATE.basemap,
-  layers: { ...DEFAULT_STATE.layers, ...s.layers },
+  // Routes are on for someone new, but not in what was saved before there were any.
+  layers: { ...DEFAULT_STATE.layers, ...(s.layers && { routes: false }), ...s.layers },
   opacity: { ...DEFAULT_STATE.opacity, ...s.opacity },
 });
 
@@ -188,28 +195,36 @@ export const saveViews = saved.save;
 /** Tells when another tab (or sync) changed the saved views, so that this one shows them too. */
 export const onViewsElsewhere = saved.onElsewhere;
 
-/** The theme in use is a setting of its own as well as part of the current look: it is synced, the rest isn't. */
+/** The theme is a setting of its own, not a view's. It was kept with the current look once. */
 const savedTheme = trackedSetting<ThemeId>(
   items,
   'theme',
-  (t) => THEMES.find((x) => x.id === t)?.id ?? DEFAULT_STATE.theme,
-  () => read<Partial<ViewState>>(CURRENT_KEY, {}).theme,
+  (t) => THEMES.find((x) => x.id === t)?.id ?? 'light',
+  () => read<{ theme?: ThemeId }>(CURRENT_KEY, {}).theme,
 );
+export const loadTheme = savedTheme.load;
 export const saveTheme = savedTheme.save;
 export const onThemeElsewhere = savedTheme.onElsewhere;
 
 /** The state the app was left in, restored on start. */
-export const loadCurrent = (): ViewState => ({
-  ...complete(read<Partial<ViewState>>(CURRENT_KEY, {})),
-  theme: savedTheme.load(),
-});
+export const loadCurrent = (): ViewState => complete(read<Partial<ViewState>>(CURRENT_KEY, {}));
 export const saveCurrent = (s: ViewState) => localStorage.setItem(CURRENT_KEY, JSON.stringify(s));
 
-export const sameLook = (a: ViewState, b: ViewState) => {
-  const { camera: _a, ...x } = a,
-    { camera: _b, ...y } = b;
-  return JSON.stringify(x) === JSON.stringify(y);
-};
+const PICKED_KEY = 'whitelark.view',
+  DRAFTS_KEY = 'whitelark.view.drafts';
+/** The picked view, and the edits other views were left with, unsaved. On this device only. */
+export type ViewEdits = { picked?: string; drafts: Record<string, ViewState> };
+export const loadViewEdits = (): ViewEdits => ({
+  picked: read<string | undefined>(PICKED_KEY, undefined),
+  drafts: Object.fromEntries(
+    Object.entries(read<Record<string, Partial<ViewState>>>(DRAFTS_KEY, {})).map(([id, s]) => [id, complete(s)]),
+  ),
+});
+export function saveViewEdits({ picked, drafts }: ViewEdits) {
+  if (picked) localStorage.setItem(PICKED_KEY, JSON.stringify(picked));
+  else localStorage.removeItem(PICKED_KEY);
+  localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+}
 
 export function exportViews(views: SavedView[]) {
   const blob = new Blob([JSON.stringify({ app: 'whitelark', kind: 'views', version: 1, views }, null, 2)], {

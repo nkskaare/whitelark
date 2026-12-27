@@ -22,29 +22,32 @@ with the advanced choices still there, folded away.
 
 ## Decisions
 
-_Decided_: what the user asked for (2026-12-27). _Proposed_: to confirm.
+_Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the same day). _Proposed_: to confirm.
 
 ### The menu
 
 - A. _Decided:_ **one menu**, under the stack icon. The ☰ button goes. From the top: views, weather layers, map (Topo or
   Satellite), map features, avalanche forecast, "Advanced map" (folded).
-- B. _Proposed:_ **Offline maps and Data sources** stay at the bottom of it, folded, until they get a better place.
-- C. _Proposed:_ **L** opens and closes the menu; **P** still folds whatever is open.
+- B. _Decided:_ **Offline maps and Data sources** stay at the bottom of it, folded, until they get a better place.
+- C. _Decided:_ **L** opens and closes the menu; **P** still folds whatever is open.
 
 ### Views
 
 - D. _Decided:_ **views are pills at the top**, and changes to the layers are edits to the picked view. They are saved only
   on purpose: **Save**, **Save as new**, and **autosave**, switched by holding Save.
-- E. _Proposed:_ the pills are one row that scrolls sideways and stays in place while the menu scrolls. Under it, only when
-  there are edits: Save, Save as new, Undo changes.
-- F. _Proposed:_ **a small ▾ beside Save** has autosave too, with rename, delete, export and import: nobody finds a hold by
-  themselves, and a keyboard can't do it. Autosave is set per view, and its pill shows a sign for it.
-- G. _Proposed:_ **built-in views can be saved over.** Yours then replaces it, and "Reset to original" brings it back.
-- H. _Proposed:_ **unsaved edits stay with their view** when you pick another one, with the dot on the pill, until you save or
+- E. _Decided:_ the pills are one row that scrolls sideways and stays in place while the menu scrolls. Under it the picked
+  view's row: Save (always there, so that it can be held), and with edits Save as new and Undo. An unsaved change is a
+  `*` on the pill.
+- F. _Decided:_ **a small ▾ beside Save** has autosave too, with rename, delete, export and import: nobody finds a hold by
+  themselves, and a keyboard can't do it. Autosave is set per view; its Save button then says
+  Autosave. It saves the view's layers and map, never the place (I). The hold is for touch, with a haptic tick.
+- G. _Decided:_ **built-in views can be saved over.** Yours then replaces it, and "Reset to original" brings it back.
+- H. _Decided:_ **unsaved edits stay with their view** when you pick another one, with the dot on the pill, until you save or
   undo them. The picked view and the edits are remembered over a restart.
-- I. _Proposed:_ **the place on the map is no longer saved by itself.** "Remember this place" in the ▾ menu does it. Otherwise
+- I. _Decided:_ **the place on the map is no longer saved by itself.** "Go to this place" in the ▾ menu does it. Otherwise
   autosave would move the view every time the map moves. Views saved with a place keep it.
-- J. _Proposed:_ **the theme leaves the views.** It is a setting of its own already; else going to dark at night is an "edit".
+- J. _Decided:_ **the theme leaves the views.** It is a setting of its own already; else going to dark at night is an "edit". A theme may bring
+  colours for the map, though, such as a night map (the user; with step 3's presets).
 
 ### Map
 
@@ -60,9 +63,9 @@ _Decided_: what the user asked for (2026-12-27). _Proposed_: to confirm.
   greyed, dimmed or faded, so such a look would stop at Switzerland's border.
 - O. _Decided:_ **"Advanced map"** holds picking a map by name instead of Auto, and opacity and colour. _Proposed:_ swisstopo's
   winter map, a map of its own with ski routes, goes there too.
-- P. _Decided:_ **drawn rock is a map feature.** _Proposed:_ shown only where there is some, and still on the development server
-  only until it covers more.
-- Q. _To decide:_ **Norway's vector map becomes the map of Norway** (decision G of `PLAN-norway-map.md`, which waited for a
+- P. _Decided:_ **drawn rock is a map feature.** Shown only where there is some, and still on the development server
+  only.
+- Q. _Later, not in this plan_ (the user): **Norway's vector map becomes the map of Norway** (decision G of `PLAN-norway-map.md`, which waited for a
   comparison by the user). Kartverket's tiles then leave the picker, but **the code must stay for offline packs**: they hold
   pictures only, so without it Norway has no offline map. Removing it altogether needs packs that hold vector tiles.
 
@@ -70,9 +73,9 @@ _Decided_: what the user asked for (2026-12-27). _Proposed_: to confirm.
 
 - R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** as pills at the top, in the menu and
   while editing, so it shows which route is being changed. New, import, shared and hearted are there too.
-- S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. _Proposed:_ off, there are no ready-made routes on
+- S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
   the map, no Routes button on the rail and no route tools on the point card. A route already open stays. It is on in
-  Touring and Trail running, and _proposed_ on by default for new users, so that drawing a route can be found.
+  Touring and Trail running, and on by default for new users, so that drawing a route can be found.
 - T. _Decided:_ **the point card** has "Draw a route from here", which opens the editor with that point as its first, and
   **routes nearby**, like observations and stations. _Proposed:_ within 5 km, the nearest first, yours and ready-made ones.
 - U. _Decided:_ **editing shows no observations or stations nearby**; looking at a route shows them, with the weather graphs.
@@ -85,10 +88,16 @@ Each is tried in the browser at 1280 and 375 px, and by the user, before the nex
 1. **One menu:** the two panels joined, in the order of A. Views as pills on top, looking as in E, saving as today.
 2. **Views:** the picked view, its edits, Save, Save as new, autosave and the ▾ menu (D to J). Tests for old saved views.
 3. **Map:** Topo and Satellite, Paper or Vector, the presets, Advanced map, drawn rock (K to P).
-4. **Norway** (Q), once decided.
-5. **Routes:** the menu and the editor (R, S, U, V).
-6. **The point card:** draw from here, routes nearby (T).
+4. **Routes:** the menu and the editor (R, S, U, V).
+5. **The point card:** draw from here, routes nearby (T).
+
+Later: **offline packs that hold vector tiles** (asked by the user). A pack's map is already a PMTiles file on the device, which can hold them,
+and the text needs no font files. To build: copying our tiles for the box as they are, drawing them from the pack, and the
+mix with picture maps where a pack crosses into Switzerland. Then Norway no longer needs Kartverket's tiles (Q).
 
 ## Status
 
-- 2026-12-27: plan written from the user's notes; waiting for the proposed decisions.
+- 2026-12-27: plan written from the user's notes; the menu, the views and S confirmed the same day.
+- 2026-12-27: **steps 1 and 2 built** (`ui/ViewBar.tsx`, `useViews.ts`, `viewChanges.ts` with tests). Until step 4 "My routes" is a
+  section of the menu, and Routes off hides only the ready-made ones. Tried in a browser at 1280 and 375 px; the haptic tick and
+  the hold not yet on a real iPhone.

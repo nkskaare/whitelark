@@ -14,7 +14,7 @@ export const HOTKEYS: [string, string][] = [
   ['B', 'Next base map'],
   ['T', '3D terrain on / off'],
   ['+ −', 'Zoom in / out'],
-  ['L', 'Map layers menu'],
+  ['L', 'Menu: views, weather and map'],
   ['P', 'Side panel open / folded'],
   ['F', 'Footer smaller / bigger (bigger: with the graphs for the picked point or route)'],
   ['/ Ctrl+K', 'Search places or coordinates'],
