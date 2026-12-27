@@ -1,4 +1,25 @@
-/* Routes in the side panel (RoutesPanel.tsx): the ready-made ones with a heart, under the user's own. */
+/* The routes menu (RoutesPanel.tsx): the tools under the tabs, and the ready-made ones with a heart. */
+.route-tools {
+  margin: 10px 0;
+  .ib {
+    width: auto;
+    grid-auto-flow: column;
+    gap: 6px;
+    padding: 0 10px;
+  }
+}
+/* The tabs' own line is the head's. */
+.dock-body > .routes-head {
+  padding-bottom: 0;
+  border-bottom: none;
+  .tab-strip {
+    flex: 1;
+  }
+}
+/* The tabs over an open route's card, whose own head sticks. */
+.route-tabs {
+  padding-top: 10px;
+}
 .hearted {
   margin-top: 10px;
   h3 {

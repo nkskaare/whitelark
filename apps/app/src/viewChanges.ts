@@ -54,15 +54,24 @@ export const allViews = <V extends View>(builtin: V[], saved: V[]): V[] => [
   ...saved.filter((v) => !builtin.some((b) => b.id === v.id)),
 ];
 
+/** The id of the view that isn't saved yet: what someone new starts in, like an untitled document. */
+export const NEW_VIEW = 'new';
+
 /**
- * The view to start with, as there is always one: the one picked last; else the one that looks like the map does now; else
- * the first, with how the map looks as its unsaved changes (so not one that would save them by itself).
+ * The id of the view to start with, as there is always one: the one picked last; else the one that looks like the map does
+ * now; else a new one, not saved yet.
  */
-export const startView = <V extends View>(all: V[], picked: string | undefined, look: State): V =>
-  all.find((v) => v.id === picked) ??
-  all.find((v) => sameLook(v.state, look)) ??
-  all.find((v) => !v.autosave) ??
-  all[0];
+export const startView = (all: View[], picked: string | undefined, look: State): string =>
+  picked === NEW_VIEW
+    ? NEW_VIEW
+    : ((all.find((v) => v.id === picked) ?? all.find((v) => sameLook(v.state, look)))?.id ?? NEW_VIEW);
+
+/** "View 1", or the first number not taken. */
+export function nextName(all: View[]): string {
+  let n = 1;
+  while (all.some((v) => v.name === `View ${n}`)) n++;
+  return `View ${n}`;
+}
 
 /** `saved` with this view in it. A built-in one that is as it came isn't kept: it follows the app's own again. */
 export function withView<V extends View>(builtin: V[], saved: V[], view: V): V[] {

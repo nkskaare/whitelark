@@ -1,27 +1,18 @@
-// Routes in the side panel: saved routes as chips, a new one, or one from a GPX file; and the ready-made ones the user
-// gave a heart.
+// The routes menu (docs/PLAN-one-menu.md, R): the user's own as tabs, a new one or one from a GPX file, which ready-made
+// ones show on the map, and those the user shared or gave a heart. On the rail while Routes is on among the map features.
 import { Button, Chip } from '../ui/Button';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { MUNTER_SKI, parseGpx, type Heart, type Route, type SharedRoute } from '@whitelark/core';
-import { TbFileImport, TbHeartFilled, TbPlus, TbRoute, TbShare2, TbEyeOff } from 'react-icons/tb';
+import { TbFileImport, TbHeartFilled, TbPlus } from 'react-icons/tb';
 import { newRoute } from './store';
-import { Section } from '../ui/Section';
+import { SharedSign } from './RouteTabs';
 import './RoutesPanel.css';
 
-/** Shared, or no longer shown to others. */
-function SharedSign({ route }: { route?: SharedRoute }) {
-  if (!route) return null;
-  return route.state ? (
-    <TbEyeOff size={12} aria-label={route.state === 'hidden' ? 'Hidden' : 'Taken down'} />
-  ) : (
-    <TbShare2 size={12} aria-label="Shared" />
-  );
-}
-
 export function RoutesPanel({
+  tabs,
+  kinds,
   routes,
   activeId,
-  onSelect,
   onAdd,
   shared,
   onShared,
@@ -29,9 +20,12 @@ export function RoutesPanel({
   onHeart,
   online,
 }: {
+  /** The user's routes (RouteTabs). */
+  tabs: ReactNode;
+  /** Which ready-made routes show (ui/RouteKinds). */
+  kinds: ReactNode;
   routes: Route[];
   activeId?: string;
-  onSelect: (id: string) => void;
   /** A new route, to be edited straight away. */
   onAdd: (r: Route, edit: boolean) => void;
   /** Those the user shares, where that is known. */
@@ -47,27 +41,19 @@ export function RoutesPanel({
   const [error, setError] = useState<string>();
   const alone = shared?.filter((s) => !routes.some((r) => r.id === s.origin));
   return (
-    <Section
-      id="routes"
-      title={
-        <>
-          <TbRoute size={14} /> My routes
-        </>
-      }
-    >
-      <div className="chips">
-        {routes.map((r) => (
-          <Chip key={r.id} on={r.id === activeId} onClick={() => onSelect(r.id)}>
-            <SharedSign route={shared?.find((s) => s.origin === r.id)} /> {r.name}
-          </Chip>
-        ))}
+    <>
+      <header className="routes-head">{tabs}</header>
+      <div className="ibar route-tools">
         <Button
-          small
           icon={TbPlus}
           label="New route: tap the map to add points"
           onClick={() => onAdd(newRoute(routes.length + 1), true)}
-        />
-        <Button small icon={TbFileImport} label="Import GPX" onClick={() => file.current?.click()} />
+        >
+          <span>New route</span>
+        </Button>
+        <Button icon={TbFileImport} label="Import a route from a GPX file" onClick={() => file.current?.click()}>
+          <span>Import GPX</span>
+        </Button>
         <input
           ref={file}
           type="file"
@@ -97,6 +83,7 @@ export function RoutesPanel({
         />
       </div>
       {error && <p className="hint">{error}</p>}
+      {kinds && <div className="map-layers">{kinds}</div>}
       {!!alone?.length && (
         <div className="hearted">
           <h3>Shared</h3>
@@ -127,6 +114,6 @@ export function RoutesPanel({
           </div>
         </div>
       )}
-    </Section>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 // The side panel (docs/PLAN-sidebar.md): the left rail (ui/Rail) and its panel. The rail has the panel's tabs (the menu:
-// views, weather, map and data; the picked point or route), and the layer buttons the user pinned there (settings is on the
+// views, weather, map and data; the routes; the picked point), and the layer buttons the user pinned there (settings is on the
 // right rail). A tab opens the panel on it;
 // the open tab again folds it away. How the rail and panel look and move is Rail's, the same as the map's rail on the
 // right.
@@ -9,12 +9,13 @@ import { Rail } from './Rail';
 import type { IconType } from 'react-icons';
 import { TbBuildingBroadcastTower, TbEye, TbMapPin, TbRoute, TbStack2, TbWindmill } from 'react-icons/tb';
 
-export type SideTab = 'layers' | 'point' | 'route' | 'wind' | 'obs' | 'station';
+/** `routes` is the routes menu, `route` the open route under its tabs: one button for both. */
+export type SideTab = 'layers' | 'routes' | 'point' | 'route' | 'wind' | 'obs' | 'station';
 
 const TABS: { id: SideTab; icon: IconType; label: string }[] = [
   { id: 'layers', icon: TbStack2, label: 'Views, weather and map (L)' },
+  { id: 'routes', icon: TbRoute, label: 'Routes' },
   { id: 'point', icon: TbMapPin, label: 'Picked point' },
-  { id: 'route', icon: TbRoute, label: 'Route' },
   { id: 'wind', icon: TbWindmill, label: 'Local wind model' },
   { id: 'obs', icon: TbEye, label: 'Observation' },
   { id: 'station', icon: TbBuildingBroadcastTower, label: 'Weather station' },
@@ -41,6 +42,7 @@ export function SidePanel({
   pins: ReactNode;
   children: ReactNode;
 }) {
+  const at = tab === 'route' ? 'routes' : tab;
   return (
     <Rail
       side="left"
@@ -56,9 +58,9 @@ export function SidePanel({
               key={id}
               icon={Icon}
               className="tab"
-              on={open && tab === id}
-              label={open && tab === id ? `${label}: click to fold the panel away (P)` : label}
-              onClick={() => (open && tab === id ? onOpen(false) : (onTab(id), onOpen(true)))}
+              on={open && at === id}
+              label={open && at === id ? `${label}: click to fold the panel away (P)` : label}
+              onClick={() => (open && at === id ? onOpen(false) : (onTab(id), onOpen(true)))}
             />
           ))}
           <hr />

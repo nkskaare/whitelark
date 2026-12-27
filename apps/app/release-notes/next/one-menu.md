@@ -6,4 +6,4 @@
 - Routes show on the map from the start for new users.
 - Two base maps: Topo and Satellite, each with the best map of every country. Grey is now a colour of the topo map, under Opacity and colour. Picking a single provider's map, and Switzerland's winter map, are gone for now.
 - The weather model is always the best one for where the map is. Wind direction is a button beside the weather layers.
-- There is always one view picked. New users start in Touring.
+- There is always one view picked. New users start in "View 1", which is theirs to change and save.

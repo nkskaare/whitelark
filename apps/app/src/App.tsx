@@ -107,6 +107,8 @@ import { loadRail, onRailElsewhere, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
+import { RouteTabs } from './route/RouteTabs';
+import { RouteKinds } from './ui/RouteKinds';
 import { PersonCard } from './route/PersonCard';
 import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
@@ -253,7 +255,7 @@ export function App() {
   const [sideOpen, setSideOpen] = useState(() => stored('whitelark.side', 'open') === 'open');
   const [tab, setTab] = useState<SideTab>('layers');
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
-  const [phoneSide, setPhoneSide] = useState<'layers' | 'wind'>('layers');
+  const [phoneSide, setPhoneSide] = useState<'layers' | 'routes' | 'wind'>('layers');
   // The wind model only where a wind service answers (windModel.ts).
   const [windOn, setWindOn] = useState(false);
   useEffect(() => {
@@ -445,6 +447,8 @@ export function App() {
   const startTrail = () => setTrail(route ? [{ tab: 'route', name: route.name }] : []);
   /** A tab of the rail. */
   const pickTab = (t: SideTab) => {
+    // The routes' button goes back to what is open there.
+    if (t === 'routes' && (route || library || person)) t = 'route';
     if (t === 'route') setTrail([]);
     else startTrail();
     setTab(t);
@@ -893,7 +897,7 @@ export function App() {
     }
     if (k === 'Escape') {
       if (details) setDetails(false);
-      else if (menuOpen) closeMenu();
+      else if (menuOpen || (sideOpen && sideTab === 'routes')) setSideOpen(false);
       else if (editing && tab === 'route') setEditing(false);
       else if (!narrow && (tab === 'point' || tab === 'route' || tab === 'obs' || tab === 'station')) closeCard();
       else return false;
@@ -1160,13 +1164,14 @@ export function App() {
   const atStation = station && pick?.lat === station.position.lat && pick.lon === station.position.lon;
   const available = new Set<SideTab>([
     'layers',
+    // With Routes off among the map features, only for a route that is open.
+    ...(look.layers.routes || (!narrow && (route || library)) ? ['routes' as const] : []),
     ...(windOn ? ['wind' as const] : []),
     ...(narrow
       ? []
       : [
           // A station's own spot is not a point the user picked: its card has the forecast there.
           ...(pick && !atStation ? ['point' as const] : []),
-          ...(route || library ? ['route' as const] : []),
           ...(obs && insight ? ['obs' as const] : []),
           ...(station ? ['station' as const] : []),
         ]),
@@ -1243,7 +1248,6 @@ export function App() {
         state={look}
         onChange={set}
         packMode={!!pack}
-        sharing={sharingHere}
         forecast={
           insight && centreRegion
             ? (() => {
@@ -1410,30 +1414,6 @@ export function App() {
         )}
       </Section>
 
-      <RoutesPanel
-        routes={routes}
-        activeId={routeId}
-        onSelect={(id) => {
-          openRoute(id);
-          show('route');
-        }}
-        onAdd={(r, edit) => {
-          setRoutes([...routes, r]);
-          openRoute(r.id, undefined, edit);
-          show('route');
-        }}
-        shared={shared}
-        onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me?.person }))}
-        hearts={hearts}
-        online={online && !pack}
-        onHeart={(h) => {
-          const r = heartedRoute(h);
-          openRoute(openId(r), [r]);
-          show('route');
-          if (h.at) goTo(h.at);
-        }}
-      />
-
       {insight && (
         <Section
           id="forecast"
@@ -1488,6 +1468,61 @@ export function App() {
       />
       <DataPanel index={loaded!.index} skip={skip} kept={loaded!.kept} onChange={setSkip} />
     </>
+  );
+
+  /** The routes menu: on a phone in the side panel, while an open route is in the sheet. */
+  const showRoutesMenu = () => {
+    if (narrow) setPhoneSide('routes');
+    else setTab('routes');
+    setSideOpen(true);
+  };
+  const other = ready ? ready.name || 'Unnamed route' : library ? 'Routes here' : person ? 'Shared routes' : undefined;
+  const routeTabs = (inMenu: boolean) => (
+    <RouteTabs
+      routes={routes}
+      shared={shared}
+      picked={inMenu ? 'menu' : (savedRoute?.id ?? 'other')}
+      other={route && !ready ? undefined : other}
+      onMenu={showRoutesMenu}
+      onSelect={(id) => {
+        if (id !== routeId) openRoute(id);
+        show('route');
+      }}
+      onOther={() => show('route')}
+    />
+  );
+  const routesBody = (
+    <RoutesPanel
+      tabs={routeTabs(true)}
+      kinds={
+        look.layers.routes && (
+          <RouteKinds
+            kinds={look.routeKinds}
+            season={look.routeSeason}
+            shared={sharingHere ? look.sharedRoutes : undefined}
+            onChange={set}
+            packMode={!!pack}
+          />
+        )
+      }
+      routes={routes}
+      activeId={routeId}
+      onAdd={(r, edit) => {
+        setRoutes([...routes, r]);
+        openRoute(r.id, undefined, edit);
+        show('route');
+      }}
+      shared={shared}
+      onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me?.person }))}
+      hearts={hearts}
+      online={online && !pack}
+      onHeart={(h) => {
+        const r = heartedRoute(h);
+        openRoute(openId(r), [r]);
+        show('route');
+        if (h.at) goTo(h.at);
+      }}
+    />
   );
 
   const windPanel = (
@@ -1598,7 +1633,7 @@ export function App() {
       onDelete={() => {
         setRoutes(routes.filter((x) => x.id !== r.id));
         openRoute(undefined);
-        setTab('layers');
+        setTab(narrow || !look.layers.routes ? 'layers' : 'routes');
       }}
       onPerson={sharingHere ? (id) => openPerson(id, { id: r.id, library }) : undefined}
       onClose={closeCard}
@@ -1623,7 +1658,7 @@ export function App() {
       pages={pages}
     />
   );
-  const body = stationTab ? (
+  const card = stationTab ? (
     <StationCard
       station={station}
       latest={st.latest?.[station.id]}
@@ -1663,9 +1698,20 @@ export function App() {
     routeCard(route)
   ) : pointTab ? (
     pointCard(pick)
+  ) : tab === 'routes' ? (
+    routesBody
   ) : (
     layersBody
   );
+  const body =
+    !narrow && (routeTab || personTab || listTab) ? (
+      <>
+        <div className="route-tabs">{routeTabs(false)}</div>
+        {card}
+      </>
+    ) : (
+      card
+    );
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
   const drawer =
@@ -1736,7 +1782,15 @@ export function App() {
             id: 'here',
             word: 'Route',
             label: 'The route: distance, climb, timing, legs',
-            node: p.route,
+            // Which one is being changed, among the user's others.
+            node: editing ? (
+              <>
+                {routeTabs(false)}
+                {p.route}
+              </>
+            ) : (
+              p.route
+            ),
           },
           graphs('Profile', 'The profile along the route, at the hour you pass'),
           avalanche(
@@ -1871,10 +1925,10 @@ export function App() {
           tab={sideTab}
           pins={pins}
           available={available}
-          onTab={narrow ? (x) => setPhoneSide(x === 'wind' ? x : 'layers') : pickTab}
+          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'routes' ? x : 'layers') : pickTab}
         >
           <Guard part="side panel" resetOn={sideTab}>
-            {narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
+            {narrow ? (phoneSide === 'wind' ? windPanel : phoneSide === 'routes' ? routesBody : layersBody) : body}
           </Guard>
         </SidePanel>
 

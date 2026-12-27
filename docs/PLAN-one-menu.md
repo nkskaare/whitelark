@@ -50,8 +50,9 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 - J. _Decided:_ **the theme leaves the views.** It is a setting of its own already; else going to dark at night is an "edit". A theme may bring
   colours for the map, though, such as a night map (the user; with step 3's presets).
 
-- W. _Decided:_ **there is always one active view** (the user, 2026-12-27). Someone new starts in Touring. Deleting a view shows the one
-  before it. A look from before there were picked views becomes unsaved changes to the first view.
+- W. _Decided:_ **there is always one active view** (the user, 2026-12-27). Someone new starts in "View 1",
+  active but not saved, like an untitled document: Save keeps it by that name, and until then it stays as the first tab, with the `*`,
+  also after picking another. The same for a look from before there were picked views that fits none. Deleting a view shows the one before it.
 
 ### Map
 
@@ -88,7 +89,7 @@ model lacks comes from one that has it. Wind direction is a button beside the we
 - T. _Decided:_ **the point card** has "Draw a route from here", which opens the editor with that point as its first, and
   **routes nearby**, like observations and stations. _Proposed:_ within 5 km, the nearest first, yours and ready-made ones.
 - U. _Decided:_ **editing shows no observations or stations nearby**; looking at a route shows them, with the weather graphs.
-- V. _Proposed:_ on a phone the routes menu is a page of the left drawer, and the open route stays in the bottom sheet, as now.
+- V. _Decided_ (the user said yes to start, 2026-12-27): on a phone the routes menu is a page of the left drawer, and the open route stays in the bottom sheet, as now.
 
 ## Steps
 
@@ -110,5 +111,8 @@ mix with picture maps where a pack crosses into Switzerland. Then Norway no long
 - 2026-12-27: **steps 1 and 2 built** (`ui/ViewBar.tsx`, `useViews.ts`, `viewChanges.ts` with tests). Until step 4 "My routes" is a
   section of the menu, and Routes off hides only the ready-made ones. Tried in a browser at 1280 and 375 px; the haptic tick and
   the hold not yet on a real iPhone.
-- 2026-12-27: views became tabs, and the base map moved to the top. **Step 3 in part:** the two maps, the presets Colour, Muted and Grey,
+- 2026-12-27: views became tabs, and the base map moved to the top, with the map features next. **Step 3 in part:** the two maps, the presets Colour, Muted and Grey,
   and drawn rock and the names over satellite as map features. Left: Paper or Vector, picking a map by name, and looks for themes.
+- 2026-12-27: **step 4 built** (`route/RoutesPanel.tsx`, `route/RouteTabs.tsx`): the routes menu has the user's routes as tabs, over the menu and
+  over the open route; on a phone also in the sheet while a route is edited. What ready-made routes show moved there. The route tools on the point
+  card are step 5's. Tried in a browser at 1280 and 375 px.

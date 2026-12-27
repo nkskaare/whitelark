@@ -1,7 +1,7 @@
 // Views (src/viewChanges.ts): what counts as a change, and built-in ones saved over.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allViews, mainMap, sameLook, startView, withView } from '../src/viewChanges';
+import { allViews, mainMap, nextName, sameLook, startView, withView } from '../src/viewChanges';
 
 const base = {
   basemap: 'topo',
@@ -75,10 +75,13 @@ test('a view saved with a map that is no longer picked by itself gets one of the
 });
 
 test('there is always a view to start with', () => {
-  const start = (picked: string | undefined, now: Look, all = builtin) => startView(all, picked, now).id;
-  assert.equal(start('snow', look()), 'snow', 'the one picked last');
-  assert.equal(start(undefined, look({ field: 'snowDepth' })), 'snow', 'the one that looks like this');
-  assert.equal(start('deleted', look({ field: 'temperature' })), 'touring', 'else the first');
-  const auto = builtin.map((v, i) => ({ ...v, autosave: i === 0 }));
-  assert.equal(start(undefined, look({ field: 'temperature' }), auto), 'snow', 'not one that would save the look');
+  assert.equal(startView(builtin, 'snow', look()), 'snow', 'the one picked last');
+  assert.equal(startView(builtin, undefined, look({ field: 'snowDepth' })), 'snow', 'the one that looks like this');
+  assert.equal(startView(builtin, 'deleted', look({ field: 'temperature' })), 'new', 'else a new one, not saved');
+  assert.equal(startView(builtin, 'new', look()), 'new', 'which stays until it is saved');
+});
+
+test('a new view gets the first free number', () => {
+  assert.equal(nextName(builtin), 'View 1');
+  assert.equal(nextName([...builtin, { ...builtin[0], name: 'View 1' }, { ...builtin[0], name: 'View 3' }]), 'View 2');
 });

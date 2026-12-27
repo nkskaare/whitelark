@@ -110,8 +110,9 @@ export function RouteCard({
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
   const ready = unsaved?.state === 'ready';
   const sun = useRouteSun(profile, along?.time);
+  // Not while its points are being changed: what is nearby is for reading a route.
   const nearby =
-    route.points.length > 0 && ((observations && onObservation) || stations) ? (
+    !editing && route.points.length > 0 && ((observations && onObservation) || stations) ? (
       <>
         {observations && onObservation && (
           <NearbyObservations observations={observations} target={route.points} onOpen={onObservation} />

@@ -68,8 +68,8 @@ The map fills the screen; the middle stays free.
 
 - **Two rails**, one component (`ui/Rail.tsx`, `docs/PLAN-rails.md`): columns of icons that always stay, float over
   the map, and never move.
-  - **Left** (`ui/SidePanel.tsx`): the panel's tabs (the menu, the wind model, the picked point,
-    the route) and the layer buttons you pinned there. A tab opens the panel beside it.
+  - **Left** (`ui/SidePanel.tsx`): the panel's tabs (the menu, the routes, the wind model, the picked
+    point) and the layer buttons you pinned there. A tab opens the panel beside it.
     A card's × (or Esc) folds the whole panel away and lets go of what was picked. A card opened from another one (a
     station from a point's nearby list) has a Back button instead of its icon (`trail` in `App.tsx`). The phone's sheet
     has neither.
@@ -169,7 +169,9 @@ WebGL2 is required; there is no CPU fallback.
   station card has its latest values, under them the forecast for its spot at the slider's time (`ui/WeatherHere.tsx`,
   the same as on the point card), and what it measured hour by hour, carried on by the forecast
   (`ui/StationTimeline.tsx`). The networks are in [packages/adapters](../../packages/adapters/README.md#weather-stations).
-- **Routes** (`route/`): draw one or import GPX. All of them, ready-made ones too, open in one card
+- **Routes** (`route/`): a menu of their own on the rail (`route/RoutesPanel.tsx`), there while Routes is on among the map
+  features: the user's routes as tabs (`route/RouteTabs.tsx`, also over an open route), draw one or import GPX, and which
+  ready-made ones show. All of them, ready-made ones too, open in one card
   (`route/RouteCard.tsx`). The pencil turns editing on, and the points change on the map (`map/routePoints.ts`): tap the
   map to add one at the end, drag one to move it, tap it to remove it, drag a small one to put a point in between. Undo
   takes back one change at a time. Time by the Munter method, starting at the slider's time. The
@@ -252,7 +254,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   (`ReportForm.tsx`) and hiding a person (`hiddenPeople.ts`, a synced setting) are on those cards. Accounts named as moderators have the list
   under Settings → Account (`src/account/Reported.tsx`).
 - **Hearts** (`src/account/hearts.ts`, `HeartButton.tsx`): a heart on a ready-made route's card, with how many it has from
-  everyone (never who), and "Hearted" under Routes in the side panel. Needs an account: signed out, tapping it opens
+  everyone (never who), and "Hearted" in the routes menu. Needs an account: signed out, tapping it opens
   Settings → Account. Hearts are kept on the device and synced; opening a hearted route needs the network.
 - **Sync** (`src/account/sync.ts`, `syncing.ts`): signed in, your routes, saved views, theme, colour scales, rail and search
   switch are the same on every device. Everything is read and written on the device first, through the item store

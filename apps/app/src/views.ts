@@ -1,6 +1,6 @@
 // Saved views: a map + layer combination the user can come back to. In the item store, exportable as JSON.
 import { DEFAULT_BASEMAP, type Activity, type Season, type TerrainRule } from '@whitelark/core';
-import { mainMap } from './viewChanges';
+import { mainMap, NEW_VIEW, nextName } from './viewChanges';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import { items } from './store';
@@ -96,6 +96,13 @@ export const DEFAULT_STATE: ViewState = {
   avalanche: avalancheSeason(),
   history: avalancheSeason(),
 };
+
+/** What someone new starts in: a view of their own, not saved until they do (viewChanges.ts, NEW_VIEW). */
+export const newView = (saved: SavedView[]): SavedView => ({
+  id: NEW_VIEW,
+  name: nextName(saved),
+  state: complete({}),
+});
 
 const L = { ...DEFAULT_STATE.layers, routes: false };
 /** The snow's colours stand out on it. */
@@ -215,11 +222,7 @@ export const saveTheme = savedTheme.save;
 export const onThemeElsewhere = savedTheme.onElsewhere;
 
 /** The state the app was left in, restored on start. */
-/** How the map looked last; for someone new, the first view. */
-export const loadCurrent = (): ViewState => {
-  const last = read<Partial<ViewState> | null>(CURRENT_KEY, null);
-  return last ? complete(last) : BUILTIN_VIEWS[0].state;
-};
+export const loadCurrent = (): ViewState => complete(read<Partial<ViewState>>(CURRENT_KEY, {}));
 export const saveCurrent = (s: ViewState) => localStorage.setItem(CURRENT_KEY, JSON.stringify(s));
 
 const PICKED_KEY = 'whitelark.view',

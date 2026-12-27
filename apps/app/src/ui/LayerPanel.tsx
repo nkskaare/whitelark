@@ -24,7 +24,6 @@ import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
 import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
 import { MapSigns } from './MapSigns';
-import { RouteKinds } from './RouteKinds';
 import { Section } from './Section';
 import './LayerPanel.css';
 
@@ -121,7 +120,6 @@ export function FeaturesPanel({
   state,
   onChange,
   packMode,
-  sharing,
   forecast,
 }: {
   area: BBox;
@@ -130,8 +128,6 @@ export function FeaturesPanel({
   state: ViewState;
   onChange: (s: Partial<ViewState>) => void;
   packMode: boolean;
-  /** Users share routes here. */
-  sharing: boolean;
 }) {
   const { layers } = state,
     map = basemap(state.basemap);
@@ -175,16 +171,6 @@ export function FeaturesPanel({
             />
           )}
         </div>
-
-        {layers.routes && (
-          <RouteKinds
-            kinds={state.routeKinds}
-            season={state.routeSeason}
-            shared={sharing ? state.sharedRoutes : undefined}
-            onChange={onChange}
-            packMode={packMode}
-          />
-        )}
 
         {layers.filter && (
           <>
