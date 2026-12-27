@@ -23,7 +23,7 @@ export interface AccountStore {
   /** How many accounts have a heart on this route. Never whose. */
   hearts(route: string): Promise<number>;
   /** Everything kept about this user, but for the tag and avatar (profiles.ts) and shared routes (shared.ts). */
-  everything(user: string): Promise<Omit<AccountExport, 'profile' | 'shared'>>;
+  everything(user: string): Promise<Omit<AccountExport, 'profile' | 'shared' | 'sharing' | 'reports'>>;
 }
 
 type Row = { kind: SyncKind; id: string; rev: number; deleted: number; at: number; body: string | null };

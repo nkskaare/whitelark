@@ -29,7 +29,8 @@ export type Avatar = DrawnAvatar | { picture: string };
 /** The most pixels across and down, and the most characters of the data URL (about 45 KB). The app makes it square. */
 export const PICTURE = { side: 256, length: 60_000 } as const;
 export const PICTURE_START = 'data:image/jpeg;base64,';
-export type Profile = { tag?: string; avatar?: Avatar };
+/** `refused`: others don't see them: hidden by reports until a moderator has looked, or taken away by one. */
+export type Profile = { tag?: string; avatar?: Avatar; refused?: 'hidden' | 'removed' };
 /** What to change; null takes it away, and what isn't named stays. */
 export type ProfileChange = { tag?: string | null; avatar?: Avatar | null };
 

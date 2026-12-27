@@ -47,6 +47,17 @@
   display: grid;
   gap: 4px;
 }
+.share-reasons {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  legend {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+}
 .share-act {
   display: flex;
   flex-wrap: wrap;

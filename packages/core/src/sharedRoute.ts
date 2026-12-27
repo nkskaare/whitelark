@@ -1,6 +1,7 @@
 // Routes people share (docs/PLAN-sharing.md): what is sent, what must be in it, and cutting off the ends of a line, as a
 // recording often starts at home. Used by the app and the accounts Worker.
 import type { LatLon } from './domain';
+import type { ReportMark, ReportReason } from './report';
 import { distanceM } from './route';
 import { ACTIVITIES, ROUTE_ZOOM, type Activity, type LibraryRoute, type RouteMeta } from './routeLibrary';
 
@@ -13,6 +14,12 @@ export type SharedRoute = ShareDraft & {
   id: string;
   /** When, ISO 8601. */
   shared: string;
+  /** Not shown to others: hidden by reports until a moderator has looked, or taken down by one; with why, and their words. */
+  state?: 'hidden' | 'down';
+  why?: ReportReason;
+  note?: string;
+  /** Said on its card, until the description is changed. */
+  marks?: ReportMark[];
 };
 
 export const SHARE_LIMITS = { name: 100, description: 2000, points: 2000, id: 100, routes: 200, squares: 300 } as const;
@@ -25,11 +32,12 @@ export function sharedAsLibrary(
   r: Omit<SharedRoute, 'origin'>,
   author: { id?: string; tag?: string } = {},
 ): LibraryRoute {
-  const { id, name, activity, months, description, points, shared } = r;
+  const { id, name, activity, months, description, points, marks, shared } = r;
   const meta: RouteMeta = {
     activities: [activity],
     ...(months && { months }),
     ...(description && { description }),
+    ...(marks && { reported: marks }),
   };
   return {
     id: `${SHARED_SOURCE}:${id}`,

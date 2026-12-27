@@ -13,7 +13,11 @@ const sharedQuery = (email: string | undefined, ask: boolean) =>
   });
 
 /** The user's own shared routes; undefined when signed out, offline, or where routes can't be shared. */
-export function useShared(online: boolean): SharedRoute[] | undefined {
+export const useShared = (online: boolean): SharedRoute[] | undefined => useAnswer(online)?.routes;
+/** Whether the user looks after everyone's shared routes. */
+export const useModerator = (online: boolean) => !!useAnswer(online)?.moderator;
+
+function useAnswer(online: boolean) {
   const { email } = useAccount();
   const { data } = useQuery(sharedQuery(email, online));
   return (email && online && data) || undefined;
