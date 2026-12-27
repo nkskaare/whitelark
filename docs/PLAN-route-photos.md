@@ -1,11 +1,13 @@
 # Plan: descriptions and photos on routes
 
-Status: draft, 2026-12-27. Nothing is built. The decisions below wait for the maintainer.
+Status: confirmed by the maintainer 2026-12-27. **Steps 2 and 3 are built:** descriptions, and photos on your own routes, kept on the
+device. Nothing of photos is on a server. That stays off in the cloud until scanning is in place, which is a program of its own
+("Scanning and moderation"). Step 1, trying real phones, is still to do.
 
 Say more about a route than its line can: a proper description, and photos that show where along the way they were taken. For your own
 routes first, then for shared ones (`docs/PLAN-sharing.md`, which left photos out).
 
-## What there is today
+## What there is before this
 
 - **A description** exists only on the shared copy (2000 characters, `SHARE_LIMITS`), written in the share form. Your own route has none to
   edit, though its type has room (`Route.meta.description`), and it would sync as it is.
@@ -18,7 +20,7 @@ routes first, then for shared ones (`docs/PLAN-sharing.md`, which left photos ou
 
 ### Description
 
-- "About this route" on the card of your own route, with a pencil: up to 5000 characters, plain text with line breaks. The placeholder asks for what
+- "About this route" on the card of your own route, with a pencil: up to 5000 characters, plain text with line breaks. It is a field of its own (`Route.description`), apart from what a source says of a ready-made route. The placeholder asks for what
   helps: "Where to park, the way up, the way down, what to look out for".
 - Sharing starts from that text, instead of an empty field. You can still change it for the shared copy alone.
 - It goes into the GPX file, and is read from one.
@@ -79,26 +81,13 @@ A photo tells more than a line: where, when, with what, and who is in it.
 
 - **Core** (`packages/core/src/routePhotos.ts`), pure and tested: the type, the limits, and placing on a line.
 
-  ```ts
-  type RoutePhoto = {
-    id: string;
-    caption?: string;
-    /** Where it was taken, or was put. */
-    at?: LatLon;
-    /** Metres along the line; absent when it is off the line. */
-    d?: number;
-    /** Where the camera pointed, degrees from north. */
-    heading?: number;
-    width: number;
-    height: number;
-  };
-  ```
+  A photo keeps only where it was taken; its place on the line is worked out each time (`photosAlong`), so it follows when the line
+  changes. One put on the profile by hand also keeps which pass it was.
 
-  When the line changes, `d` is worked out again from `at`. Reversing the route turns the order round.
-
-- **Reading the photo:** a small EXIF reader of our own (place, direction, time, turn), or `exifr` (MIT). Decided in step 1, by what real photos need.
+- **Reading the photo:** a small EXIF reader of our own (`route/exif.ts`): place, direction and time.
 - **Two sizes,** made on the device: 1600 px on the long side (about 400 KB) and 320 px (about 25 KB). JPEG, as the server's check knows it.
-- **On the device:** the pictures in the browser's file store (OPFS, as map packs), the list in the route itself, so that it syncs. Works offline.
+- **On the device:** the pictures, and what is known of each, together in IndexedDB (`route/photoStore.ts`), not in the synced route:
+  while photos aren't synced, other devices would list some they can't show, and the server would get the spots. Works offline.
 - **On the server:** a bucket of its own, `whitelark-photos`, that only the accounts Worker reaches. Never the public one with weather and maps. In the
   EU, as the database. Locally the SeaweedFS we have. Off unless the bucket is set, so a self-hosted stack chooses.
 - **Shared photos** are copies under a random name, read through the Worker at `/api/routes/user/photo/<id>/<size>` and kept five minutes, so
@@ -113,39 +102,47 @@ A photo tells more than a line: where, when, with what, and who is in it.
 - 1000 people with 100 photos each are about 42 GB. At R2's price as we know it ($0.015 per GB a month, first 10 GB free; check before building)
   that is about half a dollar a month. Looking after them costs more than keeping them.
 
-## Reporting
+## Scanning and moderation
 
-Photos from strangers are the biggest step up in what a moderator must handle.
+Photos from strangers are the biggest step up in what must be looked after. The maintainer, 2026-12-27: **scanning and moderation are done apart
+from the Worker and the app**, by a program of their own. So the two agree on little, and neither knows how the other works:
 
-- **The reports on a route** cover its photos. A new one, "A photo", names which, and three people hide that photo, not the route.
-- **Moderators** see the photos in their list, and can take down one.
-- **Illegal pictures:** before shared photos go live, look at scanning tools (Cloudflare offers one for known pictures of child abuse) and at what
-  the law asks of us. This belongs with the legal check that `docs/PLAN-sharing.md` already asks for.
-- **A switch of its own,** `SHARING_PHOTOS=on`, apart from `SHARING=on`.
+- **Every photo sent to a server starts as `waiting`.** Only the scanner makes it `clear` or `refused`. Nothing else can, and there is no
+  time after which a waiting one passes: with the scanner down, photos wait.
+- **Only `clear` photos are ever answered to anyone but their owner.** The Worker checks this on each read, in one place, with a test
+  for each state.
+- **The scanner asks, the Worker doesn't call it.** With a key of its own it can list what waits, read a picture and give its verdict, and
+  nothing else: not whose it is, nor routes or accounts.
+- **A new picture is a new photo:** a verdict is for the bytes it was given for (their hash goes along), so nothing can be swapped after.
+- **Moderation the same way:** a report on a photo puts it back to `waiting`. What a moderator uses to look at it is not this app.
+- **It can't be turned on without:** `PHOTOS=on` is refused at deploy, as `SHARING=on` is without `MODERATORS`, unless the scanner's
+  key is set.
+
+Still to be found out, for the scanner's own plan: which tools (known pictures of child abuse, nudity, violence), what the law asks of us, and
+who looks at what a machine is unsure of. This belongs with the legal check that `docs/PLAN-sharing.md` asks for.
 
 ## Decisions
 
-Proposed, to be confirmed:
+Confirmed by the maintainer 2026-12-27:
 
 1. **Own routes first, shared photos after,** so that everything but strangers' pictures can be used early.
-2. **Your own photos sync** between devices when signed in (step 4). The alternative: they stay on the device that has them, which is less to
-   build and keep, but they are lost with the phone.
+2. **Your own photos sync** between devices when signed in (step 4). Until then they stay on the device that has them.
 3. **Shared photos show their exact spot,** but for the cut ends. That is the point of the feature.
 4. **The same licence as the route,** CC BY 4.0, with the tag as credit.
 5. **One free text,** not fixed fields such as "Parking" and "Dangers": fields differ by sport, and empty ones look unfinished.
 6. **The limits:** 5000 characters, 20 photos a route, 200 MB an account.
 7. **No videos,** and no photos on other people's routes.
+8. **No photos in the cloud before scanning is in place,** and scanning and moderation are apart from the Worker and the app.
 
 ## Steps
 
 Each can ship alone.
 
 1. **Try real photos:** from an iPhone and an Android phone, in the browser and the iPhone app. Fill in the table above.
-2. **Description** on your own routes, taken along when sharing, in and out of GPX. Doesn't wait for step 1.
-3. **Photos on your own routes, on the device:** adding, placing, moving, the marks on map and profile, the row and the viewer.
-4. **Sync of photos:** the bucket, the limits, deleting, the export.
-5. **Shared photos:** picking, the cut ends, the reports and the moderators' list, the rules and the privacy note. Not live before the
-   legal check.
+2. ✅ **Description** on your own routes, taken along when sharing, in and out of GPX.
+3. ✅ **Photos on your own routes, on the device:** adding, placing, moving, the marks on map and profile, the row and the viewer.
+4. **Sync of photos:** the bucket, the states and the scanner's way in, the limits, deleting, the export. Off in the cloud.
+5. **Shared photos:** picking, the cut ends, the reports, the rules and the privacy note. Not live before the scanner and the legal check.
 
 ## Not in this plan
 

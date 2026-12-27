@@ -1,4 +1,5 @@
 // Settings → Account: sign in with an e-mail address and a code, tag and avatar, what syncs, download it all, sign out, delete the account.
+import { countPhotos } from '../route/photoStore';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { LibraryRoute, SyncRefusal } from '@whitelark/core';
 import { TbDownload, TbLogout, TbMail, TbRefresh, TbTrash, TbX } from 'react-icons/tb';
@@ -172,6 +173,7 @@ function SyncStatus({ offline }: { offline: boolean }) {
 function SignedIn({ email, offline, onPerson }: { email: string; offline: boolean; onPerson: (id: string) => void }) {
   const [deleting, setDeleting] = useState<'ask' | 'code'>();
   const [leaving, setLeaving] = useState(false);
+  const [photos, setPhotos] = useState(0);
   const { busy, error, run } = useTask();
   /** The server wants a sign-in from the last day before it deletes: a new code, then. */
   const remove = () =>
@@ -212,7 +214,14 @@ function SignedIn({ email, offline, onPerson }: { email: string; offline: boolea
           >
             <TbDownload /> {file ? 'Save the file' : 'Download my data'}
           </button>
-          <button className="btn" disabled={busy || offline} onClick={() => setLeaving(true)}>
+          <button
+            className="btn"
+            disabled={busy || offline}
+            onClick={() => {
+              setLeaving(true);
+              countPhotos().then(setPhotos, () => {});
+            }}
+          >
             <TbLogout /> Sign out…
           </button>
           <button className="btn" disabled={busy || offline} onClick={() => setDeleting('ask')}>
@@ -224,6 +233,8 @@ function SignedIn({ email, offline, onPerson }: { email: string; offline: boolea
         <div className="account-ask" role="group" aria-label="Sign out">
           <p>
             <b>Keep your routes and views on this device?</b>
+            {photos > 0 &&
+              ` Removing them deletes the ${photos === 1 ? 'photo' : `${photos} photos`} on your routes: they are only here.`}
           </p>
           <div className="account-act">
             <button className="btn" disabled={busy || offline} onClick={() => void run(() => leave(false))}>

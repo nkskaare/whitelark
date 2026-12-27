@@ -15,6 +15,9 @@ export function RouteDrawer({
   waiting,
   cursor,
   onCursor,
+  photos,
+  onPhoto,
+  onPlace,
 }: {
   profile?: RouteProfilePoint[];
   timing: RouteTiming;
@@ -24,6 +27,11 @@ export function RouteDrawer({
   waiting: boolean;
   cursor?: number;
   onCursor: (i: number | undefined) => void;
+  /** Photos on the line, and opening one. */
+  photos: { id: string; d: number }[];
+  onPhoto: (id: string) => void;
+  /** While a photo waits for its place: a tap gives it. */
+  onPlace?: (p: RouteProfilePoint) => void;
 }) {
   const { along, start } = timing;
   const legEnds = marks && timing.legEnds.length <= MANY_LEGS ? timing.legEnds : [];
@@ -33,7 +41,17 @@ export function RouteDrawer({
     <GraphDrawer
       graph={(width) =>
         profile && along ? (
-          <RouteProfile width={width} p={profile} along={along} legEnds={legEnds} cursor={cursor} onCursor={onCursor} />
+          <RouteProfile
+            width={width}
+            p={profile}
+            along={along}
+            legEnds={legEnds}
+            cursor={cursor}
+            onCursor={onCursor}
+            photos={photos}
+            onPhoto={onPhoto}
+            onPlace={onPlace}
+          />
         ) : (
           <p className="hint">{waiting ? 'Working out the profile…' : 'Add two points or more to see the profile.'}</p>
         )

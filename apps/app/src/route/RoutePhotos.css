@@ -1,0 +1,77 @@
+/* A route's photos on its card, and under one seen big (RoutePhotos.tsx). */
+.route-photos {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--soft);
+  h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+  }
+  .placing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 6px;
+  }
+  .row {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    margin-bottom: 6px;
+    &:empty {
+      display: none;
+    }
+    button {
+      position: relative;
+      flex: none;
+      padding: 0;
+      border: var(--bw) solid var(--line);
+      border-radius: 3px;
+      background: none;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    img {
+      display: block;
+      width: 76px;
+      height: 76px;
+      object-fit: cover;
+    }
+    svg {
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      padding: 2px;
+      border-radius: 3px;
+      background: var(--bg);
+      color: var(--fg);
+    }
+  }
+}
+.photo-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  /* On a phone the viewer is white on black. */
+  .chip {
+    color: var(--fg);
+  }
+  input {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: var(--bw) solid var(--line);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    /* 16px: an iPhone zooms in on a field with smaller text. */
+    @media (max-width: 720px) {
+      flex-basis: 100%;
+      font-size: 16px;
+    }
+  }
+}

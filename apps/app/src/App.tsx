@@ -14,6 +14,8 @@ import {
   dayOf,
   fieldAt,
   groupOf,
+  passesOf,
+  photosAlong,
   pointInRing,
   DANGER_WORDS,
   sampleField,
@@ -27,6 +29,7 @@ import {
   type LatLon,
   type LibraryRoute,
   type Observation,
+  type Pass,
   type Route,
   type TileGroup,
   type WeatherVariable,
@@ -102,7 +105,11 @@ import { LoadingScreen } from './ui/LoadingScreen';
 import { ObservationCard } from './ui/ObservationCard';
 import { useWindModel, windServed } from './windModel';
 import { DEFAULT_WIND_SETUP, WindModelPanel, type WindSetup } from './ui/WindModelPanel';
+import { log } from './log/log';
+import { items } from './store';
 import { RouteCard } from './route/RouteCard';
+import { RoutePhotos, RoutePhotoViewer } from './route/RoutePhotos';
+import { changePhoto, removePhotosOf, useRoutePhotos } from './route/photoStore';
 import { RouteAvalanche } from './route/RouteAvalanche';
 import { RouteDrawer } from './route/RouteDrawer';
 import { useRouteTiming } from './route/timing';
@@ -383,6 +390,15 @@ export function App() {
   const sharingHere = useSharingHere(online && !pack);
   useEffect(() => onRoutesElsewhere(setRoutes), []);
   useEffect(() => saveRoutes(routes), [routes]);
+  // A route that is gone, deleted here or elsewhere, takes its photos along. Only one that was here and is no longer saved.
+  const routesBefore = useRef(routes);
+  useEffect(() => {
+    const gone = routesBefore.current.filter((r) => !routes.some((x) => x.id === r.id));
+    routesBefore.current = routes;
+    for (const { id } of gone)
+      if (!items.get('route', id))
+        removePhotosOf(id).catch((err) => log.error('the photos of a deleted route stayed', { err }));
+  }, [routes]);
   useEffect(() => localStorage.setItem('whitelark.side', sideOpen ? 'open' : 'folded'), [sideOpen]);
   useEffect(() => localStorage.setItem('whitelark.footer', footer), [footer]);
   useEffect(() => onRailElsewhere(setRail), []);
@@ -421,6 +437,33 @@ export function App() {
     route?.from?.sourceId ? `${route.from.source}/${route.from.sourceId}` : (route?.id ?? ''),
     pack?.manifest.id ?? 'online',
   );
+  const photosHere = useRoutePhotos(savedRoute?.id);
+  const placedPhotos = useMemo(() => photosAlong(route?.points ?? NO_POINTS, photosHere), [route?.points, photosHere]);
+  const photoMarks = useMemo(
+    () => placedPhotos.flatMap(({ photo: { id, heading }, at }) => (at ? [{ id, at, heading }] : [])),
+    [placedPhotos],
+  );
+  const photoTicks = placedPhotos.flatMap(({ photo, d }) => (d === undefined ? [] : [{ id: photo.id, d }]));
+  /** Opened big; `seen` stays marked on the map after. */
+  const [openPhoto, setOpenPhoto] = useState<string>();
+  const [seenPhoto, setSeenPhoto] = useState<string>();
+  /** The photo that waits for a tap on the map or the profile, to be placed there. */
+  const [placing, setPlacing] = useState<string>();
+  const placePhoto = (at: LatLon, pass?: number) => {
+    if (!savedRoute || !placing) return;
+    setPlacing(undefined);
+    changePhoto(savedRoute.id, placing, { at, pass }).catch((err) => log.error('a photo was not moved', { err }));
+  };
+  /** A finger's width from the line is on it, also where the map is far away. */
+  const placeOnMap = (p: LatLon) => {
+    const { zoom = 14 } = liveCamera ?? {},
+      finger = (24 * 78_271.5 * Math.cos((p.lat * Math.PI) / 180)) / 2 ** zoom;
+    const near = passesOf(route?.points ?? [], p).reduce<Pass | undefined>(
+      (a, b) => (a && a.off <= b.off ? a : b),
+      undefined,
+    );
+    placePhoto(near && near.off <= finger ? near.at : p);
+  };
   const sharedCopy = shared?.find((s) => s.origin === savedRoute?.id || `user:${s.id}` === ready?.id);
   const updateRoute = (r: Route) =>
     savedRoute ? setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x))) : setDraft(r);
@@ -445,6 +488,9 @@ export function App() {
     setPointsBefore([]);
     setSharing(false);
     setReporting(false);
+    setOpenPhoto(undefined);
+    setSeenPhoto(undefined);
+    setPlacing(undefined);
     setCursor(undefined);
     setTrail([]);
   };
@@ -479,6 +525,7 @@ export function App() {
   };
   /** `named`: the name or sign tapped. The point card opens for it; a route or the wind gets the exact spot. */
   const onMapTap = (p: LatLon, named?: MapPick) => {
+    if (placing) return placeOnMap(p);
     setDetails(false);
     if (sideOpen && sideTab === 'wind')
       return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
@@ -905,6 +952,7 @@ export function App() {
     if (k === 'Escape') {
       if (details) setDetails(false);
       else if (menuOpen) closeMap();
+      else if (placing) setPlacing(undefined);
       else if (editing && tab === 'route') setEditing(false);
       else if (!narrow && (tab === 'point' || tab === 'route' || tab === 'obs' || tab === 'station')) closeCard();
       else return false;
@@ -1576,6 +1624,7 @@ export function App() {
       editing={editing}
       onEditing={(on) => {
         setSharing(false);
+        setPlacing(undefined);
         if (ready) saveRoute(on);
         else setEditing(on);
       }}
@@ -1634,6 +1683,19 @@ export function App() {
               ),
             }
           : undefined
+      }
+      photos={
+        savedRoute && r.points.length > 1 ? (
+          <RoutePhotos
+            key={`photos-${r.id}`}
+            route={r.id}
+            line={r.points}
+            photos={placedPhotos}
+            placing={!!placing}
+            onOpen={setOpenPhoto}
+            onStopPlacing={() => setPlacing(undefined)}
+          />
+        ) : undefined
       }
       onDelete={() => {
         setRoutes(routes.filter((x) => x.id !== r.id));
@@ -1751,6 +1813,9 @@ export function App() {
         waiting={route!.points.length > 1 || (!!ready && !whole.isError)}
         cursor={routeCursorIdx}
         onCursor={setCursor}
+        photos={photoTicks}
+        onPhoto={setOpenPhoto}
+        onPlace={placing ? (p) => placePhoto({ lat: p.lat, lon: p.lon }, p.d) : undefined}
       />
     ) : pick ? (
       <PointDrawer
@@ -1918,6 +1983,10 @@ export function App() {
           }
         }
         onRoutePoints={changePoints}
+        routePhotos={photoMarks}
+        routePhoto={seenPhoto}
+        onRoutePhoto={setOpenPhoto}
+        placing={!!placing}
         routeKinds={look.routeKinds}
         routeMonths={look.routeMonths}
         sharedRoutes={look.sharedRoutes && sharingHere}
@@ -2086,6 +2155,23 @@ export function App() {
       {photos && (
         <Guard part="photos" onClose={() => setPhotos(undefined)}>
           <PhotoViewer photos={photos.photos} start={photos.i} onClose={() => setPhotos(undefined)} />
+        </Guard>
+      )}
+      {openPhoto && savedRoute && placedPhotos.length > 0 && (
+        <Guard part="route photos" onClose={() => setOpenPhoto(undefined)}>
+          <RoutePhotoViewer
+            route={savedRoute.id}
+            photos={placedPhotos}
+            profile={routeProfile}
+            start={openPhoto}
+            onShow={setSeenPhoto}
+            onPlace={(id) => {
+              setOpenPhoto(undefined);
+              setEditing(false);
+              setPlacing(id);
+            }}
+            onClose={() => setOpenPhoto(undefined)}
+          />
         </Guard>
       )}
       {perfOpen && (

@@ -69,6 +69,7 @@ import { setWindIcons } from './windGlyph';
 import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
 import { LibraryRoutes } from './libraryRoutes';
+import { PhotoMarks, type PhotoMark } from './photoMarks';
 import { RoutePoints } from './routePoints';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
@@ -216,6 +217,12 @@ type Props = {
   route?: RouteLayer;
   /** The open route's points, changed on the map while it is edited. */
   onRoutePoints?: (points: LatLon[]) => void;
+  /** Its photos, the one last looked at, and opening one. */
+  routePhotos?: PhotoMark[];
+  routePhoto?: string;
+  onRoutePhoto?: (id: string) => void;
+  /** A photo waits for its place: the next tap is it, whatever lies there. */
+  placing?: boolean;
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
@@ -585,7 +592,7 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'obs', (e) => {
-        if (props.current.route?.editable) return;
+        if (props.current.placing || props.current.route?.editable) return;
         const id = e.features?.[0]?.properties?.id;
         const o = props.current.bundle.observations.find((x) => x.id === id);
         if (o) props.current.onObservation(o);
@@ -679,14 +686,19 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'stations', (e) => {
-        if (props.current.route?.editable || m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
+        if (
+          props.current.placing ||
+          props.current.route?.editable ||
+          m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length
+        )
+          return;
         const id = e.features?.[0]?.properties?.id;
         if (id) props.current.onStation?.(String(id));
       });
       // A hand over what a click opens: observations, stations, ready-made routes, names and signs.
       m.on('mousemove', (e) => {
         if (e.originalEvent.buttons) return; // the map is being moved
-        if (props.current.route?.editable) {
+        if (props.current.placing || props.current.route?.editable) {
           m.getCanvas().style.cursor = 'crosshair';
           return;
         }
@@ -699,6 +711,7 @@ export function MapView(p: Props) {
       m.on('click', (e) => {
         const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
         // While a route is drawn, every tap is a point of it, whatever lies there; with a point picked, it lets go of it.
+        if (props.current.placing) return props.current.onPick(at);
         if (props.current.route?.editable) {
           if (!routePoints.current?.unpick()) props.current.onPick(at);
           return;
@@ -762,6 +775,8 @@ export function MapView(p: Props) {
       routePoints.current = new RoutePoints(m, (points) => props.current.onRoutePoints?.(points));
       const open = props.current.route;
       if (open) routePoints.current.set(open);
+      photoMarks.current = new PhotoMarks(m, (id) => props.current.onRoutePhoto?.(id));
+      photoMarks.current.set(props.current.routePhotos ?? NO_PHOTOS, props.current.routePhoto);
 
       loaded.current = true;
       sync(m, props.current, true);
@@ -774,6 +789,8 @@ export function MapView(p: Props) {
       libraries.get(m)?.remove();
       routePoints.current?.remove();
       routePoints.current = undefined;
+      photoMarks.current?.remove();
+      photoMarks.current = undefined;
       windGl.current?.remove();
       windGl.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
@@ -835,6 +852,13 @@ export function MapView(p: Props) {
   const { points: at = NO_POINTS, editable = false, endsOnly } = p.route ?? {};
   useEffect(() => routePoints.current?.set({ points: at, editable, endsOnly }), [at, editable, endsOnly]);
 
+  const photoMarks = useRef<PhotoMarks | undefined>(undefined);
+  const { routePhotos = NO_PHOTOS, routePhoto, placing = false } = p;
+  useEffect(() => photoMarks.current?.set(routePhotos, routePhoto), [routePhotos, routePhoto]);
+  useEffect(() => {
+    map.current?.getContainer().classList.toggle('map-taps', editable || placing);
+  }, [editable, placing]);
+
   useEffect(() => {
     if (p.scaleSlot && scaleEl.current) p.scaleSlot.replaceChildren(scaleEl.current);
   }, [p.scaleSlot]);
@@ -851,6 +875,7 @@ export function MapView(p: Props) {
 }
 
 const NO_POINTS: LatLon[] = [];
+const NO_PHOTOS: PhotoMark[] = [];
 
 // Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.
 const lastKeys = new WeakMap<MlMap, Record<string, string>>();

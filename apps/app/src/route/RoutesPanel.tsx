@@ -85,6 +85,7 @@ export function RoutesPanel({
                   id: crypto.randomUUID(),
                   name: g.name ?? f.name.replace(/\.gpx$/i, ''),
                   points: g.points,
+                  ...(g.description && { description: g.description }),
                   pace: MUNTER_SKI,
                   imported: true,
                 },

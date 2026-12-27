@@ -159,3 +159,14 @@ test('libraryGpx: every point, the credit and grade; a branch is kept but not re
   );
   assert.equal(libraryGpx({ ...r, lines: [way] }).match(/<trk>/g)!.length, 1);
 });
+
+test('GPX: the user’s own words go out and come back; a point’s and the credit are not taken for them', () => {
+  const { route } = openLibraryRoute(library, 'mine');
+  const description = 'Park at <the hut> & go "up".\n\nBack the same way.';
+  assert.equal(parseGpx(toGpx({ ...route, description })).description, description);
+  assert.equal(parseGpx(toGpx(route)).description, undefined);
+  const cdata = '<trk><desc><![CDATA[Up & <b>down</b>]]></desc><trkseg><trkpt lat="61" lon="8"/></trkseg></trk>';
+  assert.equal(parseGpx(cdata).description, 'Up & <b>down</b>');
+  const point = '<trk><trkseg><trkpt lat="61" lon="8"><desc>A bend</desc></trkpt></trkseg></trk>';
+  assert.equal(parseGpx(point).description, undefined);
+});

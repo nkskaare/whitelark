@@ -1,0 +1,35 @@
+/* The user's own words about a route, on its card (RouteAbout.tsx). */
+.route-about {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--soft);
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 4px;
+    font-size: 12px;
+  }
+  p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 8px;
+    border: var(--bw) solid var(--line);
+    border-radius: 3px;
+    background: var(--bg);
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+    /* 16px: an iPhone zooms in on a field with smaller text. */
+    @media (max-width: 720px) {
+      font-size: 16px;
+    }
+  }
+}
