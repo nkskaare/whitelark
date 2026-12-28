@@ -1,6 +1,7 @@
 /* The map's sections of the menu (LayerPanel.tsx): base maps, map features, the terrain filter, opacity and colour. */
 .map-layers {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   font-size: 12px;
 }
