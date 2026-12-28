@@ -89,7 +89,8 @@ model lacks comes from one that has it. Wind direction is a button beside the we
   _Changed after the user tried it_ (2026-12-28): its button is on the rail only when it is pinned there (settings, as the other map features), or
   while a route is open, as with a picked point.
   The points of one's own route are a table on its card; while it is edited, each has a bin and a pause in minutes. The avalanche forecast is last on the card.
-  Which routes show on the map (activities, months, those users share) is a folding section of the menu under the map features, as the terrain filter:
+  Which routes show on the map (activities, months, those users share) is a folding section of the menu, as the terrain filter; both under the weather layers
+  (the user, 2026-12-28: the base map first, then the weather, then what the other layers need):
   the routes menu is for one's own list and opening a route. On screen they are "Routes", never "ready-made".
 - S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
   the map and no route tools on the point card. A route already open stays. It is on in

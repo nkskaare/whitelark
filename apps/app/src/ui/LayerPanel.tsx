@@ -122,20 +122,11 @@ export function FeaturesPanel({
   state,
   onChange,
   packMode,
-  onRoutes,
-  shared,
-  forecast,
 }: {
   area: BBox;
-  /** The forecast at the map centre (avalanche insight on): the terrain filter's "From the forecast". */
-  forecast?: { region: string; problems: AvalancheProblem[] };
   state: ViewState;
   onChange: (s: Partial<ViewState>) => void;
   packMode: boolean;
-  /** Opens the routes menu. */
-  onRoutes: () => void;
-  /** Users share routes on this server. */
-  shared: boolean;
 }) {
   const { layers } = state,
     map = basemap(state.basemap);
@@ -143,45 +134,69 @@ export function FeaturesPanel({
   const nameMaps = !packMode && map.kind === 'satellite' ? namesFor(area) : [],
     rock = !packMode && offersRock(map) ? rockIn(area) : [];
   return (
-    <>
-      <Section id="features" title="Map features">
-        <div className="map-layers">
-          <div className="ibar">
-            {MAP_FEATURES.filter((id) => state.avalanche || !isAvalancheFeature(id)).map((id) => {
-              const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
-              const on = layers[id];
-              return (
-                <Button
-                  small
-                  icon={Icon}
-                  on={on}
-                  key={id}
-                  label={label}
-                  onClick={() => onChange({ layers: { ...layers, [id]: !on } })}
-                />
-              );
-            })}
-            {nameMaps.length > 0 && (
+    <Section id="features" title="Map features">
+      <div className="map-layers">
+        <div className="ibar">
+          {MAP_FEATURES.filter((id) => state.avalanche || !isAvalancheFeature(id)).map((id) => {
+            const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
+            const on = layers[id];
+            return (
               <Button
                 small
-                icon={TbLetterCase}
-                on={state.names}
-                label={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
-                onClick={() => onChange({ names: !state.names })}
+                icon={Icon}
+                on={on}
+                key={id}
+                label={label}
+                onClick={() => onChange({ layers: { ...layers, [id]: !on } })}
               />
-            )}
-            {rock.length > 0 && (
-              <Button
-                small
-                icon={TbMountain}
-                on={state.rock}
-                label={`Drawn rock (trial): rock faces, ridges and gullies in the Swiss manner, worked out from laser-scanned terrain: not a surveyed rock drawing, and not a judgement of a slope. From zoom 13\nHere: ${rock.map((r) => r.name).join(', ')}`}
-                onClick={() => onChange({ rock: !state.rock })}
-              />
-            )}
-          </div>
+            );
+          })}
+          {nameMaps.length > 0 && (
+            <Button
+              small
+              icon={TbLetterCase}
+              on={state.names}
+              label={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
+              onClick={() => onChange({ names: !state.names })}
+            />
+          )}
+          {rock.length > 0 && (
+            <Button
+              small
+              icon={TbMountain}
+              on={state.rock}
+              label={`Drawn rock (trial): rock faces, ridges and gullies in the Swiss manner, worked out from laser-scanned terrain: not a surveyed rock drawing, and not a judgement of a slope. From zoom 13\nHere: ${rock.map((r) => r.name).join(', ')}`}
+              onClick={() => onChange({ rock: !state.rock })}
+            />
+          )}
         </div>
-      </Section>
+      </div>
+    </Section>
+  );
+}
+
+/** What some map features have to choose, under the weather layers: a section each, there while the feature is on. */
+export function FeatureChoices({
+  state,
+  onChange,
+  packMode,
+  onRoutes,
+  shared,
+  forecast,
+}: {
+  state: ViewState;
+  onChange: (s: Partial<ViewState>) => void;
+  packMode: boolean;
+  /** Opens the routes menu. */
+  onRoutes: () => void;
+  /** Users share routes on this server. */
+  shared: boolean;
+  /** The forecast at the map centre (avalanche insight on): the terrain filter's "From the forecast". */
+  forecast?: { region: string; problems: AvalancheProblem[] };
+}) {
+  const { layers } = state;
+  return (
+    <>
       {layers.routes && (
         <Section id="routes" title="Routes" info={<RouteKindsInfo shared={shared} />}>
           <div className="map-layers">

@@ -51,7 +51,7 @@ import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControl
 import type { MapPick } from './map/nameAt';
 import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
-import { BaseMapPanel, FeaturesPanel, LookPanel } from './ui/LayerPanel';
+import { BaseMapPanel, FeatureChoices, FeaturesPanel, LookPanel } from './ui/LayerPanel';
 import { NearbyRoutes } from './route/NearbyRoutes';
 import { RouteList } from './route/RouteList';
 import { haveWholeRoute, RouteGone, openRouteQuery, useSharingHere } from './data/routes';
@@ -1315,22 +1315,7 @@ export function App() {
 
       <BaseMapPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
 
-      <FeaturesPanel
-        area={view ?? bundle.area.bbox}
-        state={look}
-        onChange={set}
-        packMode={!!pack}
-        onRoutes={showRoutesMenu}
-        shared={sharingHere}
-        forecast={
-          insight && centreRegion
-            ? (() => {
-                const f = forecasts.find((x) => x.regionId === centreRegion.id);
-                return f && { region: centreRegion.name, problems: f.problems };
-              })()
-            : undefined
-        }
-      />
+      <FeaturesPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
 
       <Section id="weather" title="Weather layers">
         {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
@@ -1487,6 +1472,22 @@ export function App() {
           </p>
         )}
       </Section>
+
+      <FeatureChoices
+        state={look}
+        onChange={set}
+        packMode={!!pack}
+        onRoutes={showRoutesMenu}
+        shared={sharingHere}
+        forecast={
+          insight && centreRegion
+            ? (() => {
+                const f = forecasts.find((x) => x.regionId === centreRegion.id);
+                return f && { region: centreRegion.name, problems: f.problems };
+              })()
+            : undefined
+        }
+      />
 
       {insight && (
         <Section
