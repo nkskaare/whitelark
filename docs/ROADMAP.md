@@ -104,7 +104,12 @@ A small account in Whitelark: the user's routes, saved views, hearts and setting
 (phone and web). Later the same account holds linked services, such as the Strava connection above (its tokens stay on our
 server, never in the app). Offline first as now: everything works without signing in, and changes sync when online.
 
-### Sharing routes (built, off until turned on; `docs/PLAN-sharing.md`)
+### Descriptions and photos on routes (on your own routes; sharing photos is planned; `docs/PLAN-route-photos.md`)
+
+A longer description, and photos placed along the way by where they were taken. No server keeps photos before there is a scanner
+(`docs/PLAN-review.md`).
+
+### Sharing routes (built, off; to be reviewed before others see them; `docs/PLAN-sharing.md`, `docs/PLAN-review.md`)
 
 Share a route of your own for others to find on the map. The hearts it gets add up by your tag and bring badges.
 

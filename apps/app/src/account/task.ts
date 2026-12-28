@@ -37,7 +37,7 @@ export function words(e: unknown): string {
     case 'gone':
       return 'This route is no longer shared.';
     case 'unsent':
-      return 'Some routes or views here are not in your account yet, so they were not removed. Keep them here, or try again.';
+      return 'Some routes, views or photos here are not in your account yet, so they were not removed. Keep them here, or try again.';
     case 'offline':
       return 'No answer. Check your connection and try again.';
     default:

@@ -15,7 +15,7 @@ import {
   type Route,
 } from '../src/route';
 import {
-  inSeason,
+  filterMonths,
   joinParts,
   libraryGpx,
   openLibraryRoute,
@@ -118,14 +118,11 @@ test('simplify keeps a loop, whose ends are one place', () => {
   assert.deepEqual(simplify(loop), line([0, 0], [1, 0], [1, 1], [0, 1], [0, 0]));
 });
 
-test('inSeason: the stated months first, then the usual ones; in both when nothing tells', () => {
-  const is = (meta: RouteMeta) => (['winter', 'summer'] as const).filter((s) => inSeason(meta, s));
-  assert.deepEqual(is({ activities: ['ski-tour'] }), ['winter']);
-  assert.deepEqual(is({ activities: ['hike'] }), ['summer']);
-  assert.deepEqual(is({ activities: ['hike'], months: [12, 1, 2] }), ['winter']);
-  assert.deepEqual(is({ activities: ['hike'], months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }), ['winter', 'summer']);
-  assert.deepEqual(is({ activities: ['hike'], months: [5] }), ['winter', 'summer']);
-  assert.deepEqual(is({ activities: ['climb'] }), ['winter', 'summer']);
+test('filterMonths: the stated months first, then the usual ones; every month when nothing tells', () => {
+  assert.deepEqual(filterMonths({ activities: ['ski-tour'] }), [1, 2, 3, 4, 5, 12]);
+  assert.deepEqual(filterMonths({ activities: ['hike'], months: [12, 1, 2] }), [1, 2, 12]);
+  assert.deepEqual(filterMonths({ activities: ['hike'], months: [5] }), [5]);
+  assert.equal(filterMonths({ activities: ['climb'] }).length, 12);
 });
 
 test('openLibraryRoute: a bike goes faster than feet', () => {
@@ -197,4 +194,15 @@ test('pauses: counted from the next stretch on, and not at the start or the end'
   assert.deepEqual([...new Set(rested.map(String))], ['0,0', '1,30', '2,60']);
   assert.equal(pausesH(points), 1);
   assert.deepEqual(withPauses(p, moving, points.slice(0, 2)), moving);
+});
+
+test('GPX: the user’s own words go out and come back; a point’s and the credit are not taken for them', () => {
+  const { route } = openLibraryRoute(library, 'mine');
+  const description = 'Park at <the hut> & go "up".\n\nBack the same way.';
+  assert.equal(parseGpx(toGpx({ ...route, description })).description, description);
+  assert.equal(parseGpx(toGpx(route)).description, undefined);
+  const cdata = '<trk><desc><![CDATA[Up & <b>down</b>]]></desc><trkseg><trkpt lat="61" lon="8"/></trkseg></trk>';
+  assert.equal(parseGpx(cdata).description, 'Up & <b>down</b>');
+  const point = '<trk><trkseg><trkpt lat="61" lon="8"><desc>A bend</desc></trkpt></trkseg></trk>';
+  assert.equal(parseGpx(point).description, undefined);
 });

@@ -5,15 +5,15 @@ import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { TbRoute } from 'react-icons/tb';
 import {
   growBox,
-  inSeason,
+  filterMonths,
   mercatorRange,
   nearbyRoutes,
   ROUTE_ZOOM,
+  shareMonth,
   type Activity,
   type LatLon,
   type LibraryRoute,
   type Route,
-  type Season,
 } from '@whitelark/core';
 import { routeSourcesFor, squareQuery } from '../data/routes';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
@@ -36,7 +36,7 @@ export function NearbyRoutes({
   target,
   routes,
   kinds,
-  season,
+  months,
   shared,
   online,
   onRoute,
@@ -47,7 +47,7 @@ export function NearbyRoutes({
   routes: Route[];
   /** Which ready-made ones the map shows. */
   kinds: Activity[];
-  season: Season | null;
+  months: number[];
   /** Those users share too. */
   shared: boolean;
   /** Ready-made routes can be asked for: online, and no offline pack open. */
@@ -69,10 +69,13 @@ export function NearbyRoutes({
   // The card draws again with every step of the time slider, and there may be hundreds of routes in these squares.
   const near = useMemo(() => {
     const found = data.filter(
-      (r) => kinds.includes(r.meta.activities[0]) && (!season || inSeason(r.meta, season)) && !fromHidden(r),
+      (r) =>
+        kinds.includes(r.meta.activities[0]) &&
+        (!months.length || shareMonth(filterMonths(r.meta), months)) &&
+        !fromHidden(r),
     );
     return nearbyRoutes(routes, found, { lat, lon }, { radiusM: RADIUS_M });
-  }, [data, routes, kinds, season, lat, lon]);
+  }, [data, routes, kinds, months, lat, lon]);
   return (
     <NearbyList
       id="near-routes"

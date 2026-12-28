@@ -30,6 +30,7 @@ import { RoutePointsTable } from './RoutePointsTable';
 import { useRouteSun } from './routeSun';
 import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
+import { RouteAbout } from './RouteAbout';
 import { RouteCredits } from './RouteCredits';
 import { RouteFacts } from './RouteFacts';
 import './RouteCard.css';
@@ -71,6 +72,7 @@ export function RouteCard({
   share,
   report,
   onPerson,
+  photos,
   pages,
 }: {
   route: Route;
@@ -103,6 +105,8 @@ export function RouteCard({
   report?: { onToggle: () => void; form?: React.ReactNode };
   /** Opens everything a person shares; absent when that can't be asked for. */
   onPerson?: (id: string) => void;
+  /** The photos on one of the user's own (RoutePhotos). */
+  photos?: React.ReactNode;
   /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
   pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
@@ -300,6 +304,14 @@ export function RouteCard({
       ) : (
         <RouteFacts meta={route.meta} onActivity={(a) => onChange(withActivity(route, a))} />
       )}
+      {!unsaved && (
+        <RouteAbout
+          key={`about-${route.id}`}
+          text={route.description}
+          onChange={(description) => set({ description })}
+        />
+      )}
+      {photos}
       {unsaved?.leftOut && (
         <p className="hint">
           {unsaved.leftOut === 'gap'

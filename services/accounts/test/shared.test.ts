@@ -85,7 +85,7 @@ test('what is not a route is refused, and the same one again makes no second cop
     { name: 'x'.repeat(101) },
     { activity: 'toString' },
     { months: [13] },
-    { description: 'x'.repeat(2001) },
+    { description: 'x'.repeat(5001) },
     { points: [one] },
     { points: [one, { lat: 'a', lon: 8 }] },
     { points: [one, { lat: 95, lon: 8 }] },

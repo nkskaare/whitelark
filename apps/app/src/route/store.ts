@@ -17,9 +17,9 @@ export const newRoute = (n: number): Route => ({
   pace: MUNTER_SKI,
 });
 
-export function download(name: string, text: string, type: string) {
+export function download(name: string, data: string | Blob, type: string) {
   const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(new Blob([text], { type })),
+    href: URL.createObjectURL(new Blob([data], { type })),
     download: name,
   });
   a.click();

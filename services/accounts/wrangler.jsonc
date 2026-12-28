@@ -12,6 +12,9 @@
   "observability": { "enabled": true, "redact_query_string": true },
   // Cloudflare Email Service, used when ACCOUNTS_MAIL is `cloudflare`. In local runs Wrangler only logs the mail.
   "send_email": [{ "name": "EMAIL" }],
+  // Photos on routes, and the daily clearing of deleted ones. deploy.sh takes out these two lines unless PHOTOS is set. Each on one line, for that.
+  "r2_buckets": [{ "binding": "PHOTOS_BUCKET", "bucket_name": "whitelark-photos", "jurisdiction": "eu" }],
+  "triggers": { "crons": ["17 3 * * *"] },
   // Not a real id, on purpose: without one a deploy would make a database by itself, outside the EU.
   // Locally it is a SQLite file in .wrangler/state.
   "d1_databases": [

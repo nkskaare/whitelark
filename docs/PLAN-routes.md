@@ -264,6 +264,11 @@ Its own plan: [PLAN-sharing.md](PLAN-sharing.md). The types here are made for it
 
 ## Status
 
+- 2026-12-27: any months instead of a season: the month bar (`ui/MonthBar.tsx`) under Routes, saved in the view as `routeMonths`.
+  A route shows when it is good in one of the picked months, the source's or else the usual ones; one without any always
+  shows. The seasons are short names for lists of months, in one file
+  (`packages/core/src/seasons.ts`), used for the activities' usual months, the "All year round" badge and avalanche insight.
+  Winter is December to May everywhere now (the old filter stopped at April). Views saved with a season get its months.
 - 2026-12-23: all routes open in one card, points can be moved, put in between and removed one by one, with a real Undo,
   and the phone's sheet has one header. Bugs found by switching between routes, now fixed: a route could keep the
   distance, climb and time of the one open before it (its profile was stored under the new route's key); the open line

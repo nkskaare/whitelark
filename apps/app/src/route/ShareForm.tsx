@@ -72,7 +72,7 @@ function Words({ route, copy, onPreview, onClose, tag }: Props & { tag: string }
   const [name, setName] = useState(copy?.name ?? route.name);
   const [activity, setActivity] = useState<Activity | undefined>(copy?.activity ?? route.meta?.activities[0]);
   const [months, setMonths] = useState(copy?.months ?? route.meta?.months ?? []);
-  const [description, setDescription] = useState(copy?.description ?? '');
+  const [description, setDescription] = useState((copy ? copy.description : route.description) ?? '');
   const [cut, setCut] = useState(!!route.imported || route.points.length > RECORDED);
   const [cuts] = useState(() => [randomCut(), randomCut()] as const);
   const [mine, setMine] = useState(false);

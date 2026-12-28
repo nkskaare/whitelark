@@ -1,0 +1,16 @@
+/* The photos on the route's profile (RouteProfile.tsx). */
+.photo-tick {
+  cursor: pointer;
+  path {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 1.2;
+  }
+  circle {
+    fill: var(--fg);
+  }
+  /* The finger's target. */
+  .reach {
+    fill: transparent;
+  }
+}

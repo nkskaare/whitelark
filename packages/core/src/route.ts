@@ -13,6 +13,8 @@ export type Route = {
   points: RoutePoint[];
   /** Munter pace, see below. Per route: a group of beginners and a fast pair plan differently. */
   pace: Pace;
+  /** The user's own words about it. What a source says of a ready-made one is in `meta`. */
+  description?: string;
   /** Its activity, season and the like, where known. */
   meta?: RouteMeta;
   /** From a GPX file, so perhaps recorded from someone's door. */
@@ -195,28 +197,45 @@ export function simplify(points: LatLon[], toleranceM = 15, maxPoints = 300): La
 
 const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([-0-9.eE+]+)["']`))?.[1];
 
+/** Characters in the user's own words about a route. */
+export const ROUTE_DESCRIPTION = 5000;
+
 /** What marks a track as beside the line to follow, in files we write (libraryGpx) and read. */
 export const BESIDE = 'Beside the main line: a side branch, or a part that does not meet it.';
+
+const unesc = (s: string) =>
+  s.replace(/&(lt|gt|amp|quot|apos);/g, (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e as string]!);
+
+/** What a GPX file says about its track or route: before the points, as each of those can have words of its own. */
+function gpxAbout(way: string): string | undefined {
+  for (const [head] of way.matchAll(/<(?:trk|rte)\b[\s\S]*?(?:<trkseg|<rtept|<\/trk>|<\/rte>)/g)) {
+    const m = head.match(/<desc>\s*(?:<!\[CDATA\[([\s\S]*?)\]\]>|([^<]*))\s*<\/desc>/),
+      said = (m?.[1] ?? unesc(m?.[2] ?? '')).replace(/\r\n?/g, '\n').trim();
+    if (said) return said.slice(0, ROUTE_DESCRIPTION);
+  }
+}
 
 /**
  * Track, route or waypoints from a GPX file (first one found, in that order). Recorded tracks are simplified. `type`: what kind
  * of trip it says it is, in the words of the program that wrote it; ours writes an activity.
  */
-export function parseGpx(text: string): { name?: string; type?: string; points: LatLon[] } {
-  const raw = text.match(/<name>\s*(?:<!\[CDATA\[)?([^<\]]*)/)?.[1]?.trim();
-  const name =
-    raw?.replace(
-      /&(lt|gt|amp|quot|apos);/g,
-      (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e as string]!,
-    ) || undefined;
-  const type = text.match(/<type>\s*([^<]*?)\s*<\/type>/)?.[1] || undefined;
+export function parseGpx(text: string): { name?: string; type?: string; description?: string; points: LatLon[] } {
+  const name = unesc(text.match(/<name>\s*(?:<!\[CDATA\[)?([^<\]]*)/)?.[1]?.trim() ?? '') || undefined;
+  const type = unesc(text.match(/<type>\s*([^<]*?)\s*<\/type>/)?.[1] ?? '') || undefined;
   // Side branches in our own files are not part of the way.
   const way = text.replace(/<trk>[\s\S]*?<\/trk>/g, (t) => (t.includes(BESIDE) ? '' : t));
+  const description = gpxAbout(way);
   for (const kind of ['trkpt', 'rtept', 'wpt']) {
     const pts = [...way.matchAll(new RegExp(`<${kind}\\b[^>]*>`, 'g'))]
       .map((m) => ({ lat: Number(attr(m[0], 'lat')), lon: Number(attr(m[0], 'lon')) }))
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
-    if (pts.length) return { name, ...(type && { type }), points: kind === 'trkpt' ? simplify(pts) : pts };
+    if (pts.length)
+      return {
+        name,
+        ...(type && { type }),
+        ...(description && { description }),
+        points: kind === 'trkpt' ? simplify(pts) : pts,
+      };
   }
   throw new Error('No track, route or waypoints in this GPX file');
 }
@@ -249,10 +268,11 @@ ${body}</gpx>
  */
 export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: number[] }): string {
   const rte = route.points.map((p) => `    <rtept lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"/>`).join('\n');
-  const { meta } = route;
+  const { meta } = route,
+    desc = route.description ? `\n    <desc>${esc(route.description)}</desc>` : '';
   const type = meta?.activities[0] ? `\n    <type>${esc(meta.activities[0])}</type>` : '';
   const trk = profile
-    ? `  <trk><name>${esc(route.name)}</name>${type.trim()}<trkseg>\n` +
+    ? `  <trk><name>${esc(route.name)}</name>${desc.trim()}${type.trim()}<trkseg>\n` +
       profile.p
         .map(
           (s, i) =>
@@ -268,7 +288,7 @@ export function toGpx(route: Route, profile?: { p: ProfilePoint[]; times?: numbe
     route.name,
     route.from,
     `  <rte>
-    <name>${esc(route.name)}</name>${type}
+    <name>${esc(route.name)}</name>${desc}${type}
 ${rte}
   </rte>
 ${trk}`,

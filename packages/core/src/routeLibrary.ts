@@ -3,6 +3,7 @@
 // (packages/adapters), which maps to these types. A route's line may come in parts, so joinParts() finds the one to follow.
 import type { BBox, LatLon } from './domain';
 import type { ReportMark } from './report';
+import { ALL_MONTHS, SEASONS } from './seasons';
 import {
   BESIDE,
   distanceM,
@@ -123,24 +124,22 @@ export interface RouteSource {
   byId(q: { id: string; signal?: AbortSignal }): Promise<LibraryRoute | undefined>;
 }
 
-const WINTER = [12, 1, 2, 3, 4, 5],
-  SUMMER = [6, 7, 8, 9, 10];
 /** The months an activity is usual in our mountains. None for those that differ too much from place to place. */
 const USUAL: Partial<Record<Activity, number[]>> = {
-  'ski-tour': WINTER,
-  'ski-track': WINTER,
-  snowshoe: WINTER,
-  hike: SUMMER,
-  run: SUMMER,
-  bike: SUMMER,
-  mtb: SUMMER,
-  paddle: SUMMER,
+  'ski-tour': SEASONS.winter,
+  'ski-track': SEASONS.winter,
+  snowshoe: SEASONS.winter,
+  hike: SEASONS.summer,
+  run: SEASONS.summer,
+  bike: SEASONS.summer,
+  mtb: SEASONS.summer,
+  paddle: SEASONS.summer,
 };
 
 /**
- * The months of a route, for the season filter: the source's, or else those usual for its activities. `stated` tells
+ * The months of a route, for the month filter: the source's, or else those usual for its activities. `stated` tells
  * them apart, as the app must: usual months are our guess, and never say that a route is open or safe. Undefined when
- * neither is known: such a route belongs to every season.
+ * neither is known: such a route belongs to every month.
  */
 export function routeSeason(meta: RouteMeta): { months: number[]; stated: boolean } | undefined {
   if (meta.months?.length) return { months: [...meta.months].sort((a, b) => a - b), stated: true };
@@ -153,21 +152,8 @@ export function routeSeason(meta: RouteMeta): { months: number[]; stated: boolea
   return usual.size ? { months: [...usual].sort((a, b) => a - b), stated: false } : undefined;
 }
 
-export type Season = 'winter' | 'summer';
-/** May and November are in neither: they come before and after either one. */
-const SEASONS: Record<Season, number[]> = { winter: [12, 1, 2, 3, 4], summer: [6, 7, 8, 9, 10] };
-
-/** Whether a route belongs to a season: some of its months are in it, or nothing says that it has another. */
-export function inSeason(meta: RouteMeta, season: Season): boolean {
-  const seasons = seasonsOf(meta);
-  return !seasons.length || seasons.includes(season);
-}
-
-/** The seasons a route's months are in; none when nothing says so. */
-export function seasonsOf(meta: RouteMeta): Season[] {
-  const months = routeSeason(meta)?.months ?? [];
-  return (['winter', 'summer'] as const).filter((s) => months.some((m) => SEASONS[s].includes(m)));
-}
+/** The months a route shows in under the month filter: every one when nothing says which. */
+export const filterMonths = (meta: RouteMeta): number[] => routeSeason(meta)?.months ?? ALL_MONTHS;
 
 // ---------- For the map ----------
 
