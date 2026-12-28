@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { LatLon } from '../src/domain';
-import { MUNTER_FOOT, MUNTER_SKI, parseGpx, simplify, toGpx, type Route } from '../src/route';
+import { MUNTER_FOOT, MUNTER_SKI, PACE_MTB, parseGpx, simplify, toGpx, type Route } from '../src/route';
 import {
   inSeason,
   joinParts,
@@ -9,6 +9,7 @@ import {
   openLibraryRoute,
   routeSeason,
   thinForMap,
+  withActivity,
   type LibraryRoute,
   type RouteMeta,
 } from '../src/routeLibrary';
@@ -161,4 +162,16 @@ test('libraryGpx: every point, the credit and grade; a branch is kept but not re
     'the branch is not in the way',
   );
   assert.equal(libraryGpx({ ...r, lines: [way] }).match(/<trk>/g)!.length, 1);
+});
+
+test('an activity on one’s own route: its pace comes along, but not over a pace they set, and GPX keeps it', () => {
+  const plain: Route = { id: 'r', name: 'R', points: [{ lat: 61, lon: 8 }], pace: MUNTER_SKI };
+  const hike = withActivity(plain, 'hike');
+  assert.deepEqual([hike.pace, hike.meta], [MUNTER_FOOT, { activities: ['hike'] }]);
+  assert.deepEqual(withActivity(hike, 'mtb').pace, PACE_MTB);
+  const own = withActivity({ ...hike, pace: { up: 5, down: 7 } }, 'mtb');
+  assert.deepEqual([own.pace, own.meta?.activities], [{ up: 5, down: 7 }, ['mtb']]);
+  assert.deepEqual(withActivity(hike), { ...plain, meta: undefined });
+  assert.equal(parseGpx(toGpx(hike)).type, 'hike');
+  assert.equal(parseGpx(toGpx(plain)).type, undefined);
 });

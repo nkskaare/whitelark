@@ -12,6 +12,7 @@ import {
   MUNTER_SKI,
   PACE_BIKE,
   PACE_MTB,
+  PACE_RUN,
   simplify,
   type Pace,
   type Route,
@@ -388,7 +389,21 @@ const PACES: Partial<Record<Activity, Pace>> = {
   'ski-track': MUNTER_SKI,
   bike: PACE_BIKE,
   mtb: PACE_MTB,
+  run: PACE_RUN,
 };
+/** The usual pace. A route nobody has said the activity of counts as a ski tour. */
+export const paceOf = (a?: Activity): Pace => (a ? (PACES[a] ?? MUNTER_FOOT) : MUNTER_SKI);
+
+/** One of the user's own routes as another activity, or none: with that one's pace, unless they had set their own. */
+export function withActivity(r: Route, activity?: Activity): Route {
+  const was = paceOf(r.meta?.activities[0]),
+    untouched = r.pace.up === was.up && r.pace.down === was.down;
+  return {
+    ...r,
+    pace: untouched ? paceOf(activity) : r.pace,
+    meta: activity && { ...r.meta, activities: [activity] },
+  };
+}
 
 /**
  * A library route as one of the user's own, to look at, change and save: the line to follow, thinned like an imported
@@ -400,7 +415,7 @@ export function openLibraryRoute(r: LibraryRoute, id: string): { route: Route } 
     id,
     name: r.name ?? 'Unnamed route',
     points: simplify(line),
-    pace: PACES[r.meta.activities[0]] ?? MUNTER_FOOT,
+    pace: paceOf(r.meta.activities[0]),
     meta: r.meta,
     from: r.credit,
   };

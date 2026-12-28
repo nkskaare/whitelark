@@ -3,9 +3,11 @@
 import { Button } from '../ui/Button';
 import { useRef, useState, type ReactNode } from 'react';
 import {
+  isActivity,
   MUNTER_SKI,
   parseGpx,
   sharedId,
+  withActivity,
   type Activity,
   type Heart,
   type Route,
@@ -129,16 +131,14 @@ export function RoutesPanel({
               try {
                 setError(undefined);
                 const g = parseGpx(await f.text());
-                onAdd(
-                  {
-                    id: crypto.randomUUID(),
-                    name: g.name ?? f.name.replace(/\.gpx$/i, ''),
-                    points: g.points,
-                    pace: MUNTER_SKI,
-                    imported: true,
-                  },
-                  false,
-                );
+                const imported: Route = {
+                  id: crypto.randomUUID(),
+                  name: g.name ?? f.name.replace(/\.gpx$/i, ''),
+                  points: g.points,
+                  pace: MUNTER_SKI,
+                  imported: true,
+                };
+                onAdd(isActivity(g.type) ? withActivity(imported, g.type) : imported, false);
               } catch (err) {
                 setError(`Import failed: ${err instanceof Error ? err.message : err}`);
               }

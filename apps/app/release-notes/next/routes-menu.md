@@ -3,3 +3,4 @@
 - Tap the map to see routes nearby, your own and ready-made ones, or to draw a new route from that spot.
 - New views, and Touring, start with ski tours and ski tracks among the ready-made routes, so Norway has some from the start. Snowshoeing is one tap away in the routes menu.
 - Official routes have a check mark, and are drawn as strongly as the most popular routes other users share.
+- Say what your own route is for (ski tour, hike, bike ride and so on), on its card. It then gets the pace and the usual season for that, and its line in your list.

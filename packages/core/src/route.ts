@@ -66,11 +66,12 @@ export const MUNTER_SKI: Pace = { up: 4, down: 10 };
 /** Down on foot or snowshoes is slower than on skis. */
 export const MUNTER_FOOT: Pace = { up: 4, down: 6 };
 /**
- * Munter's method has no pace for bikes: these are our estimates. Up on a mountain bike is the middle of what 65
+ * Munter's method has no pace for bikes or running: these are our estimates. Up on a mountain bike is the middle of what 65
  * mountain bike and cycle routes in Tirol state (2026-12-23); the others are rounded guesses. Flat counts as up.
  */
 export const PACE_MTB: Pace = { up: 8, down: 15 };
 export const PACE_BIKE: Pace = { up: 12, down: 20 };
+export const PACE_RUN: Pace = { up: 8, down: 14 };
 
 export type ProfilePoint = RouteSample & { elevation: number };
 
@@ -178,21 +179,25 @@ const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}\\s*
 /** What marks a track as beside the line to follow, in files we write (libraryGpx) and read. */
 export const BESIDE = 'Beside the main line: a side branch, or a part that does not meet it.';
 
-/** Track, route or waypoints from a GPX file (first one found, in that order). Recorded tracks are simplified. */
-export function parseGpx(text: string): { name?: string; points: LatLon[] } {
+/**
+ * Track, route or waypoints from a GPX file (first one found, in that order). Recorded tracks are simplified. `type`: what kind
+ * of trip it says it is, in the words of the program that wrote it; ours writes an activity.
+ */
+export function parseGpx(text: string): { name?: string; type?: string; points: LatLon[] } {
   const raw = text.match(/<name>\s*(?:<!\[CDATA\[)?([^<\]]*)/)?.[1]?.trim();
   const name =
     raw?.replace(
       /&(lt|gt|amp|quot|apos);/g,
       (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e as string]!,
     ) || undefined;
+  const type = text.match(/<type>\s*([^<]*?)\s*<\/type>/)?.[1] || undefined;
   // Side branches in our own files are not part of the way.
   const way = text.replace(/<trk>[\s\S]*?<\/trk>/g, (t) => (t.includes(BESIDE) ? '' : t));
   for (const kind of ['trkpt', 'rtept', 'wpt']) {
     const pts = [...way.matchAll(new RegExp(`<${kind}\\b[^>]*>`, 'g'))]
       .map((m) => ({ lat: Number(attr(m[0], 'lat')), lon: Number(attr(m[0], 'lon')) }))
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
-    if (pts.length) return { name, points: kind === 'trkpt' ? simplify(pts) : pts };
+    if (pts.length) return { name, ...(type && { type }), points: kind === 'trkpt' ? simplify(pts) : pts };
   }
   throw new Error('No track, route or waypoints in this GPX file');
 }

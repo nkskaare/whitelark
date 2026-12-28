@@ -5,7 +5,7 @@
 import { CardHead, type CardBack } from '../ui/CardHead';
 import { Button } from '../ui/Button';
 import { InfoTip } from '../ui/InfoTip';
-import { toGpx, type Observation, type Route } from '@whitelark/core';
+import { toGpx, withActivity, type Observation, type Route } from '@whitelark/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp,
@@ -291,7 +291,12 @@ export function RouteCard({
         </div>
       )}
 
-      {route.meta && <RouteFacts meta={route.meta} />}
+      {/* What a source says of its route stays; the user's own is what they say it is. */}
+      {route.from ? (
+        route.meta && <RouteFacts meta={route.meta} />
+      ) : (
+        <RouteFacts meta={route.meta} onActivity={(a) => onChange(withActivity(route, a))} />
+      )}
       {unsaved?.leftOut && (
         <p className="hint">
           {unsaved.leftOut === 'gap'

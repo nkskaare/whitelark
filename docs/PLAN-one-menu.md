@@ -84,6 +84,8 @@ model lacks comes from one that has it. Wind direction is a button beside the we
 - R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** at the top, as a list in a section of its
   own (tabs were tried first; a list has room for more about each: length, climb, time, activity, grade). New, import, ready-made, shared and
   hearted are there too. An open route has a way back to the list.
+  One's own route can be given an activity on its card (2026-12-28, `withActivity` in core): it sets the line in the list, the usual season, and
+  the pace unless one was typed in.
 - S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
   the map, no Routes button on the rail and no route tools on the point card. A route already open stays. It is on in
   Touring and Trail running, and on by default for new users, so that drawing a route can be found.
@@ -109,6 +111,7 @@ mix with picture maps where a pack crosses into Switzerland. Then Norway no long
 
 ## Status
 
+- 2026-12-28: an activity for one's own routes; official and shared routes became one model (`PLAN-sharing.md`).
 - 2026-12-27: **step 5 built** (`route/NearbyRoutes.tsx`, `nearbyRoutes` in core): "Draw route" and routes nearby on the
   point card, both only with Routes on.
 - 2026-12-27: plan written from the user's notes; the menu, the views and S confirmed the same day.
