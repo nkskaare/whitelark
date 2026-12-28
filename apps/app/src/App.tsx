@@ -1673,7 +1673,7 @@ export function App() {
       <div className="map-layers">
         <LayerPanel
           area={view ?? bundle.area.bbox}
-          state={look}
+          state={pack?.manifest.maps ? { ...look, basemap: pack.manifest.basemap! } : look}
           onChange={set}
           packMode={!!pack}
           sharing={sharingHere}

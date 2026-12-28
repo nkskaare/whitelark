@@ -67,7 +67,7 @@ show around it.
   which we dropped: a contour line is only what the model measures.
 - B. **Kartverket's look** (the user, 2026-12-22).
 - C. **All of Norway** is planned (the user, 2026-12-22). Built the same day.
-- D. **Offline packs** hold pictures, so they keep Kartverket's tiles either way.
+- D. **Offline packs** hold the map picked: ours too, since 2026-12-28 (`docs/PLAN-offline-vector.md`); in Auto, Kartverket's.
 - E. **Contour lines from the 4 m copies, lightly smoothed** (the user, 2026-12-22): between detailed and smooth. 2 m was
   looked at too: a little sharper on cliffs, tiles 8 to 16 % heavier, nearly four times the download.
 - H. **In batches, so that little disk is needed** (the user, 2026-12-22): the terrain is never on disk (step 4).
@@ -75,7 +75,7 @@ show around it.
   its own (`docs/PLAN-lidar.md`), on `main` and under this branch since 2026-12-22.
 - F. **N250, N500 and N1000 zoomed out** (the user, 2026-12-22), as Sweden's, so that the map is ours at every zoom.
 - G. _Proposed:_ **in Auto above Kartverket's map, but only after the user has compared them** in the places below. Until then
-  picked by name. Kartverket's own map stays in the picker and in offline packs either way.
+  picked by name. Kartverket's own map stays in the picker either way.
 
 ## All of Norway
 
@@ -155,8 +155,7 @@ about 0.6 m.
 
 ### To watch
 
-- **Offline packs in Norway must not lose their map.** Packs hold pictures. In Sweden, where our drawing replaced the
-  pictures, an area has no map offline. Before ours goes into Auto: a pack made in Norway must still hold Kartverket's tiles.
+- ~~Offline packs in Norway must not lose their map~~: settled, packs hold our drawings (`docs/PLAN-offline-vector.md`).
 - **Glaciers and new laser scans** differ by some years; the blue lines follow N50's glacier edge.
 - **Svalbard** is not in N50's list of files: outside this map.
 - **Keeping it fresh:** N50 changes weekly, the terrain rarely. Building again about once a year needs only N50 if the contour

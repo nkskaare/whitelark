@@ -5,7 +5,7 @@
 import type { BBox } from './domain';
 import { deriveBasemaps } from './maps/derive';
 import { MAPS } from './maps/index';
-import type { MapSource } from './maps/types';
+import type { MapSource, PackKb } from './maps/types';
 import type { TileSource } from './tileSources';
 
 export type BasemapKind = 'topo' | 'grey' | 'winter' | 'satellite';
@@ -60,8 +60,8 @@ export type BasemapProvider = {
   /** Transparent layers drawn on top, in order: route networks (the winter map's ski and snowshoe routes). */
   over?: { name: string; tiles: TileSource }[];
   note?: string;
-  /** Pack bytes per tile, KB at zoom 12 and coarser, 13, 14, 15 and finer (packs.ts). */
-  packKb?: [number, number, number, number];
+  /** How big its tiles are in a pack (packs.ts). */
+  packKb?: PackKb;
   /** The map this is an edition of; none for an Auto stack. */
   map?: MapSource;
 };

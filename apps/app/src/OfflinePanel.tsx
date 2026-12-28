@@ -7,17 +7,20 @@ import { TbCloudDownload, TbMap, TbPlayerStop, TbPlus, TbRefresh, TbTrash, TbWor
 import {
   COUNTRIES,
   PACK_MAX_BYTES,
+  basemap as basemapOf,
+  packSets,
   planPack,
   sourceInfo,
   type BBox,
   type PackDetail,
   type PackPlan,
 } from '@whitelark/core';
-import { buildBoxPack, unfinishedBuilds, type BoxPackRequest } from './data/packBuild';
-import { opfsPackStore as store, packBytes, type OpenPack, type PackManifest } from './data/packStore';
+import { buildBoxPack, unfinishedBuilds, type BoxPackRequest, type BuildStage } from './data/packBuild';
+import { opfsPackStore as store, packBytes, packOutdated, type OpenPack, type PackManifest } from './data/packStore';
 import { updatePackWeather } from './data/packWeather';
 import { requestFailed } from './log/log';
 import { mapHandle } from './map/handle';
+import { isMissing } from './map/tileFetch';
 import { Button, Chip } from './ui/Button';
 import { InfoTip } from './ui/InfoTip';
 import { Section } from './ui/Section';
@@ -72,7 +75,7 @@ function startBox(v: BBox | undefined): BBox | undefined {
   };
 }
 
-type Building = { request: BoxPackRequest; kind: string; loaded: number; total: number };
+type Building = { request: BoxPackRequest; stage: BuildStage; loaded: number; total: number };
 
 export function OfflinePanel({
   active,
@@ -116,38 +119,43 @@ export function OfflinePanel({
     refresh();
   }, []);
 
+  // Our own tile sets that aren't there (a self-hosted stack without them): the maps under them go in instead.
+  const [missing, setMissing] = useState('');
+  useEffect(() => {
+    let stale = false;
+    const sets = box ? packSets(basemapOf(basemap), box) : [];
+    Promise.all(sets.map(async (d) => ((await isMissing(d)) ? [d.tiles.tileset] : []))).then((all) => {
+      if (!stale) setMissing(all.flat().join());
+    });
+    return () => void (stale = true);
+  }, [box, basemap]);
+
   // What the box gets at each detail level; counting stops past the limit, so a huge box costs no more than a big one.
   const plans = useMemo(() => {
     if (!box) return undefined;
-    const out = {} as Record<PackDetail, PackPlan>;
+    const out = {} as Record<PackDetail, PackPlan>,
+      gone = missing.split(',');
     for (const d of DETAILS)
       out[d.id] = planPack(box, {
         basemap,
         detail: d.id,
         model: model === AUTO ? undefined : model,
         stopPastLimit: true,
+        missing: (s) => gone.includes(s.tileset),
       });
     return out;
-  }, [box, basemap, model]);
+  }, [box, basemap, model, missing]);
   const plan = plans?.[detail];
+  // Maps we draw ourselves are kept whole: with no other in the box, the levels are the same.
+  const oneDetail = !!plans && DETAILS.every((d) => plans[d.id].fits && plans[d.id].bytes === plans.overview.bytes);
 
   const build = async (request: BoxPackRequest) => {
     setError(undefined);
     const ac = new AbortController();
     stop.current = ac;
-    setBuilding({ request, kind: 'map', loaded: 0, total: 1 });
+    setBuilding({ request, stage: 'terrain', loaded: 0, total: 1 });
     try {
-      await buildBoxPack(
-        request,
-        (p) =>
-          setBuilding({
-            request,
-            loaded: p.loaded,
-            total: p.total,
-            kind: p.kind === 'topo' ? 'map' : p.kind === 'dem' ? 'terrain' : 'weather',
-          }),
-        ac.signal,
-      );
+      await buildBoxPack(request, (p) => setBuilding({ request, ...p }), ac.signal);
       onBox(undefined);
       setName('');
     } catch (e) {
@@ -225,6 +233,7 @@ export function OfflinePanel({
                 {sourceInfo(m.weather.model)?.name ?? m.weather.model} forecast to {day(m.weather.until)}
               </div>
             )}
+            {packOutdated(m) && <div className="warn">Its map has changed since. Make the area again.</div>}
             <div className="row">
               {isActive ? (
                 <Chip onClick={() => onUse(undefined)}>
@@ -288,7 +297,7 @@ export function OfflinePanel({
           <div>
             <b>{building.request.name}</b>{' '}
             <span className="muted">
-              · {building.kind} {building.loaded} of {building.total}
+              · {building.stage} {building.loaded} of {building.total}
             </span>
           </div>
           <div className="row">
@@ -327,22 +336,24 @@ export function OfflinePanel({
             aria-label="Name"
             onChange={(e) => setName(e.target.value)}
           />
-          <Segmented
-            label="Detail"
-            value={detail}
-            onPick={(d) => d && setDetail(d)}
-            items={DETAILS.map((d) => ({
-              id: d.id,
-              content: (
-                <span className="detail">
-                  {d.label}
-                  <span className="muted">{plans[d.id].fits ? mb(plans[d.id].bytes) : 'too big'}</span>
-                </span>
-              ),
-              title: `${d.hint}: ${plans[d.id].fits ? mb(plans[d.id].bytes) : `over ${mb(PACK_MAX_BYTES)}`}`,
-              na: !plans[d.id].fits,
-            }))}
-          />
+          {!oneDetail && (
+            <Segmented
+              label="Detail"
+              value={detail}
+              onPick={(d) => d && setDetail(d)}
+              items={DETAILS.map((d) => ({
+                id: d.id,
+                content: (
+                  <span className="detail">
+                    {d.label}
+                    <span className="muted">{plans[d.id].fits ? mb(plans[d.id].bytes) : 'too big'}</span>
+                  </span>
+                ),
+                title: `${d.hint}: ${plans[d.id].fits ? mb(plans[d.id].bytes) : `over ${mb(PACK_MAX_BYTES)}`}`,
+                na: !plans[d.id].fits,
+              }))}
+            />
+          )}
           <label className="row">
             <span className="muted">Forecast</span>
             <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Forecast model">

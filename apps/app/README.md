@@ -25,9 +25,13 @@ To skip the disclaimer while developing, start with `VITE_DISCLAIMER=off pnpm de
   range (swisstopo's, for packs); our prebuilt tile sets from our own
   `/api/tilesets/<name>/{z}/{x}/{y}` (the Worker).
 - **Offline packs** in OPFS (`data/packStore.ts`). In pack mode nothing goes to the network. A pack of any box is
-  built on the device (`data/packBuild.ts`): each map tile made as the map shows it (core's `mapStack.ts`), through
-  `map/tileFetch.ts`, re-encoded (WebP, or JPEG/PNG where the browser can't write WebP), in batches that resume after
-  a stop. Its conditions (`data/packWeather.ts`): the files the app reads online, at the same paths, for the box only
+  built on the device (`data/packBuild.ts`): each map that shows in the box (core's `packTileLayers`) in an archive of its
+  own, fetched through `map/tileFetch.ts`, in batches that resume after a stop. Pictures are re-encoded (WebP, or JPEG/PNG
+  where the browser can't write WebP); the vector tiles of the maps we draw ourselves are kept as they are, packed with
+  gzip, at every detail level. A tile that fails stops the build; only a 404 means there is none. Pack mode draws the maps
+  with the same code as online (`applyBasemap` in `map/MapView.tsx`, its tiles from `packMapTiles`), so borders, relief and
+  tapping names work the same. A pack from before December 2026 holds one flattened picture layer (`topo-pack`) and still
+  opens; one whose map the app now draws from another tile set says to make it again (`packOutdated`). Its conditions (`data/packWeather.ts`): the files the app reads online, at the same paths, for the box only
   (one model, its wind aloft, the daily products, the avalanche parts; no stations, whose values would be stale), in the
   folder `<id>.conditions`; "Update weather" fetches the latest run. In pack mode every read of the conditions API answers
   from that folder (`setPackConditions` in `data/conditions.ts`): the map's weather and daily tiles, wind aloft, the
@@ -35,7 +39,7 @@ To skip the disclaimer while developing, start with `VITE_DISCLAIMER=off pnpm de
   `cellsFor`). The model picker offers the pack's model only, and no stations show.
   The offline panel (`OfflinePanel.tsx`) makes one: "New offline area" draws a box over the map in sight
   (`map/packBox.ts`: corner handles to change it, the middle one to move it; on a phone the panel folds away), and
-  shows the size at each detail level against the limit (core's `planPack`), the forecast model, the maps' credits,
+  shows the size at each detail level against the limit (core's `planPack`; no choice of level where it changes nothing), the forecast model, the maps' credits,
   and what part of the box will be blank. A stopped download is listed to continue. The maintainer's prebuilt packs
   are no longer offered; one already installed still opens.
 

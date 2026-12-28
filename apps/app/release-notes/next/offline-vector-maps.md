@@ -1,0 +1,2 @@
+- Offline areas now hold the maps we draw ourselves: France and Sweden are no longer blank offline, and Italy and Austria look as they do online. Tapping a name or sign works offline too. Areas you already have keep their old map: make them again to get the new one.
+- A download that fails part way now stops, and can be continued, instead of leaving holes in the map.

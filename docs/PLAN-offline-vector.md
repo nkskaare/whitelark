@@ -5,9 +5,34 @@ out. Goal: a pack shows the same map offline as online, also where that map is o
 
 ## Status
 
-- 2026-12-28: drafted, from a read of the code and sizes measured on whitelark.app. Nothing built. Decisions to confirm.
+- 2026-12-28: drafted, from a read of the code and sizes measured on whitelark.app.
+- 2026-12-28: **all decisions confirmed** by the user as drafted, and **steps 1–5 built**. What differs from the draft:
+  - In Auto, Austria's drawing is kept to zoom 12, not 14 (C): BEV's pictures take over at 12.3, so finer tiles would never
+    show. Picked by name, it is kept to 14.
+  - Our drawings are kept from zoom 7, pictures from 8: a vector tile is twice as wide on the map.
+  - basemap.at's tiles are left out under BEV's pictures too: they only show online if BEV's fail to load.
+  - Along a border, a picture under our drawing is stored with our country cut out: small.
+  - Kartverket's server answers with empty tiles far into Sweden. A pack no longer fetches or counts them.
+  - A pack writes down each tile set's name, not its build date: our API doesn't say it.
+  - Planning a pack is faster than before (Jotunheimen at Standard 1.2 s → 0.1 s): it runs while the box is dragged.
+- Checked in the browser, against whitelark.app's tiles, online beside offline with the network off (no request, no error):
 
-## Today
+  | Box                          | Maps in the pack                                            | Map, estimate | Map, real |
+  | ---------------------------- | ----------------------------------------------------------- | ------------- | --------- |
+  | The Écrins                   | IGN's, slivers of Italy zoomed out                          | 4.0 MB        | 4.3 MB    |
+  | Kebnekaise                   | Lantmäteriet's                                              | 2.3 MB        | 2.3 MB    |
+  | The Ötztal, over the border  | BEV's (ours and pictures), IGMI's, basemap.at at the border | 6.2 MB        | 4.4 MB    |
+  | The Rätikon, over the border | swisstopo's, BEV's (ours and pictures), basemap.at          | 6.9 MB        | 5.5 MB    |
+  | Hemsedal                     | Kartverket's                                                | 1.8 MB        | 1.7 MB    |
+  | Riksgränsen                  | Kartverket's and Lantmäteriet's                             | 3.4 MB        | 1.6 MB    |
+
+  Also checked: the grey map; a tapped name's
+  card; our API failing half way (the build stops, and goes on from its last batch); a missing set
+  (`kartverket-n50`: Kartverket's pictures go in instead); a pack in the old form; the warning on an outdated pack.
+- **Not checked:** the iOS simulator and Safari; `kartverket-n50` itself in a pack (not on the live bucket: its size is a
+  rough guess); relief stays softer offline than online, as packs hold terrain to zoom 12.
+
+## Before
 
 | Country     | Online (Auto)                                         | In a pack                                    |
 | ----------- | ----------------------------------------------------- | -------------------------------------------- |
@@ -46,7 +71,7 @@ One box of 24 × 24 km (576 km²) per country, zooms 8 to 14, tiles from whitela
 - One place per country, in high mountains. Valleys with towns may be heavier: not measured.
 - `kartverket-n50` isn't on the live bucket (404), so Norway's isn't measured.
 
-## Decisions (to confirm)
+## Decisions (confirmed 2026-12-28)
 
 - A. **A pack keeps each map of the stack by itself, and pack mode draws them with the online code.** Today's flattened
   picture goes. One archive per map in the box (`swisstopo`, `ign-topo`, …), and `applyBasemap` runs with a pack as it
@@ -84,7 +109,7 @@ Rätikon, Hemsedal (as before), and an old pack. Then in the iOS simulator, as O
 ## To watch
 
 - **Tile sets change, packs stay.** A pack may be a year old when the drawing code expects a new field, or a set gets a new
-  name (`bev-topo` became `bev-topo-14`). So the pack writes down which set and build date each archive has, a changed
+  name (`bev-topo` became `bev-topo-14`). So the pack writes down which set each archive is from, a changed
   tile schema gets a new set name, and a pack whose map the app no longer knows says "make this area again".
 - **Requests to our Worker:** the boxes above are about 300 to 1100 tiles each, one request a tile. The most is near
   Sweden's: a 250 MB pack there could be about 20 000, a fifth of the free plan's day (100 000). If packs become common,

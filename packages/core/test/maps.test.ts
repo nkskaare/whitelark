@@ -22,7 +22,7 @@ import {
 
 const NAME = /^[a-z0-9-]+$/;
 
-function checkTiles(where: string, t: TileSource, packable = false) {
+function checkTiles(where: string, t: TileSource) {
   assert.ok(t.maxzoom >= (t.minzoom ?? 0) && t.tileSize > 0, `${where}: zooms and tile size`);
   if ('url' in t || 'upstream' in t) {
     const url = 'url' in t ? t.url : t.upstream;
@@ -31,7 +31,6 @@ function checkTiles(where: string, t: TileSource, packable = false) {
   }
   if ('relay' in t) assert.match(t.relay, NAME, `${where}: relay name`);
   if ('tileset' in t) assert.match(t.tileset, NAME, `${where}: tile set name`);
-  if ('tileset' in t && t.vector) assert.ok(!packable, `${where}: packs keep pictures, not vector tiles`);
   if ('pmtiles' in t) assert.match(t.pmtiles, /^https:\/\/.+\.pmtiles$/, `${where}: archive`);
 }
 
@@ -52,14 +51,17 @@ test("every map's editions have tiles that can be asked for", () => {
     assert.ok(editions.length, `${m.id}: an edition`);
     for (const [kind, v] of editions) {
       if (!v || 'desaturate' in v) continue;
-      checkTiles(`${m.id} ${kind}`, v.tiles, v.packable ?? m.terms.packable);
-      if (v.packTiles) checkTiles(`${m.id} ${kind} pack`, v.packTiles);
+      checkTiles(`${m.id} ${kind}`, v.tiles);
+      if (v.packTiles) {
+        checkTiles(`${m.id} ${kind} pack`, v.packTiles);
+        assert.equal(v.packTiles.tileSize, v.tiles.tileSize, `${m.id} ${kind}: a pack is drawn as the map online`);
+      }
       for (const o of v.over ?? []) {
         checkTiles(`${m.id} ${kind} ${o.name}`, o.tiles);
       }
       if (v.packKb)
         assert.ok(
-          v.packKb.every((kb) => kb > 0),
+          Object.values(v.packKb).every((kb) => kb > 0),
           `${m.id} ${kind}: pack sizes`,
         );
     }
