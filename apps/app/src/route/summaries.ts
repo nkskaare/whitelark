@@ -1,7 +1,7 @@
 // Climb and time of the user's routes, for their list: worked out from the terrain along each, once, as the route card
-// does it, and remembered on the device until the route's points or pace change.
+// does it, and remembered on the device until the route's points, pauses or pace change.
 import { useEffect, useState } from 'react';
-import { munterHours, routeStats, type Route } from '@whitelark/core';
+import { munterHours, pausesH, routeStats, type Route } from '@whitelark/core';
 import { profileOf } from './profile';
 
 export type RouteSummary = { ascent: number; descent: number; hours: number };
@@ -21,7 +21,8 @@ function versionOf({ points, pace }: Route): string {
   let h = 5381;
   for (const c of points.map((p) => `${p.lat.toFixed(6)},${p.lon.toFixed(6)}`).join(';'))
     h = (h * 33 + c.charCodeAt(0)) | 0;
-  return `${points.length}/${h}/${pace.up}/${pace.down}`;
+  const rest = pausesH(points);
+  return `${points.length}/${h}/${pace.up}/${pace.down}${rest ? `/${rest}` : ''}`;
 }
 
 /** One route at a time, while the list shows. Without terrain (offline) a route has none, and is tried again next time. */
@@ -38,7 +39,7 @@ export function useRouteSummaries(routes: Route[]): (r: Route) => RouteSummary |
         if (stop) return;
         if (profile.some((p) => !Number.isFinite(p.elevation))) continue;
         const { ascent, descent, hours } = routeStats(profile, munterHours(profile, r.pace));
-        all = { ...all, [r.id]: { of, ascent, descent, hours } };
+        all = { ...all, [r.id]: { of, ascent, descent, hours: hours + pausesH(r.points) } };
         localStorage.setItem(KEY, JSON.stringify(all));
         setKept(all);
       }

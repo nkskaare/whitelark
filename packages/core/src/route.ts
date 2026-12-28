@@ -4,10 +4,13 @@
 import type { LatLon } from './domain';
 import type { RouteCredit, RouteMeta } from './routeLibrary';
 
+/** `pause`: minutes stopped there. It counts between the start and the end only. */
+export type RoutePoint = LatLon & { pause?: number };
+
 export type Route = {
   id: string;
   name: string;
-  points: LatLon[];
+  points: RoutePoint[];
   /** Munter pace, see below. Per route: a group of beginners and a fast pair plan differently. */
   pace: Pace;
   /** Its activity, season and the like, where known. */
@@ -89,6 +92,22 @@ export function munterHours(p: ProfilePoint[], pace: Pace): number[] {
     out.push(out[i - 1] + hours);
   }
   return out;
+}
+
+/** The pause at a point in hours: none at the start and the end, where it says nothing. */
+const pauseH = (points: RoutePoint[], i: number) => (i > 0 && i < points.length - 1 ? (points[i].pause ?? 0) / 60 : 0);
+
+/** All the pauses along a route, in hours. */
+export const pausesH = (points: RoutePoint[]) => points.reduce((sum, _, i) => sum + pauseH(points, i), 0);
+
+/** Hours of moving with the pauses put in: when each sample is reached, so a point's own pause counts from the next one on. */
+export function withPauses(p: ProfilePoint[], hours: number[], points: RoutePoint[]): number[] {
+  let rested = 0,
+    leg = 0;
+  return hours.map((h, i) => {
+    for (; leg < p[i].leg; leg++) rested += pauseH(points, leg + 1);
+    return h + rested;
+  });
 }
 
 export type RouteStats = {

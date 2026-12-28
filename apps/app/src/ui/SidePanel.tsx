@@ -1,5 +1,5 @@
 // The side panel (docs/PLAN-sidebar.md): the left rail (ui/Rail) and its panel. The rail has the panel's tabs (the menu:
-// views, weather, map and data; the routes; the picked point), and the layer buttons the user pinned there (settings is on the
+// views, weather, map and data; the picked point or route; the routes menu where it is pinned), and the layer buttons the user pinned there (settings is on the
 // right rail). A tab opens the panel on it;
 // the open tab again folds it away. How the rail and panel look and move is Rail's, the same as the map's rail on the
 // right.

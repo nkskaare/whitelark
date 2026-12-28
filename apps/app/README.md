@@ -169,12 +169,13 @@ WebGL2 is required; there is no CPU fallback.
   station card has its latest values, under them the forecast for its spot at the slider's time (`ui/WeatherHere.tsx`,
   the same as on the point card), and what it measured hour by hour, carried on by the forecast
   (`ui/StationTimeline.tsx`). The networks are in [packages/adapters](../../packages/adapters/README.md#weather-stations).
-- **Routes** (`route/`): a menu of their own on the rail (`route/RoutesPanel.tsx`), there while Routes is on among the map
-  features: the user's routes as a list (their climb and time are worked out once and kept on the device, `route/summaries.ts`), each with the activity picked on its card (which sets the pace), draw one or import GPX, and which
+- **Routes** (`route/`): a menu of their own (`route/RoutesPanel.tsx`), opened from Routes among the map features, or from the rail
+  when it is pinned there or a route is open: the user's routes as a list (their climb and time are worked out once and kept on the device, `route/summaries.ts`), each with the activity picked on its card (which sets the pace), draw one or import GPX, and which
   ready-made ones show. All of them, ready-made ones too, open in one card
   (`route/RouteCard.tsx`). The pencil turns editing on, and the points change on the map (`map/routePoints.ts`): tap the
   map to add one at the end, drag one to move it, tap it to remove it, drag a small one to put a point in between. Undo
-  takes back one change at a time. Time by the Munter method, starting at the slider's time. The
+  takes back one change at a time. The card's table (`route/RoutePointsTable.tsx`) has each point, to take away or give a pause in minutes, which the times
+  after it and the weather there count in. Time by the Munter method, starting at the slider's time. The
   profile shows, at the hour you get there: the freezing level, slope classes, where the slope matches that day's
   avalanche problem, temperature, wind and precipitation, and time in sun. GPX export with a timed track.
   Core: `packages/core/src/route.ts`.

@@ -1,7 +1,7 @@
 // The map's sections of the menu: the base map, map features (terrain and the season's state: slope, aspect, danger,
 // observations, regions) and, apart and folded, opacity per layer and the base map's colour. Weather layers, which move
 // with the time slider, are between the two (App).
-import { Button, ButtonGroup, Tile } from './Button';
+import { Button, ButtonGroup, Chip, Tile } from './Button';
 import type { IconType } from 'react-icons';
 import {
   TbArrowNarrowUp,
@@ -120,6 +120,7 @@ export function FeaturesPanel({
   state,
   onChange,
   packMode,
+  onRoutes,
   forecast,
 }: {
   area: BBox;
@@ -128,6 +129,8 @@ export function FeaturesPanel({
   state: ViewState;
   onChange: (s: Partial<ViewState>) => void;
   packMode: boolean;
+  /** Opens the routes menu. */
+  onRoutes: () => void;
 }) {
   const { layers } = state,
     map = basemap(state.basemap);
@@ -171,6 +174,12 @@ export function FeaturesPanel({
             />
           )}
         </div>
+
+        {layers.routes && (
+          <Chip className="to-routes" onClick={onRoutes}>
+            <OVERLAY_SYMBOLS.routes.icon size={14} /> My routes and ready-made ones
+          </Chip>
+        )}
 
         {layers.filter && (
           <>

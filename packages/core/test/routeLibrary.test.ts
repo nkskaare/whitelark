@@ -1,7 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { LatLon } from '../src/domain';
-import { MUNTER_FOOT, MUNTER_SKI, PACE_MTB, parseGpx, simplify, toGpx, type Route } from '../src/route';
+import {
+  densify,
+  MUNTER_FOOT,
+  MUNTER_SKI,
+  munterHours,
+  PACE_MTB,
+  parseGpx,
+  pausesH,
+  simplify,
+  toGpx,
+  withPauses,
+  type Route,
+} from '../src/route';
 import {
   inSeason,
   joinParts,
@@ -174,4 +186,15 @@ test('an activity on one’s own route: its pace comes along, but not over a pac
   assert.deepEqual(withActivity(hike), { ...plain, meta: undefined });
   assert.equal(parseGpx(toGpx(hike)).type, 'hike');
   assert.equal(parseGpx(toGpx(plain)).type, undefined);
+});
+
+test('pauses: counted from the next stretch on, and not at the start or the end', () => {
+  const points = line([0, 0], [10, 0], [20, 0], [30, 0]).map((p) => ({ ...p, pause: 30 }));
+  const p = densify(points, 500).map((s) => ({ ...s, elevation: 1000 }));
+  const moving = munterHours(p, MUNTER_SKI),
+    hours = withPauses(p, moving, points);
+  const rested = p.map((s, i) => [s.leg, Math.round((hours[i] - moving[i]) * 60)]);
+  assert.deepEqual([...new Set(rested.map(String))], ['0,0', '1,30', '2,60']);
+  assert.equal(pausesH(points), 1);
+  assert.deepEqual(withPauses(p, moving, points.slice(0, 2)), moving);
 });

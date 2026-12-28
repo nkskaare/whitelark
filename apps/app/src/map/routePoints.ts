@@ -2,11 +2,11 @@
 // tap a small one between two to put a new one in. A long route has hundreds: while it is edited, only those in view
 // and with room between them get a marker, so zooming in brings out the rest.
 import { Marker, type GeoJSONSource, type Map as MlMap } from 'maplibre-gl';
-import type { LatLon } from '@whitelark/core';
+import type { LatLon, RoutePoint } from '@whitelark/core';
 import './routePoints.css';
 
 export type RoutePointsState = {
-  points: LatLon[];
+  points: RoutePoint[];
   editable: boolean;
   /** Only the two ends, while it isn't edited: the bends of a ready-made line say nothing. */
   endsOnly?: boolean;
@@ -31,7 +31,7 @@ export class RoutePoints {
 
   constructor(
     private readonly m: MlMap,
-    private readonly onChange: (points: LatLon[]) => void,
+    private readonly onChange: (points: RoutePoint[]) => void,
   ) {
     m.addSource(DRAG, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     m.addLayer({
@@ -161,7 +161,7 @@ export class RoutePoints {
         { points } = this.state;
       return kind === 'mid'
         ? [...points.slice(0, i + 1), p, ...points.slice(i + 1)]
-        : points.map((x, k) => (k === i ? p : x));
+        : points.map((x, k) => (k === i ? { ...x, ...p } : x));
     };
     mk.on('drag', () => {
       const at = kind === 'mid' ? i + 1 : i;

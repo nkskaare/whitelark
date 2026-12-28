@@ -1,0 +1,46 @@
+/* The points of a route on its card (RoutePointsTable.tsx). */
+.route-points {
+  margin-top: 6px;
+  font-size: 11px;
+  .row {
+    display: grid;
+    grid-template-columns: 18px 1fr 40px 40px 32px 36px 48px;
+    gap: 4px;
+    align-items: center;
+    padding: 2px 0;
+    border-top: 1px solid var(--soft);
+  }
+  .n {
+    font-weight: 700;
+  }
+  .at,
+  .pause {
+    text-align: right;
+    color: var(--muted);
+  }
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 4px;
+    text-align: right;
+    color: var(--fg);
+    border: var(--bw) solid var(--line);
+    border-radius: 3px;
+    background: var(--bg);
+  }
+}
+/* With a pause to type and a bin on every row. */
+.route-points.edit {
+  .row {
+    grid-template-columns: 18px 1fr 40px 40px 32px 36px 44px auto;
+  }
+  .head {
+    grid-template-columns: 1fr 60px;
+    padding-right: 32px;
+    border-top: 0;
+    @media (max-width: 720px) {
+      padding-right: calc(var(--tap) + 4px);
+    }
+  }
+}

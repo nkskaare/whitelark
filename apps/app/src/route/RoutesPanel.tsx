@@ -1,5 +1,5 @@
 // The routes menu (docs/PLAN-one-menu.md, R): the user's own as a list, a new one or one from a GPX file, which ready-made
-// ones show on the map, and those the user shared or gave a heart. On the rail while Routes is on among the map features.
+// ones show on the map, and those the user shared or gave a heart. Opened from Routes among the map features, or from the rail where the user pinned it.
 import { Button } from '../ui/Button';
 import { useRef, useState, type ReactNode } from 'react';
 import {

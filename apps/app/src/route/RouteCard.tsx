@@ -1,4 +1,4 @@
-// The route in the side panel: name, tools, stats, legs. Every route opens here: the user's own, and a ready-made one
+// The route in the side panel: name, tools, stats, points. Every route opens here: the user's own, and a ready-made one
 // tapped on the map (`unsaved`), which is theirs only once they save or edit it. The profile with the conditions along the way is drawn
 // under the timeline (RouteDrawer), where it gets the full width.
 // Editing its points happens on the map (map/routePoints.ts).
@@ -25,7 +25,8 @@ import {
 } from 'react-icons/tb';
 import type { RouteProfilePoint } from './profile';
 import { downloadGpx } from './store';
-import { clock, dayClock, hm, km, type RouteTiming } from './timing';
+import { dayClock, hm, km, type RouteTiming } from './timing';
+import { RoutePointsTable } from './RoutePointsTable';
 import { useRouteSun } from './routeSun';
 import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
@@ -105,7 +106,7 @@ export function RouteCard({
   /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
   pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
-  const { stats, along, legs, legEnds, start } = timing;
+  const { stats, along, start, pauses } = timing;
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
   const ready = unsaved?.state === 'ready';
   const sun = useRouteSun(profile, along?.time);
@@ -272,7 +273,9 @@ export function RouteCard({
             <b>{stats.descent}</b>
             <span className="u">m</span>
           </div>
-          <div title={`Munter: ${route.pace.up} up, ${route.pace.down} down`}>
+          <div
+            title={`Munter: ${route.pace.up} up, ${route.pace.down} down${pauses ? `, and ${hm(pauses)} of pauses` : ''}`}
+          >
             <TbClock size={17} />
             <b>{hm(stats.hours)}</b>
           </div>
@@ -313,6 +316,10 @@ export function RouteCard({
         </>
       )}
 
+      {!route.from && route.points.length > 1 && route.points.length <= MANY_LEGS + 1 && (
+        <RoutePointsTable points={route.points} timing={timing} editing={editing} onPoints={onPoints} />
+      )}
+      {!pages && nearby}
       {!pages && avalanche && (
         <Section
           id="route-danger"
@@ -324,24 +331,6 @@ export function RouteCard({
         >
           {avalanche}
         </Section>
-      )}
-      {!pages && nearby}
-
-      {legs.length > 0 && !route.from && legs.length <= MANY_LEGS && (
-        <div className="legs">
-          {legs.map((l, i) => (
-            <div key={i} className="leg">
-              <span className="n">
-                {i === 0 ? 'S' : i}→{i === legs.length - 1 ? 'E' : i + 1}
-              </span>
-              <span>{km(l.distance)}</span>
-              <span>↑{l.ascent}</span>
-              <span>↓{l.descent}</span>
-              <span>{hm(l.hours)}</span>
-              <span className="at">{along && clock(along.time[legEnds[i + 1]])}</span>
-            </div>
-          ))}
-        </div>
       )}
     </div>
   );

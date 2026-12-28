@@ -81,13 +81,16 @@ model lacks comes from one that has it. Wind direction is a button beside the we
 
 ### Routes
 
-- R. _Decided:_ **a routes menu of its own**, a button on the rail, with **my routes** at the top, as a list in a section of its
+- R. _Decided:_ **a routes menu of its own**, opened from Routes among the map features, with **my routes** at the top, as a list in a section of its
   own (tabs were tried first; a list has room for more about each: length, climb, time, activity, grade). New, import, ready-made, shared and
   hearted are there too. An open route has a way back to the list.
   One's own route can be given an activity on its card (2026-12-28, `withActivity` in core): it sets the line in the list, the usual season, and
   the pace unless one was typed in.
+  _Changed after the user tried it_ (2026-12-28): its button is on the rail only when it is pinned there (settings, as the other map features), or
+  while a route is open, as with a picked point.
+  The points of one's own route are a table on its card; while it is edited, each has a bin and a pause in minutes. The avalanche forecast is last on the card.
 - S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
-  the map, no Routes button on the rail and no route tools on the point card. A route already open stays. It is on in
+  the map and no route tools on the point card. A route already open stays. It is on in
   Touring and Trail running, and on by default for new users, so that drawing a route can be found.
 - T. _Decided:_ **the point card** has "Draw route" in its header (on a phone an icon at the end of the time row), which opens the editor with that point as its first, and
   **routes nearby**, like observations and stations. Within 5 km, the nearest first, at most five of yours and five ready-made ones

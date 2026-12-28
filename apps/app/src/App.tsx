@@ -24,6 +24,7 @@ import {
   type DailyVariable,
   type ElevationBand,
   type LatLon,
+  type RoutePoint,
   type LibraryRoute,
   type Observation,
   type Route,
@@ -418,7 +419,7 @@ export function App() {
   const updateRoute = (r: Route) =>
     savedRoute ? setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x))) : setDraft(r);
   /** New points for the open route, with the ones before kept for Undo. */
-  const changePoints = (points: LatLon[]) => {
+  const changePoints = (points: RoutePoint[]) => {
     if (!route) return;
     setPointsBefore((was) => [...was, route.points]);
     updateRoute({ ...route, points });
@@ -1175,10 +1176,13 @@ export function App() {
     );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
   const atStation = station && pick?.lat === station.position.lat && pick.lon === station.position.lon;
+  const routesPinned = rail.includes('overlay:routes');
   const available = new Set<SideTab>([
     'layers',
-    // With Routes off among the map features, only for a route that is open.
-    ...(look.layers.routes || (!narrow && (route || library)) ? ['routes' as const] : []),
+    // Pinned there, or while it is open or something of it is, as with a picked point.
+    ...(routesPinned || (sideOpen && sideTab === 'routes') || (!narrow && (route || library || person))
+      ? ['routes' as const]
+      : []),
     ...(windOn ? ['wind' as const] : []),
     ...(narrow
       ? []
@@ -1223,6 +1227,8 @@ export function App() {
       if (FIELD_SYMBOLS[id as WeatherLayerId]) run.push(id as WeatherLayerId);
       continue;
     }
+    // Not a switch: its button opens the routes menu, among the tabs.
+    if (id === 'routes') continue;
     flush();
     const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
     if (!sym || (!insight && isAvalancheFeature(id))) continue;
@@ -1239,6 +1245,12 @@ export function App() {
   }
   flush();
 
+  /** The routes menu: on a phone in the side panel, while an open route is in the sheet. */
+  const showRoutesMenu = () => {
+    if (narrow) setPhoneSide('routes');
+    else setTab('routes');
+    setSideOpen(true);
+  };
   const layersBody = (
     <>
       <header>
@@ -1261,6 +1273,7 @@ export function App() {
         state={look}
         onChange={set}
         packMode={!!pack}
+        onRoutes={showRoutesMenu}
         forecast={
           insight && centreRegion
             ? (() => {
@@ -1483,14 +1496,9 @@ export function App() {
     </>
   );
 
-  /** The routes menu: on a phone in the side panel, while an open route is in the sheet. */
-  const showRoutesMenu = () => {
-    if (narrow) setPhoneSide('routes');
-    else setTab('routes');
-    setSideOpen(true);
-  };
   /** From an open route, or a list of them, to the menu. */
-  const toRoutes = look.layers.routes ? { label: 'Back to all routes', onClick: showRoutesMenu } : undefined;
+  const toRoutes =
+    look.layers.routes || routesPinned ? { label: 'Back to all routes', onClick: showRoutesMenu } : undefined;
   const routesBody = (
     <RoutesPanel
       kinds={
