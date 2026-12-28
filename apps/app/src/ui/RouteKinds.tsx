@@ -51,7 +51,7 @@ export function RouteKindsInfo({ shared }: { shared: boolean }) {
         Winter is December to April, summer June to October. Where the source gives no season, the usual one for the
         activity counts.
       </p>
-      <p>A thin line has no name or grade in the source.</p>
+      <p>A thin line has no name in the source, or few hearts from other users.</p>
       <p>A route is a line on a map. Snow, weather and avalanche danger decide whether it can be done today.</p>
     </>
   );

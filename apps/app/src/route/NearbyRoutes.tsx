@@ -9,18 +9,17 @@ import {
   mercatorRange,
   nearbyRoutes,
   ROUTE_ZOOM,
-  routeSourcesIn,
-  SHARED_SOURCE,
   type Activity,
   type LatLon,
   type LibraryRoute,
   type Route,
   type Season,
 } from '@whitelark/core';
-import { squareQuery } from '../data/routes';
+import { routeSourcesFor, squareQuery } from '../data/routes';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
 import { NearbyList } from '../ui/NearbyList';
 import { RouteLine } from '../ui/RouteKinds';
+import { Standing } from './RouteCredits';
 import { fromHidden } from './hiddenPeople';
 import { lengthM } from './RouteFacts';
 import { km } from './timing';
@@ -61,10 +60,8 @@ export function NearbyRoutes({
     if (!online || !kinds.length) return [];
     const box = growBox({ south: lat, north: lat, west: lon, east: lon }, RADIUS_M / 1000),
       { x0, x1, y0, y1 } = mercatorRange(box, ROUTE_ZOOM);
-    const sources = routeSourcesIn(box, kinds).map((s) => s.id);
-    if (shared) sources.push(SHARED_SOURCE);
     const out = [];
-    for (const source of sources)
+    for (const source of routeSourcesFor(box, kinds, shared))
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push(squareQuery({ source, x, y }));
     return out;
   }, [lat, lon, kinds, shared, online]);
@@ -99,6 +96,7 @@ export function NearbyRoutes({
             .filter(Boolean)
             .join(' · '),
           distanceM,
+          note: ready && <Standing route={ready} />,
           onOpen: () => (mine ? onRoute(mine) : onReady(ready)),
         };
       })}

@@ -126,8 +126,8 @@ so far ("What step 5 settled").
   work as they are, and `credit.author` is the tag.
 - **In the accounts' database,** behind a port: only the accounts Worker reaches it. A table `shared` (id, account, words, line,
   state, times), one with the map squares each route touches, and one for reports. The line has at most 2000 points.
-- **Read at the same addresses as the others:** `/api/routes/user/11/<x>/<y>` and `/api/routes/user/route/<id>`. The main Worker passes
-  them on to the accounts Worker, without the cookie. At most 20 routes of each activity a square, those with the most hearts first.
+- **Read at the same addresses as the others:** `/api/routes/user/11/<x>/<y>` and `/api/routes/user/route/<id>`. The main Worker asks
+  the accounts Worker through an adapter for the same port as the other sources (`services/edge/src/sharedRoutes.ts`), without the cookie. At most 20 routes of each activity a square, those with the most hearts first.
 - **Cached for five minutes,** not a day: what is taken down must be gone soon. The app asks for shared routes only online, with
   the source on, and never in pack mode.
 - **An author has a public id of their own,** random and kept in `profiles`. The account's id never leaves the server, and the tag can
@@ -168,14 +168,14 @@ so far ("What step 5 settled").
 ### What step 3 settled
 
 - **Code:** what everyone may read in `services/accounts/src/everyone.ts`; in the app `map/libraryRoutes.ts`, `route/PersonCard.tsx` and
-  `route/SharedBy.tsx`.
+  `route/RouteCredits.tsx`.
 - **"Shared by users" is on** wherever ready-made routes are on and the server has sharing. One switch turns it off. All
   activities show, also those no other source has (paddling, climbing).
 - **Only the most popular show** (the maintainer, 2026-12-27), also so that people heart a route that is there rather than share it
   once more: of each activity in each square, the 6 with the most hearts below zoom 12, 12 below zoom 13, and 20 from there. The rest are
   found on their authors' pages only. Each activity is ranked by itself: turning one on never hides another.
 - **The same routes at every zoom.** The squares are the same size however close the map is, so zooming in only adds routes. One
-  through several squares counts with its best place in those loaded (`map/sharedRank.ts`), whichever came first.
+  through several squares counts with its best place in those loaded (`map/routeRank.ts`), whichever came first.
 - **The more hearts, the stronger the line:** wider and less pale, up to 50 hearts. It goes by the number of hearts, not by the routes
   around it, so that a route looks the same everywhere.
 - **Tried with 3,000 made-up routes and 20,000 hearts** in one place, on one computer. A square that 1,989 routes touch took 0.06 s to
@@ -235,6 +235,19 @@ so far ("What step 5 settled").
 - **You delete your account:** your shared routes go with it, as the app promises that everything is gone.
 - **A hearted route that is gone** stays in the list as "no longer shared" until the heart is taken back.
 - **Badges follow the count:** a route taken down takes its hearts along.
+
+### One model for official and shared routes
+
+The maintainer, 2026-12-28: they are the same thing, so they are handled the same.
+
+- **One type, one port, one way through the app.** `LibraryRoute` and `RouteSource` in core; an adapter per provider, and one for our own
+  database. The same addresses, loading, ranking, drawing and lists.
+- **Official is a mark** that follows from where a route is from (`isOfficial` in `routeLibrary.ts`, the only place that checks). It shows as a
+  check mark in lists, and as a word on the card.
+- **An official route weighs as much as a shared one with 50 hearts** (`routeWeight`): the same line on the map, always shown, and it takes no
+  place from the shared ones. One without a name stays thinner.
+- **What still differs, on purpose:** shared routes are kept five minutes, not a day (`routesKeptS`), as they may be taken down; they can be reported, and
+  their author has a page. "Shared by users" still turns them off.
 
 ## Decisions
 

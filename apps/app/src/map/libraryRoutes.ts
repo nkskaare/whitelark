@@ -2,16 +2,16 @@
 // activity, so that each can fade on its own. Turning routes on or off sends no data: the layers' opacity goes up or
 // down with MapLibre's transition, and once faded out they are hidden. The class loads the squares in view itself, when
 // the map comes to rest: routes stay out of React, which draws again with every step of the time slider. What the menu
-// says about loading is a small store (`useRoutesStatus`). Routes users share (docs/PLAN-sharing.md) are one more source,
-// asked for again after some minutes.
+// says about loading is a small store (`useRoutesStatus`). Official routes and those people share (docs/PLAN-sharing.md)
+// are loaded, ranked and drawn the same way: what sets them apart is their weight (core's `routeWeight`).
 import { useSyncExternalStore } from 'react';
 import {
   ACTIVITIES,
   inSeason,
+  isOfficial,
   mercatorRange,
   ROUTE_ZOOM,
-  routeSourcesIn,
-  SHARED_SOURCE,
+  routeWeight,
   sourcesFor,
   type Activity,
   type BBox,
@@ -27,10 +27,10 @@ import type {
   PointLike,
 } from 'maplibre-gl';
 import type { Feature, Geometry } from 'geojson';
-import { getRouteSquare, SHARED_FRESH, type RouteSquare } from '../data/routes';
+import { freshFor, getRouteSquare, routeSourcesFor, type RouteSquare } from '../data/routes';
 import { fromHidden, onHiddenPeople } from '../route/hiddenPeople';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
-import { SharedRank, strengthOf } from './sharedRank';
+import { RouteRank } from './routeRank';
 
 const SOURCE = 'library-routes';
 /** Routes load and show from this zoom: a computer's screen holds about 12 squares then. Farther out they would be many. */
@@ -42,10 +42,10 @@ const AT_ONCE = 4;
 /** Over this many squares held, those out of view are let go. */
 const HOLD = 200;
 const FADE_MS = 300;
-/** Of the shared routes of one activity in one square, those with the most hearts: more of them the closer the map is, or it would be hidden. */
-const SHARED_SHOWN: ExpressionSpecification = ['step', ['zoom'], 6, 12, 12, 13, 20];
+/** Of the routes of one activity in one square, those with the best places: more of them the closer the map is, or it would be hidden. */
+const PLACES_SHOWN: ExpressionSpecification = ['step', ['zoom'], 6, 12, 12, 13, 20];
 const PICKED: ExpressionSpecification = ['boolean', ['feature-state', 'picked'], false];
-/** On, the lines come in over the first bit of zoom instead of popping. Shared ones are paler the fewer hearts they have. */
+/** On, the lines come in over the first bit of zoom instead of popping. Paler the less a route counts. */
 const SHOWN: ExpressionSpecification = [
   'interpolate',
   ['linear'],
@@ -53,7 +53,7 @@ const SHOWN: ExpressionSpecification = [
   ROUTES_FROM_ZOOM,
   0,
   ROUTES_FROM_ZOOM + 0.3,
-  ['case', PICKED, 1, ['+', 0.4, ['*', 0.6, ['get', 'strength']]]],
+  ['case', PICKED, 1, ['+', 0.4, ['*', 0.6, ['get', 'weight']]]],
 ];
 
 export type RoutesStatus = 'off' | 'zoom' | 'loading' | 'failed' | 'offline' | 'ready' | 'none';
@@ -75,17 +75,13 @@ const lineId = (a: Activity) => `library-${a}`,
   casingId = (a: Activity) => `library-${a}-casing`;
 const key = (s: RouteSquare) => `${s.source}/${s.x}/${s.y}`;
 
-/** Named routes thicker than lines the source says nothing about, shared ones by their hearts; the picked one thickest. */
+/** Thicker the more a route counts, and with a name than without; the picked one thickest. */
 const width = (named: number, unnamed: number, picked: number): ExpressionSpecification => {
   const at = (k: number): ExpressionSpecification => [
     'case',
     PICKED,
     picked * k,
-    ['get', 'shared'],
-    ['*', named * k, ['+', 0.55, ['*', 0.7, ['get', 'strength']]]],
-    ['get', 'named'],
-    named * k,
-    unnamed * k,
+    ['*', ['case', ['get', 'named'], named * k, unnamed * k], ['+', 0.45, ['*', 0.55, ['get', 'weight']]]],
   ];
   return ['interpolate', ['linear'], ['zoom'], 10, at(0.6), 14, at(1)];
 };
@@ -116,7 +112,7 @@ export class LibraryRoutes {
   /** Squares on the map, with the ids of their routes, and when they came. A route may be in several. */
   private readonly held = new Map<string, { ids: string[]; at: number }>();
   private readonly routes = new Map<string, LibraryRoute>();
-  private readonly rank = new SharedRank();
+  private readonly rank = new RouteRank();
   private picked?: string;
   /** What the source is still taking in: a fade in waits for it. */
   private adding: Promise<unknown> = Promise.resolve();
@@ -152,8 +148,8 @@ export class LibraryRoutes {
             'line-cap': 'butt',
             'line-join': 'round',
             visibility: 'none',
-            // The most hearts on top.
-            'line-sort-key': ['get', 'hearts'],
+            // Those that count most on top.
+            'line-sort-key': ['get', 'weight'],
           },
           paint: { ...paint, 'line-opacity': 0, 'line-opacity-transition': { duration: FADE_MS, delay: 0 } },
         },
@@ -254,7 +250,8 @@ export class LibraryRoutes {
       'all',
       ['==', ['get', 'activity'], a],
       this.season ? ['get', this.season] : true,
-      this.shared ? ['<', ['get', 'rank'], SHARED_SHOWN] : ['!', ['get', 'shared']],
+      ['<', ['get', 'rank'], PLACES_SHOWN],
+      this.shared ? true : ['get', 'official'],
     ];
   }
 
@@ -314,9 +311,9 @@ export class LibraryRoutes {
     for (let x = r.x0; x <= r.x1; x++)
       for (let y = r.y0; y <= r.y1; y++) squares.push({ x, y, d: Math.hypot(x - mid.x0, y - mid.y0) });
     const near = squares.sort((p, q) => p.d - q.d).slice(0, MAX_SQUARES);
-    const sources = routeSourcesIn(view, [...this.shown]).map((s) => s.id);
-    if (this.shared) sources.push(SHARED_SOURCE);
-    return sources.flatMap((source) => near.map(({ x, y }) => ({ source, x, y })));
+    return routeSourcesFor(view, [...this.shown], this.shared).flatMap((source) =>
+      near.map(({ x, y }) => ({ source, x, y })),
+    );
   }
 
   private readonly refresh = async (): Promise<void> => {
@@ -325,10 +322,9 @@ export class LibraryRoutes {
     if (this.m.getZoom() < ROUTES_FROM_ZOOM) return setStatus('zoom');
     const view = this.inView();
     if (!view.length) return setStatus('none');
-    const old = Date.now() - SHARED_FRESH;
     const missing = view.filter((s) => {
       const have = this.held.get(key(s));
-      return !have || (this.online && s.source === SHARED_SOURCE && have.at < old);
+      return !have || (this.online && have.at < Date.now() - freshFor(s.source));
     });
     if (missing.length && !this.online) return setStatus('offline');
     if (missing.length) setStatus('loading');
@@ -349,59 +345,49 @@ export class LibraryRoutes {
     await this.adding.catch(() => undefined);
     if (load !== this.load || this.gone) return;
     if (this.held.size > HOLD) this.letGo(new Set(view.map(key)));
-    // Users may share anywhere, so only the answers tell when there is nothing.
-    const nothing = view.every((s) => s.source === SHARED_SOURCE && !this.held.get(key(s))?.ids.length);
+    const nothing = view.every((s) => !this.held.get(key(s))?.ids.length);
     setStatus(failed ? 'failed' : nothing ? 'none' : 'ready');
   };
 
   private add(s: RouteSquare, routes: LibraryRoute[]) {
-    const before = this.held.get(key(s)),
-      shared = s.source === SHARED_SOURCE;
-    if (this.gone || (before && !shared)) return;
+    if (this.gone) return;
+    const before = this.held.get(key(s));
     this.held.set(key(s), { ids: routes.map((r) => r.id), at: Date.now() });
-    // The places of those here, before and after: another square, or new hearts, may move them.
-    const here = shared ? [...new Set([...(before?.ids ?? []), ...routes.map((r) => r.id)])] : [],
-      were = here.map((id) => this.rank.of(id));
-    if (shared) this.rank.set(key(s), routes);
+    // Another square, or new hearts, may move those already drawn.
+    const moved = this.rank.set(key(s), routes);
     // Asked again: what is no longer there goes.
     const remove = before ? this.dropUnheld(before.ids) : [];
-    const add: Feature[] = [],
-      update: GeoJSONFeatureDiff[] = [];
+    const add: Feature[] = [];
     for (const r of routes) {
       const had = this.routes.get(r.id);
-      if (shared) {
-        // Whole in every square, and its words may have changed.
-        if (had && JSON.stringify(had) === JSON.stringify(r)) continue;
-      } else if (had) {
+      let now = r;
+      if (had && r.partial) {
         // A long trail comes in parts, those near each square: the new ones join those already drawn.
-        const lines = r.partial ? withNew(had.lines, r.lines) : had.lines;
+        const lines = withNew(had.lines, r.lines);
         if (lines === had.lines) continue;
-        this.routes.set(r.id, { ...had, lines });
-        update.push({ id: r.id, newGeometry: geometry(lines) });
-        continue;
-      }
-      this.routes.set(r.id, r);
+        now = { ...had, lines };
+      } else if (had && JSON.stringify(had) === JSON.stringify(r)) continue;
+      this.routes.set(r.id, now);
       add.push({
         type: 'Feature',
         properties: {
-          id: r.id,
-          activity: r.meta.activities[0],
-          named: !!r.name,
-          shared,
-          rank: shared ? this.rank.of(r.id) : 0,
-          hearts: r.hearts ?? 0,
-          strength: shared ? strengthOf(r.hearts ?? 0) : 1,
-          winter: inSeason(r.meta, 'winter'),
-          summer: inSeason(r.meta, 'summer'),
+          id: now.id,
+          activity: now.meta.activities[0],
+          named: !!now.name,
+          official: isOfficial(now.credit),
+          rank: this.rank.of(now),
+          weight: routeWeight(now),
+          winter: inSeason(now.meta, 'winter'),
+          summer: inSeason(now.meta, 'summer'),
         },
-        geometry: geometry(r.lines),
+        geometry: geometry(now.lines),
       });
     }
     const fresh = new Set([...add.map((f) => f.properties!.id as string), ...remove]);
-    here.forEach((id, i) => {
-      const value = this.rank.of(id);
-      if (value !== were[i] && this.routes.has(id) && !fresh.has(id))
-        update.push({ id, addOrUpdateProperties: [{ key: 'rank', value }] });
+    const update: GeoJSONFeatureDiff[] = moved.flatMap((id) => {
+      const r = this.routes.get(id);
+      if (!r || fresh.has(id)) return [];
+      return { id, addOrUpdateProperties: [{ key: 'rank', value: this.rank.of(r) }] };
     });
     if (add.length || update.length || remove.length)
       this.adding = (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ add, update, remove });
@@ -420,7 +406,7 @@ export class LibraryRoutes {
     const remove = [...this.routes.values()].filter(fromHidden).map((r) => r.id);
     for (const id of remove) this.routes.delete(id);
     if (remove.length) void (this.m.getSource(SOURCE) as GeoJSONSource).updateData({ remove });
-    for (const [k, h] of this.held) if (k.startsWith(`${SHARED_SOURCE}/`)) h.at = 0;
+    for (const h of this.held.values()) h.at = 0;
     void this.refresh();
   }
 

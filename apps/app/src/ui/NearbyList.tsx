@@ -23,7 +23,7 @@ export type NearbyRow = {
   /** Along a route: how far along (m); the distance is then how far off the route it is. */
   alongM?: number;
   /** Under the distance: its age, its latest values. */
-  note?: string;
+  note?: ReactNode;
   onOpen: () => void;
 };
 
@@ -92,7 +92,8 @@ export function NearbyList({
                 <span className="where">
                   <b>{r.alongM != null ? `km ${(r.alongM / 1000).toFixed(1)}` : km(r.distanceM)}</b>
                   <span className="muted">
-                    {[r.alongM != null && `${km(r.distanceM)} off`, r.note].filter(Boolean).join(' · ')}
+                    {r.alongM != null && `${km(r.distanceM)} off${r.note ? ' · ' : ''}`}
+                    {r.note}
                   </span>
                 </span>
               </button>

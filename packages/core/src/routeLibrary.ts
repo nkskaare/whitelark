@@ -93,7 +93,27 @@ export type LibraryRoute = {
   hearts?: number;
 };
 
-/** Port: ready-made routes, live. One adapter per upstream API. */
+/** The source of routes people share, among the others (`credit.source`). Not in the source registry: a copy may not have it. */
+export const SHARED_SOURCE = 'user';
+/**
+ * From a mapping agency, a club or a road authority, not shared by a person. The one place that knows: official routes and
+ * people's are the same in all else, and what does differ (their weight, how long they are kept) follows from this.
+ */
+export const isOfficial = (from: Pick<RouteCredit, 'source'>) => from.source !== SHARED_SOURCE;
+
+/** From this many hearts a route counts as much as an official one. */
+const MANY_HEARTS = 50;
+/**
+ * 0 to 1: how much a route counts, and how strongly it is drawn. Official ones as the most popular of people's. By its own hearts
+ * alone, not the routes around it, so that it looks the same everywhere. The first hearts count for the most.
+ */
+export const routeWeight = (r: Pick<LibraryRoute, 'credit' | 'hearts'>) =>
+  isOfficial(r.credit) ? 1 : Math.min(1, Math.log1p(r.hearts ?? 0) / Math.log1p(MANY_HEARTS));
+
+/** Seconds an answer about a source's routes may be kept: a day, but one a person shared may be taken down. */
+export const routesKeptS = (source: string) => (isOfficial({ source }) ? 86_400 : 300);
+
+/** Port: ready-made routes. One adapter per upstream API, and one for our own database of those people share. */
 export interface RouteSource {
   readonly id: string;
   /** Every route that touches the box; whole, or marked `partial`. */

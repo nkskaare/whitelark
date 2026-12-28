@@ -5,7 +5,7 @@
 import { CardHead, type CardBack } from '../ui/CardHead';
 import { Button } from '../ui/Button';
 import { InfoTip } from '../ui/InfoTip';
-import { SHARED_SOURCE, toGpx, type Observation, type Route } from '@whitelark/core';
+import { toGpx, type Observation, type Route } from '@whitelark/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp,
@@ -31,7 +31,6 @@ import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
 import { RouteCredits } from './RouteCredits';
 import { RouteFacts } from './RouteFacts';
-import { SharedBy } from './SharedBy';
 import './RouteCard.css';
 /** More legs than this say nothing (a GPX track). A ready-made route shows none: its points are only the line's bends. */
 const MANY_LEGS = 40;
@@ -243,7 +242,7 @@ export function RouteCard({
 
       {unsaved?.state === 'gone' && (
         <p className="hint" role="status">
-          This route is no longer shared.
+          This route is no longer available.
         </p>
       )}
 
@@ -305,11 +304,7 @@ export function RouteCard({
           <p className="hint">
             A line on a map: snow, weather and avalanche danger decide whether it can be done today.
           </p>
-          {route.from.source === SHARED_SOURCE ? (
-            <SharedBy credit={route.from} onPerson={onPerson} />
-          ) : (
-            <RouteCredits credit={route.from} />
-          )}
+          <RouteCredits credit={route.from} onPerson={onPerson} />
         </>
       )}
 

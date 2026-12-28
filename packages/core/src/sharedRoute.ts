@@ -5,7 +5,14 @@ import type { LatLon } from './domain';
 import type { Avatar } from './profile';
 import type { ReportMark, ReportReason } from './report';
 import { distanceM } from './route';
-import { ACTIVITIES, ROUTE_ZOOM, type Activity, type LibraryRoute, type RouteMeta } from './routeLibrary';
+import {
+  ACTIVITIES,
+  ROUTE_ZOOM,
+  SHARED_SOURCE,
+  type Activity,
+  type LibraryRoute,
+  type RouteMeta,
+} from './routeLibrary';
 
 /** The words of a shared route: these can be changed afterwards, its line can't. */
 export type SharedWords = { name: string; activity: Activity; months?: number[]; description?: string };
@@ -25,9 +32,10 @@ export type SharedRoute = ShareDraft & {
 };
 
 export const SHARE_LIMITS = { name: 100, description: 2000, points: 2000, id: 100, routes: 200, squares: 300 } as const;
-/** Where shared routes come from, among the sources of ready-made ones (`credit.source`). Not in the source registry: a copy may not have them. */
-export const SHARED_SOURCE = 'user';
 export const SHARE_LICENCE = 'CC BY 4.0';
+
+/** Its id among the ready-made routes. */
+export const sharedId = (id: string) => `${SHARED_SOURCE}:${id}`;
 
 /** As the other ready-made routes. */
 export function sharedAsLibrary(
@@ -42,7 +50,7 @@ export function sharedAsLibrary(
     ...(marks && { reported: marks }),
   };
   return {
-    id: `${SHARED_SOURCE}:${id}`,
+    id: sharedId(id),
     name,
     lines: [points],
     meta,

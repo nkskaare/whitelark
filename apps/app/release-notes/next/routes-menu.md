@@ -2,3 +2,4 @@
 - While you change a route's points, the card leaves out observations and stations nearby. They are back when you are done.
 - Tap the map to see routes nearby, your own and ready-made ones, or to draw a new route from that spot.
 - New views, and Touring, start with ski tours and ski tracks among the ready-made routes, so Norway has some from the start. Snowshoeing is one tap away in the routes menu.
+- Official routes have a check mark, and are drawn as strongly as the most popular routes other users share.

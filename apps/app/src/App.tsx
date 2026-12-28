@@ -37,7 +37,8 @@ import {
   openLibraryRoute,
   personRouteAsLibrary,
   sharedAsLibrary,
-  SHARED_SOURCE,
+  isOfficial,
+  sharedId,
 } from '@whitelark/core';
 import { TbCube3dSphere, TbPointFilled, TbSearch, TbSettings, TbWifiOff } from 'react-icons/tb';
 import { SheetPages, type SheetPage } from './ui/SheetPages';
@@ -49,7 +50,7 @@ import { startCamera } from './map/startCamera';
 import { BaseMapPanel, FeaturesPanel, LookPanel } from './ui/LayerPanel';
 import { NearbyRoutes } from './route/NearbyRoutes';
 import { RouteList } from './route/RouteList';
-import { haveWholeRoute, NotShared, openRouteQuery, useSharingHere } from './data/routes';
+import { haveWholeRoute, RouteGone, openRouteQuery, useSharingHere } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
 import { ViewBar } from './ui/ViewBar';
 import { useViews } from './useViews';
@@ -413,7 +414,7 @@ export function App() {
     route?.from?.sourceId ? `${route.from.source}/${route.from.sourceId}` : (route?.id ?? ''),
     pack?.manifest.id ?? 'online',
   );
-  const sharedCopy = shared?.find((s) => s.origin === savedRoute?.id || `user:${s.id}` === ready?.id);
+  const sharedCopy = shared?.find((s) => s.origin === savedRoute?.id || sharedId(s.id) === ready?.id);
   const updateRoute = (r: Route) =>
     savedRoute ? setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x))) : setDraft(r);
   /** New points for the open route, with the ones before kept for Undo. */
@@ -1558,7 +1559,7 @@ export function App() {
       onUndo={pointsBefore.length ? undoPoints : undefined}
       unsaved={
         ready && {
-          state: opened ? 'ready' : whole.isError ? (whole.error instanceof NotShared ? 'gone' : 'failed') : 'loading',
+          state: opened ? 'ready' : whole.isError ? (whole.error instanceof RouteGone ? 'gone' : 'failed') : 'loading',
           leftOut: opened?.gap ? 'gap' : opened?.rest.length ? 'branches' : undefined,
           gpx: opened && r.points === opened.route.points ? () => libraryGpx(opened.whole) : undefined,
           onSave: () => saveRoute(),
@@ -1617,7 +1618,7 @@ export function App() {
             : undefined
       }
       report={
-        ready?.credit.source === SHARED_SOURCE && !sharedCopy && online && !pack
+        ready && !isOfficial(ready.credit) && !sharedCopy && online && !pack
           ? {
               onToggle: () => setReporting(!reporting),
               form: reporting && (

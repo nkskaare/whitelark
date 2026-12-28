@@ -87,7 +87,7 @@ model lacks comes from one that has it. Wind direction is a button beside the we
 - S. _Decided:_ **Routes is a map feature**, and turning it on brings the rest. Off, there are no ready-made routes on
   the map, no Routes button on the rail and no route tools on the point card. A route already open stays. It is on in
   Touring and Trail running, and on by default for new users, so that drawing a route can be found.
-- T. _Decided:_ **the point card** has "Draw route" in its header, which opens the editor with that point as its first, and
+- T. _Decided:_ **the point card** has "Draw route" in its header (on a phone the icon alone), which opens the editor with that point as its first, and
   **routes nearby**, like observations and stations. Within 5 km, the nearest first, at most five of yours and five ready-made ones
   of the kinds the map shows.
 - U. _Decided:_ **editing shows no observations or stations nearby**; looking at a route shows them, with the weather graphs.

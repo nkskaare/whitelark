@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { routeWeight } from '../src/routeLibrary';
 import { distanceM } from '../src/route';
 import { cutEnds, randomCut, readShareDraft, routeSquares } from '../src/sharedRoute';
 
@@ -72,4 +73,13 @@ test('a line round half the world is no route', () => {
     }),
     undefined,
   );
+});
+
+test('an official route weighs as much as the most popular shared one; more hearts weigh more, up to a point', () => {
+  const weight = (source: string, hearts?: number) =>
+    routeWeight({ credit: { source, licence: '', attribution: '' }, hearts });
+  assert.equal(weight('swiss-snow-routes'), 1);
+  assert.equal(weight('user', 500), 1);
+  assert.equal(weight('user'), 0);
+  assert.ok(weight('user', 1) > 0.1 && weight('user', 10) > weight('user', 1) && weight('user', 49) < 1);
 });

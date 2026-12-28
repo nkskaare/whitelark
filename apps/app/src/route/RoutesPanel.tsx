@@ -2,7 +2,15 @@
 // ones show on the map, and those the user shared or gave a heart. On the rail while Routes is on among the map features.
 import { Button } from '../ui/Button';
 import { useRef, useState, type ReactNode } from 'react';
-import { MUNTER_SKI, parseGpx, type Activity, type Heart, type Route, type SharedRoute } from '@whitelark/core';
+import {
+  MUNTER_SKI,
+  parseGpx,
+  sharedId,
+  type Activity,
+  type Heart,
+  type Route,
+  type SharedRoute,
+} from '@whitelark/core';
 import { TbEyeOff, TbFileImport, TbHeartFilled, TbPlus, TbRoute, TbShare2 } from 'react-icons/tb';
 import { newRoute } from './store';
 import { Section } from '../ui/Section';
@@ -179,7 +187,7 @@ export function RoutesPanel({
                 activity={s.activity}
                 facts={[km(lengthM(s.points)), ACTIVITY_SYMBOLS[s.activity].name]}
                 sign={<SharedSign route={s} />}
-                on={`user:${s.id}` === activeId}
+                on={sharedId(s.id) === activeId}
                 onClick={() => onShared(s)}
               />
             ))}

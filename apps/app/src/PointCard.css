@@ -20,10 +20,11 @@
   gap: 5px;
   padding: 0 8px;
   white-space: nowrap;
-  /* The name needs the room in the sheet's one line. */
+  /* The name needs the room in the sheet's one line: the icon alone. */
   @media (max-width: 720px) {
-    padding: 0 7px;
-    > svg {
+    width: var(--tap);
+    padding: 0;
+    > span {
       display: none;
     }
   }
