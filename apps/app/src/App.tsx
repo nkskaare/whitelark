@@ -117,7 +117,6 @@ import { loadRail, onRailElsewhere, saveRail, type RailItem } from './rail';
 import { scalesVersion, useScales } from './scales';
 import { InfoTip } from './ui/InfoTip';
 import { RoutesPanel } from './route/RoutesPanel';
-import { RouteKinds, RouteKindsInfo } from './ui/RouteKinds';
 import { PersonCard } from './route/PersonCard';
 import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
@@ -1322,6 +1321,7 @@ export function App() {
         onChange={set}
         packMode={!!pack}
         onRoutes={showRoutesMenu}
+        shared={sharingHere}
         forecast={
           insight && centreRegion
             ? (() => {
@@ -1549,22 +1549,6 @@ export function App() {
     look.layers.routes || routesPinned ? { label: 'Back to all routes', onClick: showRoutesMenu } : undefined;
   const routesBody = (
     <RoutesPanel
-      kinds={
-        look.layers.routes && (
-          <Section id="ready-routes" title="Ready-made routes" info={<RouteKindsInfo shared={sharingHere} />}>
-            <div className="map-layers">
-              {' '}
-              <RouteKinds
-                kinds={look.routeKinds}
-                months={look.routeMonths}
-                shared={sharingHere ? look.sharedRoutes : undefined}
-                onChange={set}
-                packMode={!!pack}
-              />
-            </div>
-          </Section>
-        )
-      }
       routes={routes}
       activeId={routeId}
       onSelect={(id) => {

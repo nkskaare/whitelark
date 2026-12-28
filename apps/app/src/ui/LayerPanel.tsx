@@ -12,6 +12,7 @@ import {
   TbMountain,
   TbPalette,
   TbPhoto,
+  TbRoute,
   TbSatellite,
   TbSparkles,
   TbWind,
@@ -23,6 +24,7 @@ import type { LayerOpacity } from '../map/MapView';
 import type { WindStyle } from '../map/wind';
 import type { ViewState } from '../views';
 import { MAP_FEATURES, OVERLAY_SYMBOLS, isAvalancheFeature } from './symbols';
+import { RouteKinds, RouteKindsInfo } from './RouteKinds';
 import { MapSigns } from './MapSigns';
 import { Section } from './Section';
 import './LayerPanel.css';
@@ -121,6 +123,7 @@ export function FeaturesPanel({
   onChange,
   packMode,
   onRoutes,
+  shared,
   forecast,
 }: {
   area: BBox;
@@ -131,6 +134,8 @@ export function FeaturesPanel({
   packMode: boolean;
   /** Opens the routes menu. */
   onRoutes: () => void;
+  /** Users share routes on this server. */
+  shared: boolean;
 }) {
   const { layers } = state,
     map = basemap(state.basemap);
@@ -175,14 +180,24 @@ export function FeaturesPanel({
               />
             )}
           </div>
-
-          {layers.routes && (
-            <Chip className="to-routes" onClick={onRoutes}>
-              <OVERLAY_SYMBOLS.routes.icon size={14} /> My routes and ready-made ones
-            </Chip>
-          )}
         </div>
       </Section>
+      {layers.routes && (
+        <Section id="routes" title="Routes" info={<RouteKindsInfo shared={shared} />}>
+          <div className="map-layers">
+            <RouteKinds
+              kinds={state.routeKinds}
+              months={state.routeMonths}
+              shared={shared ? state.sharedRoutes : undefined}
+              onChange={onChange}
+              packMode={packMode}
+            />
+            <Chip className="to-routes" onClick={onRoutes}>
+              <TbRoute size={14} /> My routes
+            </Chip>
+          </div>
+        </Section>
+      )}
       {layers.filter && (
         <Section id="terrain-filter" title="Terrain filter" extra={state.terrainFilter.length || undefined}>
           <div className="map-layers">

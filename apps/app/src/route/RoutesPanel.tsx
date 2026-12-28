@@ -1,5 +1,5 @@
-// The routes menu (docs/PLAN-one-menu.md, R): the user's own as a list, a new one or one from a GPX file, which ready-made
-// ones show on the map, and those the user shared or gave a heart. Opened from Routes among the map features, or from the rail where the user pinned it.
+// The routes menu (docs/PLAN-one-menu.md, R): the user's own as a list, a new one or one from a GPX file, and
+// those the user shared or gave a heart. Opened from Routes among the map features, or from the rail where the user pinned it.
 import { Button } from '../ui/Button';
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -69,7 +69,6 @@ function Row({
 }
 
 export function RoutesPanel({
-  kinds,
   routes,
   activeId,
   onSelect,
@@ -80,8 +79,6 @@ export function RoutesPanel({
   onHeart,
   online,
 }: {
-  /** Which ready-made routes show, in a section of its own. */
-  kinds: ReactNode;
   routes: Route[];
   activeId?: string;
   onSelect: (id: string) => void;
@@ -177,7 +174,6 @@ export function RoutesPanel({
           </ul>
         )}
       </Section>
-      {kinds}
       {!!alone?.length && (
         <Section id="shared-routes" title="Shared" extra={alone.length}>
           <ul className="routes">
@@ -207,7 +203,7 @@ export function RoutesPanel({
                 sign={<TbHeartFilled size={13} />}
                 on={h.id === activeId}
                 disabled={!online}
-                title={online ? undefined : 'Ready-made routes need the network'}
+                title={online ? undefined : 'Opening it needs the network'}
                 onClick={() => onHeart(h)}
               />
             ))}

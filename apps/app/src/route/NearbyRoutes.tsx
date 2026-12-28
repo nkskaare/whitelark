@@ -81,7 +81,7 @@ export function NearbyRoutes({
       id="near-routes"
       icon={TbRoute}
       title="Routes nearby"
-      empty={loading ? 'Loading…' : failed ? 'Ready-made routes could not be loaded.' : 'None within 5 km.'}
+      empty={loading ? 'Loading…' : failed ? 'Some routes could not be loaded.' : 'None within 5 km.'}
       rows={near.map(({ mine, found: ready, distanceM }) => {
         const activity = (mine ?? ready).meta?.activities[0];
         const long = mine ? lengthM(mine.points) : ready.lines.reduce((s, l) => s + lengthM(l), 0);
@@ -104,7 +104,7 @@ export function NearbyRoutes({
         };
       })}
     >
-      {failed && near.length > 0 && <p className="hint">Ready-made routes could not be loaded.</p>}
+      {failed && near.length > 0 && <p className="hint">Some routes could not be loaded.</p>}
     </NearbyList>
   );
 }
