@@ -52,7 +52,7 @@ import { nameAt, type MapPick } from './nameAt';
 import { nameLayers, namesOver, vectorLayers, type Look } from './vector/look';
 import { pictureLook, SHADE, type MapLook } from './vector/looks';
 import { addPatterns } from './vector/patterns';
-import { offersRock, rockLayers } from './vector/rock';
+import { offersRock, ROCK_INK, rockLayers } from './vector/rock';
 import { activeTerrains } from './terrainTiles';
 import {
   dangerContext,
@@ -922,7 +922,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
   const names = p.names && !p.pack && provider.kind === 'satellite';
   if (changed('names', String(names))) applyNames(m, names);
   const rock = p.rock && !p.pack && offersRock(provider);
-  if (changed('rock', String(rock)) || (rock && baseChanged)) applyRock(m, rock);
+  if (changed('rock', String(rock)) || (rock && baseChanged)) applyRock(m, rock, p.mapLook);
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
@@ -971,6 +971,10 @@ function sync(m: MlMap, p: Props, first: boolean) {
     for (const id of [...BASE_PICTURES, 'topo-pack'])
       if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
     lookVectors(m, { opacity: o.base, brightness: o.brightness, saturation: o.saturation, map: p.mapLook });
+    for (const r of ROCK) {
+      const id = `rock-${r.id}:hachure`;
+      if (m.getLayer(id)) m.setPaintProperty(id, 'fill-color', ROCK_INK[p.mapLook]);
+    }
     const shade = SHADE[p.mapLook];
     m.setPaintProperty('background', 'background-color', shade.background);
     for (const id of ['hillshade', 'hillshade-pack'])
@@ -1523,16 +1527,17 @@ function applyNames(m: MlMap, on: boolean) {
 }
 
 /**
- * The rock drawn from LiDAR: over the base map, under the relief shading, so put back when the base map changes. Austria's
- * map holds BEV's own rock at the Reißkofel: that gives way, or the two drawings lie on top of each other.
+ * The rock drawn from LiDAR: over its country's map but for the height numbers on the contour lines, under the relief
+ * shading, so put back when the base map changes. Austria's map holds BEV's own rock at the Reißkofel: that gives way, or
+ * the two drawings lie on top of each other.
  */
-function applyRock(m: MlMap, on: boolean) {
+function applyRock(m: MlMap, on: boolean, look: MapLook) {
   for (const l of m.getStyle().layers)
     if ('source-layer' in l && l['source-layer'] === 'hachure' && rasters.get(l.source)?.map.id === 'bev-topo')
       m.setLayoutProperty(l.id, 'visibility', vis(!on));
   for (const r of ROCK) {
     const id = `rock-${r.id}`,
-      parts = rockLayers(id);
+      parts = rockLayers(id, look);
     for (const part of parts) if (m.getLayer(part.id)) m.removeLayer(part.id);
     if (m.getSource(id)) m.removeSource(id);
     failed.delete(id);
@@ -1547,7 +1552,13 @@ function applyRock(m: MlMap, on: boolean) {
       attribution: r.attribution,
       bounds: [b.west, b.south, b.east, b.north],
     });
-    for (const part of parts) m.addLayer(part, 'hillshade');
+    const numbers = m
+      .getStyle()
+      .layers.filter(
+        (l) => l.id.endsWith(':contour-label') && 'source' in l && rasters.get(l.source as string)?.map.id === r.map,
+      )
+      .at(-1);
+    for (const part of parts) m.addLayer(part, numbers?.id ?? 'hillshade');
   }
 }
 

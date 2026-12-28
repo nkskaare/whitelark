@@ -15,8 +15,8 @@ zoom is a drawing of its own, so further out is simpler.
 3. Skeleton: the clearest edges, gullies thick and ridges thin, and the line where the ground breaks off into a face.
 4. Elements: the rock as a patchwork of small faces, each with one direction and one tone.
 5. Strokes: along the slope on most rock. Steep faces get short lines along the slope, a row apart, with strokes that
-   hang from them and end short of the next. The 100 m contour lines are left clear, for the map's own to show. Thicker
-   and closer in the shade. No stroke may start or go where another has ink.
+   hang from them and end short of the next. The 100 m contour lines are ink too, with a little white around them.
+   Thicker and closer in the shade. No stroke may start or go where another has ink.
 
 The thesis is given a rock mask. Ours is steep ground, and of that what the masks in rock_masks.py leave: the
 mapping agency's bare ground, less its glaciers (sources/). They are used last, when the tiles are cut: change them there and run
@@ -74,7 +74,7 @@ LOW, HIGH = min(CELL), max(CELL)
 GAP_LIGHT, GAP_DARK = 4.3, 3.5  # cells from stroke to stroke, in the light and in the shade
 ROW = 13.0  # cells between the lines that bound rows of strokes down a steep face
 LEDGE = 10, 28  # cells: how long such a line is, from and to. Longer ones would read as contour lines
-CONTOUR = 100  # metres between the contour lines that rock leaves room for: every map's thick ones
+CONTOUR = 100  # metres between the contour lines drawn on rock: every map's thick ones
 PLAIN = 0.08  # of the rows: without hanging strokes, filled along the slope like flatter rock
 SKELETON, CLEAR = 14, 0.45  # cells and 0 to 1: how long and how clear a gully or a ridge must be to be drawn
 LEAN, FAT = 1.5, 2.3  # cells: a stroke's thickness in the light and in the shade
@@ -608,9 +608,12 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
                 most = 1.6 + 1.2 * of(dark, piece).mean()
                 ink(piece, lambda t, most=most: most * (0.5 + 0.5 * np.sin(np.pi * t) ** 0.6))
             page.claim(part, np.full(len(part), 2.4), np.full(len(part), 1.7))
-    # The map's own contour lines show through: a strip without strokes, but for gullies and ridges.
+    # The contour lines, as ink among the strokes, with a little white around them. Drawn as measured: never shaken.
     contours = contour_lines(raw, face)
     for line in contours:
+        line = np.column_stack([ndi.uniform_filter1d(q, 5, mode="nearest") for q in line.T])
+        if len(line) >= 8:
+            out.append(shaped(line, 1.5 + 0.7 * of(dark, line)))
         page.claim(line, np.full(len(line), 2.6), np.full(len(line), 1.8))
 
     soft = ndi.gaussian_filter(slope, 2.5)
