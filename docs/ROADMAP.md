@@ -106,7 +106,8 @@ server, never in the app). Offline first as now: everything works without signin
 
 ### Descriptions and photos on routes (on your own routes; sharing photos is planned; `docs/PLAN-route-photos.md`)
 
-A longer description, and photos placed along the way by where they were taken.
+A longer description, and photos placed along the way by where they were taken. No server keeps photos before there is a scanner
+(`docs/PLAN-photo-scanner.md`).
 
 ### Sharing routes (built, off until turned on; `docs/PLAN-sharing.md`)
 

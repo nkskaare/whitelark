@@ -124,19 +124,7 @@ from the Worker and the app**, by a program of their own. So the two agree on li
 - **It can't be turned on without:** `PHOTOS=on` is refused at deploy, as `SHARING=on` is without `MODERATORS`, unless the scanner's
   key is set.
 
-**What there is to build it from,** looked up 2026-12-27, nothing tried:
-
-- **No ready service does it all.** The scanner is a small program of ours that asks others: a Worker that runs every few minutes is enough.
-- **Cloudflare's own [CSAM Scanning Tool](https://developers.cloudflare.com/cache/reference/csam-scanning/) doesn't fit.** It looks at pictures as they are served
-  through Cloudflare's cache. Ours never are while they wait, and it gives no verdict to act on. Worth turning on besides, once shared photos are cached.
-- **Known pictures of child abuse:** [PhotoDNA Cloud Service](https://www.microsoft.com/en-us/photodna) (Microsoft, free once they have approved you) or
-  [Image Intercept](https://www.iwf.org.uk/imageintercept) (IWF, for small businesses that qualify). Both must be applied for, which can take time and may be refused.
-- **Nudity and violence:** a picture model, run by a service or by ourselves. We found none made for this at Cloudflare, but didn't go through its whole list.
-- **What a machine is unsure of** needs a person, and a page for them.
-
-Still to be found out, for the scanner's own plan: which tools (known pictures of child abuse, nudity, violence), what the law asks of us (also whether a
-refused picture must be deleted or kept as evidence; now it stays, unseen, until its owner deletes it), and
-who looks at what a machine is unsure of. This belongs with the legal check that `docs/PLAN-sharing.md` asks for.
+The scanner's own plan is `docs/PLAN-photo-scanner.md`: what to build it from, the law, and what must still change here for it.
 
 ## Decisions
 

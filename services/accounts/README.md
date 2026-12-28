@@ -97,7 +97,7 @@ one bound to it. Without it, only the main Worker is deployed, without accounts.
 
 ## Photos
 
-Built, but off: **don't turn it on before a scanner runs** (`docs/PLAN-route-photos.md`, "Scanning and moderation"). There is none yet. The app asks
+Built, but off: **don't turn it on before a scanner runs** (`docs/PLAN-route-photos.md`, "Scanning and moderation"). There is none yet, only a plan (`docs/PLAN-photo-scanner.md`). The app asks
 once whether photos are kept here, and syncs them if so. Without a scanner's key of at least 32 characters every answer is a 404, whatever `PHOTOS` says.
 
 What is known of a photo is in the database. Its two pictures are in a bucket that only this Worker reaches (`PHOTOS_BUCKET`), under a random name
