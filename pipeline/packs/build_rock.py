@@ -14,8 +14,9 @@ zoom is a drawing of its own, so further out is simpler.
    light and a dark side; the faces between are filled in smoothly from them.
 3. Skeleton: the clearest edges, gullies thick and ridges thin, and the line where the ground breaks off into a face.
 4. Elements: the rock as a patchwork of small faces, each with one direction and one tone.
-5. Strokes: along the slope on most rock. Steep faces get long lines along the slope, a row apart, with short strokes that hang
-   from them and end short of the next. Thicker and closer in the shade. No stroke may start or go where another has ink.
+5. Strokes: along the slope on most rock. Steep faces get short lines along the slope, a row apart, with strokes that
+   hang from them and end short of the next. The 100 m contour lines are left clear, for the map's own to show. Thicker
+   and closer in the shade. No stroke may start or go where another has ink.
 
 The thesis is given a rock mask. Ours is steep ground, and of that what the masks in rock_masks.py leave: the
 mapping agency's bare ground, less its glaciers (sources/). They are used last, when the tiles are cut: change them there and run
@@ -71,8 +72,10 @@ SHEET = 2000  # metres (and pixels) along a side: one request, one part of the w
 CELL = {13: 4, 14: 2}
 LOW, HIGH = min(CELL), max(CELL)
 GAP_LIGHT, GAP_DARK = 4.3, 3.5  # cells from stroke to stroke, in the light and in the shade
-ROW = 11.0  # cells between the lines that bound rows of strokes down a steep face
-PLAIN = 0.22  # of the rows: without hanging strokes, filled along the slope like flatter rock
+ROW = 13.0  # cells between the lines that bound rows of strokes down a steep face
+LEDGE = 10, 28  # cells: how long such a line is, from and to. Longer ones would read as contour lines
+CONTOUR = 100  # metres between the contour lines that rock leaves room for: every map's thick ones
+PLAIN = 0.08  # of the rows: without hanging strokes, filled along the slope like flatter rock
 SKELETON, CLEAR = 14, 0.45  # cells and 0 to 1: how long and how clear a gully or a ridge must be to be drawn
 LEAN, FAT = 1.5, 2.3  # cells: a stroke's thickness in the light and in the shade
 ELEMENT = 420  # cells: about how large the small faces are that rock is drawn as (40 m across at zoom 14)
@@ -80,7 +83,7 @@ MARGIN = 64  # cells around a sheet, so what is drawn at its edge knows what lie
 REACH = 12  # cells each way along the fall line: how strongly the terrain is generalised
 FACE, FACE_CORE = 38, 46  # degrees: a face is ground over FACE that holds some over FACE_CORE
 FACE_AREA = 100  # cells: smaller ones are left out
-WALL = 50  # degrees: about from here on strokes run down the slope, not along it
+WALL = 47  # degrees: about from here on strokes run down the slope, not along it
 STEP = 14  # cells: what "around it" is, for ground that is steeper than that
 PIECE = 8, 30  # cells: how long a stroke across the slope is, from and to
 LIGHT = math.radians(315)  # where the light comes from, 45° up
@@ -425,11 +428,11 @@ def shaped(line: np.ndarray, width: np.ndarray) -> np.ndarray:
     return np.concatenate([line + half, (line - half)[::-1]])
 
 
-def broken(line: np.ndarray, rng: np.random.Generator) -> list[np.ndarray]:
+def broken(line: np.ndarray, rng: np.random.Generator, size: tuple[int, int] = PIECE) -> list[np.ndarray]:
     """A long line as the short ones a hand draws, a little apart and not quite in line."""
     out, a = [], 0
     while len(line) - a >= 4:
-        b = a + int(rng.integers(*PIECE))
+        b = a + int(rng.integers(*size))
         if len(line) - b < 5:
             b = len(line)
         out.append(line[a:b] + rng.normal(0, 0.15, 2))
@@ -540,6 +543,20 @@ def upper_edges(face: np.ndarray, down: tuple[np.ndarray, np.ndarray]) -> list[n
     return out
 
 
+def contour_lines(z: np.ndarray, face: np.ndarray) -> list[np.ndarray]:
+    """The contour lines over the rock, every CONTOUR metres."""
+    soft = ndi.gaussian_filter(z, 1.5)
+    out = []
+    for level in range(math.ceil(soft.min() / CONTOUR) * CONTOUR, math.floor(soft.max()) + 1, CONTOUR):
+        for line in find_contours(soft, level):
+            if len(line) < 8:
+                continue
+            at = line.astype(int)
+            for run in ndi.find_objects(ndi.label(face[at[:, 0], at[:, 1]])[0]):
+                out.append(line[run[0]] + 0.5)
+    return out
+
+
 def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: np.random.Generator):
     """A sheet's strokes at one scale, as outlines, and its rock."""
     _, _, slope = downhill(ndi.gaussian_filter(raw, 1.4), cell)
@@ -587,9 +604,14 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
     # Where the ground breaks off.
     for line in upper_edges(face, (dr, dc)):
         for part in free(line, 8):
-            most = 1.6 + 1.2 * of(dark, part).mean()
-            ink(part, lambda t, most=most: most * (0.5 + 0.5 * np.sin(np.pi * t) ** 0.6))
+            for piece in broken(part, rng, LEDGE):
+                most = 1.6 + 1.2 * of(dark, piece).mean()
+                ink(piece, lambda t, most=most: most * (0.5 + 0.5 * np.sin(np.pi * t) ** 0.6))
             page.claim(part, np.full(len(part), 2.4), np.full(len(part), 1.7))
+    # The map's own contour lines show through: a strip without strokes, but for gullies and ridges.
+    contours = contour_lines(raw, face)
+    for line in contours:
+        page.claim(line, np.full(len(line), 2.6), np.full(len(line), 1.8))
 
     soft = ndi.gaussian_filter(slope, 2.5)
     steep = ndi.gaussian_filter((soft - WALL) / 10 + (soft - ndi.gaussian_filter(slope, STEP)) / 12, 2)
@@ -613,34 +635,41 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
         """Blunt where it begins and pointed where it ends, or turned round."""
         ink(line, lambda t: most * np.interp(1 - t if turned else t, [0, 0.15, 0.6, 1], [0.8, 1.15, 1.05, 0.45]))
 
-    # Steep faces: lines along the slope a row apart, each with strokes hanging from it that end short of the next.
-    apart = copy(page)
-    rows = evenly(wall, (-dc, dr), np.full(face.shape, ROW), apart, 10, 160)
-    for line in rows:
-        page.claim(line, np.full(len(line), 3.3), np.full(len(line), 2.5))
-    for line in rows:
-        d = of(shade, line).mean()
-        ink(line, lambda t, d=d: (1.6 + 1.1 * d) * (0.6 + 0.4 * np.sin(np.pi * t) ** 0.5))
-        if rng.random() < PLAIN:
-            continue
+    def hang(line: np.ndarray, off: int) -> None:
+        """Strokes down the slope from a line, begun so many cells under it, that end short of the next ink."""
         k = float(rng.uniform(1, 3))
         aslant = rng.normal(0, 0.12, 2)  # a row's strokes lean the same way
         while k < len(line) - 1:
             start = line[int(k)]
             space = float(of(gap, start[None])[0])
             k += space * rng.uniform(0.85, 1.3) * (2.2 if rng.random() < 0.1 else 1)  # now and then one is left out
+            if not of(wall, start[None])[0]:
+                continue
             fall = np.array([of(dr, start[None])[0], of(dc, start[None])[0]])
-            most = ROW * rng.uniform(0.4, 1.0) + 1
-            path = start + fall * np.arange(0, most)[:, None] + aslant * np.arange(0, most)[:, None]
+            most = ROW * rng.uniform(0.5, 1.0) + 1
+            path = start + (fall + aslant) * np.arange(off, off + most)[:, None]
             stop = of(page.grow, path) | ~of(face, path)
-            stop[:5] = False  # the line it hangs from
+            stop[: 1 if off else 5] = False  # the room of the line it hangs from
             n = int(stop.argmax()) if stop.any() else len(path)
             if n < 5:
                 continue
             path = path[:n]
             page.claim(path, np.full(n, space * 0.8), np.full(n, space * 0.5))
+            d = of(shade, path).mean()
             if d > 0.2 or rng.random() < 0.8:
                 wedge(path, LEAN + (FAT - LEAN) * d, False)
+
+    # Steep faces: short lines along the slope, a row apart. Strokes hang from them and from the contour lines.
+    rows = evenly(wall, (-dc, dr), np.full(face.shape, ROW), copy(page), LEDGE[0], LEDGE[1])
+    for line in rows:
+        page.claim(line, np.full(len(line), 3.3), np.full(len(line), 2.5))
+    for line in contours:
+        hang(line, 3)
+    for line in rows:
+        d = of(shade, line).mean()
+        ink(line, lambda t, d=d: (1.6 + 1.1 * d) * (0.6 + 0.4 * np.sin(np.pi * t) ** 0.5))
+        if rng.random() >= PLAIN:
+            hang(line, 0)
     # All other faces: strokes along the slope.
     for line in evenly(face & ~seam, along, gap, page, 5, 60):
         for part in broken(line, rng):

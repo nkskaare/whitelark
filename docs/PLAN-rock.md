@@ -36,8 +36,9 @@ depiction" (ETH Zürich 2017, https://doi.org/10.3929/ethz-b-000201368).
    filled in smoothly from them.
 4. **Skeleton strokes:** clear gullies thick, ridges thin, and a line where the ground breaks off into a face.
 5. **Elements:** the rest is split into small faces of about 40 m, each with one direction, one tone and one kind of stroke.
-6. **Fill:** strokes along the slope on most rock. Faces over about 50°, or steeper than around them, get long lines along the slope, 22 m apart, with
-   short strokes that hang from them and end short of the next. Thicker and closer in the shade.
+6. **Fill:** strokes along the slope on most rock. Faces over about 47°, or steeper than around them, get short lines along the slope (20 to 56 m,
+   in rows 26 m apart) with strokes that hang from them and end short of the next. Thicker and closer in the shade.
+   The 100 m contour lines get a strip of their own, without strokes, and strokes hang from them too.
 7. **No stroke crosses another:** each claims the room around it, and later ones stop there.
 
 Steps 4 to 7 follow swisstopo's rules as its own cartographer wrote them down with ETH: Jenny, Gilgen, Geisthövel, Marston and Hurni,
@@ -56,7 +57,7 @@ The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under
   widened by 10 m, less its glaciers. The masks are a list in `pipeline/packs/rock_masks.py`, used only when the tiles are
   cut: change one, run the builder again, and nothing is drawn anew. The list is the same for every country and names no
   agency: the areas come from `pipeline/packs/sources/`, a file per agency (decision G).
-- **Lines with hanging strokes** are not wherever it is over 35° (nearly all of our mask is), but from about 50°, sooner where it
+- **Lines with hanging strokes** are not wherever it is over 35° (nearly all of our mask is), but from about 47°, sooner where it
   is steeper than around it.
 - **Even tones within a face** come from plain spreading that stops at skeleton lines, not from "rotational LIC".
 - **Vectors:** zooms 13 and 14 each have a drawing of their own, kept as shapes, so that strokes can swell and taper. Closer in,
@@ -68,13 +69,14 @@ swisstopo gives its map's rock away stroke by stroke (`PLAN-switzerland-map.md`)
 the same ground and compare. `pipeline/packs/compare_rock.py` does it for six patches of 4 × 4 km (Salbitschijen, Säntis, Eiger,
 Zermatt, Churfirsten, Engadin), in numbers and as pictures side by side. At zoom 14, means of the six:
 
-| On rock                             | swisstopo  | Ours now   |
-| ----------------------------------- | ---------- | ---------- |
-| Ink (share of the ground), by slope | 32 to 37 % | 29 to 35 % |
-| Ink in the shade, in the sun        | 43, 27 %   | 38, 24 %   |
-| Metres between lines                | 10         | 12         |
-| Strokes that run downhill, by slope | 34 to 39 % | 19 to 35 % |
-| Tangles (four strokes or more) a km | 3.4        | 0.9        |
+| On rock, away from the 100 m contour lines | swisstopo  | Ours now   |
+| ------------------------------------------ | ---------- | ---------- |
+| Ink (share of the ground), by slope        | 32 to 37 % | 30 to 34 % |
+| Ink in the shade, in the sun               | 43, 26 %   | 38, 24 %   |
+| Metres between lines                       | 9 to 11    | 11 to 12   |
+| Strokes that run downhill, by slope        | 36 to 51 % | 26 to 43 % |
+| Lines along the slope in runs over 50 m    | 13 %       | 9 %        |
+| Tangles (four strokes or more) a km        | 4.5        | 1.0        |
 
 (swisstopo's tangles are strokes that join on purpose, at the corners of faces.)
 
@@ -83,9 +85,12 @@ Zermatt, Churfirsten, Engadin), in numbers and as pictures side by side. At zoom
 - **Still different:** our strokes are further apart and more regular than a hand's. A mapmaker picks out what matters on a face, joins its lines and
   leaves white where the light falls; ours fills every face alike. swisstopo also draws gentle rock, boulders and karst that we leave
   out, and we draw some steep grass (no bare ground was used in this comparison).
-- **File size**, the rock alone at zoom 14, packed: ours is 536 kB where swisstopo's is 904 kB (11 tiles inside the six patches; swisstopo also
+- **File size** (measured before the contour lines were left clear; the Reißkofel's file is 4 % smaller since), the rock alone at zoom 14, packed: ours is 536 kB where swisstopo's is 904 kB (11 tiles inside the six patches; swisstopo also
   draws gentle rock there). At the Reißkofel ours is 393 kB and BEV's 180 kB: a coarser drawing, for 1:50 000.
-- Its long double lines are the gaps it leaves for contour lines: not copied.
+- **Its long lines are contour lines** (seen by the user, 2026-12-28): swisstopo's rock holds the 100 m contour lines as ink, merged with the strokes. Of
+  its lines along the slope over 100 m long, 84 % lie within 10 m of height of one (chance: 20 %); of those of 10 to 25 m, 13 to 19 %.
+  We had taken them for ledges and drew long lines at any height, which read as false contour lines. Now ours are short, the map's own contour lines
+  show through, and the comparison leaves out 7 m to each side of each.
 
 **Where the rock is.** swisstopo's rock is the truth the plan below asked for:
 
@@ -215,6 +220,7 @@ stroke of the national map's rock, and the 0.5 m heights under it, for the whole
   shapes afterwards. Closer to a hand, but it can invent, smudge and leave seams between squares, and is several times the work.
 - **What to expect:** the first is ordinary work with known methods; the training pairs and the judging are most of it. The second is research.
 - **Judging it:** on whole regions it has not seen, with `compare_rock.py`, and by eye.
+- **Contour lines first out:** the 100 m ones are ink in swisstopo's rock. Left in, a model learns to draw them as rock.
 - **Where the strokes and the ground don't match:** mapmakers move rock by up to 0.3 mm (7 m) and draw it as seen from the ground.
 - **Licence:** swisstopo's data is free to use with its name on it. Check that this covers a model trained on it, and credit it.
 - **Truth:** a drawn stroke must still say "steep here". A model can invent; the measured slope should have the last word.

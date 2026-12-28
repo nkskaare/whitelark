@@ -6,7 +6,7 @@ the first time, then about a minute.
 
 Usage:
   uv run compare_rock.py                       # all patches at zoom 14: the numbers
-  uv run compare_rock.py salbit --picture      # one, and its picture: swisstopo, ours, and ours over theirs
+  uv run compare_rock.py salbit --picture      # one, and its picture: swisstopo, ours, and ours over theirs, with contour lines
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ SIZE = 4000  # metres, and pixels
 ZOOM = 14
 KEPT = rock.CACHE / f"heights-{LV95}"
 PICTURES = rock.CACHE / "compare"
+STRIP = 7  # metres to each side of a contour line that are left out of the numbers
 SLOPES = [30, 38, 42, 47, 52, 58, 65, 90]
 LIGHT = [-1, -0.6, -0.2, 0.2, 0.6, 1.01]  # from the shade to the sun
 
@@ -83,6 +84,19 @@ def ours(at: tuple[int, int]) -> np.ndarray:
     return rasterize(np.concatenate(found), (SIZE, SIZE), transform=grid, dtype="u1") > 0
 
 
+def contour_lines(z: np.ndarray) -> np.ndarray:
+    """The 100 m contour lines, 1 m thin. swisstopo's rock holds them as ink: four of five of its lines over 100 m long."""
+    step = np.floor(ndi.gaussian_filter(z, 2) / rock.CONTOUR)
+    return ndi.maximum_filter(step, 2) != ndi.minimum_filter(step, 2)
+
+
+def long_lines(line: np.ndarray, where: np.ndarray) -> float:
+    """The share of the line that belongs to runs of 50 m and more."""
+    runs, n = ndi.label(line & where, np.ones((3, 3), int))
+    size = np.bincount(runs.ravel(), minlength=n + 1)[1:]
+    return float(size[size >= 50].sum() / max(1, size.sum()))
+
+
 def crossings(line: np.ndarray, where: np.ndarray) -> float:
     """Places where four strokes or more meet, to a km of line: a tangle, not a drawing."""
     around = np.ones((3, 3), int)
@@ -100,6 +114,7 @@ def measured(ink: np.ndarray, z: np.ndarray) -> dict[str, list[float]]:
     # Where the rock is: the ink with the gaps between strokes closed (on every second metre, for speed).
     small = ndi.binary_closing(ndi.maximum_filter(ink, 2)[::2, ::2], morphology.disk(4))
     face = np.kron(ndi.binary_opening(small, morphology.disk(2)), np.ones((2, 2), bool))
+    face &= ndi.distance_transform_edt(~contour_lines(z)) > STRIP  # not swisstopo's contour lines: they aren't rock
     line = morphology.skeletonize(ink)
     # Which way the strokes run, from how the ink changes: 0 along the slope, 90 straight down.
     gy, gx = np.gradient(ndi.gaussian_filter(ink.astype("f4"), 1.5))
@@ -112,11 +127,13 @@ def measured(ink: np.ndarray, z: np.ndarray) -> dict[str, list[float]]:
         return [float(value[where & (of >= a) & (of < b)].mean()) for a, b in pairwise(steps)]
 
     everywhere, steep = np.ones(ink.shape, bool), face & (slope > 42)
+    along = line & ~downhill
     return {
         "rock, by slope": by(face, everywhere, slope, SLOPES),
         "ink on rock, by slope": by(ink, face, slope, SLOPES),
         "strokes downhill, by slope": by(downhill, face & line, slope, SLOPES),
         "ink on rock, by light": by(ink, steep, lit, LIGHT),
+        "along the slope, in runs of 50 m": [long_lines(along, face)],
         "crossings to a km of line": [crossings(line, face)],
         "metres between lines, by light": [1 / max(v, 1e-6) for v in by(line, steep, lit, LIGHT)],
     }
@@ -129,13 +146,16 @@ def compare(picture: bool, name: str) -> tuple[dict, dict]:
     if picture:
         gy, gx = np.gradient(z)
         relief = 185 + 70 * np.clip((0.8 + 0.56 * (gx + gy) * 0.7) / np.sqrt(1 + gx**2 + gy**2), 0, 1)
+        brown = ndi.binary_dilation(contour_lines(z))[..., None]
         PICTURES.mkdir(parents=True, exist_ok=True)
         a, b = drawings
         over = np.dstack(
             [np.where(b, 225, np.where(a, 40, relief)), np.where(a | b, 90, relief), np.where(a, 230, relief)]
         )
         apart = [np.dstack([np.where(d, 45, relief)] * 3) for d in drawings]
-        Image.fromarray(np.hstack([*apart, over]).astype("u1")).save(PICTURES / f"{name}.png")
+        Image.fromarray(np.hstack([np.where(brown, [176, 92, 30], q) for q in (*apart, over)]).astype("u1")).save(
+            PICTURES / f"{name}.png"
+        )
     a, b = (measured(d, z) for d in drawings)
     return a, b
 
@@ -155,7 +175,7 @@ def main() -> None:
     for key in found[0][0]:
         for who, i in (("swisstopo", 0), ("ours", 1)):
             values = np.nanmean([f[i][key] for f in found], 0)
-            print(f"{key if i == 0 else '':32}{who:11}" + " ".join(f"{v:5.2f}" for v in values))
+            print(f"{key if i == 0 else '':34}{who:11}" + " ".join(f"{v:5.2f}" for v in values))
 
 
 if __name__ == "__main__":
