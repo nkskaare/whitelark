@@ -88,8 +88,6 @@ export function Settings(p: {
   onTheme: (t: ThemeId) => void;
   windStyle: WindStyle;
   onWindStyle: (w: WindStyle) => void;
-  wind3d: boolean;
-  onWind3d: (on: boolean) => void;
   avalanche: boolean;
   onAvalanche: (on: boolean) => void;
   history: boolean;
@@ -179,24 +177,21 @@ function Help({ legend, onTab }: { legend?: LegendProps; onTab: (t: SettingsTab)
 
       <h4>Graphs</h4>
       <p>
-        Tap the map, a station or a route: its card and graphs open (in the bottom sheet on a phone). The graphs span
-        the time track: on the left the days behind now (daily values: the day's range, maximum or total), narrower the
-        older they are, on the right the forecast hour by hour. Each row is one quantity, marked by its symbol at the
-        left edge. Tap or drag a graph to move the time. Tap the time under the track (N on a keyboard) to go back to
-        now.
+        Tap the map, a station or a route for its graphs. The past is on the left, the forecast on the right. Tap or
+        drag a graph to move the time, and tap the time under the track to go back to now.
       </p>
       <ul>
         <li>
-          <b>Temperature</b>: the day's range, then the hourly forecast; other models in grey; blue below 0 °C.
+          <b>Temperature</b>: blue below 0 °C, other models in grey.
         </li>
         <li>
-          <b>Wind</b>: arrows show where it blows; bars the day's strongest, then hourly speed with gusts dotted.
+          <b>Wind</b>: arrows show where it blows, the dotted line the gusts.
         </li>
         <li>
-          <b>Snow and rain</b>: per hour, so equal areas hold equal amounts; numbers are cm of snow per day.
+          <b>Snow and rain</b>: per hour; the numbers are cm of snow per day.
         </li>
         <li>
-          <b>Snow depth</b> from the snow model, and the <b>freezing level</b> against the point's height.
+          <b>Freezing level</b>: against the point’s own height.
         </li>
       </ul>
 
@@ -216,10 +211,7 @@ function SearchSwitch() {
   return (
     <label className="check">
       <input type="checkbox" checked={prefs.search} onChange={(e) => setPrefs({ search: e.target.checked })} />
-      <span>
-        Search for place names ({searchCountries('and')}) and coordinates: the magnifier at the top of the right bar, or
-        / and Ctrl K. Not part of saved views.
-      </span>
+      <span>Search for place names ({searchCountries('and')}) and coordinates</span>
     </label>
   );
 }
@@ -229,8 +221,6 @@ function Appearance(p: {
   onTheme: (t: ThemeId) => void;
   windStyle: WindStyle;
   onWindStyle: (w: WindStyle) => void;
-  wind3d: boolean;
-  onWind3d: (on: boolean) => void;
   avalanche: boolean;
   onAvalanche: (on: boolean) => void;
   history: boolean;
@@ -258,8 +248,7 @@ function Appearance(p: {
       <label className="check">
         <input type="checkbox" checked={p.avalanche} onChange={(e) => p.onAvalanche(e.target.checked)} />
         <span>
-          The avalanche forecast, danger on matching slopes, observations and snow profiles. Saved with views, so a
-          summer view can leave it out; on by default from November to May.
+          The avalanche forecast, danger on matching slopes, observations and snow profiles. Saved with the view.
         </span>
       </label>
 
@@ -269,11 +258,7 @@ function Appearance(p: {
       <h4>Time track</h4>
       <label className="check">
         <input type="checkbox" checked={p.history} onChange={(e) => p.onHistory(e.target.checked)} />
-        <span>
-          Weather history: the days behind now, as observed and analysed, with now in the middle of the track. The last
-          two days stop at every hour, older ones at every 3rd, and those over a week old at every 6th. Off, the track
-          starts 6 h before now and the forecast gets the room. Avalanche insight turns it on. Saved with views.
-        </span>
+        <span>Show the past days’ weather too. Saved with the view.</span>
       </label>
 
       <h4>Wind direction</h4>
@@ -293,8 +278,6 @@ function Appearance(p: {
           </button>
         ))}
       </div>
-      <p className="hint">Turn wind direction on and off in the weather section of the side panel, or with W.</p>
-      <p className="hint">Wind aloft in 3D is an option under the wind button ({p.wind3d ? 'on' : 'off'} now).</p>
     </>
   );
 }
@@ -348,10 +331,7 @@ function FullLegend() {
   const weather = Object.keys(FIELD_SYMBOLS) as WeatherLayerId[];
   return (
     <>
-      <p className="hint">
-        Colours are absolute: a colour means the same amount on every map, legend and graph. Editing a scale changes all
-        of them.
-      </p>
+      <p className="hint">A colour means the same amount everywhere. Editing it changes every map, legend and graph.</p>
       <h4>
         Weather layers <small>move with the time slider; one at a time</small>
       </h4>
@@ -401,7 +381,7 @@ function FullLegend() {
             </li>
           ))}
         </ul>
-        <p>In the past (hatched part of the track) the arrows show the day’s prevailing strong wind.</p>
+        <p>In the past, the arrows show the day’s prevailing strong wind.</p>
       </Entry>
       <Entry icon={TbKeyboard} name="Time track">
         <ul className="sym-list">
@@ -437,9 +417,7 @@ function Rail({ rail, onRail }: { rail: RailItem[]; onRail: (r: RailItem[]) => v
   );
   return (
     <>
-      <p className="hint">
-        Layer buttons on the rail stay at hand when the side panel is folded away. Click to pin or unpin.
-      </p>
+      <p className="hint">Pick the buttons to keep beside the map.</p>
       <h4>Weather layers</h4>
       <div className="ibar">
         {(Object.keys(FIELD_SYMBOLS) as WeatherLayerId[]).map((id) =>
@@ -459,17 +437,17 @@ const SUN_MODELS: { id: SunModelPref; name: string; text: string }[] = [
   {
     id: 'auto',
     name: 'Auto',
-    text: 'Cast shadows where the device can take it; the light model on small touch devices.',
+    text: 'The best one for this device.',
   },
   {
     id: 'shadows',
     name: 'Cast shadows',
-    text: 'Shadows the mountains throw, worked out from the terrain for every spot on the map by the graphics card. Heavier than the light model on small devices.',
+    text: 'With the shadows the mountains throw. Heavier on small devices.',
   },
   {
     id: 'light',
     name: 'Light',
-    text: 'Which way each slope faces, whether the sun is up (sunrise to sunset) and cloud cover. No cast shadows: a north face under a ridge can show as sunny. Nearly free.',
+    text: 'No cast shadows: a slope under a ridge can show as sunny.',
   },
 ];
 
@@ -477,12 +455,12 @@ const MAP_DETAILS: { id: MapDetailPref; name: string; text: string }[] = [
   {
     id: 'screen',
     name: 'Sharp as the screen',
-    text: 'On a sharp screen, the base map and slope colours one level finer: more paths and contours without zooming in. About four times the map tiles, and the base map\u2019s text smaller.',
+    text: 'More detail without zooming in, with smaller text. Loads about four times as much.',
   },
   {
     id: 'standard',
     name: 'Standard',
-    text: 'One map tile pixel over two or three screen pixels: less to load and draw, coarser detail.',
+    text: 'Less to load, coarser detail.',
   },
 ];
 
@@ -530,10 +508,7 @@ function Advanced(p: { onClose: () => void }) {
       </div>
       <p className="hint">Kept on this device, not in saved views.</p>
       <h4>Performance check</h4>
-      <p className="hint">
-        Runs a few fixed actions (time steps, a drag, a layer switch, pan, zoom, a tap) and shows how much each one
-        makes the app stall. For testing; also opens with ?perf in the address.
-      </p>
+      <p className="hint">For testing: how smoothly the app runs on this device.</p>
       <button
         className="btn"
         onClick={() => {
@@ -551,7 +526,7 @@ function Advanced(p: { onClose: () => void }) {
 function Hotkeys() {
   return (
     <>
-      <p className="hint">On a keyboard. Keys do nothing while you type in a field, or with Ctrl, Cmd or Alt held.</p>
+      <p className="hint">On a keyboard.</p>
       <dl className="hotkeys">
         {HOTKEYS.map(([k, what]) => (
           <div key={k}>

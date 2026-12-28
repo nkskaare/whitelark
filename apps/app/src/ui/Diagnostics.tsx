@@ -57,9 +57,9 @@ export function DiagnosticsSettings() {
     <section className="diagnostics">
       <h4>Diagnostics</h4>
       <p className="hint">
-        The app keeps a short log of what went wrong on this device: the last 300 lines, for at most 7 days. It is never
-        sent. To report a fault, copy it into <a href={`${SOURCE_URL}/issues`}>an issue on GitHub</a>. It names your
-        browser and system, but not you, your routes or where you have looked.
+        A short log of what went wrong on this device. It is never sent. To report a fault, copy it into{' '}
+        <a href={`${SOURCE_URL}/issues`}>an issue on GitHub</a>. It names your browser and system, not you or your
+        places.
       </p>
       <DiagnosticsButtons clear />
     </section>

@@ -1382,10 +1382,7 @@ export function App() {
                     <Button
                       on={on}
                       className={na ? 'na' : ''}
-                      label={
-                        na ??
-                        'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'
-                      }
+                      label={na ?? 'Wind aloft in 3D: arrows at several altitudes, with a slider for which'}
                       onClick={() => {
                         if (on) return set({ wind3d: { ...look.wind3d, on: false } });
                         if (na) return;
@@ -1459,16 +1456,7 @@ export function App() {
             Whitelark’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip>
           </p>
         )}
-        {field === 'uv' && (
-          <p className="hint">
-            The day’s highest, higher on snow and high up{' '}
-            <InfoTip>
-              The day’s highest UV index from the model (NOAA GFS, about 25 km), at its own ground, without snow. Snow
-              reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be
-              well above what the map shows. Nothing is drawn under 1.
-            </InfoTip>
-          </p>
-        )}
+        {field === 'uv' && <p className="hint">The day’s highest. The real dose is higher on snow and high up.</p>}
         {radarOn && (
           <p className="hint">
             {radar.error
@@ -2138,8 +2126,6 @@ export function App() {
             onTheme={setTheme}
             windStyle={look.windStyle}
             onWindStyle={(windStyle) => set({ windStyle })}
-            wind3d={look.wind3d.on}
-            onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
             avalanche={look.avalanche}
             onAvalanche={(avalanche) => set(avalanche ? { avalanche, history: true } : { avalanche })}
             history={look.history}

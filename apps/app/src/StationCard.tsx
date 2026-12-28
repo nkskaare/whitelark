@@ -213,11 +213,7 @@ export function StationCard({
           </>
         )}
         Data: {[station.source, ...station.owners.filter((o) => !station.source.includes(o))].join(', ')}{' '}
-        <InfoTip>
-          Measured at the station, at its own height and place: a valley station can be calm while the ridge above
-          blows. Under the timeline: what it measured, then the forecast for this spot. Values the network flags as
-          doubtful are left out.
-        </InfoTip>
+        <InfoTip>Measured at the station’s own height: a valley can be calm while the ridge above blows.</InfoTip>
       </div>
     </div>
   );

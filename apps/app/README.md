@@ -137,7 +137,23 @@ How some of them work:
   section of the menu that folds.
 - **Radar** is RainViewer's last 2 hours, online only (`packages/adapters/src/global/rainviewer.ts`).
 - **UV index** is the day's highest from GFS (the daily product `uv-daily`, per 9 km cell), in WHO's bands
-  (`docs/PLAN-uv.md`).
+  (`docs/PLAN-uv.md`). It is for the model's own ground without snow: snow reflects up to about 80 % of UV, and UV rises
+  about 10 % per 1000 m. Nothing is drawn under 1.
+
+What the help texts in the app leave out (they say what a thing is, not how it is made: AGENTS.md):
+
+- **Precipitation per hour:** where snow and rain both fall, the larger in water shows. Further out the model gives 3-hour totals,
+  shown per hour. Rain or snow is the model's own call at its ground height (MET Nordic: split at 0 °C).
+- **Terrain in cloud:** the lowest layer with cloud cover over 50 % on the pressure levels, which are 500–1500 m apart.
+- **The snow line's margin** of 300 m is a rule of thumb; in reality it is 100–500 m.
+- **Station dots:** in the past, the value in that hour (14 days kept); from now on the latest, hollow when it is over 3 hours old
+  or the slider is in the future. Values the network flags as doubtful are left out.
+- **Slope and the terrain filter:** the terrain has cells of about 20–40 m online, 10 m in Norway's packs and 6 m in
+  Switzerland's. Aspect counts from 10° in the aspect layer and from 5° in the filter.
+- **A route's months:** where its source gives none, winter sports count as December to May, the others as June to October.
+- **Sun:** night is the sun more than 6° under the horizon; before that is twilight, with every slope in shade.
+- **Wind model:** the box faces the wind. Air comes in on the upwind edge with the forecast's wind at each height and leaves
+  through the sides and the back (`packages/windmodel`).
 
 ## Drawing on the graphics card
 

@@ -150,11 +150,8 @@ export function TerrainFilterEditor({
       <p className="hint">
         Slopes that match a rule, in its colour.{' '}
         <InfoTip label="About the terrain filter">
-          The terrain model is coarser than real slopes: a short steep roll or a narrow gully reads gentler than it is
-          (online about 20–40 m cells; offline packs 10 m in Norway, about 6 m in Switzerland). So the colour means
-          "terrain to look at", never "safe outside it". It shows your rules on the terrain; it is not an assessment of
-          a slope. Aspects count only on slopes of 5° and more. The eye hides a rule without removing it. Type a value
-          for precision or drag the slider; an empty height field means any height.
+          Short steep rolls and narrow gullies can be steeper than the map knows. No colour doesn’t mean safe, and this
+          is not an assessment of a slope.
         </InfoTip>
       </p>
       {rules.map((r, i) => (

@@ -1,0 +1,1 @@
+- Shorter help texts in the legend, the settings and behind the "i" buttons.

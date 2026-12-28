@@ -101,9 +101,8 @@ export function AppGuard({ children }: { children: ReactNode }) {
               <Chip onClick={startAfresh}>Reload with the standard view</Chip>
             </div>
             <p className="hint">
-              If it stops again, reload with the standard view: it forgets which layers and place were on the map, and
-              nothing else. To help us find the fault, copy the diagnostics and send them to us. Nothing is sent by
-              itself.
+              If it stops again, reload with the standard view: only the picked layers and place are forgotten. To help
+              us find the fault, copy the diagnostics and send them to us. Nothing is sent by itself.
             </p>
             <DiagnosticsButtons />
           </div>

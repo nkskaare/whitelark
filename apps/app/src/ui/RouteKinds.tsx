@@ -32,21 +32,12 @@ export function RouteKindsInfo({ shared }: { shared: boolean }) {
   return (
     <>
       <p>
-        From{' '}
-        {[...new Set(sourcesFor('routes').map((s) => s.provider))]
-          .map((by) => {
-            const sets = sourcesFor('routes').filter((s) => s.provider === by);
-            return `${by} (${sets.map((s) => s.name.toLowerCase()).join(', ')})`;
-          })
-          .join('; ')}
+        From {[...new Set(sourcesFor('routes').map((s) => s.provider))].join(', ')}
         {shared && ', and from other users'}. Tap a route to see what it is.
       </p>
-      <p>
-        With months picked, only routes good in one of them show. Where the source gives no months, the usual ones for
-        the activity count: winter sports December to May, the others June to October.
-      </p>
-      <p>A thin line has no name in the source, or few hearts from other users.</p>
-      <p>A route is a line on a map. Snow, weather and avalanche danger decide whether it can be done today.</p>
+      <p>With months picked, only routes good in one of them show.</p>
+      <p>A thin line has no name, or few hearts.</p>
+      <p>Snow, weather and avalanche danger decide whether a route can be done today.</p>
     </>
   );
 }

@@ -230,11 +230,9 @@ export function RouteCard({
             <TbDeviceFloppy size={15} /> Save to my routes
           </button>
           <InfoTip label="What saving does">
-            <p>Keeps a copy among your routes, to rename and change. Its credit stays with it.</p>
-            <p>
-              Export GPX gives the source’s whole line, without heights. A saved copy’s GPX has heights and times too.
-            </p>
-            <p>Some sources draw a route from its end. If it runs the wrong way, “Reverse” turns it round.</p>
+            <p>Keeps a copy among your routes, to rename and change.</p>
+            <p>A saved copy’s GPX has heights and times too.</p>
+            <p>If it runs the wrong way, “Reverse” turns it round.</p>
           </InfoTip>
         </div>
       )}
@@ -284,7 +282,7 @@ export function RouteCard({
             <b>{hm(stats.hours)}</b>
           </div>
           {sun && (
-            <div title="In direct sun along the way, as you pass each place at the timed hour (terrain and the slope; cloud aside)">
+            <div title="In direct sun along the way, at the hour you pass, without clouds">
               <TbSun size={17} />
               <b>{hm(sun.sun)}</b>
             </div>

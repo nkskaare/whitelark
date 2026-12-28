@@ -156,13 +156,12 @@ export function SunKey({
 }: { scale: Scale; compact?: boolean; shadows?: boolean } & KeyRow) {
   const B = SUN_BANDS;
   const bands = [
-    { label: 'Night', a: B.night, b: B.night, title: 'Dark: the sun is more than 6° below the horizon' },
+    { label: 'Night', a: B.night, b: B.night, title: 'The sun is well below the horizon' },
     {
       label: 'Facing away',
       a: B.away[0],
       b: B.away[1],
-      title:
-        'The slope faces away from the sun: darkest facing straight away. Also twilight (the sun just below the horizon): every slope in shade',
+      title: 'The slope faces away from the sun, or it is twilight',
     },
     ...(shadows
       ? [
