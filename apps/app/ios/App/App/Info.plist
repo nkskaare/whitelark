@@ -28,7 +28,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Whitelark uses the camera only when you take a picture for your avatar.</string>
+	<string>Whitelark uses the camera only when you take a picture for your avatar or a route.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Whitelark downloads weather, avalanche data and map packs from your computer on the same network while it is in testing.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

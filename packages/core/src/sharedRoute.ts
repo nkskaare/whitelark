@@ -24,7 +24,7 @@ export type SharedRoute = ShareDraft & {
   marks?: ReportMark[];
 };
 
-export const SHARE_LIMITS = { name: 100, description: 2000, points: 2000, id: 100, routes: 200, squares: 300 } as const;
+export const SHARE_LIMITS = { name: 100, description: 5000, points: 2000, id: 100, routes: 200, squares: 300 } as const;
 /** Where shared routes come from, among the sources of ready-made ones (`credit.source`). Not in the source registry: a copy may not have them. */
 export const SHARED_SOURCE = 'user';
 export const SHARE_LICENCE = 'CC BY 4.0';

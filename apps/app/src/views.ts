@@ -1,5 +1,12 @@
 // Saved views: a map + layer combination the user can come back to. In the item store, exportable as JSON.
-import { DEFAULT_BASEMAP, RENAMED_BASEMAPS, type Activity, type Season, type TerrainRule } from '@whitelark/core';
+import {
+  DEFAULT_BASEMAP,
+  RENAMED_BASEMAPS,
+  SEASONS,
+  type Activity,
+  type Season,
+  type TerrainRule,
+} from '@whitelark/core';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
 import type { WindStyle } from './map/wind';
 import { items } from './store';
@@ -29,8 +36,8 @@ export type ViewState = {
   layers: LayerToggles;
   /** Which ready-made routes show when layers.routes is on. */
   routeKinds: Activity[];
-  /** Only the ready-made routes of this season; null: of any. */
-  routeSeason: Season | null;
+  /** Only the ready-made routes good in one of these months (1–12, in order); none: of any month. */
+  routeMonths: number[];
   /** Routes other users share among them, where the server has them (docs/PLAN-sharing.md). */
   sharedRoutes: boolean;
   opacity: LayerOpacity;
@@ -54,7 +61,7 @@ export type ViewState = {
 export type SavedView = { id: string; name: string; builtin?: boolean; state: ViewState };
 
 /** The avalanche season (November to May): avalanche insight is on by default then. */
-export const avalancheSeason = (d = new Date()) => d.getMonth() >= 10 || d.getMonth() <= 4;
+export const avalancheSeason = (d = new Date()) => SEASONS.avalanche.includes(d.getMonth() + 1);
 
 export const DEFAULT_STATE: ViewState = {
   basemap: DEFAULT_BASEMAP,
@@ -78,7 +85,7 @@ export const DEFAULT_STATE: ViewState = {
     terrain3d: true,
   },
   routeKinds: ['ski-tour', 'snowshoe'],
-  routeSeason: null,
+  routeMonths: [],
   sharedRoutes: true,
   terrainFilter: [],
   filterMix: false,
@@ -171,9 +178,13 @@ const read = <T>(key: string, fallback: T): T => {
 };
 
 /** Fill in fields added after a view was saved (avalanche insight: by the season, today). */
-export const complete = (s: Partial<ViewState>): ViewState => ({
+export const complete = ({
+  routeSeason, // what views had before `routeMonths`
+  ...s
+}: Partial<ViewState> & { routeSeason?: Season | null }): ViewState => ({
   ...DEFAULT_STATE,
   avalanche: avalancheSeason(),
+  ...(routeSeason && { routeMonths: SEASONS[routeSeason] }),
   ...s,
   // Views saved before the history setting: history where insight is on, as the track used to show.
   history: s.history ?? s.avalanche ?? avalancheSeason(),
