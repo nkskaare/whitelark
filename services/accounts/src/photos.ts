@@ -34,12 +34,13 @@ async function hashOf({ large, small }: Pictures) {
 
 /** Every statement for a person names the user, as in items.ts. */
 export const d1Photos = (db: D1Database) => ({
-  async of(user: string): Promise<StoredPhoto[]> {
+  /** Not `reviewed`: none waits for anything. They still do in the database, for when reviewing is turned on. */
+  async of(user: string, reviewed: boolean): Promise<StoredPhoto[]> {
     const { results } = await db
       .prepare('SELECT id, route, state, facts FROM photos WHERE "user" = ?1 ORDER BY at, id')
       .bind(user)
       .all<Row>();
-    return results.map(photo);
+    return results.map((r) => photo(reviewed || r.state !== 'waiting' ? r : { ...r, state: 'clear' }));
   },
 
   /** The ids of those the user deleted. */

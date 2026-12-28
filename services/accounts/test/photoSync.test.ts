@@ -182,6 +182,16 @@ test('only with its route, and only where photos are kept', async () => {
   assert.equal(off.one(1)!.to, undefined);
 });
 
+test('without review nothing says that it waits', async () => {
+  const s = server({ REVIEW: 'off', PHOTOS_SCANNER_KEY: undefined }),
+    phone = await device(s),
+    laptop = await device(s);
+  phone.add(1);
+  await phone.sync();
+  await laptop.sync();
+  assert.deepEqual([phone.one(1)!.state, laptop.one(1)!.state], ['clear', 'clear']);
+});
+
 test('one too many is not sent over and over, until there is room', async () => {
   const s = server(),
     phone = await device(s);

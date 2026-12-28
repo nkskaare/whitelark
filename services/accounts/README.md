@@ -97,8 +97,8 @@ one bound to it. Without it, only the main Worker is deployed, without accounts.
 
 ## Photos
 
-Built, but off: **don't turn it on before a scanner runs** (`docs/PLAN-route-photos.md`, "Scanning and moderation"). There is none yet, only a plan (`docs/PLAN-review.md`). The app asks
-once whether photos are kept here, and syncs them if so. Without a scanner's key of at least 32 characters every answer is a 404, whatever `PHOTOS` says.
+Built, but off: **turn it on with a scanner, or say that you do without** ("Without review" below) (`docs/PLAN-route-photos.md`, "Scanning and moderation"). There is no scanner yet, only a plan (`docs/PLAN-review.md`). The app asks
+once whether photos are kept here, and syncs them if so. With neither a scanner's key of at least 32 characters nor `REVIEW=off`, every answer is a 404, whatever `PHOTOS` says.
 
 What is known of a photo is in the database. Its two pictures are in a bucket that only this Worker reaches (`PHOTOS_BUCKET`), under a random name
 that doesn't say whose they are. It is a bucket of Cloudflare's kind (R2), bound to the Worker, so there are no keys to it. Locally Wrangler keeps it in
@@ -107,11 +107,19 @@ that doesn't say whose they are. It is a bucket of Cloudflare's kind (R2), bound
 A deleted photo's pictures go too, also when its route or account is deleted: the database puts them on a list by itself (`photos_gone`), and the list is
 cleared right after, and daily for what failed. `PHOTOS=off`, for a copy that had photos, closes everything but that clearing.
 
-- **In Docker Compose:** `PHOTOS=on` and `PHOTOS_SCANNER_KEY` (`openssl rand -hex 32`) in `infra/.env`.
+- **In Docker Compose:** `PHOTOS=on` in `infra/.env`, and `PHOTOS_SCANNER_KEY` (`openssl rand -hex 32`) or `REVIEW=off`.
 - **On Cloudflare:** the bucket, in the EU, which can't be changed later:
   `pnpm --filter @whitelark/accounts exec wrangler r2 bucket create whitelark-photos --jurisdiction eu`. The key as a secret:
   `pnpm --filter @whitelark/accounts exec wrangler secret put PHOTOS_SCANNER_KEY`. Then `PHOTOS=on` in `infra/.env`. The deploy stops if either is
   missing.
+
+### Without review
+
+`REVIEW=off` in `infra/.env`, for Docker Compose and Cloudflare alike. Then no scanner and no key are needed, and nothing waits. It fits a copy for yourself or people you know: **nobody
+looks at what they send, and you answer for it.**
+
+It must be said in words. With `REVIEW` not set and no scanner, photos stay off, so a forgotten key never means unchecked photos. The database still notes that the photos haven't been
+looked at: take the line away again, with a scanner in place, and all of them wait for it.
 
 ### The scanner
 

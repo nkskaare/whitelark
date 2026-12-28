@@ -19,7 +19,7 @@ import { d1Photos, isSize } from './photos';
 import { cleanPicture } from './picture';
 import { d1Profiles } from './profiles';
 import { d1Reports } from './reports';
-import { photosOf, scan } from './scan';
+import { photosOf, reviewed, scan } from './scan';
 import { d1Shared, hasAddress } from './shared';
 import { d1Standing } from './standing';
 import { isPhotoId, readUpload } from './upload';
@@ -40,6 +40,8 @@ export type Env = MailEnv & {
   PHOTOS_BUCKET?: R2Bucket;
   /** What the scanner signs in with (scan.ts), 32 characters or more. */
   PHOTOS_SCANNER_KEY?: string;
+  /** 'off': nothing is looked at first, and no scanner is needed. For a copy among people who know each other. */
+  REVIEW?: string;
 };
 
 /** Where the iOS app's page says it is from (Capacitor). */
@@ -184,7 +186,11 @@ export const accounts = new Hono<{ Bindings: Env }>()
       const store = d1Photos(db),
         act = c.req.param('act');
       if (act === 'list')
-        return Response.json({ photos: await store.of(user.id), deleted: await store.deleted(user.id) });
+        return Response.json({
+          photos: await store.of(user.id, reviewed(c.env)),
+          deleted: await store.deleted(user.id),
+          reviewed: reviewed(c.env),
+        });
       if (act === 'add') {
         const wait = await take(db, secret, PHOTO_NEW, user.id);
         if (wait) return tooMany(wait);
@@ -234,7 +240,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
         shared = await store.of(who.user.id),
         sharing = await store.standing(who.user.id),
         reports = await store.reported(who.user.id),
-        photos = await d1Photos(db).of(who.user.id),
+        photos = await d1Photos(db).of(who.user.id, reviewed(c.env)),
         deleted = [
           ...items.deleted,
           ...(await d1Photos(db).deleted(who.user.id)).map((id) => ({ kind: 'photo' as const, id })),

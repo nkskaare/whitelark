@@ -74,9 +74,11 @@ services:
       # Sharing routes, off unless `on`: with who looks after them.
       SHARING: ${SHARING:-}
       MODERATORS: ${MODERATORS:-}
-      # Photos on routes, off unless `on` and with a key for the scanner (services/accounts/README.md, "Photos").
+      # Photos on routes, off unless `on` and with a key for the scanner or REVIEW=off (services/accounts/README.md, "Photos").
       PHOTOS: ${PHOTOS:-}
       PHOTOS_SCANNER_KEY: ${PHOTOS_SCANNER_KEY:-}
+      # `off`: nothing people send is looked at first ("Without review" there).
+      REVIEW: ${REVIEW:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     # No port: only the worker reaches it.
     volumes: ["accounts:/repo/services/accounts/.wrangler/state"]

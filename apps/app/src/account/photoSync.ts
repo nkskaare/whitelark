@@ -41,8 +41,8 @@ export interface PhotoStore {
 export type PhotoRefusal = 'full' | 'large' | 'invalid' | 'deleted' | 'later';
 
 export interface PhotoServer {
-  /** Undefined: photos aren't kept there. */
-  list(): Promise<{ photos: StoredPhoto[]; deleted: string[] } | undefined>;
+  /** Undefined: photos aren't kept there. `reviewed`: a new one waits until it has been looked at. */
+  list(): Promise<{ photos: StoredPhoto[]; deleted: string[]; reviewed: boolean } | undefined>;
   add(p: StoredPhoto & Pictures): Promise<PhotoRefusal | undefined>;
   change(p: RoutePhoto): Promise<void>;
   remove(id: string): Promise<void>;
@@ -70,6 +70,7 @@ export async function syncPhotos(store: PhotoStore, server: PhotoServer, on: Pho
   const answer = await server.list();
   if (!answer) return false;
 
+  const fresh: PhotoState = answer.reviewed ? 'waiting' : 'clear';
   const gone = new Set([...answer.deleted, ...(await store.deleted(user))]);
   for (const id of await store.deleted(user)) {
     if (!may()) return true;
@@ -118,13 +119,13 @@ export async function syncPhotos(store: PhotoStore, server: PhotoServer, on: Pho
     // Marked first: were it deleted here while on its way, the server must be told.
     await store.update(p.id, (now) => now && { ...now, to: user, there: false, state: undefined });
     const facts = factsOf(await settled(p));
-    const no = facts ? await server.add({ ...facts, id: p.id, route, state: 'waiting', large, small }) : 'invalid';
+    const no = facts ? await server.add({ ...facts, id: p.id, route, state: fresh, large, small }) : 'invalid';
     if (no === 'deleted') return store.update(p.id, () => undefined);
     if (no === 'later') return; // the next round, or the route goes here too
     if (no) return void refused.set(p.id, no);
     await store.update(
       p.id,
-      (now) => now && { ...now, there: true, state: 'waiting', edits: Math.max(0, (now.edits ?? 0) - edits) },
+      (now) => now && { ...now, there: true, state: fresh, edits: Math.max(0, (now.edits ?? 0) - edits) },
     );
   }
 

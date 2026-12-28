@@ -84,5 +84,5 @@ export function server(more: Partial<Env> = {}) {
     if (daily) worker.scheduled({} as ScheduledController, env, ctx as unknown as ExecutionContext);
     while (work.length) await work.shift();
   };
-  return { call, asApp, send, enter, signIn, who, code, sent, db, count, work, bucket, settled };
+  return { call, asApp, send, enter, signIn, who, code, sent, db, count, work, bucket, settled, env };
 }

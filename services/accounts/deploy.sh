@@ -19,7 +19,13 @@ if [[ "${SHARING:-}" == on && -z "${MODERATORS:-}" ]]; then
   echo "SHARING=on needs MODERATORS: the e-mail addresses of who looks after shared routes. Not deploying." >&2
   exit 1
 fi
-# Photos on routes, off unless asked for, and never without the scanner that looks at them (README.md, "Photos").
+# Whether what people send is looked at first (README.md, "Without review").
+case "${REVIEW:-}" in '' | on | off) ;; *)
+  echo "REVIEW is on (also when not set) or off. Not deploying." >&2
+  exit 1
+  ;;
+esac
+# Photos on routes, off unless asked for, and not without the scanner that looks at them or REVIEW=off (README.md, "Photos").
 case "${PHOTOS:-}" in '' | on | off) ;; *)
   echo "PHOTOS is on, off (it was on: deleted photos are still cleared) or not set. Not deploying." >&2
   exit 1
@@ -37,8 +43,8 @@ if [[ " $* " != *" --dry-run "* ]]; then
     echo "The accounts Worker has no ACCOUNTS_SECRET: set it first (services/accounts/README.md). Not deploying." >&2
     exit 1
   fi
-  if [[ "${PHOTOS:-}" == on ]] && ! grep -q '"PHOTOS_SCANNER_KEY"' <<<"$secrets"; then
-    echo "PHOTOS=on needs a scanner, and its key as the secret PHOTOS_SCANNER_KEY (services/accounts/README.md, \"Photos\"). Not deploying." >&2
+  if [[ "${PHOTOS:-}" == on && "${REVIEW:-}" != off ]] && ! grep -q '"PHOTOS_SCANNER_KEY"' <<<"$secrets"; then
+    echo "PHOTOS=on needs a scanner, and its key as the secret PHOTOS_SCANNER_KEY (services/accounts/README.md, \"Photos\"), or REVIEW=off. Not deploying." >&2
     exit 1
   fi
   # Wrangler could make a missing one by itself, outside the EU.
@@ -52,4 +58,4 @@ pnpm exec wrangler deploy -c "$config" --var "ACCOUNTS_MAIL:$ACCOUNTS_MAIL" \
   --var "ACCOUNTS_MAIL_FROM:$ACCOUNTS_MAIL_FROM" \
   --var "ACCOUNTS_ORIGINS:https://$WHITELARK_DOMAIN,capacitor://localhost" \
   --var "SHARING:${SHARING:-off}" --var "MODERATORS:${MODERATORS:-}" \
-  --var "PHOTOS:${PHOTOS:-off}" "$@"
+  --var "PHOTOS:${PHOTOS:-off}" --var "REVIEW:${REVIEW:-on}" "$@"

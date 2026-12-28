@@ -53,7 +53,7 @@ A small Worker, run every five minutes:
 
 **It fails closed:** a service that doesn't answer, a picture that can't be read, a bug: it waits.
 
-**The machine never refuses words by itself,** it only asks a person. That is what makes it different from the word filter that was dropped (below).
+**The machine doesn't refuse words by itself at first,** it asks a person. It may later, for what it has proved to be sure of ("Words").
 
 **It knows as little as it can:** not whose a route or photo is, nor the line or where a photo was taken. Of a shared route it gets the words, as they are to be public. Of
 someone's own photo only the pictures.
@@ -66,6 +66,16 @@ after the verdict.
 
 **Watching it:** a mail when something has waited more than a day, when a service has failed for an hour, and at once for a match. The log has counts and reasons, never keys,
 words or pictures (`packages/log`).
+
+## Without review
+
+`REVIEW=off`, one line in `infra/.env`. Built for photos (`services/accounts/README.md`, "Without review"); shared routes follow when they get their review.
+
+- **Nothing waits.** A shared route shows at once, with its photos, and an edit too. The app never says "Being checked".
+- **Nothing else to run or set up.** The scanner isn't part of the stack unless asked for, and its way in is closed.
+- **Reports, hiding and `MODERATORS` stay,** as they belong to sharing itself.
+- **It must be said in words.** With neither a scanner nor `REVIEW=off`, photos stay off, and so will sharing. So a forgotten key on whitelark.app can't mean that nobody looks.
+- **Turning review on later** makes everything not yet looked at wait. Until then the app shows it as clear, but the database knows better.
 
 ## What to use
 
@@ -98,9 +108,9 @@ draft of that page), 1000 photos in both sizes cost well under a dollar. Check b
 
 ### Words
 
-**Not a word list.** The maintainer dropped that on 2026-12-27 (`docs/PLAN-sharing.md`, "What step 2 settled"): lists miss disguises, and refuse ordinary words of other languages ("slutt",
-"bitte") and names of places (Helvete, Regina). A language model reads the whole sentence, so it can tell the place from the curse. It is no more than a guess, so it asks a
-person and never refuses.
+**A language model reads the whole text.** A word list alone does badly at this, as we saw when we tried some for the app: lists miss disguises, and refuse ordinary words of other languages
+("slutt", "bitte") and names of places (Helvete, Regina). But the scanner may use one to point out what a person should look at. It is free to choose its means: the app's own "no filter for bad
+words" (`docs/PLAN-sharing.md`) was about the app, and is obsolete.
 
 **Proposal:** a model on Workers AI here too, tried on about 300 real descriptions from open sources and 100 bad ones that we write, in all the languages of the countries we
 have. In it: places with rude names, plain talk about accidents and death (normal for avalanche terrain), mild swearing, disguised words. Keep it if it lets almost none of the bad ones through
@@ -165,7 +175,9 @@ In `services/accounts`, and for the first two in the app:
 
 Decided by the maintainer, 2026-12-28:
 
-- **Every shared route is reviewed, also without photos, and waits as a whole.** This replaces "nobody approves routes" in `docs/PLAN-sharing.md`.
+- **Every shared route is reviewed, also without photos, and waits as a whole.**
+- **The earlier "nobody approves routes" and "no filter for bad words" are obsolete.** They were about the app itself, at that time. The review is a service apart, and not bound by them.
+- **The review is a Worker of its own, and a self-hoster can do entirely without:** no scanner, no matching service, no key, no reviewers. See "Without review".
 
 Proposed, to be confirmed:
 
@@ -173,11 +185,10 @@ Proposed, to be confirmed:
    repo of its own.
 2. **People's own photos:** only matched against known pictures, one by one. Their own words: never.
 3. **An edit waits, and the cleared version stays up** meanwhile. The other way, hiding the route until the edit is cleared, is simpler to build, but punishes fixing a typo.
-4. **Words are never refused by the machine alone,** and there is no word list.
+4. **Words:** a model, with a person to decide until it has proved itself.
 5. **A person looks at every shared route at first.**
 6. **Matching service:** apply to all three, use the first that says yes. **Models:** Workers AI if the trials are good enough, else a moderation service.
-7. **Sharing needs the scanner,** as photos do: `SHARING=on` is refused without it. A self-hoster who shares only among friends may want to do without: a setting that says so in plain words
-   (`REVIEW=off`), and never with photos.
+7. **What must be there:** with review on, `SHARING=on` is refused without the scanner's key, as `PHOTOS=on` is now.
 8. **Tags and avatars** through the same review: yes, but after routes.
 9. **Who reviews,** besides the maintainer? Without a name here, sharing can't start.
 

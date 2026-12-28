@@ -87,7 +87,11 @@ export function accountClient(base: string, token?: TokenStore, send: typeof fet
       if (res.status === 404) return;
       if (!res.ok) throw refusal(res, body?.code);
       if (!Array.isArray(body?.photos) || !Array.isArray(body.deleted)) throw new AccountError('failed');
-      return { photos: body.photos as StoredPhoto[], deleted: body.deleted as string[] };
+      return {
+        photos: body.photos as StoredPhoto[],
+        deleted: body.deleted as string[],
+        reviewed: body.reviewed !== false,
+      };
     },
     async add({ id, route, large, small, state: _, ...facts }) {
       const form = new FormData();

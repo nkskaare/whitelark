@@ -8,7 +8,7 @@ copy of their own: they answer for that copy, and are named under Settings → A
 **Photos on your routes** are on your device only, also with an account. We keep a smaller copy there, without what the camera wrote in it, and
 beside it where, which way and when it was taken. A copy of Whitelark can be set up to keep them in your account too, for your other devices;
 whitelark.app isn't. The "i" next to Photos says which it is. Then the account holds the smaller pictures, their captions, where and which way they were taken, never when,
-and each is checked by a program before anyone else could see it. That program isn't told whose it is.
+and each is checked by a program before anyone else could see it, unless whoever runs the copy has turned that off. That program isn't told whose it is.
 
 ## With an account
 

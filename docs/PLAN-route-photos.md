@@ -123,8 +123,8 @@ one by one.
   nothing else: not whose it is, nor routes or accounts.
 - **A new picture is a new photo:** a verdict is for the bytes it was given for (their hash goes along), so nothing can be swapped after.
 - **Reports** are on the shared route, not on a photo by itself.
-- **It can't be turned on without:** `PHOTOS=on` is refused at deploy, as `SHARING=on` is without `MODERATORS`, unless the scanner's
-  key is set.
+- **It can't be turned on by accident:** `PHOTOS=on` is refused at deploy unless the scanner's key is set, or whoever runs the copy says `REVIEW=off`
+  (the maintainer, 2026-12-28: a self-hoster can do entirely without review).
 
 The scanner's own plan is `docs/PLAN-review.md`: what to build it from, the law, and what must still change here for it.
 

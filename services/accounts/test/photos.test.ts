@@ -246,3 +246,23 @@ test('when the bucket fails, nothing is lost sight of', async () => {
   await s.settled(true);
   assert.equal(s.bucket.kept.size, 0);
 });
+
+test('without review: no scanner needed, nothing waits, and all do once it is turned on', async () => {
+  const s = server({ REVIEW: 'off', PHOTOS_SCANNER_KEY: undefined }),
+    ada = await s.signIn('ada@example.test');
+  assert.equal((await add(s, ada, 1)).status, 200);
+  const states = async () => (await list(s, ada)).map((p: { state: string }) => p.state);
+  assert.deepEqual(await states(), ['clear']);
+  assert.equal((await s.call('/export', { body: {}, headers: ada })).body.photos[0].state, 'clear');
+  assert.equal((await s.call('/scan/waiting', { headers: KEY })).status, 404);
+
+  Object.assign(s.env, { REVIEW: undefined });
+  assert.equal((await s.call('/photos/list', { body: {}, headers: ada })).status, 404, 'no scanner: off');
+  Object.assign(s.env, { PHOTOS_SCANNER_KEY: SCANNER_KEY });
+  assert.deepEqual(await states(), ['waiting']);
+  const [one] = await waiting(s);
+  await say(s, { ...one, verdict: 'refused' });
+  Object.assign(s.env, { REVIEW: 'off' });
+  assert.deepEqual(await states(), ['refused'], 'a verdict stays');
+  assert.equal((await s.call('/scan/waiting', { headers: KEY })).status, 404, 'also with a key');
+});

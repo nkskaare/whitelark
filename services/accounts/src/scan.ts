@@ -13,13 +13,16 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 /** Shorter could be guessed: then photos are off. */
 const KEY_LENGTH = 32;
 
+/** Whether what people send is looked at first. Whoever runs the copy says so in words if not: a missing key is no answer. */
+export const reviewed = ({ REVIEW }: Env) => REVIEW !== 'off';
+
 /**
- * The bucket and what goes with it, when photos are on. Without a scanner they never are: nobody would look at them. This
+ * The bucket and what goes with it, when photos are on: never without a scanner, unless reviewing is turned off. This
  * holds also where deploy.sh, which checks the same, wasn't used.
  */
 export function photosOf(env: Env) {
   const { PHOTOS, PHOTOS_BUCKET: bucket, PHOTOS_SCANNER_KEY: key = '', ACCOUNTS_DB: db, ACCOUNTS_SECRET: secret } = env;
-  return PHOTOS === 'on' && bucket && key.length >= KEY_LENGTH && db && secret
+  return PHOTOS === 'on' && bucket && (key.length >= KEY_LENGTH || !reviewed(env)) && db && secret
     ? { bucket, key, db, secret }
     : undefined;
 }
@@ -27,7 +30,7 @@ export function photosOf(env: Env) {
 export const scan = new Hono<{ Bindings: Env }>()
   .use(async (c, next) => {
     const on = photosOf(c.env);
-    if (!on) return error(404, 'no photos here');
+    if (!on || !reviewed(c.env)) return error(404, 'no scanner here');
     const given = /^Bearer (.+)$/.exec(c.req.header('Authorization') ?? '')?.[1] ?? '';
     // Compared as hashes: how long that takes says nothing of the key.
     if ((await keyedHash(on.secret, given)) !== (await keyedHash(on.secret, on.key))) {
