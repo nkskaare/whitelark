@@ -247,7 +247,7 @@ The maintainer, 2026-12-28: they are the same thing, so they are handled the sam
 - **An official route weighs as much as a shared one with 50 hearts** (`routeWeight`): the same line on the map, always shown, and it takes no
   place from the shared ones. One without a name stays thinner.
 - **What still differs, on purpose:** shared routes are kept five minutes, not a day (`routesKeptS`), as they may be taken down; they can be reported, and
-  their author has a page. "Shared by users" still turns them off.
+  their author has a page. "Shared by users" still turns them off (the maintainer: keep it).
 
 ## Decisions
 

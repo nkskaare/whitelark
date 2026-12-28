@@ -40,7 +40,7 @@ import {
   isOfficial,
   sharedId,
 } from '@whitelark/core';
-import { TbCube3dSphere, TbPointFilled, TbSearch, TbSettings, TbWifiOff } from 'react-icons/tb';
+import { TbCube3dSphere, TbPointFilled, TbRoute, TbSearch, TbSettings, TbWifiOff } from 'react-icons/tb';
 import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControls } from './map/MapView';
@@ -1647,6 +1647,11 @@ export function App() {
       pages={pages}
     />
   );
+  /** A new route from the picked point: in its card's head, on a phone at the end of the time row. */
+  const drawHere =
+    pointTab && look.layers.routes
+      ? () => addRoute({ ...newRoute(routes.length + 1), points: [{ lat: pick.lat, lon: pick.lon }] }, true)
+      : undefined;
   const pointCard = (p: NonNullable<typeof pick>, pages?: React.ComponentProps<typeof PointCard>['pages']) => (
     <PointCard
       back={back}
@@ -1675,11 +1680,7 @@ export function App() {
           />
         )
       }
-      onDraw={
-        look.layers.routes
-          ? () => addRoute({ ...newRoute(routes.length + 1), points: [{ lat: p.lat, lon: p.lon }] }, true)
-          : undefined
-      }
+      onDraw={drawHere}
       terrainFilter={look.layers.filter ? look.terrainFilter : undefined}
       pages={pages}
     />
@@ -2033,6 +2034,7 @@ export function App() {
               onPlay={setPlaying}
               compact={compact}
               badge={pickDanger}
+              action={narrow && drawHere && <Button small icon={TbRoute} label="Draw route" onClick={drawHere} />}
               step={sunFine ? SUN_STEP : undefined}
               paced={sunFine}
               sun={sunAlong}

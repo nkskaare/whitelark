@@ -225,8 +225,7 @@
   }
   /* Small sheet: the track across the top, then one row: play, the time, the picked point's avalanche danger (when
      there is one) and the legend; nothing else (the picked thing's pages are in the big sheet). The time slider's own
-     box steps aside (display: contents) so its pieces sit in the sheet's grid. The forecast/history mark stays in the
-     big sheet: the hatched track already shows the past. */
+     box steps aside (display: contents) so its pieces sit in the sheet's grid. */
   .footer.min {
     grid-template-columns: auto auto auto minmax(0, 1fr);
     .footer-time,
@@ -253,9 +252,6 @@
       grid-column: 3;
       grid-row: 3;
       align-self: center;
-    }
-    .timebar > .src {
-      display: none;
     }
     .footer-legend {
       grid-column: 4;
