@@ -107,9 +107,9 @@ server, never in the app). Offline first as now: everything works without signin
 ### Descriptions and photos on routes (on your own routes; sharing photos is planned; `docs/PLAN-route-photos.md`)
 
 A longer description, and photos placed along the way by where they were taken. No server keeps photos before there is a scanner
-(`docs/PLAN-photo-scanner.md`).
+(`docs/PLAN-review.md`).
 
-### Sharing routes (built, off until turned on; `docs/PLAN-sharing.md`)
+### Sharing routes (built, off; to be reviewed before others see them; `docs/PLAN-sharing.md`, `docs/PLAN-review.md`)
 
 Share a route of your own for others to find on the map. The hearts it gets add up by your tag and bring badges.
 

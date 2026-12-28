@@ -2,6 +2,8 @@
 
 Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **All five steps are built** ("What step 1
 settled", and 2 to 5), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
+**To change before launch** (the maintainer, 2026-12-28): every shared route is reviewed before others see it (`docs/PLAN-review.md`). What is said
+below of routes that show at once is how it is built now.
 
 Share a route of your own, for anyone to find on the map, open and give a heart. The hearts your routes get add up, and
 bring badges. The aim: **make it worth sharing good routes.** It builds on accounts (`docs/PLAN-accounts.md`), with their
@@ -11,7 +13,7 @@ tag and avatar, and on ready-made routes (`docs/PLAN-routes.md`).
 
 ### Sharing
 
-**Only signed-in users can share.** Signing in is the check: nobody approves routes. "Share" is on the card of a route you made. Without
+**Only signed-in users can share.** Signing in is the check: nobody approves routes (to change, see the top). "Share" is on the card of a route you made. Without
 a tag, picking one is the first step. Then one short form:
 
 - **Name, activity, months, description.** The description's placeholder asks for what helps others: "Where it starts, what to look
@@ -161,6 +163,7 @@ so far ("What step 5 settled").
   takes one off, "Let them share again" all of them. It stops new routes; those already shared stay.
 - **No filter for bad words** (the maintainer, 2026-12-27). Lists and packages were tried: they miss disguises, and refuse ordinary
   words of other languages ("con", "bitte", "slutt") and names of places (Helvete, Regina). Reports and moderators take care of those.
+  The review to come has no word list either: a model that is unsure asks a person.
   Web and e-mail addresses are still refused in a route's text, against adverts.
 - **The daily mail** goes out when someone reports, or opens the app signed in, not at a fixed time. It says only how many.
 - **Not signed in:** ten reports a day per sender, and 20 kept per route.

@@ -113,18 +113,20 @@ A photo tells more than a line: where, when, with what, and who is in it.
 Photos from strangers are the biggest step up in what must be looked after. The maintainer, 2026-12-27: **scanning and moderation are done apart
 from the Worker and the app**, by a program of their own. So the two agree on little, and neither knows how the other works:
 
+**Changed 2026-12-28:** a shared route is reviewed as a whole, with its words, photos and captions (`docs/PLAN-review.md`). What follows holds for photos on people's own routes, which wait
+one by one.
+
 - **Every photo sent to a server starts as `waiting`.** Only the scanner makes it `clear` or `refused`. Nothing else can, and there is no
   time after which a waiting one passes: with the scanner down, photos wait. A refused one is for nobody, its owner included.
-- **Only `clear` photos are ever answered to anyone but their owner.** The Worker checks this on each read, in one place, with a test
-  for each state.
+- **None is ever answered to anyone but its owner.** Shared photos are copies that belong to the shared route, and show only when that is cleared.
 - **The scanner asks, the Worker doesn't call it.** With a key of its own it can list what waits, read a picture and give its verdict, and
   nothing else: not whose it is, nor routes or accounts.
 - **A new picture is a new photo:** a verdict is for the bytes it was given for (their hash goes along), so nothing can be swapped after.
-- **Moderation the same way:** a report on a photo puts it back to `waiting`. What a moderator uses to look at it is not this app.
+- **Reports** are on the shared route, not on a photo by itself.
 - **It can't be turned on without:** `PHOTOS=on` is refused at deploy, as `SHARING=on` is without `MODERATORS`, unless the scanner's
   key is set.
 
-The scanner's own plan is `docs/PLAN-photo-scanner.md`: what to build it from, the law, and what must still change here for it.
+The scanner's own plan is `docs/PLAN-review.md`: what to build it from, the law, and what must still change here for it.
 
 ## Decisions
 
@@ -149,7 +151,7 @@ Each can ship alone.
 4. **Sync of photos.** Off in the cloud.
    - ✅ The server: the bucket, the states and the scanner's way in, the limits, deleting, what is known of them in the export.
    - ✅ The app: sending and fetching, what it says of a photo that waits or was refused, the pictures in "Download my data", `PRIVACY.md`.
-5. **Shared photos:** picking, the cut ends, the reports, the rules and the privacy note. Not live before the scanner and the legal check.
+5. **Shared photos,** as part of the shared route and its review: picking, the cut ends, the rules and the privacy note. Not live before the scanner and the legal check.
 
 ## Not in this plan
 
