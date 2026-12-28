@@ -16,7 +16,7 @@ import shapely
 
 from inputs import UA, download
 
-from .base import Areas, Feature
+from .base import Areas, Box, Feature
 
 HERE = Path(__file__).parent.parent
 CACHE = HERE / "cache" / "dbsn"
@@ -198,7 +198,7 @@ class IgmiAreas:
 
     features = frozenset(TABLES)
 
-    def areas(self, feature: Feature, region: str) -> Areas:
+    def areas(self, feature: Feature, region: str, box: Box) -> Areas:
         files = {f: KEPT / f"{region}-{f.replace(' ', '-')}.wkb" for f in TABLES}
         if not files[feature].exists():
             keep(region.removeprefix("IT-"), files)

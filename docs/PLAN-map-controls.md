@@ -26,16 +26,17 @@ _Decided_: what the user asked for (2026-12-28). _Proposed_: to confirm in the n
   the default. A country with only one kind shows that one.
 - E. _Decided_ (the same day): **we build vector maps for every country, and offer the agency's paper map beside it** where there is one.
   Before, the paper map came first up close. In Austria this changes what most people see: the vector map at every zoom, without the
-  paper map's drawn rock, scree and coloured trails, which are a tap away. Switzerland has no vector map yet (step 6).
+  paper map's drawn rock, scree and coloured trails, which are a tap away. Switzerland's is step 6.
 - F. _Decided_ (the user, 2026-12-28): **all of it is per view**, as opacity is today: the kind of map, colours and looks. Not for the
   device, and not for all views at once.
-- G. _Decided_ (the user, 2026-12-28): **ready looks to start with**: Standard, Winter and Night, High contrast later. No switches or colour pickers yet.
+- G. _Decided_ (the user, 2026-12-28): **ready looks to start with**: Standard, Winter, High contrast and Night. No switches or colour pickers yet.
 - H. _Decided:_ **a view stores a look's name, never colours.** What shows is worked out in three steps, each only over what it has a say in:
   1. the country's own colours, after its paper map (`papers.ts`): that is Standard;
   2. the view's look (`looks.ts`): the same ground, forest, water and contour lines in every country, over the country's own lettering, signs
      and zooms;
   3. the night theme, which lays Night over it while it is on. The view doesn't change, and has no `*` for it.
 - I. **Paper maps are pictures** and can't take a look: Winter leaves them as they are, Night turns their light and dark round, and dims imagery.
+- K. _Decided_ (the user, 2026-12-28): **the paper map is the benchmark** for how a country's vector map should look and what it should hold.
 - J. _Proposed_, for later: a change of one's own is stored as the difference ("forest off", "contour lines: strong"), not as a colour, so
   that it fits every country's map. An exact colour would be for one country.
 
@@ -54,10 +55,10 @@ _Decided_: what the user asked for (2026-12-28). _Proposed_: to confirm in the n
 2. **Done:** Vector or Paper (D, E): `paperMaps` in the view, a second Auto stack `topo-paper` in core (`maps/derive.ts`), so the test that walks the
    borders covers it too. Offline packs hold pictures either way, and are the same.
 3. **Done:** the looks Standard, Winter and Night (G, H, I): `mapLook` in the view.
-4. High contrast.
+4. **Done:** High contrast: white ground, black names, darker and wider contour lines and paths.
 5. Maps of one's own, if wanted (question 2).
-6. **A vector map of Switzerland** (E), from swisstopo's open data, as a plan of its own: which data sets, their size, and what they lack
-   beside the paper map. Ask before the downloads. After it, any new country starts with its vector map.
+6. **A vector map of Switzerland** (E): `PLAN-switzerland-map.md`. One area built; the whole country waits for the go-ahead to download.
+7. **Vector maps as detailed as the paper maps** (K): Austria's rock and scree (`PLAN-austria.md`, "Rock and scree"), then the other countries.
 
 ## Status
 
@@ -65,3 +66,5 @@ _Decided_: what the user asked for (2026-12-28). _Proposed_: to confirm in the n
 - 2026-12-28: steps 2 and 3 built. Tried in a browser at 1280 px: Norway (on a patch of our tiles built for it, as whitelark.app doesn't serve
   Norway's set yet) and Switzerland's paper map in Night, Winter in Italy and Sweden, Night in France, Vector and Paper in Austria. At
   375 px: Norway in Winter and with the Night theme. Not on a real phone.
+- 2026-12-28: High contrast built, Switzerland's vector map for one area (`PLAN-switzerland-map.md`), and Austria's rock and scree for two (`PLAN-austria.md`).
+  Tried in a browser at 1280 to 1400 px: all four looks at Zermatt, High contrast in Norway; at 375 px High contrast at Zermatt. Not on a real phone.

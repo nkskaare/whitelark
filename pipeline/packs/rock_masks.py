@@ -43,11 +43,11 @@ def where_rock_may_lie(region: str, crs: int, box: tuple[float, ...]) -> shapely
     """The masks as one shape in Web Mercator, or None for everywhere. `crs` is a grid in metres, for the margins; the box
     (in degrees) is what is being built."""
     west, south, east, north = box
-    wide = (west - 0.1, south - 0.1, east + 0.1, north + 0.1)  # with room for the tiles at its edge
+    wide = (west - 0.05, south - 0.05, east + 0.05, north + 0.05)  # with room for the tiles at its edge
     near = shapely.box(*Transformer.from_crs(4326, crs, always_xy=True).transform_bounds(*wide))
     parts: dict[str, list[shapely.Geometry]] = {ONLY: [], NEVER: []}
     for m in MASKS:
-        area = areas(m.feature, region, crs)
+        area = areas(m.feature, region, crs, wide)
         if area is None:
             print(f"mask: {m.rule} {m.feature}, left out: no source for {region}", flush=True)
             continue

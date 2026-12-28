@@ -46,6 +46,7 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'igmi-topo',
     'ign-topo',
     'swisstopo',
+    'swisstopo-topo',
     'lantmateriet-topo',
     'kartverket',
     'kartverket-n50',
@@ -252,7 +253,7 @@ test('paper maps preferred: the paper map where a country has one, the vector ma
     ['Galdhøpiggen', 8.31, 61.64, 'kartverket-n50', 'kartverket'],
     ['Aosta', 7.3, 45.7, 'igmi-topo', 'igmi'],
     ['Chamonix', 6.87, 45.92, 'ign-topo', 'ign-topo'],
-    ['Davos', 9.83, 46.8, 'swisstopo', 'swisstopo'],
+    ['Davos', 9.83, 46.8, 'swisstopo-topo', 'swisstopo'],
   ] as const) {
     assert.equal(top('topo', lon, lat), vector, place);
     assert.equal(top('topo-paper', lon, lat), paper, place);

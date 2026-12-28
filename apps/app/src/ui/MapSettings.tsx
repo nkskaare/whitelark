@@ -109,7 +109,9 @@ export function MapSettings(p: MapSettingsProps) {
             onPick={(id) => id && onChange({ mapLook: id })}
           />
           {night && <p className="hint">The Night theme shows the map in Night.</p>}
-          {!night && state.mapLook === 'winter' && <p className="hint">Shows on vector maps only.</p>}
+          {!night && (state.mapLook === 'winter' || state.mapLook === 'contrast') && (
+            <p className="hint">Shows on vector maps only.</p>
+          )}
         </>
       )}
       <h4>Base map colour</h4>

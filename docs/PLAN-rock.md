@@ -1,7 +1,7 @@
 # Plan: drawn rock from LiDAR
 
-Paper maps draw rock by hand: faces, ridges, gullies. Our own vector maps have none, because no agency gives that drawing
-away. This tries to make one from laser-scanned terrain, in the Swiss manner, as a layer of its own over our topo maps.
+Paper maps draw rock by hand: faces, ridges, gullies. Our own vector maps have none, because almost no agency gives that drawing
+away (swisstopo does, and BEV for a few sheets). This tries to make one from laser-scanned terrain, in the Swiss manner, as a layer of its own over our topo maps.
 
 ## Status
 
@@ -13,6 +13,10 @@ away. This tries to make one from laser-scanned terrain, in the Swiss manner, as
 - 2026-12-22: **half the size**, and the builder takes a whole department (the user).
 - 2026-12-22: **Haute-Savoie built**, on this computer only, and rock kept to the agency's bare ground, off its glaciers.
 - 2026-12-22: **two small areas in Jotunheimen**, over our own map of Norway (the user), on this computer only.
+
+- 2026-12-28: **Austria can be drawn**: BEV's 1 m heights, on the bare ground of its Land Cover. Two small areas, Kalkkögel and Reißkofel, on this
+  computer only (`PLAN-austria.md`, "Rock and scree"). In Switzerland swisstopo gives its own rock drawing away, so none is needed there
+  (`PLAN-switzerland-map.md`).
 
 ## How it works
 

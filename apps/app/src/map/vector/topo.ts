@@ -1,7 +1,8 @@
 // Our drawing of a country's topo map from its vector tiles, bottom layer first: Italy's (`igmi-topo`,
 // pipeline/packs/build_igmi_map.py), Sweden's (`lantmateriet-topo`, build_lantmateriet_map.py), Austria's (`bev-topo-14`,
-// build_bev_topo.py), France's (`ign-topo`, build_ign_map.py) and Norway's trial (`kartverket-n50`, build_kartverket_map.py). The tiles name the same things the same way; what a country's data doesn't have
-// is simply not drawn.
+// build_bev_topo.py), France's (`ign-topo`, build_ign_map.py), Switzerland's (`swisstopo-topo`, build_swisstopo_map.py) and
+// Norway's (`kartverket-n50`, build_kartverket_map.py). The tiles name the same things the same way; what a country's data
+// doesn't have is simply not drawn.
 // The colours, the lettering and the zooms names start at are the country's own (papers.ts).
 // Made for reading terrain: contour lines and rock first, a calm ground under them, colour only where it says something.
 // The app's hillshade goes on top. No `glyphs` in the app's style: MapLibre draws labels with the device's own fonts,
@@ -16,7 +17,13 @@ const ITALIC = ['Helvetica Neue Italic', 'Arial Italic', 'sans-serif'];
 const by = (...stops: unknown[]) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
 const kind = (...pairs: (string | string[])[]) => ['match', ['get', 'kind'], ...pairs];
 const is = (...kinds: string[]) => ['in', ['get', 'kind'], ['literal', kinds]];
-const onIce = (ice: string, land: string) => ['case', ['has', 'ice'], ice, land];
+const onIce = (ice: string, land: string, stone?: string) => [
+  'case',
+  ['has', 'ice'],
+  ice,
+  ...(stone && stone !== land ? [['has', 'stone'], stone] : []),
+  land,
+];
 /** The corner the mapmaker placed a name from, where the tiles say so. */
 const corner = ['coalesce', ['get', 'anchor'], 'center'];
 /** A name, with its height under it where the tiles say so. */
@@ -31,6 +38,7 @@ const withHeight = [
 export function topo(source: string, paper: Paper, look: MapLook = 'standard'): LayerSpecification[] {
   const c = coloursOf(paper, look),
     { ice } = c,
+    w = c.wider,
     halo = { 'text-halo-color': c.halo, 'text-halo-width': 1.4 };
   const fill = (layer: string, paint: object, more: object = {}) => ({
     id: layer,
@@ -99,7 +107,7 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
         'rock',
         c.bare.rock,
         'mineral', // bare ground not said to be rock or scree (France)
-        c.bare.mineral,
+        paper.bareDots ? c.stone : c.bare.mineral,
         'scree',
         c.bare.scree,
         'moraine',
@@ -128,6 +136,18 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
       ...fill('ground', { 'fill-pattern': `${c.dots}-${k}` }, { minzoom: 12.5, filter: is(k) }),
       id: `dots-${k}`,
     })),
+    ...(paper.bareDots
+      ? [
+          {
+            ...fill(
+              'ground',
+              { 'fill-pattern': `${c.dots}-grade-2`, 'fill-opacity': 0.8 },
+              { minzoom: 12.5, filter: is('mineral') },
+            ),
+            id: 'dots-mineral',
+          },
+        ]
+      : []),
     line(
       'rock',
       'contour',
@@ -152,6 +172,38 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
       },
       { minzoom: 13, filter: ['has', 'rock'], layout: { 'line-cap': 'butt' } },
     ),
+    // swisstopo's scree, in the grades its tiles have (closest: 15), and the paper maps' own drawing of the rock:
+    // swisstopo's, and BEV's, whose scree is among the strokes.
+    ...(paper.drawnRock
+      ? [
+          { ...fill('scree', { 'fill-color': c.stone, 'fill-antialias': false }, { minzoom: 12 }), id: 'scree-ground' },
+          fill(
+            'scree',
+            {
+              'fill-pattern': [
+                'match',
+                ['get', 'weight'],
+                15,
+                `${c.dots}-grade-3`,
+                10,
+                `${c.dots}-grade-2`,
+                `${c.dots}-grade-1`,
+              ],
+              'fill-opacity': by(12, 0.35, 14, 0.7),
+            },
+            { minzoom: 12 },
+          ),
+          fill(
+            'hachure',
+            {
+              'fill-color': ['match', ['get', 'class'], 2, c.iceHachure, c.hachure],
+              'fill-opacity': by(11, 0.4, 13, 0.75, 16, 0.9),
+              'fill-antialias': false,
+            },
+            { minzoom: 11 },
+          ),
+        ]
+      : []),
     line(
       'crevasse',
       'crevasse',
@@ -163,9 +215,9 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
       'contour',
       'contour',
       {
-        'line-color': onIce(ice.contour, c.contour),
+        'line-color': onIce(ice.contour, c.contour, c.stoneContour[0]),
         'line-opacity': by(12, 0.45, 13, 0.55, 15, 0.8),
-        'line-width': by(12, 0.4, 13, 0.5, 16, 1.1),
+        'line-width': by(12, 0.4 * w, 13, 0.5 * w, 16, 1.1 * w),
       },
       {
         minzoom: paper.contourFrom,
@@ -177,9 +229,9 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
       'contour-fine',
       'contour',
       {
-        'line-color': onIce(ice.contour, c.contour),
+        'line-color': onIce(ice.contour, c.contour, c.stoneContour[0]),
         'line-opacity': by(14.5, 0.25, 16, 0.6),
-        'line-width': by(14.5, 0.35, 17, 0.8),
+        'line-width': by(14.5, 0.35 * w, 17, 0.8 * w),
       },
       { minzoom: 14.5, filter: ['has', 'fine'] },
     ),
@@ -189,9 +241,9 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
             'contour-finest',
             'contour',
             {
-              'line-color': onIce(ice.contour, c.contour),
+              'line-color': onIce(ice.contour, c.contour, c.stoneContour[0]),
               'line-opacity': by(15.3, 0.2, 16.5, 0.5),
-              'line-width': by(15.3, 0.3, 17, 0.7),
+              'line-width': by(15.3, 0.3 * w, 17, 0.7 * w),
             },
             { minzoom: 15.3, filter: ['has', 'finest'] },
           ),
@@ -201,9 +253,9 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
       'contour-index',
       'contour',
       {
-        'line-color': onIce(ice.contourIndex, c.contourIndex),
+        'line-color': onIce(ice.contourIndex, c.contourIndex, c.stoneContour[1]),
         'line-opacity': by(10, 0.35, 11, 0.45, 14, 0.9),
-        'line-width': by(10, 0.3, 11, 0.4, 14, 1.1, 17, 2),
+        'line-width': by(10, 0.3 * w, 11, 0.4 * w, 14, 1.1 * w, 17, 2 * w),
       },
       { minzoom: 10, filter: ['has', 'index'] },
     ),
@@ -315,7 +367,7 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
     line(
       'track',
       'path',
-      { 'line-color': c.track, 'line-width': by(12, 0.6, 16, 1.8), 'line-dasharray': [6, 2] },
+      { 'line-color': c.track, 'line-width': by(12, 0.6 * w, 16, 1.8 * w), 'line-dasharray': [6, 2] },
       {
         minzoom: 12,
         filter: is('track'),
@@ -324,7 +376,7 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
     line(
       'path',
       'path',
-      { 'line-color': c.path, 'line-width': by(12, 0.5, 16, 1.6), 'line-dasharray': [3, 2] },
+      { 'line-color': c.path, 'line-width': by(12, 0.5 * w, 16, 1.6 * w), 'line-dasharray': [3, 2] },
       {
         minzoom: 12.5,
         filter: is('path', 'ferrata'),
@@ -350,7 +402,7 @@ export function topo(source: string, paper: Paper, look: MapLook = 'standard'): 
     line(
       'trail',
       'path',
-      { 'line-color': c.trail, 'line-width': by(9, 0.6, 11, 0.8, 16, 2.4), 'line-dasharray': [3, 1.5] },
+      { 'line-color': c.trail, 'line-width': by(9, 0.6 * w, 11, 0.8 * w, 16, 2.4 * w), 'line-dasharray': [3, 1.5] },
       { minzoom: 9, filter: is('trail') },
     ),
     label('winter-cross', 'path', '×', {

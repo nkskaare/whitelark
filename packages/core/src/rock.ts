@@ -20,6 +20,20 @@ export const ROCK: RockArea[] = [
     tiles: { tileset: 'rock-haute-savoie', vector: true, tileSize: 512, minzoom: 13, maxzoom: 16 },
   },
   {
+    id: 'kalkkoegel',
+    name: 'Kalkkögel',
+    bounds: { south: 47.1, west: 11.21, north: 47.17, east: 11.34 },
+    attribution: 'Rock by Whitelark, based on ALS DTM and Land Cover © BEV (CC BY 4.0)',
+    tiles: { tileset: 'rock-kalkkoegel', vector: true, tileSize: 512, minzoom: 13, maxzoom: 16 },
+  },
+  {
+    id: 'reisskofel',
+    name: 'Reißkofel',
+    bounds: { south: 46.655, west: 13.09, north: 46.715, east: 13.22 },
+    attribution: 'Rock by Whitelark, based on ALS DTM and Land Cover © BEV (CC BY 4.0)',
+    tiles: { tileset: 'rock-reisskofel', vector: true, tileSize: 512, minzoom: 13, maxzoom: 16 },
+  },
+  {
     id: 'galdhopiggen',
     name: 'Galdhøpiggen',
     bounds: { south: 61.6, west: 8.2, north: 61.675, east: 8.4 },

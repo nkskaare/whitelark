@@ -20,7 +20,7 @@ import shapely
 
 from inputs import download
 
-from .base import Areas, Feature, Heights
+from .base import Areas, Box, Feature, Heights
 
 HERE = Path(__file__).parent.parent
 CACHE = HERE / "cache" / "ign"
@@ -152,7 +152,7 @@ def bare_ground(department: str) -> shapely.Geometry:
 class IgnAreas:
     features = frozenset({Feature.OUTLINE, Feature.BARE_GROUND, Feature.GLACIER})
 
-    def areas(self, feature: Feature, region: str) -> Areas:
+    def areas(self, feature: Feature, region: str, box: Box) -> Areas:
         department = region.removeprefix("FR-")
         match feature:
             case Feature.OUTLINE:

@@ -106,6 +106,7 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
 
 ## Status
 
+- 2026-12-28: **rock, scree and marked trails for the vector map**, two small areas built ("Rock and scree" at the end).
 - 2026-12-18: sources checked live (table above), plan written.
 - 2026-12-18: decisions A–G confirmed; ÖK 50 checked (not open). Contour lines become a feature of their own (`docs/PLAN-contours.md`). Next: step 1.
 - 2026-12-18: BEV's KM50-R (the ÖK 50 as data) found free under CC BY 4.0: 63 GeoTIFFs, about 40 GB. D revised:
@@ -283,3 +284,34 @@ once whether we have the vector set, and skips the pictures if so (`tileUnder` i
 
 **What the pictures are for:** `bev-oek` shows up close in Auto, offline packs hold it (pictures only), and it shows where
 our set can't be reached. basemap.at alone would leave packs without contour lines.
+
+## Rock and scree (2026-12-28)
+
+The user: see whether open vector data can tell where rock and scree are, and bring the vector map up to the paper map's detail. Two sources
+were found, both BEV's and CC BY 4.0. `build_bev_topo.py` now takes both, at zooms 13 and 14.
+
+**1. The new 1:50 000, sheet by sheet (KM50-V): the paper map's own drawing.** Rock strokes and scree dots as shapes, and the marked trails.
+Ten sheets are out, in the south and the east; the high mountains of Tirol, Salzburg and Vorarlberg are not among them. Beside the
+paper map at the Reißkofel the rock is the same stroke for stroke. New sheets go in `SHEETS` in `sources/bev.py`.
+
+**2. Land Cover: bare ground for the whole country.** A 20 cm raster from aerial photos and laser scans, 2021 to 2024. One class is ground
+without plants: rock and scree, but also ploughed fields and asphalt. It is 58 GB, so it is read over the network, only where it is
+needed and at 1.6 m. Measured on sheet 1320-1, against its drawn rock:
+
+| Question                                        | Answer                                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| How much of the drawn rock lies on bare ground? | 58 %; 23 % on low plants and 17 % on trees and bushes                                                                                       |
+| How to leave out fields and asphalt?            | Keep to within 1 km of the 1:250 000's rock areas: that has 96 % of the drawn rock on bare ground, and 10 of the 56 km² of flat bare ground |
+| Can steepness then tell rock from scree?        | Only roughly. Of bare ground over 45°, 70 % is drawn as rock, but that finds a third of all of it. At 30 to 35° it is 19 %                  |
+
+So the map says "bare ground" with light dots, as the paper map dots scree, and doesn't claim to know which is which. Glaciers are taken out, by the
+landscape model.
+
+**A rock drawing of our own is possible with it** (`PLAN-rock.md`): bare ground as the mask, and BEV's 1 m laser-scanned heights (ALS DTM), also open and read
+by the box. Tried at the Kalkkögel and at the Reißkofel, where BEV's own drawing is there to compare with. It stays a trial behind its switch. At the
+Kalkkögel the faces, gullies and ledges stand where the paper map has them (by eye), 2.6 MB for 10 × 8 km.
+
+**Still missing** beside the paper map, outside the ten sheets: marked trails and their numbers, spot heights and fences.
+
+**To build the whole country** the builder downloads about 4 GB again (landscape model, buildings, forest, contour lines, the sheets) and reads Land Cover
+over the mountains. The set's name stays: older apps don't draw the new layers.

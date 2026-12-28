@@ -94,11 +94,21 @@ uv run border.py kartverket-n50 NO-KV cache/norway.geojson
 The app shows no other map inside a set's outline, so the outline is cut from the set's own ground. Run it again when a
 new build moves the border, then `packages/core/scripts/outlines.ts` (its header has the commands).
 
+## Switzerland (`swisstopo-topo`)
+
+```bash
+uv run build_swisstopo_map.py --bbox 7.64 45.95 7.78 46.02   # a try: Zermatt, tile by tile from swisstopo's server
+uv run build_swisstopo_map.py --fetch                        # all of it: 2.5 GB downloaded once
+```
+
+Goes through swisstopo's own vector tiles one by one (`docs/PLAN-switzerland-map.md`), zooms 4 to 14.
+
 ## Drawn rock, a trial (`rock-<area>`)
 
 ```bash
 uv run build_rock.py aravis                # a try, 10 x 8 km: 0.5 GB of heights, 4 minutes to fetch and 4 to draw
 uv run build_rock.py haute-savoie --tidy   # a department: 15 GB of heights, some hours
+uv run build_rock.py kalkkoegel            # Austria, 10 x 8 km; so is reisskofel
 uv run build_rock.py hurrungane            # Jotunheimen, 10 x 8 km; so is galdhopiggen
 ```
 

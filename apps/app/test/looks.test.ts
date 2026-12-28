@@ -11,7 +11,7 @@ test('a look changes no layer, filter, zoom or lettering, so a change of look ne
   for (const [name, paper] of PAPERS) {
     const shape = (look: MapLook) =>
       topo('s', paper, look).map(({ paint, ...l }) => ({ ...l, paint: Object.keys(paint ?? {}) }));
-    for (const look of ['winter', 'night'] as const)
+    for (const look of ['winter', 'contrast', 'night'] as const)
       assert.deepEqual(shape(look), shape('standard'), `${name} ${look}`);
   }
 });
@@ -21,7 +21,7 @@ test('Night leaves none of the light map: no pale ground, no dark name', () => {
   const colours = (v: unknown) => JSON.stringify(v ?? '').match(/#[0-9a-f]{6}/gi) ?? [];
   for (const [name, paper] of PAPERS)
     for (const l of topo('s', paper, 'night')) {
-      if (l.type === 'fill' && l.id !== 'building')
+      if (l.type === 'fill' && !['building', 'hachure'].includes(l.id))
         for (const c of colours(l.paint?.['fill-color'])) assert.ok(light(c) < 70, `${name} ${l.id}: ${c}`);
       if (l.type === 'symbol')
         for (const c of colours(l.paint?.['text-color'])) assert.ok(light(c) > 130, `${name} ${l.id}: ${c}`);

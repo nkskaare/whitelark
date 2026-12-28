@@ -2,7 +2,7 @@
 // MapLibre has only for pictures (opacity, brightness, saturation) are worked into the colours here.
 import type { LayerSpecification } from 'maplibre-gl';
 import type { MapLook } from './looks';
-import { BEV, IGMI, IGN, KARTVERKET, LANTMATERIET, type Paper } from './papers';
+import { BEV, IGMI, IGN, KARTVERKET, LANTMATERIET, SWISSTOPO, type Paper } from './papers';
 import { topo } from './topo';
 
 /** How each vector tile set is drawn, by its name. */
@@ -12,6 +12,7 @@ const PAPERS: Record<string, Paper> = {
   'ign-topo': IGN,
   'kartverket-n50': KARTVERKET,
   'lantmateriet-topo': LANTMATERIET,
+  'swisstopo-topo': SWISSTOPO,
 };
 
 const NAMES_OVER = new Set(Object.entries(PAPERS).flatMap(([id, paper]) => (paper.namesOver ? [id] : [])));

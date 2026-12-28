@@ -31,6 +31,12 @@ export interface Paper {
   /** The closely built middle of a town; parks, sports grounds and ski slopes. Else pale. */
   city?: string;
   green?: string;
+  /** Contour lines on rock and scree (ordinary, index), where the tiles say so (`stone`); else as on other land. */
+  stoneContour?: [string, string];
+  /** The country's rock is drawn, stroke by stroke (the tiles' `hachure`). */
+  drawnRock?: true;
+  /** Bare ground not said to be rock or scree gets light dots, as the country's paper map dots its scree. */
+  bareDots?: true;
   /** The zoom the ordinary contour lines start at. */
   contourFrom: number;
   /** The zooms names and huts start at (the tiles say from which zoom each one is there). */
@@ -101,13 +107,15 @@ export const BEV: Paper = {
   water: '#b5dcf2',
   waterLine: '#3f97cc',
   waterName: '#1f6fa5',
-  contour: '#b98a5c',
-  contourIndex: '#a06c3c',
+  contour: '#c8803f',
+  contourIndex: '#b0641f',
   contourFrom: 11,
   from: { peak: 9, village: 10, river: 10, hut: 11, lift: 11 },
   summitDot: true,
   namesOver: true,
   marsh: 'marsh',
+  drawnRock: true, // where the new 1:50 000's sheets have it
+  bareDots: true,
   road: { motorway: '#d8432f', main: '#f0a04a', other: '#ffe27a', edge: '#8a7f70', mainEdge: '#8f3a22' },
   trail: '#c0342b',
   terrainName: '#6a5a48',
@@ -172,5 +180,32 @@ export const KARTVERKET: Paper = {
   road: { motorway: '#d3141c', main: '#d3141c', other: '#ffffff', edge: '#6d6a66', mainEdge: '#a30f16' },
   trail: '#c4161e',
   terrainName: '#1a1a1a',
+  italic: false,
+};
+
+/** After swisstopo's national map: white ground, brown contour lines that turn grey on rock and scree, blue ones on ice, its
+ *  own drawing of the rock, red main roads and yellow others. */
+export const SWISSTOPO: Paper = {
+  land: '#fffdf1',
+  wood: { far: ['#c3e0ae', '#cbe5b8', '#d8ebc9'], near: ['#d3e9c4', '#d9ecce', '#e4f1da'] },
+  water: '#c3e4f6',
+  waterLine: '#2f8fc9',
+  waterName: '#1b6aa8',
+  ice: { fill: '#eef8fd', contour: '#5fb0dd', contourIndex: '#3594cb' },
+  contour: '#bd8a50',
+  contourIndex: '#a06c30',
+  stoneContour: ['#65615d', '#3f3c39'],
+  drawnRock: true,
+  park: '#4f9a5b',
+  tunnel: '#e0a39a',
+  contourFrom: 12,
+  from: { peak: 10, village: 10, river: 12, hut: 12, lift: 11 },
+  summitDot: true,
+  namesOver: true,
+  namesFirst: true,
+  marsh: 'marsh',
+  road: { motorway: '#e2703a', main: '#e8574a', other: '#ffe98f', edge: '#6d6a66', mainEdge: '#8f2f26' },
+  trail: '#c4161e',
+  terrainName: '#3f3c39',
   italic: false,
 };

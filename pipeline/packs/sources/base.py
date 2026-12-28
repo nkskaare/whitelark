@@ -3,11 +3,15 @@ the only place that knows its services, files and codes; __init__.py finds the r
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
+import numpy as np
 import shapely
+
+Box = tuple[float, float, float, float]  # west, south, east, north
 
 
 class Feature(StrEnum):
@@ -31,16 +35,18 @@ class Areas:
 class AreaSource(Protocol):
     features: frozenset[Feature]
 
-    def areas(self, feature: Feature, region: str) -> Areas:
-        """All of a feature in a region, by its ISO 3166-2 code (FR-74, IT-BZ)."""
+    def areas(self, feature: Feature, region: str, box: Box) -> Areas:
+        """All of a feature in a region, by its ISO 3166-2 code (FR-74, IT-BZ), or only what is in the box (in degrees)
+        where the data is too fine to be read whole."""
         ...
 
 
 @dataclass(frozen=True)
 class Heights:
-    """A height service that gives any box as raw 32-bit floats, north first."""
+    """Heights for any box: from a service that gives raw 32-bit floats, north first (`url`), or read from files (`read`)."""
 
     crs: int
-    url: str  # with {0} to {3} for west, south, east and north, and {size} for the cells along a side
+    url: str | None  # with {0} to {3} for west, south, east and north, and {size} for the cells along a side
     credit: str
     licence: str
+    read: Callable[[Box, int], np.ndarray] | None = None  # the box in the grid's metres and the cells along a side

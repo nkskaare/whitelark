@@ -3,11 +3,16 @@
 // or how things are lettered, so changing it needs no new tiles. Colours are `#rrggbb` (look.ts).
 import type { Paper } from './papers';
 
-export type MapLook = 'standard' | 'winter' | 'night';
+export type MapLook = 'standard' | 'winter' | 'contrast' | 'night';
 
 export const MAP_LOOKS: { id: MapLook; name: string; note: string }[] = [
   { id: 'standard', name: 'Standard', note: "Each country's own colours" },
   { id: 'winter', name: 'Winter', note: 'Snow-white ground, winter routes stand out. Vector maps only' },
+  {
+    id: 'contrast',
+    name: 'High contrast',
+    note: 'For strong sun: white ground, dark lines and names. Vector maps only',
+  },
   { id: 'night', name: 'Night', note: 'A dark map' },
 ];
 
@@ -30,6 +35,11 @@ const SHARED = {
   bare: { rock: '#d9d6d1', mineral: '#e0ddd8', scree: '#e6e3dd', moraine: '#ece9e2' },
   /** The pictures of scree and moraine dots, before their kind (patterns.ts). */
   dots: 'dots',
+  /** The ground under dots, where the country's paper map has dots on white (Switzerland, Austria). */
+  stone: '#f4f4f3',
+  /** Rock drawn stroke by stroke (Switzerland, Austria), on land and on ice. */
+  hachure: '#2b2826',
+  iceHachure: '#1985c8',
   /** The ticks of drawn rock on the contour lines. */
   rockTicks: '#3d3833',
   scarp: '#6f6a64',
@@ -46,6 +56,8 @@ const SHARED = {
   winterWidth: [0.6, 1.4] as [number, number],
   power: '#8a827a',
   lift: '#2b2b2b',
+  /** Contour lines, paths and trails this much wider than their usual width. */
+  wider: 1,
   /** Heights: on the contour lines (on land, on ice), and of single points. */
   contourName: '#7d4f25',
   iceContourName: '#2f76a6',
@@ -75,7 +87,7 @@ type OfPaper = Pick<
   | 'trail'
   | 'terrainName'
 > &
-  Required<Pick<Paper, 'park' | 'tunnel'>> & {
+  Required<Pick<Paper, 'park' | 'tunnel' | 'stoneContour'>> & {
     /** Higher ground when zoomed out, by its place in the paper's `heights`; none: the land's. */
     heights: string[];
   };
@@ -96,12 +108,65 @@ const WINTER: Partial<Colours> = {
   marsh: 'marsh-winter',
   contour: '#7d8897',
   contourIndex: '#5a6675',
+  stone: '#f3f5f8',
+  stoneContour: ['#8d939c', '#666d78'],
   contourName: '#4f5965',
   track: '#8f8a84',
   path: '#a39d98',
   trail: '#c99a9a',
   winter: '#0b4fd6',
   winterWidth: [1.4, 3.2],
+};
+
+/** For strong sun: white ground, pale areas, and everything one reads or follows dark and a little stronger. */
+const CONTRAST: Partial<Colours> = {
+  land: '#ffffff',
+  heights: [],
+  wood: { far: ['#bfe3ac', '#c9e8b8', '#d6eec8'], near: ['#d2ecc4', '#daf0cd', '#e4f5da'] },
+  water: '#9fd4f5',
+  waterLine: '#0068a8',
+  waterName: '#004a80',
+  ice: { fill: '#e2f3fd', contour: '#1f7fb5', contourIndex: '#005a91' },
+  iceEdge: '#1f7fb5',
+  crevasse: '#005a91',
+  farm: '#ffffff',
+  built: '#ecdccf',
+  city: '#dfc9b8',
+  green: '#dff0c8',
+  bare: { rock: '#d6d6d6', mineral: '#e2e2e2', scree: '#ebebeb', moraine: '#f3f3f3' },
+  dots: 'dots-dark',
+  rockTicks: '#000000',
+  contour: '#8a4b12',
+  contourIndex: '#5f2f05',
+  stone: '#ffffff',
+  stoneContour: ['#4a4a4a', '#000000'],
+  hachure: '#000000',
+  iceHachure: '#005a91',
+  contourName: '#5f2f05',
+  iceContourName: '#004a80',
+  scarp: '#3a3a3a',
+  barrier: '#000000',
+  building: '#2b2b2b',
+  dam: '#000000',
+  rail: '#000000',
+  bridge: '#000000',
+  road: { motorway: '#c4000f', main: '#e8590c', other: '#ffe14d', edge: '#000000', mainEdge: '#000000' },
+  track: '#000000',
+  path: '#000000',
+  trail: '#c4000f',
+  boat: '#004a80',
+  winter: '#7a007a',
+  winterWidth: [1, 2.4],
+  power: '#5a5a5a',
+  lift: '#000000',
+  spot: '#000000',
+  name: '#000000',
+  hamletName: '#000000',
+  passName: '#3a2a1a',
+  noteName: '#3a3a3a',
+  hutName: '#8f0010',
+  terrainName: '#000000',
+  wider: 1.35,
 };
 
 /** Dark ground, light names, lines just strong enough. Every colour is said: a light one left over would shine. */
@@ -128,6 +193,10 @@ const NIGHT: Colours = {
   rockTicks: '#a8a096',
   contour: '#8a6e4e',
   contourIndex: '#b8925f',
+  stone: '#2b2a29',
+  stoneContour: ['#77736d', '#9f9a92'],
+  hachure: '#b5aea4',
+  iceHachure: '#6aa6c6',
   contourName: '#c9a77a',
   iceContourName: '#8cc7e6',
   scarp: '#8f7a5e',
@@ -155,9 +224,10 @@ const NIGHT: Colours = {
   hutName: '#ffb1a4',
   terrainName: '#e3ded3',
   euroRoad: { text: '#ffffff', edge: '#1f7a3f' },
+  wider: 1,
 };
 
-const LOOKS: Record<MapLook, Partial<Colours>> = { standard: {}, winter: WINTER, night: NIGHT };
+const LOOKS: Record<MapLook, Partial<Colours>> = { standard: {}, winter: WINTER, contrast: CONTRAST, night: NIGHT };
 
 /** A country's drawing in a look: the look's colours over its own, over the shared ones. */
 export function coloursOf(paper: Paper, look: MapLook): Colours {
@@ -165,6 +235,7 @@ export function coloursOf(paper: Paper, look: MapLook): Colours {
     ...SHARED,
     park: paper.land,
     tunnel: paper.land,
+    stoneContour: [paper.contour, paper.contourIndex] as [string, string],
     ...paper,
     heights: paper.heights?.map(([, c]) => c) ?? [],
   };
@@ -175,6 +246,7 @@ export function coloursOf(paper: Paper, look: MapLook): Colours {
 export const SHADE: Record<MapLook, { shadow: string; highlight: string; accent: string; background: string }> = {
   standard: { shadow: '#000000', highlight: '#ffffff', accent: '#000000', background: '#ffffff' },
   winter: { shadow: '#3d5a80', highlight: '#ffffff', accent: '#3d5a80', background: '#ffffff' },
+  contrast: { shadow: '#000000', highlight: '#ffffff', accent: '#000000', background: '#ffffff' },
   night: { shadow: '#000000', highlight: '#5b6672', accent: '#000000', background: NIGHT.land },
 };
 

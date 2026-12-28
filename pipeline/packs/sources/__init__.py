@@ -8,27 +8,31 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-from . import igmi, ign, kartverket
-from .base import Areas, AreaSource, Feature, Heights
+from . import bev, igmi, ign, kartverket
+from .base import Areas, AreaSource, Box, Feature, Heights
 
-__all__ = ["Areas", "Feature", "Heights", "areas", "heights"]
+__all__ = ["Areas", "Box", "Feature", "Heights", "areas", "heights"]
 
 # By the country a region's code starts with.
 AREAS: dict[str, AreaSource] = {
+    "AT": bev.BevAreas(),
     "FR": ign.IgnAreas(),
     "IT": igmi.IgmiAreas(),
     "NO": kartverket.KartverketAreas(),
 }
-HEIGHTS: dict[str, Heights] = {"FR": ign.HEIGHTS, "NO": kartverket.HEIGHTS}
+HEIGHTS: dict[str, Heights] = {"AT": bev.HEIGHTS, "FR": ign.HEIGHTS, "NO": kartverket.HEIGHTS}
 
 
-def areas(feature: Feature, region: str, crs: int) -> shapely.Geometry | None:
-    """A feature's areas in a region, in the grid asked for. None: no source has it there, which isn't the same as an
+WORLD: Box = (-180, -85, 180, 85)
+
+
+def areas(feature: Feature, region: str, crs: int, box: Box = WORLD) -> shapely.Geometry | None:
+    """A feature's areas in a region, in the grid asked for; what is outside the box (in degrees) may be missing. None: no source has it there, which isn't the same as an
     empty shape (there is none of it)."""
     source = AREAS.get(region.split("-")[0])
     if source is None or feature not in source.features:
         return None
-    found = source.areas(feature, region)
+    found = source.areas(feature, region, box)
     if found.crs == crs:
         return found.shape
     to = Transformer.from_crs(found.crs, crs, always_xy=True)

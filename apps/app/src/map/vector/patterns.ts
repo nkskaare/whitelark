@@ -6,13 +6,28 @@ import { SIGNS } from './signs';
 
 /** Dots on the dark ground of the Night look. */
 const LIGHT = 'rgba(190,182,170,0.5)';
+/** Dots of the High contrast look. */
+const DARK = 'rgba(0,0,0,0.9)';
 /** Each pattern: the picture's side in screen pixels, how many dots, and their radius from and to. */
 const DOTS: Record<string, { side: number; count: number; radius: [number, number]; color?: string }> = {
   'dots-scree': { side: 96, count: 64, radius: [0.6, 1.1] },
   'dots-moraine': { side: 96, count: 49, radius: [0.9, 1.7] },
+  'dots-dark-scree': { side: 96, count: 64, radius: [0.7, 1.2], color: DARK },
+  'dots-dark-moraine': { side: 96, count: 49, radius: [1, 1.8], color: DARK },
   'dots-light-scree': { side: 96, count: 64, radius: [0.6, 1.1], color: LIGHT },
   'dots-light-moraine': { side: 96, count: 49, radius: [0.9, 1.7], color: LIGHT },
 };
+// Scree in three grades, as on the Swiss map: fine and close, so that it reads as a tone.
+for (const [look, color] of [
+  ['dots', 'rgba(45,42,40,0.8)'],
+  ['dots-dark', DARK],
+  ['dots-light', LIGHT],
+])
+  Object.assign(DOTS, {
+    [`${look}-grade-1`]: { side: 128, count: 400, radius: [0.45, 0.75], color },
+    [`${look}-grade-2`]: { side: 128, count: 625, radius: [0.5, 0.85], color },
+    [`${look}-grade-3`]: { side: 128, count: 900, radius: [0.55, 0.95], color },
+  });
 const RATIO = 2;
 
 function draw({ side, count, radius, color = 'rgba(74,69,64,0.75)' }: (typeof DOTS)[string]): ImageData {

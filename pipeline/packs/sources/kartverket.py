@@ -15,7 +15,7 @@ import shapely
 
 from inputs import download
 
-from .base import Areas, Feature, Heights
+from .base import Areas, Box, Feature, Heights
 
 CACHE = Path(__file__).parent.parent / "cache" / "kartverket"
 UTM33 = 25833
@@ -106,5 +106,5 @@ def ground(county: str, kind: str) -> shapely.Geometry:
 class KartverketAreas:
     features = frozenset(KINDS)
 
-    def areas(self, feature: Feature, region: str) -> Areas:
+    def areas(self, feature: Feature, region: str, box: Box) -> Areas:
         return Areas(UTM33, ground(region.removeprefix("NO-"), KINDS[feature]))

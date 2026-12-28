@@ -75,6 +75,8 @@ CONTRAST = 0.12  # the least step in tone over a skeleton line
 AREAS: dict[str, tuple[str, tuple[float, ...] | None]] = {
     "aravis": ("FR-74", (6.505, 45.905, 6.605, 45.995)),
     "haute-savoie": ("FR-74", None),
+    "kalkkoegel": ("AT-7", (11.21, 47.1, 11.34, 47.17)),
+    "reisskofel": ("AT-2", (13.09, 46.655, 13.22, 46.715)),
     "galdhopiggen": ("NO-34", (8.2, 61.6, 8.4, 61.675)),
     "hurrungane": ("NO-46", (7.78, 61.425, 7.96, 61.495)),
 }
@@ -108,16 +110,24 @@ def keep(out: Path, values: np.ndarray) -> None:
     part.rename(out)
 
 
+def look_up(source: Heights, box: tuple[int, int, int, int], size: int) -> np.ndarray:
+    """The heights in a box, north first; no data where there is none."""
+    if source.read:
+        z = source.read(box, size)
+    else:
+        data = ask(source.url.format(*box, size=size))
+        if len(data) < size * size * 4:
+            raise RuntimeError(f"no heights for {box}: {data[:200]!r}")
+        z = np.frombuffer(data, "<f4", size * size).reshape(size, size)
+    return np.where(z < -500, np.nan, z)
+
+
 def fetch(source: Heights, folder: Path, at: tuple[int, int]) -> None:
     """A sheet's heights, by its south-west corner; kept."""
     x, y = at
     out = folder / f"{x}_{y}.npy"
     if not out.exists():
-        data = ask(source.url.format(x, y, x + SHEET, y + SHEET, size=SHEET))
-        if len(data) < SHEET * SHEET * 4:
-            raise RuntimeError(f"no heights for {at}: {data[:200]!r}")
-        z = np.frombuffer(data, "<f4", SHEET * SHEET).reshape(SHEET, SHEET)
-        keep(out, np.where(z < -500, np.nan, z))
+        keep(out, look_up(source, (x, y, x + SHEET, y + SHEET), SHEET))
 
 
 def with_margin(folder: Path, at: tuple[int, int], cell: int) -> np.ndarray:
@@ -716,11 +726,8 @@ def worth_drawing(source: Heights, outline: shapely.Geometry) -> list[tuple[int,
 
     def look(corner: tuple[int, int]) -> list[tuple[int, int]]:
         x, y = corner
-        data = ask(source.url.format(x, y, x + n * SHEET, y + n * SHEET, size=n * of))
-        if len(data) < (n * of) ** 2 * 4:
-            raise RuntimeError(f"no heights for {corner}: {data[:200]!r}")
-        z = np.frombuffer(data, "<f4", (n * of) ** 2).reshape(n * of, n * of)[::-1]
-        gy, gx = np.gradient(np.where(z < -500, np.nan, z), LOOK)
+        z = look_up(source, (x, y, x + n * SHEET, y + n * SHEET), n * of)[::-1]
+        gy, gx = np.gradient(z, LOOK)
         steep = np.hypot(gx, gy) > math.tan(math.radians(LOOK_STEEP))
         many = steep.reshape(n, of, n, of).sum((1, 3)) >= LOOK_LEAST
         return [(x + int(i) * SHEET, y + int(j) * SHEET) for j, i in np.argwhere(many)]

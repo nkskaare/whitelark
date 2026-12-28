@@ -31,6 +31,9 @@ test('tilesets: BEV is a prebuilt tile set', () => {
     'rock-galdhopiggen',
     'rock-haute-savoie',
     'rock-hurrungane',
+    'rock-kalkkoegel',
+    'rock-reisskofel',
+    'swisstopo-topo',
   ]);
   assert.equal(tilesetKey('bev-oek'), 'tilesets/bev-oek.pmtiles');
   assert.equal(

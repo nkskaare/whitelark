@@ -14,6 +14,7 @@ import { Kartverket } from './norway/kartverket';
 import { KartverketData } from './norway/kartverket-data';
 import { Lantmateriet } from './sweden/lantmateriet';
 import { Swisstopo } from './switzerland/swisstopo';
+import { SwisstopoData } from './switzerland/swisstopo-data';
 import { SwisstopoOrtho } from './switzerland/swisstopo-ortho';
 import type { MapClass, MapSource, MapKeys } from './types';
 
@@ -21,6 +22,7 @@ export const MAP_CLASSES: MapClass[] = [
   KartverketData, // our own drawing of Norway, over Kartverket's own map, which shows on Svalbard and where ours is missing
   Kartverket,
   Lantmateriet, // our own drawing of its data, under Kartverket, which is empty past Norway
+  SwisstopoData, // our own drawing of swisstopo's data, over swisstopo's own map
   Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   IgnData, // our own drawing of France
   IgnOrtho, // the photos, of all of France

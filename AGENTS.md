@@ -167,7 +167,7 @@ The maintainer's rule (2026-12-28, `docs/PLAN-map-controls.md`; before, the pape
 
 1. **A vector map at every zoom**, which we build from the mapping agency's open data (`pipeline/packs`) and draw in the app
    (`apps/app/src/map/vector/`): sharp at every zoom, no logos, small to send, and it can change look (Winter, Night). It is what
-   the app shows unless a view prefers paper maps. Switzerland has none yet.
+   the app shows unless a view prefers paper maps. Switzerland's is built for one area so far (`docs/PLAN-switzerland-map.md`).
 2. **The agency's traditional paper map beside it**, if it is open data and its terms let us use it (host it, and keep it on a
    device for packs). It holds what vector data usually lacks: drawn rock and cliffs, and small features of the terrain.
    Switzerland (swisstopo), Austria (BEV, from zoom 13), Norway (Kartverket) and Italy (IGMI's web map) have one. France's (IGN's SCAN
@@ -180,7 +180,7 @@ For the vector maps:
   huts, springs, crosses, spot heights). Leave out what it lacks: don't trace it from pictures, work it out from the
   terrain or fill it in from OpenStreetMap. All three were tried and dropped: OpenStreetMap's cliffs lay round flat ground
   by lakes. A gap is better than a wrong cliff.
-- **Style it after the country's paper map** (`papers.ts`): people know its colours and signs.
+- **The country's paper map is the benchmark** (`papers.ts`): people know its colours and signs, and ours should hold as much. Compare them side by side.
 - **Say in the country's plan** (`docs/PLAN-<country>.md`) which maps were looked at, their licences, and what ours lacks.
 - **Try one region first**, look at it in the browser beside the paper map, then build the country. Ask the maintainer
   before downloads over 1 GB and before any upload to the live bucket. Don't keep the downloads.
