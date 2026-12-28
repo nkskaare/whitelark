@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-from . import bev, igmi, ign, kartverket
+from . import bev, igmi, ign, kartverket, swisstopo
 from .base import Areas, AreaSource, Box, Feature, Heights
 
 __all__ = ["Areas", "Box", "Feature", "Heights", "areas", "heights"]
@@ -20,7 +20,12 @@ AREAS: dict[str, AreaSource] = {
     "IT": igmi.IgmiAreas(),
     "NO": kartverket.KartverketAreas(),
 }
-HEIGHTS: dict[str, Heights] = {"AT": bev.HEIGHTS, "FR": ign.HEIGHTS, "NO": kartverket.HEIGHTS}
+HEIGHTS: dict[str, Heights] = {
+    "AT": bev.HEIGHTS,
+    "CH": swisstopo.HEIGHTS,
+    "FR": ign.HEIGHTS,
+    "NO": kartverket.HEIGHTS,
+}
 
 
 WORLD: Box = (-180, -85, 180, 85)

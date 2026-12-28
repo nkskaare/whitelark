@@ -110,6 +110,7 @@ uv run build_rock.py aravis                # a try, 10 x 8 km: 0.5 GB of heights
 uv run build_rock.py haute-savoie --tidy   # a department: 15 GB of heights, some hours
 uv run build_rock.py kalkkoegel            # Austria, 10 x 8 km; so is reisskofel
 uv run build_rock.py hurrungane            # Jotunheimen, 10 x 8 km; so is galdhopiggen
+uv run compare_rock.py --picture           # our drawing beside swisstopo's own rock: 0.3 GB of heights
 ```
 
 Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-<area>.pmtiles`.
@@ -123,7 +124,8 @@ cut: change it and run the builder again, which takes minutes. The areas and the
 
 What a builder needs from a mapping agency, asked for without naming one: `areas(Feature.GLACIER, "FR-74", crs)` gives
 a region's glaciers, `heights("FR-74")` its height service. Regions go by their ISO 3166-2 code. `base.py` says what can be
-asked, and each agency answers in a file of its own (`ign.py` France, `igmi.py` Italy, `kartverket.py` Norway). A feature an
+asked, and each agency answers in a file of its own (`ign.py` France, `igmi.py` Italy, `kartverket.py` Norway,
+`bev.py` Austria, `swisstopo.py` Switzerland's heights). A feature an
 agency hasn't mapped gives `None`. Only `build_rock.py` asks this way so far.
 
 The same files hold what the map builders need of an agency: its addresses, downloads, files, grid and the codes both use.

@@ -63,12 +63,17 @@ SHEET = 2000  # metres (and pixels) along a side: one request, one part of the w
 # A zoom's drawing, by metres a cell: strokes lie GAP cells apart, about 3 to 4 screen pixels at every zoom.
 CELL = {13: 8, 14: 4, 15: 2, 16: 1}
 LOW, HIGH = min(CELL), max(CELL)
-GAP = 3.0
+GAP = 2.3
+LEDGE = 2.2  # so many times further apart lie the ledges that strokes hang from
 MARGIN = 64  # cells around a sheet, so what is drawn at its edge knows what lies past it
 REACH = 12  # cells each way along the fall line: how strongly the terrain is generalised
-FACE, FACE_CORE = 42, 52  # degrees: a face is ground over FACE that holds some over FACE_CORE
+FACE, FACE_CORE = 38, 47  # degrees: a face is ground over FACE that holds some over FACE_CORE
 FACE_AREA = 100  # cells: smaller ones are left out
-WALL = 58  # degrees: from here on strokes run down between ledges
+WALL = 72  # degrees: from here on strokes always hang from ledges; below, where the ground is steeper than around it
+STEEPER = 2  # degrees: by so much
+STEP = 10  # cells: what "around it" is
+PIECE = 6, 16  # cells: how long a stroke across the slope is, from and to
+GULLY = 0.5  # how clear a gully must be, 0 to 1, to be drawn as one
 LIGHT = math.radians(315)  # where the light comes from, 45° up
 CONTRAST = 0.12  # the least step in tone over a skeleton line
 # The region (ISO 3166-2), for its heights, outline and masks, and a box in it (west, south, east, north) for a try.
@@ -393,8 +398,8 @@ def toned(z: np.ndarray, where: np.ndarray, cell: float) -> tuple[np.ndarray, li
 
 
 def widths(tone: np.ndarray) -> np.ndarray:
-    """A stroke's thickness, 1 (light) to 6 (dark)."""
-    return 1 + 5 * np.clip((0.78 - tone) / 0.55, 0, 1)
+    """A stroke's thickness, 2 (light) to 6.5 (dark): the ink swisstopo uses on lit and shaded rock, as measured."""
+    return 2.3 + 4.2 * np.clip((0.78 - tone) / 0.55, 0, 1)
 
 
 def pieces(line: np.ndarray, width: np.ndarray, run: float = RUN) -> list[tuple[int, np.ndarray]]:
@@ -435,6 +440,18 @@ def jittered(line: np.ndarray, rng: np.random.Generator, size: float = 0.3) -> n
     return line + across * off[:, None]
 
 
+def broken(line: np.ndarray, rng: np.random.Generator) -> list[np.ndarray]:
+    """A long line as the short ones a hand draws, a little apart and not quite in line."""
+    out, a = [], 0
+    while len(line) - a >= 4:
+        b = a + int(rng.integers(*PIECE))
+        if len(line) - b < 5:
+            b = len(line)
+        out.append(line[a:b] + rng.normal(0, 0.25, 2))
+        a = b + 1
+    return out
+
+
 def disc(radius: float) -> np.ndarray:
     k = math.ceil(radius)
     a, b = np.mgrid[-k : k + 1, -k : k + 1]
@@ -446,7 +463,7 @@ class Page:
 
     def __init__(self, shape: tuple[int, int]):
         self.begin, self.grow = np.zeros(shape, bool), np.zeros(shape, bool)
-        self.discs = [(disc(GAP * k * 0.85), disc(GAP * k * 0.5)) for k in (1.0, 2.2)]
+        self.discs = [(disc(GAP * k * 0.85), disc(GAP * k * 0.72)) for k in (1.0, LEDGE)]
 
     def add(self, line: np.ndarray, wall: np.ndarray) -> None:
         for r, c in line.astype(int).tolist():
@@ -461,7 +478,7 @@ def across_slope(area: np.ndarray, stop: np.ndarray, wall: np.ndarray, z: np.nda
     dr, dc, _ = downhill(ndi.gaussian_filter(z, 1.8))
     n, m = area.shape
     room = area & ~stop
-    rim = math.ceil(GAP * 2.2)  # a stroke's room must fit on the page
+    rim = math.ceil(GAP * LEDGE)  # a stroke's room must fit on the page
     room[:rim] = room[-rim:] = room[:, :rim] = room[:, -rim:] = False
     page = Page(area.shape)
     far = ndi.distance_transform_edt(~stop)
@@ -503,7 +520,7 @@ def across_slope(area: np.ndarray, stop: np.ndarray, wall: np.ndarray, z: np.nda
             # The next ones, above and below its middle.
             mid = line[len(line) // 2]
             i, j = int(mid[0]), int(mid[1])
-            d = GAP * (2.2 if wall[i, j] else 1.0)
+            d = GAP * (LEDGE if wall[i, j] else 1.0)
             queue += [(mid[0] + k * d * dr[i, j], mid[1] + k * d * dc[i, j]) for k in (1, -1)]
     return out
 
@@ -515,7 +532,9 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
     if not face.any():
         return [], face
     tone, paths, both, steps = toned(z, ndi.binary_dilation(face, iterations=4), cell)
-    wall = ndi.gaussian_filter((slope > WALL).astype("f4"), 1.5) > 0.5
+    # Ground that steps down: there strokes hang from ledges, as on swisstopo's map.
+    steps_down = (slope > WALL) | (slope > ndi.gaussian_filter(slope, STEP) + STEEPER)
+    wall = ndi.gaussian_filter(steps_down.astype("f4"), 1.5) > 0.5
     dr, dc, _ = downhill(ndi.gaussian_filter(z, 2.0))
     meets = np.gradient(dr, axis=0) + np.gradient(dc, axis=1) < 0  # the ground runs together: a gully, not a ridge
     stop = np.zeros(face.shape, bool)
@@ -534,13 +553,11 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
         toward_dark /= np.maximum(np.hypot(*toward_dark.T), 1e-6)[:, None]
         t = np.linspace(0, 1, len(p))
         force = min(1.0, abs(step) / 0.35)
-        if gully and down > 0.6:
-            # A broad stroke on the dark side, and a blank strip on the lit one (5.3.2).
-            lit = left if step > 0 else right
-            for q in (p, lit, (p + dark) // 2):
-                stop[q[:, 0], q[:, 1]] = True
+        if gully and down > 0.6 and force > GULLY:
+            # A broad stroke on the dark side, and on the lit one the rest of the strokes stop short of it (5.3.2).
+            stop[p[:, 0], p[:, 1]] = True
             if t.size > 7:
-                w = 2 + 6 * (0.35 + 0.65 * force) * np.sin(np.pi * t**0.8) ** 0.7
+                w = 1 + 4 * (0.35 + 0.65 * force) * np.sin(np.pi * t**0.8) ** 0.7
                 out += pieces(jittered(line + toward_dark * 0.6, rng, 0.2)[::2], w[::2])
         elif not gully and force > 0.35:
             out += pieces(jittered(line + toward_dark * 0.4, rng, 0.2)[::2], (1 + 2.5 * force * np.sin(np.pi * t))[::2])
@@ -550,7 +567,7 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
         owner[line[:, 0].astype(int), line[:, 1].astype(int)] = i
     fr, fc, _ = downhill(ndi.gaussian_filter(z, 1.0))
     hit = ndi.maximum_filter(owner, 2)
-    for i, line in enumerate(lines):
+    for i, line in ((i, part) for i, whole in enumerate(lines) for part in broken(whole, rng)):
         at = line.astype(int)
         light = tone[at[:, 0], at[:, 1]]
         steep = wall[at[:, 0], at[:, 1]]
@@ -563,8 +580,9 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
             continue
         # A ledge: broken where it is lit, whole in the shade; strokes hang from it.
         since = 0  # where the part being drawn began
-        for a in range(0, len(line) - 1, 3):
-            b = min(a + 3, len(line) - 1)
+        b = 0
+        while b < len(line) - 1:
+            a, b = b, min(b + int(rng.integers(2, 4)), len(line) - 1)
             whole = not steep[a] or rng.random() < (0.92 if light[a] < 0.5 else 0.6)
             end = b if whole else a
             if end > since and (not whole or b == len(line) - 1):
@@ -575,20 +593,20 @@ def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: n
                 continue
             r, c = line[a]
             path = [(r, c)]
-            for k in range(int(GAP * 3)):
+            for k in range(math.ceil(GAP * LEDGE)):
                 q = int(r), int(c)
                 r, c = r + fr[q], c + fc[q]
                 q = int(r), int(c)
                 if not (0 <= q[0] < face.shape[0] and 0 <= q[1] < face.shape[1]) or not face[q] or stop[q]:
                     break
-                path.append((r, c))
-                if k > 1 and hit[q] not in (-1, i):
+                if k > 1 and hit[q] not in (-1, i):  # just short of the next ledge
                     break
-            if len(path) < 4:
+                path.append((r, c))
+            if len(path) < 3:
                 continue
             down = jittered(np.array(path, "f4"), rng, 0.15)
             t = np.linspace(0, 1, len(down))
-            most = widths(light[a : a + 1])[0]
+            most = min(widths(light[a : a + 1])[0], 4)
             # Tapers to the top in the light, to the foot in the shade.
             out += pieces(down, 1 + most * 0.85 * (1 - t if light[a] < 0.5 else t), RUN_WALL)
     return out, face
