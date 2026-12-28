@@ -27,7 +27,7 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 ### The menu
 
 - A. _Decided:_ **one menu**, under the stack icon. The ☰ button goes. From the top: views, map (Topo or
-  Satellite: the layer all others lie on), map features, weather layers, avalanche forecast, "Advanced map" (folded).
+  Satellite: the layer all others lie on), weather layers, map features (moved below the weather by the user, 2026-12-28), avalanche forecast. "Advanced", by the base maps, opens the rest.
 - B. _Decided:_ **Offline maps and Data sources** stay at the bottom of it, folded, until they get a better place.
 - C. _Decided:_ **L** opens and closes the menu; **P** still folds whatever is open.
 
@@ -66,7 +66,7 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 - N. _Later:_ **looks only vector maps can have** (night, high contrast, winter, contour lines stronger, forest off): each is
   another set of colours in `map/vector/papers.ts`, with no new tiles. Paper maps and OpenTopoMap are pictures and can only be
   greyed, dimmed or faded, so such a look would stop at Switzerland's border.
-- O. _Decided:_ **"Advanced map"** holds picking a map by name instead of Auto, and opacity and colour. _Proposed:_ swisstopo's
+- O. _Decided_, and since 2026-12-28 a plan of its own (`PLAN-map-controls.md`: a tab in the settings)**:** **"Advanced map"** holds picking a map by name instead of Auto, and opacity and colour. _Proposed:_ swisstopo's
   winter map, a map of its own with ski routes, goes there too.
 - P. _Decided:_ **drawn rock is a map feature.** Shown only where there is some, and still on the development server
   only.
@@ -117,6 +117,8 @@ mix with picture maps where a pack crosses into Switzerland. Then Norway no long
 
 ## Status
 
+- 2026-12-28: opacity and colour moved to Settings → Maps, opened from the base maps (`PLAN-map-controls.md`). Paper or Vector,
+  picking a map by name and looks (L, N, O) go on there.
 - 2026-12-28: an activity for one's own routes; official and shared routes became one model (`PLAN-sharing.md`).
 - 2026-12-27: **step 5 built** (`route/NearbyRoutes.tsx`, `nearbyRoutes` in core): "Draw route" and routes nearby on the
   point card, both only with Routes on.

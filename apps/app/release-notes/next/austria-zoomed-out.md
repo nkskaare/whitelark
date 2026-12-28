@@ -1,4 +1,4 @@
-- Austria's topo map is readable when you zoom out: we draw it there ourselves, from open data. Up close you get BEV's own map, now clearer: its shading is no longer drawn twice, and it reaches exactly to the border.
+- Austria's topo map is readable when you zoom out: a vector map based on data from BEV. Up close, BEV's own map is clearer.
 - In Italy and Sweden, the topo map no longer loads other maps hidden under it.
-- The maps we draw ourselves have an explanation of their signs: the "i" at the base map in the menu.
+- The vector maps have an explanation of their signs: the "i" at the base map in the menu.
 - Austria's terrain (3D, slopes, hillshade) is finer and closer to the real heights.

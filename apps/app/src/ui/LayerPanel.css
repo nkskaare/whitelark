@@ -1,4 +1,4 @@
-/* The map's sections of the menu (LayerPanel.tsx): base maps, map features, the terrain filter, opacity and colour. */
+/* The map's sections of the menu (LayerPanel.tsx): base maps, map features, the terrain filter. */
 .map-layers {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -8,6 +8,9 @@
 .basemaps {
   align-items: center;
   margin-bottom: 8px;
+  .advanced {
+    margin-left: auto;
+  }
 }
 /* A group's name across a bar of buttons. */
 .ibar .group {
@@ -32,27 +35,4 @@
   color: var(--muted);
   font-weight: 600;
   border-top: 1px solid var(--soft);
-}
-.layers {
-  display: grid;
-  gap: 3px;
-  margin-top: 8px;
-}
-.layer {
-  display: grid;
-  grid-template-columns: 18px 1fr 110px;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-  .static {
-    border-color: var(--soft);
-    cursor: default;
-  }
-  input[type="range"] {
-    width: 110px;
-    accent-color: var(--fg);
-  }
-  input[type="range"]:disabled {
-    opacity: 0.3;
-  }
 }

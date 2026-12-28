@@ -8,7 +8,7 @@ import { NORWAY_DRAWN } from './outline';
 export class KartverketData implements MapSource {
   readonly id = 'kartverket-n50';
   readonly name = 'Kartverket (vector)';
-  readonly provider = { name: 'Kartverket, drawn by Whitelark', url: 'https://www.kartverket.no' };
+  readonly provider = { name: 'Whitelark, based on data from Kartverket', url: 'https://www.kartverket.no' };
   readonly attribution = '© Kartverket (CC BY 4.0)';
   readonly terms = {
     licence: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
@@ -24,6 +24,5 @@ export class KartverketData implements MapSource {
     topo: { tiles: { tileset: 'kartverket-n50', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },
   };
   readonly under = ['kartverket'];
-  readonly note =
-    "Norway's topo map, drawn by us from Kartverket's 1:50,000 data and laser-scanned terrain; Kartverket's own map on Svalbard and in offline packs";
+  readonly note = 'Vector map based on data from Kartverket';
 }

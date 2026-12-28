@@ -1,5 +1,5 @@
 // Settings: everything about how the app looks and works, out of the way of the map. A dialog with tabs:
-// appearance (theme, how wind is drawn), the full legend (every layer and symbol explained, colours editable),
+// appearance (theme, how wind is drawn), maps (the advanced map controls), the full legend (every layer and symbol explained, colours editable),
 // the rail, hotkeys, and release notes. Open from the gear on the rail, or with ",".
 import { setPerfOpen } from '../perf/open';
 import { Button, Chip, Tile } from './Button';
@@ -14,6 +14,7 @@ import {
   TbChevronRight,
   TbDatabase,
   TbKeyboard,
+  TbMap,
   TbNews,
   TbAlertTriangle,
   TbBrandGithub,
@@ -38,6 +39,7 @@ import { HOTKEYS } from './hotkeys';
 import { FEATURE_INFO, SCALE_USERS, WEATHER_INFO } from './layerInfo';
 import { WIND_STYLES } from './LayerPanel';
 import { AspectKey, LegendNow, RadarKey, ScaleKey, SunKey, ThresholdKey, type LegendProps } from './Legend';
+import { MapSettings, type MapSettingsProps } from './MapSettings';
 import { ScaleEditor } from './ScaleEditor';
 import { DiagnosticsSettings } from './Diagnostics';
 import { DisclaimerSettings } from './Disclaimer';
@@ -52,12 +54,23 @@ import {
 import './Settings.css';
 
 export type SettingsTab =
-  'help' | 'account' | 'appearance' | 'legend' | 'rail' | 'advanced' | 'hotkeys' | 'sources' | 'notes' | 'disclaimer';
+  | 'help'
+  | 'account'
+  | 'appearance'
+  | 'maps'
+  | 'legend'
+  | 'rail'
+  | 'advanced'
+  | 'hotkeys'
+  | 'sources'
+  | 'notes'
+  | 'disclaimer';
 
 const TABS: { id: SettingsTab; icon: IconType; label: string }[] = [
   { id: 'help', icon: TbHelp, label: 'Help' },
   { id: 'account', icon: TbUser, label: 'Account' },
   { id: 'appearance', icon: TbPalette, label: 'Appearance' },
+  { id: 'maps', icon: TbMap, label: 'Maps' },
   { id: 'legend', icon: TbBook2, label: 'Legend and colours' },
   { id: 'rail', icon: TbPinned, label: 'Rail' },
   { id: 'advanced', icon: TbCpu, label: 'Advanced' },
@@ -88,6 +101,8 @@ export function Settings(p: {
   /** Opens a shared route on the map. */
   onRoute: (r: LibraryRoute) => void;
   onPerson: (id: string) => void;
+  /** The view's map, for the advanced map controls. */
+  map: MapSettingsProps;
   /** What is on the map now, for Help. */
   legend?: LegendProps;
 }) {
@@ -101,7 +116,10 @@ export function Settings(p: {
   // Hidden where the server has no accounts, as the wind model is.
   const tabs = TABS.filter((t) => t.id !== 'account' || account.served || account.email);
   return (
-    <div className="settings-backdrop" onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}>
+    <div
+      className={`settings-backdrop ${p.tab === 'maps' ? 'see-map' : ''}`}
+      onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}
+    >
       <div className="panel settings" role="dialog" aria-label="Settings">
         <nav className="settings-nav" aria-label="Settings sections">
           <h2>Settings</h2>
@@ -135,6 +153,7 @@ export function Settings(p: {
           {p.tab === 'help' && <Help legend={p.legend} onTab={p.onTab} />}
           {p.tab === 'account' && <AccountSettings offline={p.offline} onRoute={p.onRoute} onPerson={p.onPerson} />}
           {p.tab === 'appearance' && <Appearance {...p} />}
+          {p.tab === 'maps' && <MapSettings {...p.map} />}
           {p.tab === 'legend' && <FullLegend />}
           {p.tab === 'rail' && <Rail rail={p.rail} onRail={p.onRail} />}
           {p.tab === 'advanced' && <Advanced onClose={p.onClose} />}

@@ -129,6 +129,11 @@ components, win with a more specific selector, not with import order. The phone 
 Keep the UI clean: a label or a short line, no paragraphs on how something works, what we store or who sees it. That goes in the
 docs (`PRIVACY.md` for personal data), with a link where one is needed.
 
+**Labels, help texts and release notes say what a thing is, not how it is made.** One short sentence. Zoom levels, scales,
+data sets, methods and exceptions go in the README next to the code. Only what someone needs to use it safely stays (such as
+"not a judgement of a slope"). Our own maps are never "drawn by us" or "redrawn": write "Vector map based on data from
+Kartverket", and name them "Kartverket (vector)".
+
 Writing style in the UI and docs: plain, short sentences, the user's words, no jargon without an explanation.
 
 ## Domain notes worth knowing

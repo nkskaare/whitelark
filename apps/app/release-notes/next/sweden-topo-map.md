@@ -1,1 +1,1 @@
-- Sweden: a new topo map, drawn by us from Lantmäteriet's open data: contour lines every 5 m, marked summer and winter trails, bogs, glaciers, huts and shelters. It looks like Lantmäteriet's own map.
+- Sweden: a new vector topo map, based on data from Lantmäteriet: contour lines every 5 m, marked summer and winter trails, bogs, glaciers, huts and shelters. It looks like Lantmäteriet's own map.

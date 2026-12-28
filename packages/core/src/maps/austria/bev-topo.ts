@@ -10,9 +10,9 @@ import { AUSTRIA } from './outline';
 
 export class BevTopo implements MapSource {
   readonly id = 'bev-topo';
-  readonly name = 'BEV redrawn';
+  readonly name = 'BEV (vector)';
   readonly provider = {
-    name: 'BEV (Bundesamt für Eich- und Vermessungswesen), drawn by Whitelark',
+    name: 'Whitelark, based on data from BEV (Bundesamt für Eich- und Vermessungswesen)',
     url: 'https://www.bev.gv.at',
   };
   readonly attribution = '© BEV (CC BY 4.0)';
@@ -29,6 +29,5 @@ export class BevTopo implements MapSource {
     topo: { tiles: { tileset: 'bev-topo-14', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14, drawnTo: 12.3 } },
   };
   readonly under = ['basemap-at', 'bev'];
-  readonly note =
-    "Austria's map, drawn by us from BEV's data at every zoom, with every building, but without BEV's rock drawing";
+  readonly note = 'Vector map based on data from BEV';
 }
