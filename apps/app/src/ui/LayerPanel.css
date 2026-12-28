@@ -8,14 +8,6 @@
   align-items: center;
   margin-bottom: 8px;
 }
-.menu-h {
-  margin: 2px 0 -2px;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  font-weight: 600;
-}
 /* A group's name across a bar of buttons. */
 .ibar .group {
   width: 100%;

@@ -138,52 +138,54 @@ export function FeaturesPanel({
   const nameMaps = !packMode && map.kind === 'satellite' ? namesFor(area) : [],
     rock = !packMode && offersRock(map) ? rockIn(area) : [];
   return (
-    <Section id="features" title="Map features">
-      <div className="map-layers">
-        <div className="ibar">
-          {MAP_FEATURES.filter((id) => state.avalanche || !isAvalancheFeature(id)).map((id) => {
-            const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
-            const on = layers[id];
-            return (
+    <>
+      <Section id="features" title="Map features">
+        <div className="map-layers">
+          <div className="ibar">
+            {MAP_FEATURES.filter((id) => state.avalanche || !isAvalancheFeature(id)).map((id) => {
+              const { icon: Icon, label } = OVERLAY_SYMBOLS[id];
+              const on = layers[id];
+              return (
+                <Button
+                  small
+                  icon={Icon}
+                  on={on}
+                  key={id}
+                  label={label}
+                  onClick={() => onChange({ layers: { ...layers, [id]: !on } })}
+                />
+              );
+            })}
+            {nameMaps.length > 0 && (
               <Button
                 small
-                icon={Icon}
-                on={on}
-                key={id}
-                label={label}
-                onClick={() => onChange({ layers: { ...layers, [id]: !on } })}
+                icon={TbLetterCase}
+                on={state.names}
+                label={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
+                onClick={() => onChange({ names: !state.names })}
               />
-            );
-          })}
-          {nameMaps.length > 0 && (
-            <Button
-              small
-              icon={TbLetterCase}
-              on={state.names}
-              label={`Names, heights and signs over the imagery\nHere from: ${nameMaps.map((p) => p.label).join(', ')}`}
-              onClick={() => onChange({ names: !state.names })}
-            />
-          )}
-          {rock.length > 0 && (
-            <Button
-              small
-              icon={TbMountain}
-              on={state.rock}
-              label={`Drawn rock (trial): rock faces, ridges and gullies in the Swiss manner, worked out from laser-scanned terrain: not a surveyed rock drawing, and not a judgement of a slope. From zoom 13\nHere: ${rock.map((r) => r.name).join(', ')}`}
-              onClick={() => onChange({ rock: !state.rock })}
-            />
+            )}
+            {rock.length > 0 && (
+              <Button
+                small
+                icon={TbMountain}
+                on={state.rock}
+                label={`Drawn rock (trial): rock faces, ridges and gullies in the Swiss manner, worked out from laser-scanned terrain: not a surveyed rock drawing, and not a judgement of a slope. From zoom 13\nHere: ${rock.map((r) => r.name).join(', ')}`}
+                onClick={() => onChange({ rock: !state.rock })}
+              />
+            )}
+          </div>
+
+          {layers.routes && (
+            <Chip className="to-routes" onClick={onRoutes}>
+              <OVERLAY_SYMBOLS.routes.icon size={14} /> My routes and ready-made ones
+            </Chip>
           )}
         </div>
-
-        {layers.routes && (
-          <Chip className="to-routes" onClick={onRoutes}>
-            <OVERLAY_SYMBOLS.routes.icon size={14} /> My routes and ready-made ones
-          </Chip>
-        )}
-
-        {layers.filter && (
-          <>
-            <h3 className="menu-h">Terrain filter</h3>
+      </Section>
+      {layers.filter && (
+        <Section id="terrain-filter" title="Terrain filter" extra={state.terrainFilter.length || undefined}>
+          <div className="map-layers">
             <TerrainFilterEditor
               rules={state.terrainFilter}
               onChange={(terrainFilter) => onChange({ terrainFilter })}
@@ -191,10 +193,10 @@ export function FeaturesPanel({
               mix={state.filterMix}
               onMix={(filterMix) => onChange({ filterMix })}
             />
-          </>
-        )}
-      </div>
-    </Section>
+          </div>
+        </Section>
+      )}
+    </>
   );
 }
 

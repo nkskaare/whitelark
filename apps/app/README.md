@@ -133,7 +133,8 @@ How some of them work:
   (a ray marched towards the sun over ~75 m terrain), dimmed by cloud. While it is on, time moves in 10-minute
   steps, so play sweeps the shadows through the day. Settings → Advanced has a lighter model without shadows.
 - **Terrain filter** (E, `docs/PLAN-terrain-filter.md`): up to four rules of slope, aspect and height, each in its own
-  colour. **From the forecast** fills it with the avalanche problems at the map centre.
+  colour. **From the forecast** fills it with the avalanche problems at the map centre. While it is on, its rules are a
+  section of the menu that folds.
 - **Radar** is RainViewer's last 2 hours, online only (`packages/adapters/src/global/rainviewer.ts`).
 - **UV index** is the day's highest from GFS (the daily product `uv-daily`, per 9 km cell), in WHO's bands
   (`docs/PLAN-uv.md`).
