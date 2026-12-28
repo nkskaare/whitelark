@@ -3,11 +3,13 @@
 // open (Settings.css).
 import type { IconType } from 'react-icons';
 import { TbBrightnessHalf, TbColorFilter, TbMountain, TbPalette, TbPhoto } from 'react-icons/tb';
-import { basemap, type BasemapProvider } from '@whitelark/core';
+import { basemap, preferred, type BasemapProvider } from '@whitelark/core';
 import type { LayerOpacity } from '../map/MapView';
+import { MAP_LOOKS } from '../map/vector/looks';
 import type { ViewState } from '../views';
 import { Button, ButtonGroup } from './Button';
 import { BaseMapTiles } from './LayerPanel';
+import { Segmented } from './Segmented';
 import { isAvalancheFeature, OVERLAY_SYMBOLS } from './symbols';
 import './MapSettings.css';
 
@@ -16,6 +18,8 @@ export type MapSettingsProps = {
   onChange: (s: Partial<ViewState>) => void;
   /** In pack mode the base map is the pack's own. */
   packMode: boolean;
+  /** The night theme is on: the map has its Night look, whatever the view says. */
+  night: boolean;
 };
 
 type Slider = {
@@ -63,6 +67,12 @@ const OPACITIES: Slider[] = [
   },
 ];
 
+/** Which to show where a country has both. */
+const KINDS_OF_MAP = [
+  { id: 'vector' as const, content: 'Vector', title: 'Sharp at every zoom, and can change look' },
+  { id: 'paper' as const, content: 'Paper', title: "The mapping agencies' own maps, where there are any" },
+];
+
 /** The base map's colour in one tap; the sliders under them go in between. */
 const MAP_COLOURS = [
   { name: 'Colour', saturation: 0, note: 'The base map in its own colours' },
@@ -71,12 +81,39 @@ const MAP_COLOURS = [
 ];
 
 export function MapSettings(p: MapSettingsProps) {
-  const { state, onChange, packMode } = p,
-    { opacity } = state;
+  const { state, onChange, packMode, night } = p,
+    { opacity } = state,
+    topo = packMode || state.basemap === 'topo';
   return (
     <>
       <BaseMapTiles {...p} />
       <p className="hint">Changes here are part of the view.</p>
+      {topo && !packMode && (
+        <>
+          <h4>Kind of map</h4>
+          <Segmented
+            label="Kind of map"
+            items={KINDS_OF_MAP}
+            value={state.paperMaps ? 'paper' : 'vector'}
+            onPick={(id) => onChange({ paperMaps: id === 'paper' })}
+          />
+        </>
+      )}
+      {topo && (
+        <>
+          <h4>Look</h4>
+          <Segmented
+            label="Look"
+            items={MAP_LOOKS.map((l) => ({ id: l.id, content: l.name, title: l.note }))}
+            value={night ? 'night' : state.mapLook}
+            onPick={(id) => id && onChange({ mapLook: id })}
+          />
+          {night && <p className="hint">The Night theme shows the map in Night.</p>}
+          {!night && (state.mapLook === 'winter' || state.mapLook === 'contrast') && (
+            <p className="hint">Shows on vector maps only.</p>
+          )}
+        </>
+      )}
       <h4>Base map colour</h4>
       <ButtonGroup className="fill" label="Base map colour">
         {MAP_COLOURS.map((c) => (
@@ -93,10 +130,20 @@ export function MapSettings(p: MapSettingsProps) {
       <Sliders {...p} rows={COLOURS} />
       <h4>Opacity</h4>
       <Sliders {...p} rows={OPACITIES} />
-      {!packMode && <MapsUsed id={state.basemap} />}
+      {!packMode && <MapsUsed id={preferred(state.basemap, state.paperMaps)} />}
     </>
   );
 }
+
+/** Of a country's maps, those that show: a vector map drawn at every zoom keeps the others out. */
+const shownOf = (maps: BasemapProvider[], id: string) => {
+  const [top] = maps,
+    whole =
+      top.tiles &&
+      'vector' in top.tiles &&
+      (!top.tiles.drawnTo || basemap(id).under?.some((u) => u.id === top.id && u.everyZoom));
+  return (whole ? [top] : maps).map((m) => m.label);
+};
 
 /** The maps the picked one is put together from: each country's own, the top one first, and the one for everywhere else. */
 function MapsUsed({ id }: { id: string }) {
@@ -113,7 +160,7 @@ function MapsUsed({ id }: { id: string }) {
         {[...byCountry].map(([country, maps]) => (
           <div key={country} title={maps.map((m) => `${m.label}: ${m.note}`).join('\n')}>
             <dt>{country}</dt>
-            <dd>{maps.map((m) => m.label).join(', ')}</dd>
+            <dd>{shownOf(maps, id).join(', ')}</dd>
           </div>
         ))}
       </dl>

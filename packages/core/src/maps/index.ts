@@ -14,6 +14,7 @@ import { Kartverket } from './norway/kartverket';
 import { KartverketData } from './norway/kartverket-data';
 import { Lantmateriet } from './sweden/lantmateriet';
 import { Swisstopo } from './switzerland/swisstopo';
+import { SwisstopoData } from './switzerland/swisstopo-data';
 import { SwisstopoOrtho } from './switzerland/swisstopo-ortho';
 import type { MapClass, MapSource, MapKeys } from './types';
 
@@ -21,13 +22,14 @@ export const MAP_CLASSES: MapClass[] = [
   KartverketData, // our own drawing of Norway, over Kartverket's own map, which shows on Svalbard and where ours is missing
   Kartverket,
   Lantmateriet, // our own drawing of its data, under Kartverket, which is empty past Norway
-  Swisstopo, // above its neighbours: it draws them as fully as Switzerland
+  SwisstopoData, // our own drawing of swisstopo's data, over swisstopo's own map
   IgnData, // our own drawing of France
   IgnOrtho, // the photos, of all of France
   SwisstopoOrtho, // the photos, under IGN's: it goes a little past the border
   IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows along the border and where ours is missing
-  Igmi,
   BevTopo, // our own drawing of BEV's data, over BEV's own map, which shows from zoom 12
+  Swisstopo, // goes 2 km past the border: under our drawings of its neighbours, over their own maps
+  Igmi,
   Bev,
   BasemapAt, // under BEV, where BEV has no tiles
   OpenTopoMap,

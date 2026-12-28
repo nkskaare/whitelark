@@ -32,7 +32,7 @@ uv run build_bev_topo.py --bbox 11.2 47.15 11.6 47.35     # a try around Innsbru
 Vector tiles, zooms 4–14, in `cache/bev-topo-14.pmtiles`, from BEV's open data (CC BY 4.0): the 1:500 000 (KM500-V) for
 zooms 4–8, the 1:250 000 (KM250-V) for 9–12, and for 13–14 the landscape model (DLM: roads, paths, water, glaciers,
 lifts, huts, buildings, summit crosses, avalanche barriers, springs, names) with the 1:50 000's contour lines and
-forest (KM50-V). The downloads are about 4.6 GB. The app draws it as Italy's; its map file is `packages/core/src/maps/austria/bev-topo.ts`,
+forest (KM50-V). The downloads are about 5.4 GB, and about 1 GB of Land Cover is read over the network. The app draws it as Italy's; its map file is `packages/core/src/maps/austria/bev-topo.ts`,
 the reasons are in `docs/PLAN-austria.md`. `bev-oek` is only for offline packs, and for when this set can't be reached.
 `--border cache/austria.geojson` writes only Austria's border, for the app's outline (`packages/core/scripts/outlines.ts`).
 For a new edition from BEV, change its date in `sources/bev.py`. Upload it as any tile set.
@@ -94,16 +94,27 @@ uv run border.py kartverket-n50 NO-KV cache/norway.geojson
 The app shows no other map inside a set's outline, so the outline is cut from the set's own ground. Run it again when a
 new build moves the border, then `packages/core/scripts/outlines.ts` (its header has the commands).
 
+## Switzerland (`swisstopo-topo`)
+
+```bash
+uv run build_swisstopo_map.py --bbox 7.64 45.95 7.78 46.02   # a try: Zermatt, tile by tile from swisstopo's server
+uv run build_swisstopo_map.py --fetch                        # all of it: 2.5 GB downloaded once
+```
+
+Goes through swisstopo's own vector tiles one by one (`docs/PLAN-switzerland-map.md`), zooms 4 to 14.
+
 ## Drawn rock, a trial (`rock-<area>`)
 
 ```bash
 uv run build_rock.py aravis                # a try, 10 x 8 km: 0.5 GB of heights, 4 minutes to fetch and 4 to draw
 uv run build_rock.py haute-savoie --tidy   # a department: 15 GB of heights, some hours
+uv run build_rock.py kalkkoegel            # Austria, 10 x 8 km; so is reisskofel
 uv run build_rock.py hurrungane            # Jotunheimen, 10 x 8 km; so is galdhopiggen
+uv run compare_rock.py --picture           # our drawing beside swisstopo's own rock: 0.3 GB of heights
 ```
 
-Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-<area>.pmtiles`.
-`--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/<area>/`, so a run that stopped goes on
+Rock in the Swiss manner from LiDAR heights, after an ETH thesis and swisstopo's drawing rules, zooms 13 and 14, in `cache/rock-<area>.pmtiles`.
+`--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/ink/<area>/`, so a run that stopped goes on
 where it was; `--again` draws them anew. **Where rock may lie** (bare ground, no glaciers, no forest) is a list in `rock_masks.py`, used when the tiles are
 cut: change it and run the builder again, which takes minutes. The areas and the heights come from `sources/` (below). How and why:
 `docs/PLAN-rock.md`. The local Worker keeps old tiles, also after a restart when run with `wrangler dev`: move
@@ -113,7 +124,8 @@ cut: change it and run the builder again, which takes minutes. The areas and the
 
 What a builder needs from a mapping agency, asked for without naming one: `areas(Feature.GLACIER, "FR-74", crs)` gives
 a region's glaciers, `heights("FR-74")` its height service. Regions go by their ISO 3166-2 code. `base.py` says what can be
-asked, and each agency answers in a file of its own (`ign.py` France, `igmi.py` Italy, `kartverket.py` Norway). A feature an
+asked, and each agency answers in a file of its own (`ign.py` France, `igmi.py` Italy, `kartverket.py` Norway,
+`bev.py` Austria, `swisstopo.py` Switzerland's heights). A feature an
 agency hasn't mapped gives `None`. Only `build_rock.py` asks this way so far.
 
 The same files hold what the map builders need of an agency: its addresses, downloads, files, grid and the codes both use.

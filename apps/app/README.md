@@ -242,11 +242,16 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   `map/vector/`, a list of MapLibre layers per tile set), or a provider's PMTiles
   archive (swisstopo's, for packs); only `map/tileFetch.ts` and the Worker know how each is fetched. Each map's terms,
   licence and credit are in its file, and the settings list them.
+- **Vector or Paper** (Settings → Maps, `paperMaps` in the view): which to prefer where a country has both. Vector is the default; Paper is
+  core's `topo-paper` stack. Offline packs hold the pictures either way.
+- **Looks of the topo map** (Settings → Maps, `mapLook` in the view; `map/vector/looks.ts`): Standard (each country's own colours,
+  `papers.ts`), Winter and Night. A view keeps the look's name. The night theme shows Night whatever the view says, and tints the whole map
+  red (`--map-filter`). Picture maps stay as they are in Winter; in Night they are inverted, and imagery dimmed.
 - **Drawn rock, a trial** (development server only; `rock` in the view, off by default, `docs/PLAN-rock.md`): rock in the Swiss manner,
   worked out from laser-scanned terrain, from zoom 13 (`map/vector/rock.ts`; the areas in core's `rock.ts`). Only over the
   topo maps we draw ourselves (`takesRock`), never over imagery, except
   on the dev server, to check it against the photo (`offersRock`). The switch is among the map features, only where there is
-  some in view; not in pack mode.
+  some in view; not in pack mode. BEV's own rock on the map of Austria is hidden while it is on.
 - **Other terrain to try**, on the dev server only: `?terrain=direct` (`docs/PLAN-lidar.md`).
 - **Names and signs over imagery** (`names` in the view, off by default): the names, heights and signs of the maps we
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in

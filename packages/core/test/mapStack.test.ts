@@ -49,14 +49,18 @@ test('the world map is left out inside a country we draw, whole outside it, and 
     assert.equal(left(-3.7, 40.4, 13, none, id), 'whole', 'Madrid');
     assert.deepEqual(left(0.65, 42.69, 11, none, id), ['fr-ign'], 'the Pyrenees');
     assert.deepEqual(left(13.5, 47.3, 8, none, id), ['at'], 'Austria has two sets: cut once');
-    assert.deepEqual(left(6.95, 45.5, 8, none, id), ['fr-ign', 'it-igmi'], 'France and Italy, both');
+    assert.deepEqual(
+      left(6.95, 45.5, 8, none, id),
+      ['ch-swisstopo', 'fr-ign', 'it-igmi'],
+      'all three round Mont Blanc',
+    );
     assert.ok(left(2.5, 46.5, 5, none, id).includes('fr-ign'), 'zoomed out');
   }
 });
 
 test('a set that is missing leaves its country to the world map, and only its own', () => {
   assert.equal(left(6.0, 45.2, 13, missing('ign-topo')), 'whole');
-  assert.deepEqual(left(6.95, 45.5, 8, missing('ign-topo')), ['it-igmi']);
+  assert.deepEqual(left(6.95, 45.5, 8, missing('ign-topo')), ['ch-swisstopo', 'it-igmi']);
   assert.equal(left(12.0, 43.0, 13, missing('ign-topo')), 'none');
   assert.equal(left(13.5, 47.3, 11, missing('bev-topo-14')), 'none', "BEV's own map is still there");
 });
@@ -147,7 +151,7 @@ test('names over imagery: every map we draw, offered and fetched only in its cou
   assert.deepEqual(at(6.3, 44.9), ['ign-topo'], 'the Écrins');
   assert.deepEqual(at(13.5, 47.3), ['bev-topo'], 'Austria');
   assert.deepEqual(at(8.3, 61.6), ['kartverket-n50'], 'Jotunheimen');
-  assert.deepEqual(at(8.0, 46.5), [], 'Switzerland, inside the box around Italy');
+  assert.deepEqual(at(8.0, 46.5), ['swisstopo-topo'], 'Switzerland, inside the box around Italy');
   const ign = NAME_LAYERS.find((l) => l.map.id === 'ign-topo')!;
   const place = (lon: number, lat: number) => {
     const r = mercatorRange({ west: lon, east: lon + 1e-6, south: lat - 1e-6, north: lat }, 12);

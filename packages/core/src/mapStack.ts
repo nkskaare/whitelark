@@ -244,7 +244,15 @@ export function stackLayers(provider: BasemapProvider): StackLayer[] {
     ...drawnTest(p, above, provider, tiles.tileSize),
     role,
   });
-  const under = provider.under?.map((u) => ({ p: basemap(u.id), saturation: u.saturation ?? 0 })) ?? [];
+  const under =
+    provider.under?.map((u) => {
+      const p = basemap(u.id),
+        whole = u.everyZoom && p.tiles && isTileset(p.tiles);
+      return {
+        p: whole ? { ...p, tiles: { ...(p.tiles as TilesetTiles), drawnTo: undefined } } : p,
+        saturation: u.saturation ?? 0,
+      };
+    }) ?? [];
   const out: StackLayer[] = [];
   under.forEach(({ p, saturation }, i) => {
     if (p.tiles)

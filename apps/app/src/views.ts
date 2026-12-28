@@ -2,6 +2,7 @@
 import { DEFAULT_BASEMAP, SEASONS, type Activity, type Season, type TerrainRule } from '@whitelark/core';
 import { mainMap, NEW_VIEW, nextName } from './viewChanges';
 import { DEFAULT_OPACITY, type Camera, type LayerOpacity, type LayerToggles } from './map/MapView';
+import type { MapLook } from './map/vector/looks';
 import type { WindStyle } from './map/wind';
 import { items } from './store';
 import { trackedList, trackedSetting } from './store/tracked';
@@ -14,6 +15,10 @@ export const AUTO_MODEL = 'auto';
 /** Everything a view sets. Time is not part of it: a view is "how to look", not "when". */
 export type ViewState = {
   basemap: string;
+  /** The agencies' paper maps where there are any, not our vector maps (docs/PLAN-map-controls.md). */
+  paperMaps: boolean;
+  /** The topo map's look: a set of colours by name, never the colours themselves. The night theme lays Night over it. */
+  mapLook: MapLook;
   /** Names, heights and signs over imagery, where we draw the country's map ourselves. */
   names: boolean;
   /** Rock drawn from LiDAR terrain, over the map close in, where we have it (docs/PLAN-rock.md). */
@@ -68,6 +73,8 @@ export const avalancheSeason = (d = new Date()) => SEASONS.avalanche.includes(d.
 
 export const DEFAULT_STATE: ViewState = {
   basemap: DEFAULT_BASEMAP,
+  paperMaps: false,
+  mapLook: 'standard',
   names: false,
   rock: false,
   field: 'wind',

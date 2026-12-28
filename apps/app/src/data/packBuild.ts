@@ -291,6 +291,7 @@ export async function buildBoxPack(
     zooms: { topo: [8, PACK_MAP_ZOOM[r.detail]], dem: [8, PACK_TERRAIN_ZOOM] },
     attribution: { topo: plan.map.credits.join(' · '), dem: plan.terrain.credit },
     hillshade: basemap(r.basemap).hillshade,
+    imagery: basemap(r.basemap).kind === 'satellite',
     detail: r.detail,
     weather: await fetchPackConditions(r.id, r.box, r.model, (p) => onProgress({ ...p, kind: 'weather' }), signal),
   };

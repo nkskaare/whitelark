@@ -57,7 +57,7 @@ _Decided_: what the user asked for or confirmed (2026-12-27; B to J and S on the
 ### Map
 
 - K. _Decided:_ **two base maps, Topo and Satellite.** Topo has **Paper** or **Vector**, offered only where there is a choice.
-- L. _Proposed:_ Paper or Vector is a wish, not a demand: a country with only one of them shows that one. Vector is the default,
+- L. _Decided 2026-12-28, with Vector the default everywhere, Austria too (`PLAN-map-controls.md`, D and E). It was proposed as:_ Paper or Vector is a wish, not a demand: a country with only one of them shows that one. Vector is the default,
   except in Austria, where Auto stays as it is up close (BEV's paper map has the rock ours lacks), and Paper elsewhere is
   what the country has.
 - M. _Decided:_ **grey is a colour preset**, not a map. _Proposed_ to start with: Colour, Muted, Grey, over the sliders. They work

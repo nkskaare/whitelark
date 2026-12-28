@@ -35,6 +35,8 @@ One view of Skagastølstind in 3D, from nothing:
 
 In France, Mapterhorn is typically within 0.04 to 0.2 m of IGN's LiDAR HD (six places), so the app has that already.
 
+In Switzerland it is made from swissALTI3D and matches it (six places, 2026-12-28; `PLAN-switzerland-map.md`).
+
 **Coast, islands and borders** (20 places, 2026-12-22): Mapterhorn has tiles at all of them.
 
 - Mainland and islands, zoom 14: within 0.4 to 2 m of the old set, sea at 0. At the Russian border 3.7 m; which of the two is

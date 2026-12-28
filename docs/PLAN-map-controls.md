@@ -22,20 +22,27 @@ _Decided_: what the user asked for (2026-12-28). _Proposed_: to confirm in the n
 - B. _Decided:_ it will have full customisation of map providers and styling.
 - C. _Proposed_ (the user left it open: a dialog or a settings tab): **a tab in Settings**, as built. It has the room, the
   phone layout and a way back already, and can be found without the menu.
-- D. _Proposed:_ **Auto stays the default for every country**, and a choice is per country: "Norway: Kartverket's own map". The rest
-  of the map stays as it is. Today a map picked by name replaces the whole stack.
-- E. _Proposed:_ **Paper or Vector is that same choice**, not a switch of its own (it replaces L of `PLAN-one-menu.md`):
-  Kartverket (vector) or Kartverket, BEV (vector) or BEV. swisstopo's winter map becomes one of Switzerland's.
-- F. _Decided_ (the user, 2026-12-28): **all of it is per view**, as opacity is today: the choice of maps, colours and looks. The winter map in
-  Touring, not in Trail running. Not for the device, and not for all views at once.
-- G. _Proposed:_ **looks** (night, high contrast, winter, stronger contour lines, no forest) are sets of colours for our own vector maps
-  (`map/vector/papers.ts`), with no new tiles. Paper maps are pictures and can only be greyed, dimmed or
-  faded, so a look says which countries it covers.
+- D. _Decided_ (the user, 2026-12-28; it replaces a choice per country): **one choice, Vector or Paper**, for which kind of map to prefer. Vector is
+  the default. A country with only one kind shows that one.
+- E. _Decided_ (the same day): **we build vector maps for every country, and offer the agency's paper map beside it** where there is one.
+  Before, the paper map came first up close. In Austria this changes what most people see: the vector map at every zoom, without the
+  paper map's drawn rock, scree and coloured trails, which are a tap away. Switzerland's is step 6.
+- F. _Decided_ (the user, 2026-12-28): **all of it is per view**, as opacity is today: the kind of map, colours and looks. Not for the
+  device, and not for all views at once.
+- G. _Decided_ (the user, 2026-12-28): **ready looks to start with**: Standard, Winter, High contrast and Night. No switches or colour pickers yet.
+- H. _Decided:_ **a view stores a look's name, never colours.** What shows is worked out in three steps, each only over what it has a say in:
+  1. the country's own colours, after its paper map (`papers.ts`): that is Standard;
+  2. the view's look (`looks.ts`): the same ground, forest, water and contour lines in every country, over the country's own lettering, signs
+     and zooms;
+  3. the night theme, which lays Night over it while it is on. The view doesn't change, and has no `*` for it.
+- I. **Paper maps are pictures** and can't take a look: Winter leaves them as they are, Night turns their light and dark round, and dims imagery.
+- K. _Decided_ (the user, 2026-12-28): **the paper map is the benchmark** for how a country's vector map should look and what it should hold.
+- J. _Proposed_, for later: a change of one's own is stored as the difference ("forest off", "contour lines: strong"), not as a colour, so
+  that it fits every country's map. An exact colour would be for one country.
 
 ## Questions for the user
 
-1. **How far does styling go?** Ready looks to pick from (G), a switch per kind of thing (contour lines, forest, names, trails),
-   or a colour for each? Each step is more to build and to keep working in every country.
+1. **Should Touring start in Winter**, and Trail running in Standard? All built-in views are in Standard now.
 2. **Maps of one's own**, by a tile address and perhaps a key? Open sources stay the default, and a paid one would be the user's own
    choice (AGENTS.md). To settle: a key must stay on the device, not in a synced or exported view, and such a map can't go in offline packs.
 3. **Do the weather and terrain layers' opacities belong here**, or beside each layer?
@@ -45,11 +52,19 @@ _Decided_: what the user asked for (2026-12-28). _Proposed_: to confirm in the n
 ## Steps
 
 1. **Done:** the button, the tab, opacity and colour in it, the list of maps.
-2. Picking a map per country (D, E, F): a choice per country in the view with a default in `complete()`, a stack built from it in core
-   (`maps/derive.ts` makes them once now), tests that the borders still meet (`test/maps.test.ts`), and what offline packs do with it.
-3. Looks for the vector maps (G, question 1), one country first, beside the paper map.
-4. Maps of one's own, if wanted (question 2).
+2. **Done:** Vector or Paper (D, E): `paperMaps` in the view, a second Auto stack `topo-paper` in core (`maps/derive.ts`), so the test that walks the
+   borders covers it too. Offline packs hold pictures either way, and are the same.
+3. **Done:** the looks Standard, Winter and Night (G, H, I): `mapLook` in the view.
+4. **Done:** High contrast: white ground, black names, darker and wider contour lines and paths.
+5. Maps of one's own, if wanted (question 2).
+6. **Done:** a vector map of Switzerland (E), the whole country: `PLAN-switzerland-map.md`. It must be on the live bucket before the release.
+7. **Vector maps as detailed as the paper maps** (K): Austria's rock and scree (`PLAN-austria.md`, "Rock and scree"), then the other countries.
 
 ## Status
 
 - 2026-12-28: the user asked for the place and this plan; step 1 built. Tried in a browser at 1280 and 375 px, not on a real phone.
+- 2026-12-28: steps 2 and 3 built. Tried in a browser at 1280 px: Norway (on a patch of our tiles built for it, as whitelark.app doesn't serve
+  Norway's set yet) and Switzerland's paper map in Night, Winter in Italy and Sweden, Night in France, Vector and Paper in Austria. At
+  375 px: Norway in Winter and with the Night theme. Not on a real phone.
+- 2026-12-28: High contrast built, Switzerland's vector map for one area (`PLAN-switzerland-map.md`), and Austria's rock and scree for two (`PLAN-austria.md`).
+  Tried in a browser at 1280 to 1400 px: all four looks at Zermatt, High contrast in Norway; at 375 px High contrast at Zermatt. Not on a real phone.

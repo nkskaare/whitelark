@@ -1,8 +1,8 @@
 // Austria's topo map drawn by us from BEV's data, as vector tiles we build and host (pipeline/packs/build_bev_topo.py,
 // docs/PLAN-austria.md): its landscape model and the 1:50 000's forest and contour lines zoomed in, its 1:250 000 and 1:500 000
 // zoomed out. Sharp and readable at every zoom, and much smaller than pictures.
-// In Auto it is drawn to zoom 12.3 (`drawnTo`): from there BEV's own 1:50 000 (bev.ts), under it, shows, whose rock, scree
-// and marked trails no open vector data has. Picked by name, it is drawn at every zoom. BEV's map also shows where our
+// It is drawn at every zoom. Where paper maps are preferred it ends at zoom 12.3 (`drawnTo`): from there BEV's own 1:50 000
+// (bev.ts), under it, shows. Its rock strokes and marked trails are open data for ten sheets only; elsewhere ours has bare ground. BEV's map also shows where our
 // tile set is missing, and is what offline packs hold: they keep pictures.
 // The set is named for its finest zoom: the first one, `bev-topo`, ended at 12, and must not pass for this one.
 import type { MapSource } from '../types';

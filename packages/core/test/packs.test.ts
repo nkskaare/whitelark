@@ -41,11 +41,12 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'opentopomap',
     'basemap-at',
     'bev',
-    'bev-topo',
     'igmi',
+    'swisstopo',
+    'bev-topo',
     'igmi-topo',
     'ign-topo',
-    'swisstopo',
+    'swisstopo-topo',
     'lantmateriet-topo',
     'kartverket',
     'kartverket-n50',
@@ -71,17 +72,28 @@ test('under a map we draw ourselves no other map shows, unless ours is missing; 
       .drawnBy?.(b, z)
       .map((d) => `${d.tiles.tileset} ${d.whole ? 'whole' : 'part'}`);
   assert.deepEqual(names('opentopomap'), ['bev-oek whole', 'bev-topo-14 whole']);
-  assert.deepEqual(names('opentopomap', inside, 13), ['bev-oek whole'], "from there BEV's own map keeps it out");
+  assert.deepEqual(names('opentopomap', inside, 13), ['bev-oek whole', 'bev-topo-14 whole']);
+  assert.deepEqual(
+    names('opentopomap', inside, 13, 'topo-paper'),
+    ['bev-oek whole'],
+    "with paper maps preferred, from there BEV's own map keeps it out",
+  );
   assert.deepEqual(names('basemap-at'), ['bev-topo-14 whole'], "BEV's pictures leave it be: it shows if they fail");
   assert.deepEqual(names('bev'), ['bev-topo-14 whole']);
-  assert.deepEqual(names('bev', inside, 13), [], 'the drawing ends at zoom 12.3: from there the pictures show');
+  assert.deepEqual(names('bev', inside, 13), ['bev-topo-14 whole'], 'drawn at every zoom');
+  assert.deepEqual(
+    names('bev', inside, 13, 'topo-paper'),
+    [],
+    'the drawing ends at zoom 12.3: from there the pictures show',
+  );
   assert.deepEqual(
     names('bev', inside, 15, 'bev-topo'),
     ['bev-topo-14 whole'],
     'picked by name, it is drawn at every zoom',
   );
   const relief = (map: string) => stackLayers(basemap(map)).find((l) => l.map.id === 'bev')!.ownReliefFrom;
-  assert.equal(relief('topo'), 12.3, 'from there it goes over our hillshade');
+  assert.equal(relief('topo'), undefined);
+  assert.equal(relief('topo-paper'), 12.3, 'from there it goes over our hillshade');
   assert.equal(relief('bev-topo'), undefined);
   assert.deepEqual(names('igmi'), []);
   assert.deepEqual(names('bev', OTZTAL), ['bev-topo-14 part'], 'cut at the border, by its own country only');
@@ -229,4 +241,23 @@ test("a pack's conditions: one model's tiles, aloft, daily products and core par
   assert.equal(d.model, 'icon-ch');
   assert.deepEqual(Object.keys(d.manifest.cores ?? {}), ['slf']);
   assert.deepEqual(Object.keys(d.manifest.daily ?? {}), ['snowgrid']);
+});
+
+test('paper maps preferred: the paper map where a country has one, the vector map elsewhere; packs are the same', () => {
+  const at = (id: string, lon: number, lat: number, z = 13) => {
+    const { x0: x, y0: y } = mercatorRange(box(lon, lat, lon + 0.0001, lat + 0.0001), z);
+    return { shown: tileLayers(basemap(id), z, x, y), packed: packTileLayers(basemap(id), z, x, y) };
+  };
+  const top = (id: string, lon: number, lat: number) => at(id, lon, lat).shown.at(-1)!.layer.map.id;
+  for (const [place, lon, lat, vector, paper] of [
+    ['Galdhøpiggen', 8.31, 61.64, 'kartverket-n50', 'kartverket'],
+    ['Aosta', 7.3, 45.7, 'igmi-topo', 'igmi'],
+    ['Chamonix', 6.87, 45.92, 'ign-topo', 'ign-topo'],
+    ['Davos', 9.83, 46.8, 'swisstopo-topo', 'swisstopo'],
+  ] as const) {
+    assert.equal(top('topo', lon, lat), vector, place);
+    assert.equal(top('topo-paper', lon, lat), paper, place);
+    const packed = (id: string) => at(id, lon, lat).packed.map((t) => t.layer.map.id);
+    assert.deepEqual(packed('topo-paper'), packed('topo'), `${place}: a pack holds pictures either way`);
+  }
 });
