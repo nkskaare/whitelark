@@ -163,16 +163,15 @@ Writing style in the UI and docs: plain, short sentences, the user's words, no j
 
 ## Choosing a country's base map
 
-Learned from building Austria, Italy, Sweden and France (the maintainer's rule, 2026-12-21). For a new country, look in
-this order:
+The maintainer's rule (2026-12-28, `docs/PLAN-map-controls.md`; before, the paper map came first up close). For a new country:
 
-1. **Up close, the mapping agency's traditional paper map**, if it is open data and its terms let us use it (host it, and
-   keep it on a device for packs). It holds what vector data usually lacks: drawn rock and cliffs, and small features of
-   the terrain. Switzerland (swisstopo) and Austria (BEV, from zoom 13) have it.
-2. **Zoomed out, and where there is no such map, vector tiles** we build from the agency's open data (`pipeline/packs`)
-   and draw ourselves (`apps/app/src/map/vector/`): sharp at every zoom, no logos, small to send. Austria uses them zoomed
-   out; Italy, Sweden and France at every zoom. France's paper map (IGN's SCAN 25) would be the first choice, but its
-   licence rules it out; for Italy's sheets we found no open licence.
+1. **A vector map at every zoom**, which we build from the mapping agency's open data (`pipeline/packs`) and draw in the app
+   (`apps/app/src/map/vector/`): sharp at every zoom, no logos, small to send, and it can change look (Winter, Night). It is what
+   the app shows unless a view prefers paper maps. Switzerland has none yet.
+2. **The agency's traditional paper map beside it**, if it is open data and its terms let us use it (host it, and keep it on a
+   device for packs). It holds what vector data usually lacks: drawn rock and cliffs, and small features of the terrain.
+   Switzerland (swisstopo), Austria (BEV, from zoom 13), Norway (Kartverket) and Italy (IGMI's web map) have one. France's (IGN's SCAN
+   25) is ruled out by its licence; for Italy's sheets we found no open licence.
 3. **OpenTopoMap** shows wherever a country has no map of its own.
 
 For the vector maps:

@@ -237,6 +237,9 @@ It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 
 
 ## Vectors at every zoom (2026-12-21)
 
+_Since 2026-12-28 the vector map shows at every zoom, and BEV's paper map from 12.3 only where a view prefers paper maps
+(`PLAN-map-controls.md`, E)._
+
 **Decided** (asked by the maintainer): Austria is drawn from vectors all the way in, as Italy and Sweden.
 
 **Changed after seeing it** (the maintainer): in Auto, BEV's own 1:50 000 is back up close, for its rock, scree and marked

@@ -10,6 +10,7 @@ import {
   SNOW_CM_PER_MM,
   phaseEstimator,
   basemap,
+  preferred,
   dayOf,
   fieldAt,
   groupOf,
@@ -371,6 +372,9 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  // The map as shown: the view's choice of vector or paper maps, and its look, which the night theme goes over.
+  const mapId = preferred(look.basemap, look.paperMaps),
+    mapLook = theme === 'night' ? 'night' : pack || look.basemap === 'topo' ? look.mapLook : 'standard';
   useEffect(() => saveCurrent(look), [look]);
   useEffect(() => saveTheme(theme), [theme]);
   useEffect(() => onThemeElsewhere(setTheme), []);
@@ -1923,7 +1927,7 @@ export function App() {
     arrowsKind: wind?.kind,
     windStyle: look.windStyle,
     camera: liveCamera,
-    basemapName: pack ? `Offline pack: ${pack.manifest.name}` : basemap(look.basemap).name,
+    basemapName: pack ? `Offline pack: ${pack.manifest.name}` : basemap(mapId).name,
   };
 
   return (
@@ -1938,7 +1942,8 @@ export function App() {
         radar={radarFrame}
         sun={mapSun}
         layers={layers}
-        basemap={look.basemap}
+        basemap={mapId}
+        mapLook={mapLook}
         names={look.names}
         rock={look.rock}
         opacity={look.opacity}
@@ -2140,7 +2145,7 @@ export function App() {
               setSettings(undefined);
               openPerson(id);
             }}
-            map={{ state: look, onChange: set, packMode: !!pack }}
+            map={{ state: look, onChange: set, packMode: !!pack, night: theme === 'night' }}
             legend={legend}
           />
         </Guard>

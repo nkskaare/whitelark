@@ -50,6 +50,7 @@ import { ApiDown, isMissing, mapTile } from './tileFetch';
 import { clipTile, cutOut } from './tileMask';
 import { nameAt, type MapPick } from './nameAt';
 import { nameLayers, namesOver, vectorLayers, type Look } from './vector/look';
+import { pictureLook, SHADE, type MapLook } from './vector/looks';
 import { addPatterns } from './vector/patterns';
 import { offersRock, rockLayers } from './vector/rock';
 import { activeTerrains } from './terrainTiles';
@@ -197,6 +198,8 @@ type Props = {
   layers: LayerToggles;
   /** Base map provider id (see BASEMAPS in core). An offline pack replaces it with the pack's own map. */
   basemap: string;
+  /** The look of the topo maps: the view's, or Night with the night theme. */
+  mapLook: MapLook;
   /** Names from our own maps over imagery. */
   names: boolean;
   /** Rock drawn from LiDAR terrain, over the topo maps we draw ourselves. */
@@ -396,6 +399,10 @@ const obsColor = [
 ] as unknown as maplibregl.ExpressionSpecification;
 
 const vis = (on: boolean) => (on ? 'visible' : 'none');
+
+/** What is drawn on the map without a colour of its own (wind, borders): dark on maps, white on imagery and on a dark map. */
+const inkOf = (p: Props) =>
+  p.mapLook === 'night' || (!p.pack && basemap(p.basemap).kind === 'satellite') ? '#fff' : '#000';
 
 /** A number per wind model result, so a new answer redraws even when it looks the same. */
 const resultIds = new WeakMap<object, number>();
@@ -826,13 +833,7 @@ export function MapView(p: Props) {
       windKey.current = p.arrows.key;
       w.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
     }
-    // Dark on maps, white on imagery; in the night theme, the theme's red (the map under them is dark there).
-    const ink =
-      document.documentElement.dataset.theme === 'night'
-        ? '#ff3b30'
-        : p.pack || basemap(p.basemap).kind !== 'satellite'
-          ? '#000'
-          : '#fff';
+    const ink = inkOf(p);
     // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
     w.show(p.layers.arrows && !!p.arrows, p.windStyle, ink, p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
   });
@@ -926,23 +927,11 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
   // Wind aloft follows the wind direction setting: arrows, barbs or particles, like the wind on the ground.
-  // Ink as everywhere on the map: dark on maps, white on imagery, the theme's red at night. The ground icons and the
-  // 3D symbols share it.
-  const ink =
-    document.documentElement.dataset.theme === 'night'
-      ? '#ff3b30'
-      : p.pack || basemap(p.basemap).kind !== 'satellite'
-        ? '#000'
-        : '#fff';
+  // The ground icons and the 3D symbols share the ink.
+  const ink = inkOf(p);
   const aloft = aloftLayers.get(m),
     al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
-  if (
-    aloft &&
-    changed(
-      'aloft',
-      al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${p.basemap}/${document.documentElement.dataset.theme}` : '',
-    )
-  ) {
+  if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${ink}` : '')) {
     if (!al)
       aloft.clear(p.layers.terrain3d); // arrows and barbs sink back into the ground arrows
     else if (p.windStyle === 'particles') aloft.setParticles(al.field, getScales().wind);
@@ -978,12 +967,19 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('field-terrain', 'visibility', vis(onTerrain(renderer)));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
   const o = p.opacity;
-  if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
+  if (changed('opacity', JSON.stringify([o, p.mapLook])) || packChanged || baseChanged) {
     for (const id of [...BASE_PICTURES, 'topo-pack'])
       if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
-    lookVectors(m, { opacity: o.base, brightness: o.brightness, saturation: o.saturation });
+    lookVectors(m, { opacity: o.base, brightness: o.brightness, saturation: o.saturation, map: p.mapLook });
+    const shade = SHADE[p.mapLook];
+    m.setPaintProperty('background', 'background-color', shade.background);
     for (const id of ['hillshade', 'hillshade-pack'])
-      if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
+      if (m.getLayer(id)) {
+        m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
+        m.setPaintProperty(id, 'hillshade-shadow-color', shade.shadow);
+        m.setPaintProperty(id, 'hillshade-highlight-color', shade.highlight);
+        m.setPaintProperty(id, 'hillshade-accent-color', shade.accent);
+      }
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
     m.setPaintProperty('field-terrain', 'raster-opacity', o.weather);
     m.setPaintProperty('slope', 'raster-opacity', o.slope);
@@ -992,12 +988,19 @@ function sync(m: MlMap, p: Props, first: boolean) {
     if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
     m.setPaintProperty('filter', 'raster-opacity', o.filter);
+    const picture = pictureLook(
+      p.mapLook,
+      p.pack ? (p.pack.manifest.imagery ?? p.pack.manifest.hillshade === false) : provider.kind === 'satellite',
+      o.brightness,
+    );
+    m.setPaintProperty('regions-line', 'line-color', inkOf(p));
     for (const id of [...BASE_PICTURES, 'topo-pack'])
       if (m.getLayer(id)) {
-        m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
+        m.setPaintProperty(id, 'raster-brightness-min', picture.min);
+        m.setPaintProperty(id, 'raster-brightness-max', picture.max);
         // A map underneath: its own calming, and the user's saturation on top of it.
         const own = id.startsWith('base-under-') ? (provider.under?.[parseInt(id.slice(11), 10)]?.saturation ?? 0) : 0;
-        m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + o.saturation)));
+        m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + picture.grey + o.saturation)));
       }
   }
   // Edited colour scales: redraw the terrain overlays (they read the scales when a tile is made).

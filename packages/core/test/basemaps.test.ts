@@ -66,8 +66,10 @@ test('Auto: around Mont Blanc and along the Swiss–Italian border, each country
       ['Livigno', { lat: 46.54, lon: 10.13 }, 'igmi-topo'],
       ['Bormio', { lat: 46.47, lon: 10.37 }, 'igmi-topo'],
       ['Cortina', { lat: 46.54, lon: 12.14 }, 'igmi-topo'],
-    ] as const)
-      assert.equal(topAt(stack, p)?.replace('-grey', ''), want, `${stack.id}: ${name}`);
+    ] as const) {
+      const paper = stack.id === 'topo-paper' && want === 'igmi-topo' ? 'igmi' : want; // Italy has a paper map, France none
+      assert.equal(topAt(stack, p)?.replace('-grey', ''), paper, `${stack.id}: ${name}`);
+    }
   }
 });
 

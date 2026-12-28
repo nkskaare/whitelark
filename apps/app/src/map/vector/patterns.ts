@@ -4,18 +4,22 @@
 import type { Map as MlMap } from 'maplibre-gl';
 import { SIGNS } from './signs';
 
+/** Dots on the dark ground of the Night look. */
+const LIGHT = 'rgba(190,182,170,0.5)';
 /** Each pattern: the picture's side in screen pixels, how many dots, and their radius from and to. */
-const DOTS: Record<string, { side: number; count: number; radius: [number, number] }> = {
+const DOTS: Record<string, { side: number; count: number; radius: [number, number]; color?: string }> = {
   'dots-scree': { side: 96, count: 64, radius: [0.6, 1.1] },
   'dots-moraine': { side: 96, count: 49, radius: [0.9, 1.7] },
+  'dots-light-scree': { side: 96, count: 64, radius: [0.6, 1.1], color: LIGHT },
+  'dots-light-moraine': { side: 96, count: 49, radius: [0.9, 1.7], color: LIGHT },
 };
 const RATIO = 2;
 
-function draw({ side, count, radius }: (typeof DOTS)[string]): ImageData {
+function draw({ side, count, radius, color = 'rgba(74,69,64,0.75)' }: (typeof DOTS)[string]): ImageData {
   const px = side * RATIO,
     ctx = new OffscreenCanvas(px, px).getContext('2d')!;
   ctx.scale(RATIO, RATIO);
-  ctx.fillStyle = 'rgba(74,69,64,0.75)';
+  ctx.fillStyle = color;
   // Always the same scatter: one dot in each cell of a grid, moved within it by a fixed sequence.
   let seed = 7;
   const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -40,9 +44,9 @@ function picture(side: number, paint: (ctx: OffscreenCanvasRenderingContext2D) =
 }
 
 /** A bog: short level dashes in blue, every other row moved half a step. */
-const marsh = () =>
+const marsh = (color = 'rgba(74,147,196,0.75)') =>
   picture(24, (ctx) => {
-    ctx.fillStyle = 'rgba(74,147,196,0.75)';
+    ctx.fillStyle = color;
     for (const [x, y] of [
       [2, 3],
       [14, 9],
@@ -73,7 +77,8 @@ const sign = (color: string, path: string) => () =>
 
 const PICTURES: Record<string, () => ImageData> = {
   ...Object.fromEntries(Object.entries(DOTS).map(([id, d]) => [id, () => draw(d)])),
-  marsh,
+  marsh: () => marsh(),
+  'marsh-winter': () => marsh('rgba(150,178,200,0.45)'),
   'marsh-brown': marshBrown,
   ...Object.fromEntries(Object.entries(SIGNS).map(([kind, s]) => [`stop-${kind}`, sign(s.color, s.path)])),
 };

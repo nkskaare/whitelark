@@ -37,8 +37,8 @@
   --faint: #140504;
   --hatch: rgba(255, 59, 48, 0.14);
   --accent: #ff8a80;
-  /* grey, inverted (snow goes dark), tinted red, dimmed */
-  --map-filter: grayscale(1) invert(0.9) sepia(1) hue-rotate(-50deg) saturate(4) brightness(0.4);
+  /* Over the map's Night look (map/vector/looks.ts), dark already: grey, tinted red, dimmed. */
+  --map-filter: grayscale(1) brightness(0.5) sepia(1) hue-rotate(-50deg) saturate(6);
 }
 [data-theme="paper"] {
   --bg: #f3efe6;

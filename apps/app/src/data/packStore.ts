@@ -20,6 +20,8 @@ export type PackManifest = {
   attribution?: Record<PackKind, string>;
   /** Draw our relief shading over the pack's map (absent: yes). swisstopo's map has its own. */
   hillshade?: boolean;
+  /** Its map is imagery (absent in older packs: taken to be, where it has no hillshade). */
+  imagery?: boolean;
   /** Set on installed packs: the detail level that was downloaded. */
   detail?: DetailId;
   /** A pack of a box built on the device: its conditions (data/packWeather.ts), in the folder `<id>.conditions`. */

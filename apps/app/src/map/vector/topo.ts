@@ -7,6 +7,7 @@
 // The app's hillshade goes on top. No `glyphs` in the app's style: MapLibre draws labels with the device's own fonts,
 // so nothing is fetched. Colours are `#rrggbb`, so the map's brightness and saturation can be worked in (look.ts).
 import type { LayerSpecification } from 'maplibre-gl';
+import { coloursOf, type MapLook } from './looks';
 import type { Paper } from './papers';
 
 const FONT = ['Helvetica Neue', 'Arial', 'sans-serif'];
@@ -25,10 +26,12 @@ const withHeight = [
   ['concat', ['get', 'name'], '\n', ['get', 'ele']],
   ['coalesce', ['get', 'name'], ''],
 ];
-const halo = { 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 };
 
-export function topo(source: string, paper: Paper): LayerSpecification[] {
-  const ice = paper.ice ?? { fill: '#ddeff9', contour: '#5a9cc6', contourIndex: '#3f86b5' };
+/** The layers. `paper` says which there are and how they are lettered, `c` their colours: the look changes only those. */
+export function topo(source: string, paper: Paper, look: MapLook = 'standard'): LayerSpecification[] {
+  const c = coloursOf(paper, look),
+    { ice } = c,
+    halo = { 'text-halo-color': c.halo, 'text-halo-width': 1.4 };
   const fill = (layer: string, paint: object, more: object = {}) => ({
     id: layer,
     type: 'fill',
@@ -65,16 +68,16 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'text-radial-offset': 0.4,
       'text-padding': paper.summitDot || paper.namesFirst ? 2 : 8, // beside a summit's own name
     },
-    paint: { 'text-color': '#4a4540' },
+    paint: { 'text-color': c.spot },
   });
   return [
-    fill('land', { 'fill-color': paper.land }),
+    fill('land', { 'fill-color': c.land }),
     // Higher ground browner, fading out where contour lines take over.
-    ...(paper.heights ?? []).map(([above, color]) => ({
+    ...(paper.heights ?? []).map(([above], i) => ({
       ...fill(
         'height',
         {
-          'fill-color': color,
+          'fill-color': c.heights[i] ?? c.land,
           'fill-opacity': ['interpolate', ['linear'], ['zoom'], 10.8, 1, 11.3, 0],
           'fill-antialias': false,
         },
@@ -85,51 +88,51 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     fill('wood', {
       'fill-color': by(
         9,
-        kind(['birch', 'open'], paper.wood.far[2], 'broadleaf', paper.wood.far[1], paper.wood.far[0]),
+        kind(['birch', 'open'], c.wood.far[2], 'broadleaf', c.wood.far[1], c.wood.far[0]),
         14,
-        kind(['birch', 'open'], paper.wood.near[2], 'broadleaf', paper.wood.near[1], paper.wood.near[0]),
+        kind(['birch', 'open'], c.wood.near[2], 'broadleaf', c.wood.near[1], c.wood.near[0]),
       ),
       'fill-opacity': 0.95,
     }),
     fill('ground', {
       'fill-color': kind(
         'rock',
-        '#d9d6d1',
+        c.bare.rock,
         'mineral', // bare ground not said to be rock or scree (France)
-        '#e0ddd8',
+        c.bare.mineral,
         'scree',
-        '#e6e3dd',
+        c.bare.scree,
         'moraine',
-        '#ece9e2',
+        c.bare.moraine,
         'farm',
-        paper.farm ?? '#f7efcf',
+        c.farm,
         'built',
-        paper.built ?? '#ebe0d6',
+        c.built,
         'city', // the closely built middle of a town
-        paper.city ?? '#e3d3c5',
+        c.city,
         'green', // parks, graveyards, sports grounds
-        paper.green ?? '#d5e6b5',
+        c.green,
         'piste',
-        paper.green ?? '#d5e6b5',
+        c.green,
         'works', // industry, quarries, runways
-        '#dcdcdc',
-        '#ece9e2',
+        c.works,
+        c.bare.moraine,
       ),
       'fill-opacity': 0.9,
     }),
-    fill('marsh', { 'fill-pattern': paper.marsh }, { minzoom: 11.5 }),
-    fill('ice', { 'fill-color': kind('snow', '#eef7fc', ice.fill) }),
+    fill('marsh', { 'fill-pattern': c.marsh }, { minzoom: 11.5 }),
+    fill('ice', { 'fill-color': kind('snow', c.snow, ice.fill) }),
     // IGMI's own signs for scree and moraine (dots) and rock (ticks down the slope, on the contour lines: a wide line
     // in short dashes). Nothing is worked out here: they stand only where the country's data says so.
     ...(['scree', 'moraine'] as const).map((k) => ({
-      ...fill('ground', { 'fill-pattern': `dots-${k}` }, { minzoom: 12.5, filter: is(k) }),
+      ...fill('ground', { 'fill-pattern': `${c.dots}-${k}` }, { minzoom: 12.5, filter: is(k) }),
       id: `dots-${k}`,
     })),
     line(
       'rock',
       'contour',
       {
-        'line-color': '#3d3833',
+        'line-color': c.rockTicks,
         'line-opacity': by(12.5, 0.3, 14, 0.6),
         // From zoom 14 the ticks grow as long as the space between the contour lines grows (twice each zoom), so close
         // in the rock stays as filled as at zoom 14. The dashes are measured in the line's width, so they shrink as it
@@ -152,15 +155,15 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'crevasse',
       'crevasse',
-      { 'line-color': '#4f8fb8', 'line-opacity': 0.8, 'line-width': by(14, 0.5, 17, 1.4) },
+      { 'line-color': c.crevasse, 'line-opacity': 0.8, 'line-width': by(14, 0.5, 17, 1.4) },
       { minzoom: 13.5 },
     ),
-    line('ice-edge', 'ice', { 'line-color': '#7db6d6', 'line-width': by(10, 0.3, 15, 1) }, { minzoom: 11 }),
+    line('ice-edge', 'ice', { 'line-color': c.iceEdge, 'line-width': by(10, 0.3, 15, 1) }, { minzoom: 11 }),
     line(
       'contour',
       'contour',
       {
-        'line-color': onIce(ice.contour, paper.contour),
+        'line-color': onIce(ice.contour, c.contour),
         'line-opacity': by(12, 0.45, 13, 0.55, 15, 0.8),
         'line-width': by(12, 0.4, 13, 0.5, 16, 1.1),
       },
@@ -174,7 +177,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'contour-fine',
       'contour',
       {
-        'line-color': onIce(ice.contour, paper.contour),
+        'line-color': onIce(ice.contour, c.contour),
         'line-opacity': by(14.5, 0.25, 16, 0.6),
         'line-width': by(14.5, 0.35, 17, 0.8),
       },
@@ -186,7 +189,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
             'contour-finest',
             'contour',
             {
-              'line-color': onIce(ice.contour, paper.contour),
+              'line-color': onIce(ice.contour, c.contour),
               'line-opacity': by(15.3, 0.2, 16.5, 0.5),
               'line-width': by(15.3, 0.3, 17, 0.7),
             },
@@ -198,7 +201,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'contour-index',
       'contour',
       {
-        'line-color': onIce(ice.contourIndex, paper.contourIndex),
+        'line-color': onIce(ice.contourIndex, c.contourIndex),
         'line-opacity': by(10, 0.35, 11, 0.45, 14, 0.9),
         'line-width': by(10, 0.3, 11, 0.4, 14, 1.1, 17, 2),
       },
@@ -207,7 +210,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'scarp',
       'scarp',
-      { 'line-color': paper.scarp ?? '#6f6a64', 'line-width': by(14, paper.scarp ? 0.5 : 0.35, 17, 1.2) },
+      { 'line-color': c.scarp, 'line-width': by(14, paper.scarp ? 0.5 : 0.35, 17, 1.2) },
       { minzoom: 14 },
     ),
     // Teeth on the low side (the right, as the line runs), only where the tiles say: short dashes of a wide line, set
@@ -218,7 +221,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
             'scarp-teeth',
             'scarp',
             {
-              'line-color': paper.scarp,
+              'line-color': c.scarp,
               'line-width': by(14.5, 1.6, 17, 4),
               'line-offset': by(14.5, 0.8, 17, 2),
               'line-dasharray': [0.3, 1.2],
@@ -227,18 +230,18 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
           ),
         ]
       : []),
-    fill('water', { 'fill-color': paper.water, 'fill-outline-color': paper.waterLine }),
+    fill('water', { 'fill-color': c.water, 'fill-outline-color': c.waterLine }),
     line(
       'stream',
       'stream',
-      { 'line-color': paper.waterLine, 'line-width': by(9, 0.4, 14, 1, 17, 2.4) },
+      { 'line-color': c.waterLine, 'line-width': by(9, 0.4, 14, 1, 17, 2.4) },
       { filter: ['!', ['has', 'dry']] },
     ),
     // Dashed where it runs dry part of the year, where the tiles say so.
     line(
       'stream-dry',
       'stream',
-      { 'line-color': paper.waterLine, 'line-width': by(9, 0.4, 14, 0.9, 17, 2), 'line-dasharray': [6, 2.5] },
+      { 'line-color': c.waterLine, 'line-width': by(9, 0.4, 14, 0.9, 17, 2), 'line-dasharray': [6, 2.5] },
       { filter: ['has', 'dry'] },
     ),
     // Rows of fences and nets against avalanches and falling rock; the single ones are so short that the round ends make
@@ -246,20 +249,20 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'barrier',
       'barrier',
-      { 'line-color': '#4a2f27', 'line-width': by(13, 0.8, 16, 2) },
+      { 'line-color': c.barrier, 'line-width': by(13, 0.8, 16, 2) },
       { minzoom: 13, layout: { 'line-cap': 'round' } },
     ),
     ...(paper.park
-      ? [line('park', 'park', { 'line-color': paper.park, 'line-opacity': 0.8, 'line-width': by(11, 0.8, 16, 2) })]
+      ? [line('park', 'park', { 'line-color': c.park, 'line-opacity': 0.8, 'line-width': by(11, 0.8, 16, 2) })]
       : []),
-    fill('building', { 'fill-color': '#8a827a' }, { minzoom: 13 }),
+    fill('building', { 'fill-color': c.building }, { minzoom: 13 }),
     // Tunnels, where the tiles have them: dashes, under the roads.
     ...(paper.tunnel
       ? [
           line(
             'road-tunnel',
             'road',
-            { 'line-color': paper.tunnel, 'line-width': by(11, 1, 16, 4), 'line-dasharray': [3, 2] },
+            { 'line-color': c.tunnel, 'line-width': by(11, 1, 16, 4), 'line-dasharray': [3, 2] },
             { minzoom: 9, filter: ['has', 'tunnel'] },
           ),
         ]
@@ -267,33 +270,33 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'dam', // and quays and breakwaters, thinner
       'dam',
-      { 'line-color': '#4a4540', 'line-width': by(12, 1, 16, ['match', ['get', 'kind'], 'quay', 1.8, 3]) },
+      { 'line-color': c.dam, 'line-width': by(12, 1, 16, ['match', ['get', 'kind'], 'quay', 1.8, 3]) },
       { minzoom: 12 },
     ),
     line(
       'rail',
       'rail',
-      { 'line-color': paper.rail ?? '#55504b', 'line-width': by(7, 0.4, 9, 0.6, 15, paper.rail ? 2.6 : 1.8) },
+      { 'line-color': c.rail, 'line-width': by(7, 0.4, 9, 0.6, 15, paper.rail ? 2.6 : 1.8) },
       { filter: ['!', ['has', 'tunnel']] },
     ),
     line(
       'rail-tunnel',
       'rail',
-      { 'line-color': paper.rail ?? '#55504b', 'line-width': by(9, 0.4, 15, 1.4), 'line-dasharray': [6, 4] },
+      { 'line-color': c.rail, 'line-width': by(9, 0.4, 15, 1.4), 'line-dasharray': [6, 4] },
       { filter: ['has', 'tunnel'] },
     ),
     // Bridges: a dark edge on both sides, wider than the road's own.
     line(
       'bridge',
       'road',
-      { 'line-color': '#2b2b2b', 'line-width': by(13, 3.6, 16, 9.5) },
+      { 'line-color': c.bridge, 'line-width': by(13, 3.6, 16, 9.5) },
       { minzoom: 13, filter: ['has', 'bridge'], layout: { 'line-cap': 'butt' } },
     ),
     line(
       'road-case',
       'road',
       {
-        'line-color': kind('motorway', paper.road.mainEdge, 'main', paper.road.mainEdge, paper.road.edge),
+        'line-color': kind('motorway', c.road.mainEdge, 'main', c.road.mainEdge, c.road.edge),
         'line-width': by(5, 0.5, 9, 0.8, 13, 2.6, 16, 7),
       },
       {
@@ -304,7 +307,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'road',
       'road',
       {
-        'line-color': kind('motorway', paper.road.motorway, 'main', paper.road.main, paper.road.other),
+        'line-color': kind('motorway', c.road.motorway, 'main', c.road.main, c.road.other),
         'line-width': by(5, 0.3, 9, 0.4, 13, 1.6, 16, 5.4),
       },
       { filter: ['all', ['!', ['has', 'tunnel']], ['!', is('foot')]] },
@@ -312,7 +315,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'track',
       'path',
-      { 'line-color': '#5b4a3a', 'line-width': by(12, 0.6, 16, 1.8), 'line-dasharray': [6, 2] },
+      { 'line-color': c.track, 'line-width': by(12, 0.6, 16, 1.8), 'line-dasharray': [6, 2] },
       {
         minzoom: 12,
         filter: is('track'),
@@ -321,7 +324,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'path',
       'path',
-      { 'line-color': '#3c3a38', 'line-width': by(12, 0.5, 16, 1.6), 'line-dasharray': [3, 2] },
+      { 'line-color': c.path, 'line-width': by(12, 0.5, 16, 1.6), 'line-dasharray': [3, 2] },
       {
         minzoom: 12.5,
         filter: is('path', 'ferrata'),
@@ -330,20 +333,24 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'boat',
       'path',
-      { 'line-color': '#2f76a6', 'line-width': by(12, 0.8, 16, 1.6), 'line-dasharray': [4, 3] },
+      { 'line-color': c.boat, 'line-width': by(12, 0.8, 16, 1.6), 'line-dasharray': [4, 3] },
       { minzoom: paper.from.boat ?? 12, filter: is('boat') },
     ),
     // Marked trails stand out: red dashes in summer; in winter a line of crosses, as they are marked on the ground.
     line(
       'winter',
       'path',
-      { 'line-color': '#8e3a8c', 'line-width': by(11, 0.6, 16, 1.4), 'line-dasharray': [1, 2.5] },
+      {
+        'line-color': c.winter,
+        'line-width': by(11, c.winterWidth[0], 16, c.winterWidth[1]),
+        'line-dasharray': [1, 2.5],
+      },
       { minzoom: 11, filter: ['any', is('winter', 'ski'), ['has', 'both']] },
     ),
     line(
       'trail',
       'path',
-      { 'line-color': paper.trail, 'line-width': by(9, 0.6, 11, 0.8, 16, 2.4), 'line-dasharray': [3, 1.5] },
+      { 'line-color': c.trail, 'line-width': by(9, 0.6, 11, 0.8, 16, 2.4), 'line-dasharray': [3, 1.5] },
       { minzoom: 9, filter: is('trail') },
     ),
     label('winter-cross', 'path', '×', {
@@ -357,7 +364,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'text-ignore-placement': true,
         'text-rotation-alignment': 'map',
       },
-      paint: { 'text-color': '#8e3a8c', 'text-halo-width': 0.5 },
+      paint: { 'text-color': c.winter, 'text-halo-width': 0.5 },
     }),
     label('road-number', 'road', ['get', 'ref'], {
       minzoom: 9,
@@ -372,16 +379,16 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       },
       // White on green for European roads, as on their signs.
       paint: {
-        'text-color': ['match', ['slice', ['get', 'ref'], 0, 1], 'E', '#ffffff', '#1f1d1b'],
-        'text-halo-color': ['match', ['slice', ['get', 'ref'], 0, 1], 'E', '#1f7a3f', '#ffffff'],
+        'text-color': ['match', ['slice', ['get', 'ref'], 0, 1], 'E', c.euroRoad.text, c.name],
+        'text-halo-color': ['match', ['slice', ['get', 'ref'], 0, 1], 'E', c.euroRoad.edge, c.halo],
         'text-halo-width': 2.5,
       },
     }),
-    line('power', 'power', { 'line-color': '#8a827a', 'line-width': by(12, 0.4, 16, 1) }, { minzoom: 12 }),
+    line('power', 'power', { 'line-color': c.power, 'line-width': by(12, 0.4, 16, 1) }, { minzoom: 12 }),
     line(
       'lift',
       'lift',
-      { 'line-color': '#2b2b2b', 'line-width': by(12, 0.8, 16, 1.6) },
+      { 'line-color': c.lift, 'line-width': by(12, 0.8, 16, 1.6) },
       {
         minzoom: paper.from.lift,
         filter: ['!', is('goods', 'cableway')],
@@ -391,51 +398,51 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
     line(
       'cableway',
       'lift',
-      { 'line-color': '#2b2b2b', 'line-width': by(13, 0.5, 16, 1), 'line-dasharray': [8, 3] },
+      { 'line-color': c.lift, 'line-width': by(13, 0.5, 16, 1), 'line-dasharray': [8, 3] },
       { minzoom: 13, filter: is('cableway') },
     ),
     label('contour-label', 'contour', ['to-string', ['get', 'ele']], {
       minzoom: 13.5,
       filter: ['has', 'index'],
       layout: { 'symbol-placement': 'line', 'text-size': by(13, 10, 16, 12), 'symbol-spacing': 320 },
-      paint: { 'text-color': onIce('#2f76a6', '#7d4f25') },
+      paint: { 'text-color': onIce(c.iceContourName, c.contourName) },
     }),
     // How high a lake lies, on it.
     label('lake-height', 'spot', ['to-string', ['get', 'ele']], {
       minzoom: 11.5,
       filter: ['has', 'lake'],
       layout: { 'text-size': by(12, 9.5, 16, 12), 'text-padding': 4 },
-      paint: { 'text-color': paper.waterName },
+      paint: { 'text-color': c.waterName },
     }),
     label('stream-label', 'stream', ['get', 'name'], {
       minzoom: paper.from.river,
       layout: { 'symbol-placement': 'line', 'text-size': 11, 'symbol-spacing': 420 },
-      paint: { 'text-color': paper.waterName },
+      paint: { 'text-color': c.waterName },
     }),
     ...['ice', 'water'].map((layer) =>
       label(`${layer}-label`, layer, ['get', 'name'], {
         minzoom: 12,
         layout: { 'text-size': 11, 'text-padding': 20 },
-        paint: { 'text-color': paper.waterName },
+        paint: { 'text-color': c.waterName },
       }),
     ),
     label('area', 'place', ['get', 'name'], {
       minzoom: 13.5,
       filter: is('area'),
       layout: { 'text-size': 11, 'text-letter-spacing': 0.08 },
-      paint: { 'text-color': '#7b7267' },
+      paint: { 'text-color': c.noteName },
     }),
     ...(paper.namesFirst ? [spot] : []), // drawn first, placed last
     // Names their mapmaker placed: each has the size it has on the paper map, the corner it stands from and its turn.
     ...(
       [
-        ['note', 14.5, '#7b7267', 0],
-        ['marsh', 12, paper.waterName, 0],
-        ['river', 8, paper.waterName, 0],
-        ['lake', 5, paper.waterName, 0],
-        ['ice', 6, paper.waterName, 0],
-        ['terrain', 6, paper.terrainName, 1],
-        ['facility', 12, '#8a2f28', 0],
+        ['note', 14.5, c.noteName, 0],
+        ['marsh', 12, c.waterName, 0],
+        ['river', 8, c.waterName, 0],
+        ['lake', 5, c.waterName, 0],
+        ['ice', 6, c.waterName, 0],
+        ['terrain', 6, c.terrainName, 1],
+        ['facility', 12, c.hutName, 0],
       ] as const
     ).flatMap(([k, minzoom, color, more]) =>
       // Turned names lie on the map, the others stand upright on the screen: MapLibre takes that per layer.
@@ -488,7 +495,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'text-justify': 'auto',
         'text-optional': true,
       },
-      paint: { ...halo, 'text-color': ['match', ['get', 'kind'], ['spring', 'waterfall'], paper.waterName, '#5b4a3a'] },
+      paint: { ...halo, 'text-color': ['match', ['get', 'kind'], ['spring', 'waterfall'], c.waterName, c.passName] },
     },
     // Huts, shelters, summit crosses, emergency phones, fords: a picture, with its name when the tiles have it there (Italy's; Sweden's
     // names are placed on their own) and there is room.
@@ -512,13 +519,13 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'text-justify': 'auto',
         'text-optional': true,
       },
-      paint: { ...halo, 'text-color': '#8a2f28' },
+      paint: { ...halo, 'text-color': c.hutName },
     },
     label('hamlet', 'place', ['get', 'name'], {
       minzoom: 12.5,
       filter: is('hamlet'),
       layout: { 'text-size': by(12, 11.5, 16, 16), 'text-anchor': corner },
-      paint: { 'text-color': '#3c3a38' },
+      paint: { 'text-color': c.hamletName },
     }),
     // Heights over a dot: the number stands beside it when there is room.
     {
@@ -528,7 +535,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
       'source-layer': 'spot',
       minzoom: 13,
       filter: ['!', ['has', 'lake']],
-      paint: { 'circle-radius': 1.2, 'circle-color': '#4a4540' },
+      paint: { 'circle-radius': 1.2, 'circle-color': c.spot },
     },
     ...(paper.signsFirst || paper.namesFirst ? [] : [spot]),
     label('village', 'place', ['get', 'name'], {
@@ -538,7 +545,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'text-size': by(11, 11.5, 15, 17),
         'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'size'], 0]], // the largest first, where the tiles say so
       },
-      paint: { 'text-color': '#1f1d1b' },
+      paint: { 'text-color': c.name },
     }),
     ...(paper.summitDot
       ? [
@@ -549,7 +556,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
             'source-layer': 'place',
             minzoom: 11,
             filter: is('peak', 'pass'),
-            paint: { 'circle-radius': by(11, 1.2, 15, 2.2), 'circle-color': kind('pass', '#5b4a3a', '#1f1d1b') },
+            paint: { 'circle-radius': by(11, 1.2, 15, 2.2), 'circle-color': kind('pass', c.passName, c.name) },
           },
         ]
       : []),
@@ -569,7 +576,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
           : { 'text-padding': 6 }),
         'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'rank'], 0]], // the highest summit's name first
       },
-      paint: { 'text-color': kind('pass', '#5b4a3a', '#1f1d1b') },
+      paint: { 'text-color': kind('pass', c.passName, c.name) },
     }),
     // The tiles say from which zoom a town shows; where there is no room for all, the larger ones go first.
     label('town', 'place', ['get', 'name'], {
@@ -581,7 +588,7 @@ export function topo(source: string, paper: Paper): LayerSpecification[] {
         'text-anchor': corner,
         'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'size'], 0]],
       },
-      paint: { 'text-color': '#1f1d1b' },
+      paint: { 'text-color': c.name },
     }),
   ] as LayerSpecification[];
 }

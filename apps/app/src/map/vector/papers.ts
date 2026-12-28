@@ -106,6 +106,7 @@ export const BEV: Paper = {
   contourFrom: 11,
   from: { peak: 9, village: 10, river: 10, hut: 11, lift: 11 },
   summitDot: true,
+  namesOver: true,
   marsh: 'marsh',
   road: { motorway: '#d8432f', main: '#f0a04a', other: '#ffe27a', edge: '#8a7f70', mainEdge: '#8f3a22' },
   trail: '#c0342b',
