@@ -6,7 +6,7 @@ the first time, then about a minute.
 
 Usage:
   uv run compare_rock.py                       # all patches at zoom 14: the numbers
-  uv run compare_rock.py salbit --picture      # one, and its picture: swisstopo left, ours right (cache/rock/compare/)
+  uv run compare_rock.py salbit --picture      # one, and its picture: swisstopo, ours, and ours over theirs
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import mapbox_vector_tile
 import mercantile
 import numpy as np
 import shapely
-from PIL import Image, ImageDraw
+from PIL import Image
 from pyproj import Transformer
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
@@ -45,8 +45,6 @@ SIZE = 4000  # metres, and pixels
 ZOOM = 14
 KEPT = rock.CACHE / f"heights-{LV95}"
 PICTURES = rock.CACHE / "compare"
-# The app's stroke widths in screen pixels, by thickness (apps/app/src/map/vector/rock.ts).
-WIDTHS = [0.4, 0.6, 0.85, 1.15, 1.45, 1.8, 2.3, 2.9]
 SLOPES = [30, 38, 42, 47, 52, 58, 65, 90]
 LIGHT = [-1, -0.6, -0.2, 0.2, 0.6, 1.01]  # from the shade to the sun
 
@@ -78,18 +76,23 @@ def theirs(at: tuple[int, int]) -> np.ndarray:
 
 
 def ours(at: tuple[int, int]) -> np.ndarray:
-    """Our strokes as the app draws them where the zoom begins, as ink at 1 m."""
-    picture = Image.new("L", (SIZE, SIZE), 0)
-    pen = ImageDraw.Draw(picture)
-    metres = 156543 * np.cos(np.radians(46.6)) / 2 ** (ZOOM + 1)  # a screen pixel
+    """Ours, as ink at 1 m."""
     cell = rock.CELL[ZOOM]
-    for x, y in sheets(at):
-        for w, line in rock.strokes(KEPT, (x, y), ZOOM)[0]:
-            across = (line[:, 1] - rock.MARGIN) * cell + x - at[0]
-            down = (line[:, 0] - rock.MARGIN) * cell + SIZE - rock.SHEET - (y - at[1])
-            width = max(1, round(WIDTHS[w - 1] * metres))
-            pen.line(list(zip(across.tolist(), down.tolist(), strict=True)), fill=255, width=width)
-    return np.array(picture) > 127
+    found = [rock.inked(rock.strokes(KEPT, q, ZOOM)[0], q, cell) for q in sheets(at)]
+    grid = from_origin(at[0], at[1] + SIZE, 1, 1)
+    return rasterize(np.concatenate(found), (SIZE, SIZE), transform=grid, dtype="u1") > 0
+
+
+def crossings(line: np.ndarray, where: np.ndarray) -> float:
+    """Places where four strokes or more meet, to a km of line: a tangle, not a drawing."""
+    around = np.ones((3, 3), int)
+    knots = line & (ndi.convolve(line.astype(int), around, mode="constant") > 3)
+    knot, n = ndi.label(ndi.binary_dilation(knots, around), around)
+    arm, _ = ndi.label(line & (knot == 0), around)
+    beside = ndi.maximum_filter(knot, 3)
+    touch = (arm > 0) & (beside > 0)
+    arms = np.unique(np.stack([beside[touch], arm[touch]]), axis=1)[0]
+    return float((np.bincount(arms, minlength=n + 1) > 3).sum() / max(1e-6, (line & where).sum() / 1000))
 
 
 def measured(ink: np.ndarray, z: np.ndarray) -> dict[str, list[float]]:
@@ -114,6 +117,7 @@ def measured(ink: np.ndarray, z: np.ndarray) -> dict[str, list[float]]:
         "ink on rock, by slope": by(ink, face, slope, SLOPES),
         "strokes downhill, by slope": by(downhill, face & line, slope, SLOPES),
         "ink on rock, by light": by(ink, steep, lit, LIGHT),
+        "crossings to a km of line": [crossings(line, face)],
         "metres between lines, by light": [1 / max(v, 1e-6) for v in by(line, steep, lit, LIGHT)],
     }
 
@@ -126,8 +130,12 @@ def compare(picture: bool, name: str) -> tuple[dict, dict]:
         gy, gx = np.gradient(z)
         relief = 185 + 70 * np.clip((0.8 + 0.56 * (gx + gy) * 0.7) / np.sqrt(1 + gx**2 + gy**2), 0, 1)
         PICTURES.mkdir(parents=True, exist_ok=True)
-        side_by_side = np.hstack([np.where(d, 45, relief) for d in drawings]).astype("u1")
-        Image.fromarray(side_by_side).save(PICTURES / f"{name}.png")
+        a, b = drawings
+        over = np.dstack(
+            [np.where(b, 225, np.where(a, 40, relief)), np.where(a | b, 90, relief), np.where(a, 230, relief)]
+        )
+        apart = [np.dstack([np.where(d, 45, relief)] * 3) for d in drawings]
+        Image.fromarray(np.hstack([*apart, over]).astype("u1")).save(PICTURES / f"{name}.png")
     a, b = (measured(d, z) for d in drawings)
     return a, b
 

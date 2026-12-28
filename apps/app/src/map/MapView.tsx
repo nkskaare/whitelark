@@ -1522,8 +1522,14 @@ function applyNames(m: MlMap, on: boolean) {
   });
 }
 
-/** The rock drawn from LiDAR: over the base map, under the relief shading, so put back when the base map changes. */
+/**
+ * The rock drawn from LiDAR: over the base map, under the relief shading, so put back when the base map changes. Austria's
+ * map holds BEV's own rock at the Reißkofel: that gives way, or the two drawings lie on top of each other.
+ */
 function applyRock(m: MlMap, on: boolean) {
+  for (const l of m.getStyle().layers)
+    if ('source-layer' in l && l['source-layer'] === 'hachure' && rasters.get(l.source)?.map.id === 'bev-topo')
+      m.setLayoutProperty(l.id, 'visibility', vis(!on));
   for (const r of ROCK) {
     const id = `rock-${r.id}`,
       parts = rockLayers(id);

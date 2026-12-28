@@ -106,7 +106,7 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
 
 ## Status
 
-- 2026-12-28: **rock, scree and marked trails for the vector map**, two small areas built ("Rock and scree" at the end).
+- 2026-12-28: **rock, scree and marked trails for the vector map**, the whole country built, not yet uploaded ("Rock and scree" at the end).
 - 2026-12-18: sources checked live (table above), plan written.
 - 2026-12-18: decisions A–G confirmed; ÖK 50 checked (not open). Contour lines become a feature of their own (`docs/PLAN-contours.md`). Next: step 1.
 - 2026-12-18: BEV's KM50-R (the ÖK 50 as data) found free under CC BY 4.0: 63 GeoTIFFs, about 40 GB. D revised:
@@ -309,7 +309,7 @@ landscape model.
 
 **A rock drawing of our own is possible with it** (`PLAN-rock.md`): bare ground as the mask, and BEV's 1 m laser-scanned heights (ALS DTM), also open and read
 by the box. Tried at the Kalkkögel and at the Reißkofel, where BEV's own drawing is there to compare with. It stays a trial behind its switch. At the
-Kalkkögel the faces, gullies and ledges stand where the paper map has them (by eye), 2.6 MB for 10 × 8 km.
+Kalkkögel the faces, gullies and ledges stand where the paper map has them (by eye), under 1 MB for 10 × 8 km.
 
 **Still missing** beside the paper map, outside the ten sheets: marked trails and their numbers, spot heights and fences.
 
@@ -318,3 +318,6 @@ squares, 10 kB each).
 
 **To build the whole country** the builder downloads 5.4 GB (landscape model, buildings, forest, contour lines, the sheets) and reads Land Cover
 over the mountains. The set's name stays: older apps don't draw the new layers.
+
+**Built 2026-12-28**, on this computer only, not on the live bucket: 0.73 GB, 42,820 tiles, the largest 172 kB (zoom 13). Looked at in the app at
+the Großglockner, in Vienna and over the whole country.

@@ -113,8 +113,8 @@ uv run build_rock.py hurrungane            # Jotunheimen, 10 x 8 km; so is galdh
 uv run compare_rock.py --picture           # our drawing beside swisstopo's own rock: 0.3 GB of heights
 ```
 
-Rock in the Swiss manner from LiDAR heights, after an ETH thesis, zooms 13 to 16, in `cache/rock-<area>.pmtiles`.
-`--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/<area>/`, so a run that stopped goes on
+Rock in the Swiss manner from LiDAR heights, after an ETH thesis and swisstopo's drawing rules, zooms 13 and 14, in `cache/rock-<area>.pmtiles`.
+`--tidy` deletes the heights as they are drawn. The strokes are kept in `cache/rock/ink/<area>/`, so a run that stopped goes on
 where it was; `--again` draws them anew. **Where rock may lie** (bare ground, no glaciers, no forest) is a list in `rock_masks.py`, used when the tiles are
 cut: change it and run the builder again, which takes minutes. The areas and the heights come from `sources/` (below). How and why:
 `docs/PLAN-rock.md`. The local Worker keeps old tiles, also after a restart when run with `wrangler dev`: move

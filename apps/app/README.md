@@ -251,7 +251,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   worked out from laser-scanned terrain, from zoom 13 (`map/vector/rock.ts`; the areas in core's `rock.ts`). Only over the
   topo maps we draw ourselves (`takesRock`), never over imagery, except
   on the dev server, to check it against the photo (`offersRock`). The switch is among the map features, only where there is
-  some in view; not in pack mode.
+  some in view; not in pack mode. BEV's own rock on the map of Austria is hidden while it is on.
 - **Other terrain to try**, on the dev server only: `?terrain=direct` (`docs/PLAN-lidar.md`).
 - **Names and signs over imagery** (`names` in the view, off by default): the names, heights and signs of the maps we
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
