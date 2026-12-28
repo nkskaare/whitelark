@@ -1,7 +1,8 @@
 // Vector base maps (docs/PLAN-italy-map.md): our own drawing of a tile set, as MapLibre layers. The map's settings that
 // MapLibre has only for pictures (opacity, brightness, saturation) are worked into the colours here.
 import type { LayerSpecification } from 'maplibre-gl';
-import { BEV, IGMI, IGN, KARTVERKET, LANTMATERIET, type Paper } from './papers';
+import type { MapLook } from './looks';
+import { BEV, IGMI, IGN, KARTVERKET, LANTMATERIET, SWISSTOPO, type Paper } from './papers';
 import { topo } from './topo';
 
 /** How each vector tile set is drawn, by its name. */
@@ -11,12 +12,13 @@ const PAPERS: Record<string, Paper> = {
   'ign-topo': IGN,
   'kartverket-n50': KARTVERKET,
   'lantmateriet-topo': LANTMATERIET,
+  'swisstopo-topo': SWISSTOPO,
 };
 
 const NAMES_OVER = new Set(Object.entries(PAPERS).flatMap(([id, paper]) => (paper.namesOver ? [id] : [])));
 
-/** As the raster paint properties: opacity 0–1, brightness 0–1, saturation −1 (grey) … 1. */
-export type Look = { opacity: number; brightness: number; saturation: number };
+/** As the raster paint properties: opacity 0–1, brightness 0–1, saturation −1 (grey) … 1. `map`: the set of colours. */
+export type Look = { opacity: number; brightness: number; saturation: number; map?: MapLook };
 
 /** The colour with the look's saturation and brightness, by the same rule as MapLibre's raster layers. */
 function tint(rgb: number[], { brightness, saturation }: Look): number[] {
@@ -61,7 +63,7 @@ function faded(value: unknown, by: number): unknown {
 export function vectorLayers(tileset: string, source: string, look: Look): LayerSpecification[] {
   const paper = PAPERS[tileset];
   if (!paper) throw new Error(`No drawing for the vector tile set ${tileset}`);
-  return topo(source, paper).map((l) => {
+  return topo(source, paper, look.map).map((l) => {
     const paint = tinted(Object.entries(l.paint ?? {}).flat(), look) as unknown[],
       out: Record<string, unknown> = {};
     for (let i = 0; i < paint.length; i += 2) out[paint[i] as string] = paint[i + 1];

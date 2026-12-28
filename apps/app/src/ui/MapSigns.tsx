@@ -6,7 +6,7 @@ import './MapSigns.css';
 export function MapSigns() {
   return (
     <InfoTip label="Signs on the map">
-      <b>Signs on our own maps</b>
+      <b>Signs on the map</b>
       <ul className="map-signs">
         {Object.entries(SIGNS).map(([kind, { label, color, path }]) => (
           <li key={kind}>
@@ -24,7 +24,7 @@ export function MapSigns() {
           Avalanche or rockfall barrier
         </li>
       </ul>
-      Each country's map has the ones its data has. Zoom in to see them all.
+      Zoom in to see them all. Not every country has all of them.
     </InfoTip>
   );
 }

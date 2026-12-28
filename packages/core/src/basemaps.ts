@@ -3,18 +3,16 @@
 // the maps in maps/ (one file per map, docs/PLAN-maps.md). The picker shows the entries whose coverage meets the map
 // view; the map engine reads `tiles`; a single map can still be picked by name.
 import type { BBox } from './domain';
-import { deriveBasemaps } from './maps/derive';
+import { deriveBasemaps, PAPER_TOPO } from './maps/derive';
 import { MAPS } from './maps/index';
 import type { MapSource, PackKb } from './maps/types';
 import type { TileSource } from './tileSources';
 
 export type BasemapKind = 'topo' | 'grey' | 'winter' | 'satellite';
 
-/** The picker's main choice, in its order; each kind's maps follow, by source (the first is the kind's default). */
-export const BASEMAP_KINDS: { id: BasemapKind; name: string; note: string }[] = [
+/** The maps to choose from: each an Auto stack, by its id. A single map can't be picked for now (docs/PLAN-one-menu.md). */
+export const BASEMAP_KINDS: { id: 'topo' | 'satellite'; name: string; note: string }[] = [
   { id: 'topo', name: 'Topo', note: 'A topographic map: the national map where there is one' },
-  { id: 'grey', name: 'Grey', note: 'A topographic map in greyscale: weather colours stand out' },
-  { id: 'winter', name: 'Winter', note: 'A winter map, with ski and snowshoe routes' },
   { id: 'satellite', name: 'Satellite', note: 'Imagery' },
 ];
 
@@ -44,9 +42,9 @@ export type BasemapProvider = {
   /**
    * Maps drawn underneath, bottom first, showing where the ones above are empty: Kartverket's tiles are empty outside
    * Norway, swisstopo's outside a box around Switzerland, so an open map fills the rest. `saturation` (−1 grey … 0 as
-   * drawn) calms a map's colours to match the ones above.
+   * drawn) calms a map's colours to match the ones above. `everyZoom`: its `drawnTo` (tileSources.ts) doesn't count.
    */
-  under?: { id: string; saturation?: number }[];
+  under?: { id: string; saturation?: number; everyZoom?: true }[];
   /** The shape (shapes.ts) whose whole land the map fills: a map underneath it is skipped there (no download). */
   fills?: string;
   /**
@@ -70,6 +68,9 @@ export type BasemapProvider = {
 export const BASEMAPS: BasemapProvider[] = deriveBasemaps(MAPS);
 
 export const DEFAULT_BASEMAP = 'topo';
+
+/** The map a view shows: its base map, as the paper maps where the view prefers those. */
+export const preferred = (id: string, paper: boolean) => (paper && id === 'topo' ? PAPER_TOPO : id);
 
 /**
  * Ids saved by older versions. Kartverket's map was "Topo" ("kartverket-topo"), now the national maps everywhere.

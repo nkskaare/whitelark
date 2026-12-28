@@ -1,7 +1,8 @@
 // The hearts someone's shared routes got, and the badges they bring (the rules: packages/core/src/badges.ts). Counted
 // each time it is asked for, over the routes others can see.
 import { BADGE_RULES, standingOf, type OwnStanding } from '@whitelark/core/src/badges';
-import { SHARED_SOURCE, type SharedWords } from '@whitelark/core/src/sharedRoute';
+import { SHARED_SOURCE } from '@whitelark/core/src/routeLibrary';
+import type { SharedWords } from '@whitelark/core/src/sharedRoute';
 
 /** The hearts `h` on a shared route `s`, but for its author's own. */
 const GIVEN = `h.kind = 'heart' AND h.deleted = 0 AND h.id = '${SHARED_SOURCE}:' || s.id AND h."user" <> s."user"`;

@@ -168,10 +168,6 @@
     opacity: 0.45;
     cursor: default;
   }
-  /* A view changed since it was saved. */
-  &.edited {
-    border-style: dashed;
-  }
   /* An option the model can't answer: greyed, still clickable (it switches model or explains why). */
   &.na {
     opacity: 0.45;

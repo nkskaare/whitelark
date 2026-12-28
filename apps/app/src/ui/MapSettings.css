@@ -1,0 +1,39 @@
+/* Settings → Maps (MapSettings.tsx): the maps in use, and a slider per colour and layer. */
+.maps-used {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  div {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 8px;
+    align-items: baseline;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+  }
+}
+.layers {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+}
+.layer {
+  display: grid;
+  grid-template-columns: 18px 1fr minmax(110px, 45%);
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--fg);
+  }
+  input[type="range"]:disabled {
+    opacity: 0.3;
+  }
+}

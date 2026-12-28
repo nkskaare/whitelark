@@ -39,9 +39,7 @@ export function DataPanel({
       }
       extra={kb(total)}
     >
-      <p className="hint">
-        Downloaded with every update and kept for use without signal. Sizes are per update (compressed).
-      </p>
+      <p className="hint">Kept on the device for use without signal. Sizes are per update.</p>
       {index.parts.map((p) => (
         <label key={p.id} className="part">
           <input

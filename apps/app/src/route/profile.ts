@@ -7,6 +7,18 @@ import { terrainAt } from '../map/analysisProtocol';
 
 export type RouteProfilePoint = ProfilePoint & { slopeDeg: number; aspectDeg: number };
 
+/** The terrain along a line; NaN where there is none to be had. */
+export async function profileOf(points: LatLon[]): Promise<RouteProfilePoint[]> {
+  const samples = densify(points);
+  const terrain = await Promise.all(samples.map((s) => terrainAt(s.lat, s.lon).catch(() => undefined)));
+  return samples.map((s, i) => ({
+    ...s,
+    elevation: terrain[i]?.elevation ?? NaN,
+    slopeDeg: terrain[i]?.slopeDeg ?? NaN,
+    aspectDeg: terrain[i]?.aspectDeg ?? NaN,
+  }));
+}
+
 /** `of`: which route it is. Its last profile stays while a changed one is worked out; another route's never shows. */
 export function useRouteProfile(points: LatLon[], of: string, demKey: string): RouteProfilePoint[] | undefined {
   const key = points.map((p) => `${p.lat.toFixed(6)},${p.lon.toFixed(6)}`).join(';');
@@ -16,18 +28,7 @@ export function useRouteProfile(points: LatLon[], of: string, demKey: string): R
   const ask = settled?.of === of ? settled : undefined;
   return useQuery({
     queryKey: ['route-profile', of, ask?.key, demKey],
-    queryFn: ask
-      ? async () => {
-          const samples = densify(ask.points);
-          const terrain = await Promise.all(samples.map((s) => terrainAt(s.lat, s.lon).catch(() => undefined)));
-          return samples.map((s, i) => ({
-            ...s,
-            elevation: terrain[i]?.elevation ?? NaN,
-            slopeDeg: terrain[i]?.slopeDeg ?? NaN,
-            aspectDeg: terrain[i]?.aspectDeg ?? NaN,
-          }));
-        }
-      : skipToken,
+    queryFn: ask ? () => profileOf(ask.points) : skipToken,
     placeholderData: (last: RouteProfilePoint[] | undefined, query) =>
       ask && query?.queryKey[1] === of ? last : undefined,
     staleTime: Infinity,

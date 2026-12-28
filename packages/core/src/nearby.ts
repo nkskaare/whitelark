@@ -1,7 +1,10 @@
 // The observations worth a look near a point or along a route: recent and near ones first. A fresh observation a bit
-// further away beats an old one next door; both count equally at their limits (`radiusM`, `maxAgeH`).
+// further away beats an old one next door; both count equally at their limits (`radiusM`, `maxAgeH`). And the routes
+// near a point (`nearbyRoutes`), the nearest first.
 import type { LatLon, Observation } from './domain';
-import { distanceM } from './route';
+import { distanceM, type Route } from './route';
+import { libraryId } from './sync';
+import type { LibraryRoute } from './routeLibrary';
 
 export type NearbyObservation = {
   obs: Observation;
@@ -74,4 +77,36 @@ export function nearbyObservations(
     .sort((a, b) => a.score - b.score)
     .slice(0, limit)
     .map(({ score: _, ...n }) => n);
+}
+
+/** `mine`: one of the user's own, else a ready-made one. */
+export type NearbyRoute = { distanceM: number } & (
+  | { mine: Route; found?: undefined }
+  | { found: LibraryRoute; mine?: undefined }
+);
+
+/**
+ * The routes that pass within `radiusM` of a point, the nearest first: at most `limit` of the user's own and as many
+ * ready-made ones, or theirs would drown where many trails meet. A ready-made one the user has a copy of is there
+ * once, as theirs. One that came in several parts (`partial`, a part per map square) is as near as its nearest part.
+ */
+export function nearbyRoutes(
+  mine: Route[],
+  found: LibraryRoute[],
+  target: LatLon,
+  { radiusM = 5000, limit = 5 } = {},
+): NearbyRoute[] {
+  const off = (lines: LatLon[][]) =>
+    Math.min(...lines.filter((l) => l.length).map((l) => distanceToLine(target, l).distanceM));
+  const copied = new Set(mine.map((r) => libraryId(r.from)));
+  const nearest = new Map<string, NearbyRoute>();
+  const add = (id: string, r: NearbyRoute) => {
+    if (r.distanceM <= radiusM && r.distanceM < (nearest.get(id)?.distanceM ?? Infinity)) nearest.set(id, r);
+  };
+  for (const r of mine) add(r.id, { mine: r, distanceM: off([r.points]) });
+  for (const r of found) if (!copied.has(r.id)) add(r.id, { found: r, distanceM: off(r.lines) });
+  const sorted = [...nearest.values()].sort((a, b) => a.distanceM - b.distanceM);
+  const most = (own: boolean) => sorted.filter((r) => !!r.mine === own).slice(0, limit);
+  const kept = new Set([...most(true), ...most(false)]);
+  return sorted.filter((r) => kept.has(r));
 }

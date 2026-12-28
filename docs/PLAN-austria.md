@@ -106,6 +106,7 @@ Each step: tests, the browser at a place in Austria, `apps/app/README.md`, relea
 
 ## Status
 
+- 2026-12-28: **rock, scree and marked trails for the vector map**, the whole country built, not yet uploaded ("Rock and scree" at the end).
 - 2026-12-18: sources checked live (table above), plan written.
 - 2026-12-18: decisions A–G confirmed; ÖK 50 checked (not open). Contour lines become a feature of their own (`docs/PLAN-contours.md`). Next: step 1.
 - 2026-12-18: BEV's KM50-R (the ÖK 50 as data) found free under CC BY 4.0: 63 GeoTIFFs, about 40 GB. D revised:
@@ -237,6 +238,9 @@ It is drawn over BEV's picture map to zoom 12.3 (`drawnTo`), where the 1:50 000 
 
 ## Vectors at every zoom (2026-12-21)
 
+_Since 2026-12-28 the vector map shows at every zoom, and BEV's paper map from 12.3 only where a view prefers paper maps
+(`PLAN-map-controls.md`, E)._
+
 **Decided** (asked by the maintainer): Austria is drawn from vectors all the way in, as Italy and Sweden.
 
 **Changed after seeing it** (the maintainer): in Auto, BEV's own 1:50 000 is back up close, for its rock, scree and marked
@@ -278,5 +282,42 @@ pictures show until the new file is uploaded (done 2026-12-21; the live Worker s
 once whether we have the vector set, and skips the pictures if so (`tileUnder` in `mapStack.ts`, `isMissing` in
 `tileFetch.ts`; since 2026-12-22 also in tiles across the border and while our API fails for a moment). It holds for Italy and Sweden too.
 
-**What the pictures are for:** `bev-oek` shows up close in Auto, online and in offline packs, and where our
+**What the pictures are for:** `bev-oek` shows up close where Paper is picked, online and in offline packs, and where our
 set is missing.
+
+## Rock and scree (2026-12-28)
+
+The user: see whether open vector data can tell where rock and scree are, and bring the vector map up to the paper map's detail. Two sources
+were found, both BEV's and CC BY 4.0. `build_bev_topo.py` now takes both, at zooms 13 and 14.
+
+**1. The new 1:50 000, sheet by sheet (KM50-V): the paper map's own drawing.** Rock strokes and scree dots as shapes, and the marked trails.
+Ten sheets are out, in the south and the east; the high mountains of Tirol, Salzburg and Vorarlberg are not among them. Beside the
+paper map at the Reißkofel the rock is the same stroke for stroke. New sheets go in `SHEETS` in `sources/bev.py`.
+
+**2. Land Cover: bare ground for the whole country.** A 20 cm raster from aerial photos and laser scans, 2021 to 2024. One class is ground
+without plants: rock and scree, but also ploughed fields and asphalt. It is 58 GB, so it is read over the network, only where it is
+needed and at 1.6 m. Measured on sheet 1320-1, against its drawn rock:
+
+| Question                                        | Answer                                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| How much of the drawn rock lies on bare ground? | 58 %; 23 % on low plants and 17 % on trees and bushes                                                                                       |
+| How to leave out fields and asphalt?            | Keep to within 1 km of the 1:250 000's rock areas: that has 96 % of the drawn rock on bare ground, and 10 of the 56 km² of flat bare ground |
+| Can steepness then tell rock from scree?        | Only roughly. Of bare ground over 45°, 70 % is drawn as rock, but that finds a third of all of it. At 30 to 35° it is 19 %                  |
+
+So the map says "bare ground" with light dots, as the paper map dots scree, and doesn't claim to know which is which. Glaciers are taken out, by the
+landscape model.
+
+**A rock drawing of our own is possible with it** (`PLAN-rock.md`): bare ground as the mask, and BEV's 1 m laser-scanned heights (ALS DTM), also open and read
+by the box. Tried at the Kalkkögel and at the Reißkofel, where BEV's own drawing is there to compare with. It stays a trial behind its switch. At the
+Kalkkögel the faces, gullies and ledges stand where the paper map has them (by eye), under 1 MB for 10 × 8 km.
+
+**Still missing** beside the paper map, outside the ten sheets: marked trails and their numbers, spot heights and fences.
+
+Land Cover near the rock of all Austria is about 1 GB more (measured 2026-12-28 from the file's index: 98,000 of its
+squares, 10 kB each).
+
+**To build the whole country** the builder downloads 5.4 GB (landscape model, buildings, forest, contour lines, the sheets) and reads Land Cover
+over the mountains. The set's name stays: older apps don't draw the new layers.
+
+**Built 2026-12-28**, on this computer only, not on the live bucket: 0.73 GB, 42,820 tiles, the largest 172 kB (zoom 13). Looked at in the app at
+the Großglockner, in Vienna and over the whole country.

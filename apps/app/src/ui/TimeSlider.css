@@ -25,13 +25,9 @@
     color: var(--muted);
     font-size: 12px;
   }
-  .src {
-    margin-left: auto;
+  .action {
     display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 11px;
-    color: var(--muted);
+    margin-left: auto;
   }
 }
 .track {
@@ -151,8 +147,7 @@ button.when {
     outline-offset: 2px;
   }
 }
-/* One row when minimised: play and time (and the picked point's danger), the track (still on the top edge), the data
-   source. Play without its frame here: the row stays light, the tap area the same. */
+/* One row when minimised: play and time (and the picked point's danger), the track (still on the top edge). Play without its frame here: the row stays light, the tap area the same. */
 .timebar.compact {
   display: flex;
   align-items: flex-start;
@@ -173,10 +168,6 @@ button.when {
     line-height: 22px;
     min-width: 5.8em;
   }
-  .src {
-    margin-left: 0;
-    height: 22px;
-  }
   .level {
     width: 22px;
     height: 22px;
@@ -191,7 +182,7 @@ button.when {
   .footer .track {
     touch-action: none;
   }
-  /* Small footer: the track gets the full width on top; play, time and source on a row under it. */
+  /* Small footer: the track gets the full width on top; play and time on a row under it. */
   .timebar.compact {
     flex-wrap: wrap;
     row-gap: 0;

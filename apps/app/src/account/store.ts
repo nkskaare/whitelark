@@ -4,6 +4,8 @@
 import { useSyncExternalStore } from 'react';
 import { isAvatar, type Profile, type ProfileChange } from '@whitelark/core';
 import { DATA_BASE } from '../data/base';
+import { log } from '../log/log';
+import { photosStartOver } from '../route/photoStore';
 import { items } from '../store';
 import { AccountError, accountClient } from './client';
 import { token } from './token';
@@ -88,4 +90,5 @@ export const deleteAccount = async () => {
   });
   became();
   items.startOver();
+  await photosStartOver().catch((err) => log.error('the photos still count as in the account', { err }));
 };

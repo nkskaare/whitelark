@@ -1,12 +1,11 @@
 // Which ready-made routes show (docs/PLAN-routes.md): a switch per activity some source has routes for, in the colour
-// and dashes of its lines on the map, and what the map is doing about them. In the map layers tab while the layer is on.
-import { ACTIVITIES, routeActivities, sourcesFor, type Activity, type Season } from '@whitelark/core';
+// and dashes of its lines on the map, and what the map is doing about them. In the menu, while Routes is on among the map features.
+import { ACTIVITIES, routeActivities, sourcesFor, type Activity } from '@whitelark/core';
 import { useRoutesStatus, type RoutesStatus } from '../map/libraryRoutes';
 import { TbUsers } from 'react-icons/tb';
 import { ACTIVITY_SYMBOLS } from './activities';
 import { Chip } from './Button';
-import { InfoTip } from './InfoTip';
-import { Segmented } from './Segmented';
+import { MonthBar } from './MonthBar';
 import './RouteKinds.css';
 
 /** A piece of an activity's line, as the map draws it. */
@@ -20,12 +19,6 @@ export function RouteLine({ activity }: { activity: Activity }) {
   );
 }
 
-const SEASONS = [
-  { id: 'any', content: 'Any season', title: 'Routes of any season' },
-  { id: 'winter', content: 'Winter', title: 'Only winter routes (December to April)' },
-  { id: 'summer', content: 'Summer', title: 'Only summer routes (June to October)' },
-] satisfies { id: Season | 'any'; content: string; title: string }[];
-
 const SAYS: Partial<Record<RoutesStatus, string>> = {
   zoom: 'Zoom in to see the routes.',
   loading: 'Loading routes…',
@@ -34,18 +27,34 @@ const SAYS: Partial<Record<RoutesStatus, string>> = {
   none: 'No routes from our sources here.',
 };
 
+/** Where they come from and what they are, behind the "i" of their section. */
+export function RouteKindsInfo({ shared }: { shared: boolean }) {
+  return (
+    <>
+      <p>
+        From {[...new Set(sourcesFor('routes').map((s) => s.provider))].join(', ')}
+        {shared && ', and from other users'}. Tap a route to see what it is.
+      </p>
+      <p>With months picked, only routes good in one of them show.</p>
+      <p>A thin line has no name, or few hearts.</p>
+      <p>Snow, weather and avalanche danger decide whether a route can be done today.</p>
+    </>
+  );
+}
+
 export function RouteKinds({
   kinds,
-  season,
+  months,
   shared,
   onChange,
   packMode,
 }: {
   kinds: Activity[];
-  season: Season | null;
+  /** Only routes good in one of these; none: of any month. */
+  months: number[];
   /** Whether those users share show too; undefined where there are none. */
   shared?: boolean;
-  onChange: (change: { routeKinds: Activity[] } | { routeSeason: Season | null } | { sharedRoutes: boolean }) => void;
+  onChange: (change: { routeKinds: Activity[] } | { routeMonths: number[] } | { sharedRoutes: boolean }) => void;
   packMode: boolean;
 }) {
   const status = useRoutesStatus();
@@ -58,27 +67,6 @@ export function RouteKinds({
       : SAYS[status];
   return (
     <>
-      <h3 className="menu-h">
-        Routes{' '}
-        <InfoTip label="Where the routes come from">
-          <p>
-            From{' '}
-            {[...new Set(sourcesFor('routes').map((s) => s.provider))]
-              .map((by) => {
-                const sets = sourcesFor('routes').filter((s) => s.provider === by);
-                return `${by} (${sets.map((s) => s.name.toLowerCase()).join(', ')})`;
-              })
-              .join('; ')}
-            {shared !== undefined && ', and from other users'}. Tap a route to see what it is.
-          </p>
-          <p>
-            Winter is December to April, summer June to October. Where the source gives no season, the usual one for the
-            activity counts.
-          </p>
-          <p>A thin line has no name or grade in the source.</p>
-          <p>A route is a line on a map. Snow, weather and avalanche danger decide whether it can be done today.</p>
-        </InfoTip>
-      </h3>
       <div className="chips route-kinds" role="group" aria-label="Which routes to show">
         {of.map((a) => {
           const { icon: Icon, plural } = ACTIVITY_SYMBOLS[a],
@@ -104,13 +92,17 @@ export function RouteKinds({
           </Chip>
         )}
       </div>
-      <Segmented
-        className="route-season"
-        label="Season of the routes"
-        value={season ?? 'any'}
-        items={SEASONS}
-        onPick={(s) => onChange({ routeSeason: !s || s === 'any' ? null : s })}
-      />
+      <div className="route-months">
+        <b>Good in</b>
+        <Chip on={!months.length} title="Routes of any month" onClick={() => onChange({ routeMonths: [] })}>
+          Any month
+        </Chip>
+        <MonthBar
+          label="Months the routes are good in"
+          value={months}
+          onChange={(m) => onChange({ routeMonths: [...m].sort((a, b) => a - b) })}
+        />
+      </div>
       {says && (
         <p className="hint" role="status">
           {says}

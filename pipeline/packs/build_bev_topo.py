@@ -8,6 +8,8 @@ BEV (Bundesamt für Eich- und Vermessungswesen) publishes the data behind its ma
   DLM            the landscape model, near 1:10 000, 730 MB: roads, paths, water, glaciers, lifts, huts and names, 13 and 14
   DLM buildings  every building, 2.6 GB: 13 and 14
   KM50-V         the forest (331 MB) and the contour lines, every 20 m (625 MB), of the 1:50 000: 13 and 14
+  KM50-V sheets  the new 1:50 000, the sheets there are (0.2 GB): its drawn rock and scree and its marked trails, 13 and 14
+  Land Cover     ground without plants, for the rest, read over the network (sources/bev.py): 13 and 14
 
 Everything is cut at Austria's border, where the neighbours' own maps go on. The zips are downloaded once to
 cache/bev-topo/ and the map goes to cache/bev-topo-14.pmtiles. Zooms 13 and 14 are built in blocks, one per zoom 8 tile,
@@ -39,7 +41,22 @@ from pyproj import Transformer
 
 from blocks import Tiles, build_blocks, reach, tiles_under
 from inputs import as_features, mercator, rows
-from sources.bev import BUILDINGS, CACHE, ZIPS, fetch, grid, source
+from sources.bev import (
+    BUILDINGS,
+    CACHE,
+    COVER_GRID,
+    COVER_SQUARE,
+    GAUSS_KRUEGER,
+    LAMBERT,
+    UTM33,
+    ZIPS,
+    bare_ground,
+    fetch,
+    glaciers,
+    grid,
+    sheets,
+    source,
+)
 from vector_tiles import MERC, About, Features, Layer, cut, join, joined
 
 HERE = Path(__file__).parent
@@ -63,6 +80,7 @@ ABOUT = About(
         "building",
         "ground",
         "ice",
+        "hachure",
         "water",
         "stream",
         "contour",
@@ -551,6 +569,17 @@ DETAIL = [
     ),
     Layer("place", "DLM/NAM_7500_GEWAESSER_P", NAMED, named("river", {"Fluss > 20 m Breite": (13, 13)})),
 ]
+# From the new 1:50 000's sheets, where there are any: the paper map's own drawing of rock and scree, stroke by stroke, and
+# its marked trails, which no other of BEV's data has.
+SHEET = [
+    Layer("hachure", "KM50_FELSEN_FL", TY, lambda _: (13, {})),
+    Layer("path", "KM50_WEGMARK_LN", TY, lambda _: (13, {"kind": "trail"})),
+]
+# Elsewhere: ground without plants, from the Land Cover raster, which has fields and asphalt in the same class. So only near
+# what BEV's own 1:250 000 has as rock: within a kilometre lies 96 % of the rock its paper map draws on such ground
+# (docs/PLAN-austria.md).
+STONE = Layer("ground", "bare ground", [], lambda: None, min_area=12)
+STONE_REACH = 1000  # metres
 # Lines the model cuts at every crossing: joined again, so dashes run on and tiles are small.
 JOINED = {"path", "road", "rail", "stream", "power"}
 
@@ -596,6 +625,62 @@ def shaped(layer: Layer, border, rivers: set[str], box: tuple[float, ...] | None
     return as_features(layer, geoms, picked)
 
 
+def stone(border, box: tuple[float, ...], drawn: shapely.Geometry) -> Features | None:
+    """The bare ground of the mountains in a box, less the glaciers; not where a sheet has it `drawn`. All in Mercator."""
+    near = Transformer.from_crs(3857, COVER_GRID, always_xy=True).transform_bounds(*box)
+    rock = Layer("ground", "KM250/BODENBEDECKUNG_F", TY, only({"Fels": (9, ROCK)}))
+    reach_in = Transformer.from_crs(COVER_GRID, LAMBERT, always_xy=True).transform_bounds(
+        near[0] - STONE_REACH, near[1] - STONE_REACH, near[2] + STONE_REACH, near[3] + STONE_REACH
+    )
+    geoms, _ = rows(source(rock.table), rock, reach_in, rock.table.split("/")[1])
+    if not len(geoms):
+        return None
+    to = Transformer.from_crs(LAMBERT, COVER_GRID, always_xy=True)
+    geoms = shapely.transform(geoms, lambda c: np.column_stack(to.transform(*c.T)))
+    around = shapely.union_all(shapely.buffer(shapely.simplify(geoms, 20), STONE_REACH, quad_segs=2))
+    shapely.prepare(around)
+    to = Transformer.from_crs(GAUSS_KRUEGER, COVER_GRID, always_xy=True)
+    ice = shapely.transform(shapely.get_parts(glaciers()), lambda c: np.column_stack(to.transform(*c.T)))
+    ice = shapely.STRtree(shapely.make_valid(ice))
+    found = []
+    for x in np.arange(near[0], near[2], COVER_SQUARE):
+        for y in np.arange(near[1], near[3], COVER_SQUARE):
+            square = (x, y, min(x + COVER_SQUARE, near[2]), min(y + COVER_SQUARE, near[3]))
+            here = shapely.clip_by_rect(around, *square)
+            if here.is_empty:
+                continue
+            bare = bare_ground(square)
+            if len(cold := ice.query(shapely.box(*square))):
+                here = shapely.difference(shapely.make_valid(here), shapely.union_all(ice.geometries[cold]))
+            found += [g for g in shapely.intersection(bare, here) if not g.is_empty]
+    if not found:
+        return None
+    keep = shapely.difference(border, drawn) if not drawn.is_empty else border
+    shapely.prepare(keep)
+    parts = shapely.get_parts(mercator(np.array(found, object), COVER_GRID))
+    parts = parts[(shapely.get_dimensions(parts) == 2) & shapely.intersects(keep, parts)]
+    edge = ~shapely.contains_properly(keep, parts)
+    parts[edge] = shapely.intersection(shapely.make_valid(parts[edge]), keep)
+    parts = shapely.get_parts(parts)
+    parts = parts[(shapely.get_dimensions(parts) == 2) & ~shapely.is_empty(parts)]
+    return as_features(STONE, parts, [(13, {"kind": "mineral"})] * len(parts))
+
+
+def from_sheets(border, box: tuple[float, ...]) -> tuple[list[Features], shapely.Geometry]:
+    """What the new 1:50 000 has in a box, and the ground its sheets cover."""
+    found, covered = [], []
+    for file in sheets():
+        # A sheet is a box of degrees, and what is on it reaches its edges: its contour lines say which.
+        ground = pyogrio.read_info(source(f"{file}/"), layer="KM50_SCHICHTEN_LN", force_total_bounds=True)[
+            "total_bounds"
+        ]
+        ground = shapely.segmentize(shapely.box(*ground), 2000)
+        covered.append(mercator(np.array([ground]), UTM33)[0])
+        if covered[-1].intersects(shapely.box(*box)):
+            found += [shaped(replace(x, table=f"{file}/{x.table}"), border, set(), box) for x in SHEET]
+    return [f for f in found if f], shapely.union_all(covered)
+
+
 def country() -> Features:
     """Austria, whole."""
     f = shaped(LAND, shapely.box(-MERC, -MERC, MERC, MERC), set())
@@ -633,7 +718,10 @@ def build(block: mercantile.Tile) -> Tiles:
     if border.is_empty:
         return []
     shapely.prepare(border)
-    features = [f for f in (shaped(x, border, set(), around) for x in DETAIL) if f]
+    sheet, covered = from_sheets(border, around)
+    # The bare ground lies under what is on it, the forest too.
+    bare = stone(border, around, covered)
+    features = [f for f in (bare, *(shaped(x, border, set(), around) for x in DETAIL), *sheet) if f]
     features = [land, *(joined(f) if f.layer.name in JOINED else f for f in features)]
     return [t for z in DETAIL_ZOOMS for t in cut(features, tiles_under(block, z))]
 
@@ -650,6 +738,8 @@ def main() -> None:
         border(args.border)
         return
     fetch(*ZIPS, BUILDINGS)
+    sheets()
+    glaciers()
     blocks = mercantile.tiles(*args.bbox, zooms=[8])
     parts = build_blocks(blocks, build, PARTS, ABOUT, DETAIL_ZOOMS, BUILDS, again=args.again)
     tiles = []

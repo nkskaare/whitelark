@@ -1,4 +1,4 @@
-/* The route card (RouteCard.tsx): the name to edit, tools and pace, the totals, the legs. */
+/* The route card (RouteCard.tsx): the name to edit, tools and pace, the totals. */
 .route-card {
   .tools {
     display: flex;
@@ -50,25 +50,5 @@
   }
   .danger-here + .danger-here {
     margin-top: 6px;
-  }
-}
-.legs {
-  display: grid;
-  gap: 1px;
-  margin-top: 6px;
-  font-size: 11px;
-}
-.leg {
-  display: grid;
-  grid-template-columns: 38px 1fr 44px 44px 36px 40px;
-  gap: 4px;
-  padding: 2px 0;
-  border-top: 1px solid var(--soft);
-  .n {
-    font-weight: 700;
-  }
-  .at {
-    text-align: right;
-    color: var(--muted);
   }
 }

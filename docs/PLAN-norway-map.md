@@ -15,6 +15,8 @@ the Alps, a drawing of our own from its open data need not lack anything its pap
   tiles, the largest 131 kB, seen in the app at the places of step 7. Not in Auto: that waits for the
   user (decision G).
 - 2026-12-22: **in the live bucket** (the user said yes). The live Worker serves it once a version that knows the map is deployed.
+- 2026-12-27: **in Auto: the map of Norway in the app** (G). whitelark.app shows it once its Worker is deployed: until then it answers
+  404 for the set, and Kartverket's tiles show.
 
 ## The sources
 
@@ -67,15 +69,15 @@ show around it.
   which we dropped: a contour line is only what the model measures.
 - B. **Kartverket's look** (the user, 2026-12-22).
 - C. **All of Norway** is planned (the user, 2026-12-22). Built the same day.
-- D. **Offline packs** hold the map picked: ours too, since 2026-12-28 (`docs/PLAN-offline-vector.md`); in Auto, Kartverket's.
+- D. **Offline packs** hold the map picked: ours, or Kartverket's with Paper, since 2026-12-28 (`docs/PLAN-offline-vector.md`).
 - E. **Contour lines from the 4 m copies, lightly smoothed** (the user, 2026-12-22): between detailed and smooth. 2 m was
   looked at too: a little sharper on cliffs, tiles 8 to 16 % heavier, nearly four times the download.
 - H. **In batches, so that little disk is needed** (the user, 2026-12-22): the terrain is never on disk (step 4).
 - I. **The 3D terrain is not this plan's.** Norway moves to Mapterhorn, which has Kartverket's 1 m laser scans, in a change of
   its own (`docs/PLAN-lidar.md`), on `main` and under this branch since 2026-12-22.
 - F. **N250, N500 and N1000 zoomed out** (the user, 2026-12-22), as Sweden's, so that the map is ours at every zoom.
-- G. _Proposed:_ **in Auto above Kartverket's map, but only after the user has compared them** in the places below. Until then
-  picked by name. Kartverket's own map stays in the picker either way.
+- G. **In Auto, above Kartverket's map** (the user, 2026-12-27). Kartverket's own map shows on Svalbard and Jan Mayen, and where our
+  tile set is missing.
 
 ## All of Norway
 

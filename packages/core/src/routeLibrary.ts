@@ -3,6 +3,7 @@
 // (packages/adapters), which maps to these types. A route's line may come in parts, so joinParts() finds the one to follow.
 import type { BBox, LatLon } from './domain';
 import type { ReportMark } from './report';
+import { ALL_MONTHS, SEASONS } from './seasons';
 import {
   BESIDE,
   distanceM,
@@ -12,6 +13,7 @@ import {
   MUNTER_SKI,
   PACE_BIKE,
   PACE_MTB,
+  PACE_RUN,
   simplify,
   type Pace,
   type Route,
@@ -93,7 +95,27 @@ export type LibraryRoute = {
   hearts?: number;
 };
 
-/** Port: ready-made routes, live. One adapter per upstream API. */
+/** The source of routes people share, among the others (`credit.source`). Not in the source registry: a copy may not have it. */
+export const SHARED_SOURCE = 'user';
+/**
+ * From a mapping agency, a club or a road authority, not shared by a person. The one place that knows: official routes and
+ * people's are the same in all else, and what does differ (their weight, how long they are kept) follows from this.
+ */
+export const isOfficial = (from: Pick<RouteCredit, 'source'>) => from.source !== SHARED_SOURCE;
+
+/** From this many hearts a route counts as much as an official one. */
+const MANY_HEARTS = 50;
+/**
+ * 0 to 1: how much a route counts, and how strongly it is drawn. Official ones as the most popular of people's. By its own hearts
+ * alone, not the routes around it, so that it looks the same everywhere. The first hearts count for the most.
+ */
+export const routeWeight = (r: Pick<LibraryRoute, 'credit' | 'hearts'>) =>
+  isOfficial(r.credit) ? 1 : Math.min(1, Math.log1p(r.hearts ?? 0) / Math.log1p(MANY_HEARTS));
+
+/** Seconds an answer about a source's routes may be kept: a day, but one a person shared may be taken down. */
+export const routesKeptS = (source: string) => (isOfficial({ source }) ? 86_400 : 300);
+
+/** Port: ready-made routes. One adapter per upstream API, and one for our own database of those people share. */
 export interface RouteSource {
   readonly id: string;
   /** Every route that touches the box; whole, or marked `partial`. */
@@ -102,24 +124,22 @@ export interface RouteSource {
   byId(q: { id: string; signal?: AbortSignal }): Promise<LibraryRoute | undefined>;
 }
 
-const WINTER = [12, 1, 2, 3, 4, 5],
-  SUMMER = [6, 7, 8, 9, 10];
 /** The months an activity is usual in our mountains. None for those that differ too much from place to place. */
 const USUAL: Partial<Record<Activity, number[]>> = {
-  'ski-tour': WINTER,
-  'ski-track': WINTER,
-  snowshoe: WINTER,
-  hike: SUMMER,
-  run: SUMMER,
-  bike: SUMMER,
-  mtb: SUMMER,
-  paddle: SUMMER,
+  'ski-tour': SEASONS.winter,
+  'ski-track': SEASONS.winter,
+  snowshoe: SEASONS.winter,
+  hike: SEASONS.summer,
+  run: SEASONS.summer,
+  bike: SEASONS.summer,
+  mtb: SEASONS.summer,
+  paddle: SEASONS.summer,
 };
 
 /**
- * The months of a route, for the season filter: the source's, or else those usual for its activities. `stated` tells
+ * The months of a route, for the month filter: the source's, or else those usual for its activities. `stated` tells
  * them apart, as the app must: usual months are our guess, and never say that a route is open or safe. Undefined when
- * neither is known: such a route belongs to every season.
+ * neither is known: such a route belongs to every month.
  */
 export function routeSeason(meta: RouteMeta): { months: number[]; stated: boolean } | undefined {
   if (meta.months?.length) return { months: [...meta.months].sort((a, b) => a - b), stated: true };
@@ -132,21 +152,8 @@ export function routeSeason(meta: RouteMeta): { months: number[]; stated: boolea
   return usual.size ? { months: [...usual].sort((a, b) => a - b), stated: false } : undefined;
 }
 
-export type Season = 'winter' | 'summer';
-/** May and November are in neither: they come before and after either one. */
-const SEASONS: Record<Season, number[]> = { winter: [12, 1, 2, 3, 4], summer: [6, 7, 8, 9, 10] };
-
-/** Whether a route belongs to a season: some of its months are in it, or nothing says that it has another. */
-export function inSeason(meta: RouteMeta, season: Season): boolean {
-  const seasons = seasonsOf(meta);
-  return !seasons.length || seasons.includes(season);
-}
-
-/** The seasons a route's months are in; none when nothing says so. */
-export function seasonsOf(meta: RouteMeta): Season[] {
-  const months = routeSeason(meta)?.months ?? [];
-  return (['winter', 'summer'] as const).filter((s) => months.some((m) => SEASONS[s].includes(m)));
-}
+/** The months a route shows in under the month filter: every one when nothing says which. */
+export const filterMonths = (meta: RouteMeta): number[] => routeSeason(meta)?.months ?? ALL_MONTHS;
 
 // ---------- For the map ----------
 
@@ -368,7 +375,21 @@ const PACES: Partial<Record<Activity, Pace>> = {
   'ski-track': MUNTER_SKI,
   bike: PACE_BIKE,
   mtb: PACE_MTB,
+  run: PACE_RUN,
 };
+/** The usual pace. A route nobody has said the activity of counts as a ski tour. */
+export const paceOf = (a?: Activity): Pace => (a ? (PACES[a] ?? MUNTER_FOOT) : MUNTER_SKI);
+
+/** One of the user's own routes as another activity, or none: with that one's pace, unless they had set their own. */
+export function withActivity(r: Route, activity?: Activity): Route {
+  const was = paceOf(r.meta?.activities[0]),
+    untouched = r.pace.up === was.up && r.pace.down === was.down;
+  return {
+    ...r,
+    pace: untouched ? paceOf(activity) : r.pace,
+    meta: activity && { ...r.meta, activities: [activity] },
+  };
+}
 
 /**
  * A library route as one of the user's own, to look at, change and save: the line to follow, thinned like an imported
@@ -380,7 +401,7 @@ export function openLibraryRoute(r: LibraryRoute, id: string): { route: Route } 
     id,
     name: r.name ?? 'Unnamed route',
     points: simplify(line),
-    pace: PACES[r.meta.activities[0]] ?? MUNTER_FOOT,
+    pace: paceOf(r.meta.activities[0]),
     meta: r.meta,
     from: r.credit,
   };

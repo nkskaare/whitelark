@@ -49,10 +49,8 @@ export function WindModelPanel({
       <p className="hint">
         A first look, not a forecast{' '}
         <InfoTip>
-          Wind over the terrain in a box turned to face the wind: air comes in on the upwind edge (solid line) with the
-          forecast's wind at each height, finds its way over and around the terrain without piling up anywhere, and
-          leaves through the sides and the back. Shows where it speeds up, slows and converges. No turbulence, no lee
-          eddies: a first look, not a forecast.
+          Shows where the terrain makes the wind speed up, slow down and turn. No turbulence or lee eddies. The solid
+          edge faces the wind.
         </InfoTip>
       </p>
       <div className="tools">
@@ -111,10 +109,7 @@ export function WindModelPanel({
                 })
               }
             />
-            <span>
-              Set the wind by hand, one direction at every height
-              {setup.manual ? '' : ' (otherwise the forecast at the box centre, by height, following the time slider)'}
-            </span>
+            <span>Set the wind by hand</span>
           </label>
           {setup.manual && (
             <>
@@ -155,7 +150,7 @@ export function WindModelPanel({
               onClick={() => set({ stable: false })}
             >
               <span>
-                <b>Neutral</b>Mixed air: the wind goes over ridges as readily as around them.
+                <b>Neutral</b>Mixed air: the wind goes over the ridges.
               </span>
             </button>
             <button
@@ -164,8 +159,7 @@ export function WindModelPanel({
               onClick={() => set({ stable: true })}
             >
               <span>
-                <b>Stable</b>Cold air near the ground (clear nights, inversions): it would rather flow around and along
-                the valleys.
+                <b>Stable</b>Cold air near the ground: the wind goes around them, along the valleys.
               </span>
             </button>
           </div>

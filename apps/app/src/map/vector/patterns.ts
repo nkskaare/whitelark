@@ -4,18 +4,37 @@
 import type { Map as MlMap } from 'maplibre-gl';
 import { SIGNS } from './signs';
 
+/** Dots on the dark ground of the Night look. */
+const LIGHT = 'rgba(190,182,170,0.5)';
+/** Dots of the High contrast look. */
+const DARK = 'rgba(0,0,0,0.9)';
 /** Each pattern: the picture's side in screen pixels, how many dots, and their radius from and to. */
-const DOTS: Record<string, { side: number; count: number; radius: [number, number] }> = {
+const DOTS: Record<string, { side: number; count: number; radius: [number, number]; color?: string }> = {
   'dots-scree': { side: 96, count: 64, radius: [0.6, 1.1] },
   'dots-moraine': { side: 96, count: 49, radius: [0.9, 1.7] },
+  'dots-dark-scree': { side: 96, count: 64, radius: [0.7, 1.2], color: DARK },
+  'dots-dark-moraine': { side: 96, count: 49, radius: [1, 1.8], color: DARK },
+  'dots-light-scree': { side: 96, count: 64, radius: [0.6, 1.1], color: LIGHT },
+  'dots-light-moraine': { side: 96, count: 49, radius: [0.9, 1.7], color: LIGHT },
 };
+// Scree in three grades, as on the Swiss map: fine and close, so that it reads as a tone.
+for (const [look, color] of [
+  ['dots', 'rgba(45,42,40,0.8)'],
+  ['dots-dark', DARK],
+  ['dots-light', LIGHT],
+])
+  Object.assign(DOTS, {
+    [`${look}-grade-1`]: { side: 128, count: 400, radius: [0.45, 0.75], color },
+    [`${look}-grade-2`]: { side: 128, count: 625, radius: [0.5, 0.85], color },
+    [`${look}-grade-3`]: { side: 128, count: 900, radius: [0.55, 0.95], color },
+  });
 const RATIO = 2;
 
-function draw({ side, count, radius }: (typeof DOTS)[string]): ImageData {
+function draw({ side, count, radius, color = 'rgba(74,69,64,0.75)' }: (typeof DOTS)[string]): ImageData {
   const px = side * RATIO,
     ctx = new OffscreenCanvas(px, px).getContext('2d')!;
   ctx.scale(RATIO, RATIO);
-  ctx.fillStyle = 'rgba(74,69,64,0.75)';
+  ctx.fillStyle = color;
   // Always the same scatter: one dot in each cell of a grid, moved within it by a fixed sequence.
   let seed = 7;
   const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -40,9 +59,9 @@ function picture(side: number, paint: (ctx: OffscreenCanvasRenderingContext2D) =
 }
 
 /** A bog: short level dashes in blue, every other row moved half a step. */
-const marsh = () =>
+const marsh = (color = 'rgba(74,147,196,0.75)') =>
   picture(24, (ctx) => {
-    ctx.fillStyle = 'rgba(74,147,196,0.75)';
+    ctx.fillStyle = color;
     for (const [x, y] of [
       [2, 3],
       [14, 9],
@@ -73,7 +92,8 @@ const sign = (color: string, path: string) => () =>
 
 const PICTURES: Record<string, () => ImageData> = {
   ...Object.fromEntries(Object.entries(DOTS).map(([id, d]) => [id, () => draw(d)])),
-  marsh,
+  marsh: () => marsh(),
+  'marsh-winter': () => marsh('rgba(150,178,200,0.45)'),
   'marsh-brown': marshBrown,
   ...Object.fromEntries(Object.entries(SIGNS).map(([kind, s]) => [`stop-${kind}`, sign(s.color, s.path)])),
 };

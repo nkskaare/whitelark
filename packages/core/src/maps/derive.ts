@@ -4,7 +4,7 @@
 import type { BasemapKind, BasemapProvider } from '../basemaps';
 import type { BBox } from '../domain';
 import { growBox, shapeBox } from '../shapes';
-import { fromOurApi } from '../tileSources';
+import { fromOurApi, isTileset } from '../tileSources';
 import type { Desaturated, MapSource, Variant } from './types';
 
 const WORLD: BBox = { south: -85, west: -180, north: 85, east: 180 };
@@ -31,6 +31,16 @@ const desaturates = (m: MapSource): Desaturated | undefined =>
       : undefined;
 /** The edition that carries the map's own id: its topo, else the first it has. */
 const mainKind = (m: MapSource) => (['topo', 'satellite', 'grey', 'winter'] as const).find((k) => m.variants[k])!;
+
+/** The Auto stack of topo maps that takes a country's paper map over its vector map. */
+export const PAPER_TOPO = 'topo-paper';
+const vectorTiles = (m: MapSource) => {
+  const t = variant(m, 'topo')?.tiles;
+  return t && isTileset(t) && t.vector ? t : undefined;
+};
+/** Is there a paper map of this map's country among these? */
+const hasPaper = (m: MapSource, maps: MapSource[]) =>
+  maps.some((o) => o.outline!.name === m.outline!.name && !vectorTiles(o));
 
 export const variantId = (m: MapSource, k: BasemapKind) => (k === mainKind(m) ? m.id : `${m.id}${SUFFIX[k]}`);
 
@@ -118,25 +128,36 @@ export function deriveBasemaps(maps: MapSource[]): BasemapProvider[] {
 
   // An Auto stack for each kind two or more maps have, bottom first: the world map, then the national maps in the
   // registry's order turned over, so the first is on top.
+  // Topo has two: vector maps wherever we have one, and the agencies' paper maps wherever there is one. Each shows the
+  // other kind where a country has only that.
   const autos: BasemapProvider[] = [];
-  for (const k of KINDS) {
+  const stacks: [BasemapKind, paper: boolean][] = [
+    ...KINDS.map((k): [BasemapKind, boolean] => [k, false]),
+    ['topo', true],
+  ];
+  for (const [k, paper] of stacks) {
     const base = baseOf(k);
-    const national = maps.filter((m) => m.outline && m.auto !== false && layerOf(m, k).length);
+    const all = maps.filter((m) => m.outline && m.auto !== false && layerOf(m, k).length);
+    const national = paper ? all.filter((m) => !vectorTiles(m) || vectorTiles(m)!.drawnTo || !hasPaper(m, all)) : all;
     if (!base || national.length < 2) continue;
+    const layers = (m: MapSource): Under[] =>
+      layerOf(m, k).map((u) => (k === 'topo' && !paper && vectorTiles(m)?.drawnTo ? { ...u, everyZoom: true } : u));
     const imagery = k === 'satellite';
     const countries = new Map<string, string[]>();
     for (const m of national) countries.set(m.outline!.name, [...(countries.get(m.outline!.name) ?? []), m.name]);
     const which = [...countries].map(([country, names]) => `${names.join(' and ')} in ${country}`).join(', ');
     autos.push({
-      id: k,
-      name: { topo: 'Topo', grey: 'Topo grey', satellite: 'Satellite', winter: 'Winter' }[k],
+      id: paper ? PAPER_TOPO : k,
+      name: { topo: paper ? 'Topo (paper maps)' : 'Topo', grey: 'Topo grey', satellite: 'Satellite', winter: 'Winter' }[
+        k
+      ],
       label: 'Auto',
       kind: k,
       coverage: [WORLD],
       attribution: `Each country's own ${imagery ? 'imagery' : 'map'}, ${base.name} elsewhere`,
       hillshade: !imagery,
       packable: true,
-      under: [...layerOf(base, k), ...[...national].reverse().flatMap((m) => layerOf(m, k))],
+      under: [...layerOf(base, k), ...[...national].reverse().flatMap(layers)],
       note: `${k === 'grey' ? 'Greyscale: weather colours stand out. ' : ''}The national ${imagery ? 'imagery' : 'map'} where there is one: ${which}; ${base.name} elsewhere`,
     });
   }

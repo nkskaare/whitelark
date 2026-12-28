@@ -32,8 +32,8 @@ export type TilesetTiles = TileGrid & {
   tileset: string;
   /** Vector tiles, drawn by the app (apps/app/src/map/vector/), not pictures. A pack keeps them as they are. */
   vector?: true;
-  /** Vector tiles only: the map zoom the drawing ends at in Auto, where the map under it is better from there. Picked by
-   *  name, the map is drawn at every zoom. */
+  /** Vector tiles only: the map zoom the drawing ends at where paper maps are preferred, as its country's paper map takes
+   *  over from there. Else it is drawn at every zoom. */
   drawnTo?: number;
 };
 

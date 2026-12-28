@@ -4,15 +4,18 @@ A trial. It is our reading of the measured terrain, not a mapping agency's drawi
 this way", not "a mapmaker saw rock here".
 
 How: the method of Roman Geisthövel's thesis, "Automatic Swiss style rock depiction" (ETH Zürich 2017,
-https://doi.org/10.3929/ethz-b-000201368), our own code from its text; numbers in brackets are its sections. Each zoom
-is a drawing of its own, on a grid of its own (a stroke's distance is four cells), so further out is simpler.
+https://doi.org/10.3929/ethz-b-000201368), our own code from its text (numbers in brackets are its sections), and for the
+strokes swisstopo's own rules, as written down by Jenny, Gilgen, Geisthövel, Marston and Hurni, "Design Principles for
+Swiss-style Rock Drawing" (The Cartographic Journal 51, 2014). compare_rock.py sets the result beside swisstopo's. Each
+zoom is a drawing of its own, so further out is simpler.
 
 1. Generalise (5.1): heights smoothed along the fall line, which straightens faces and sharpens ridges and gullies.
-2. Skeleton (5.2.1): the edges between light and shade, in one hillshade from the north-west and one from the side.
-3. Tones (5.2.2): each skeleton line gets a light and a dark side; the faces between are filled in smoothly from them.
-4. Strokes (5.3): evenly spaced lines ACROSS the slope, thick in the shade and thin in the light, that stop at gullies.
-   Steep walls are ledges with short strokes down between them. A gully is one broad stroke on its dark side with a
-   blank strip on its lit side; a ridge is a thin line.
+2. Tones (5.2): the edges between light and shade, in one hillshade from the north-west and one from the side, each with a
+   light and a dark side; the faces between are filled in smoothly from them.
+3. Skeleton: the clearest edges, gullies thick and ridges thin, and the line where the ground breaks off into a face.
+4. Elements: the rock as a patchwork of small faces, each with one direction and one tone.
+5. Strokes: along the slope on most rock. Steep faces get long lines along the slope, a row apart, with short strokes that hang
+   from them and end short of the next. Thicker and closer in the shade. No stroke may start or go where another has ink.
 
 The thesis is given a rock mask. Ours is steep ground, and of that what the masks in rock_masks.py leave: the
 mapping agency's bare ground, less its glaciers (sources/). They are used last, when the tiles are cut: change them there and run
@@ -23,7 +26,7 @@ Usage:
   uv run build_rock.py haute-savoie --tidy     # a department: 15 GB of heights, some hours
 
 Heights go to cache/rock/heights-<crs>/ and are kept, or with --tidy deleted once drawn. The strokes go to
-cache/rock/<area>/, a file per sheet, so a run that stopped goes on where it was (--again draws them anew); the tiles to
+cache/rock/ink/<area>/, a file per sheet, so a run that stopped goes on where it was (--again draws them anew); the tiles to
 cache/rock-<area>.pmtiles.
 """
 
@@ -34,9 +37,10 @@ import math
 import os
 import time
 from collections import deque
+from collections.abc import Callable
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
-from functools import partial
-from itertools import pairwise
+from copy import copy
+from functools import cache, partial
 from pathlib import Path
 
 import mapbox_vector_tile
@@ -52,6 +56,8 @@ from scipy.fft import dctn, idctn
 from scipy.spatial import Delaunay
 from skimage import morphology
 from skimage.feature import canny
+from skimage.measure import find_contours
+from skimage.segmentation import slic
 
 from rock_masks import where_rock_may_lie
 from sources import Feature, Heights, areas, heights
@@ -60,30 +66,38 @@ from vector_tiles import MERC, About, write
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "rock"
 SHEET = 2000  # metres (and pixels) along a side: one request, one part of the work
-# A zoom's drawing, by metres a cell: strokes lie GAP cells apart, about 3 to 4 screen pixels at every zoom.
-CELL = {13: 8, 14: 4, 15: 2, 16: 1}
+# A zoom's drawing, by metres a cell. Strokes lie GAP cells apart: at zoom 14 that is swisstopo's 1:25 000 (7 strokes to 2 mm,
+# 7 m), at 13 its 1:50 000. Closer in the map shows zoom 14's drawing larger, as swisstopo's own does.
+CELL = {13: 4, 14: 2}
 LOW, HIGH = min(CELL), max(CELL)
-GAP = 3.0
+GAP_LIGHT, GAP_DARK = 4.3, 3.5  # cells from stroke to stroke, in the light and in the shade
+ROW = 11.0  # cells between the lines that bound rows of strokes down a steep face
+PLAIN = 0.22  # of the rows: without hanging strokes, filled along the slope like flatter rock
+SKELETON, CLEAR = 14, 0.45  # cells and 0 to 1: how long and how clear a gully or a ridge must be to be drawn
+LEAN, FAT = 1.5, 2.3  # cells: a stroke's thickness in the light and in the shade
+ELEMENT = 420  # cells: about how large the small faces are that rock is drawn as (40 m across at zoom 14)
 MARGIN = 64  # cells around a sheet, so what is drawn at its edge knows what lies past it
 REACH = 12  # cells each way along the fall line: how strongly the terrain is generalised
-FACE, FACE_CORE = 42, 52  # degrees: a face is ground over FACE that holds some over FACE_CORE
+FACE, FACE_CORE = 38, 46  # degrees: a face is ground over FACE that holds some over FACE_CORE
 FACE_AREA = 100  # cells: smaller ones are left out
-WALL = 58  # degrees: from here on strokes run down between ledges
+WALL = 50  # degrees: about from here on strokes run down the slope, not along it
+STEP = 14  # cells: what "around it" is, for ground that is steeper than that
+PIECE = 8, 30  # cells: how long a stroke across the slope is, from and to
 LIGHT = math.radians(315)  # where the light comes from, 45° up
 CONTRAST = 0.12  # the least step in tone over a skeleton line
 # The region (ISO 3166-2), for its heights, outline and masks, and a box in it (west, south, east, north) for a try.
 AREAS: dict[str, tuple[str, tuple[float, ...] | None]] = {
     "aravis": ("FR-74", (6.505, 45.905, 6.605, 45.995)),
     "haute-savoie": ("FR-74", None),
+    "kalkkoegel": ("AT-7", (11.21, 47.1, 11.34, 47.17)),
+    "reisskofel": ("AT-2", (13.09, 46.655, 13.22, 46.715)),
     "galdhopiggen": ("NO-34", (8.2, 61.6, 8.4, 61.675)),
     "hurrungane": ("NO-46", (7.78, 61.425, 7.96, 61.495)),
 }
 # What keeps the tiles small (docs/PLAN-rock.md): well under half the size, for next to nothing to see.
-RUN = 5  # cells: a stroke's thickness holds at least this long, as each change costs a piece of its own
-RUN_WALL = 2  # the same for the strokes that hang down a wall: they are short, and their taper is what one sees
 SMOOTH = 0.25  # cells: bends smaller than this are left out
-GRID = 1024  # tile units: half a pixel
-BEND, SPECK = 0.3, 2.0  # pixels: bends smaller and strokes shorter than this are left out of the tiles
+GRID = 2048  # tile units: a quarter of a pixel
+BEND, SPECK = 0.8, 2.5  # tile units: smaller bends, and ink smaller than SPECK squared, are left out of the tiles
 EDGE = 16  # tile units kept past a tile's edge, so strokes join
 # Which sheets of a department are worth their heights: those with some steep ground in a coarse look first.
 LOOK, LOOK_STEEP, LOOK_LEAST = 25, 36, 8  # metres a cell, degrees, cells
@@ -108,16 +122,24 @@ def keep(out: Path, values: np.ndarray) -> None:
     part.rename(out)
 
 
+def look_up(source: Heights, box: tuple[int, int, int, int], size: int) -> np.ndarray:
+    """The heights in a box, north first; no data where there is none."""
+    if source.read:
+        z = source.read(box, size)
+    else:
+        data = ask(source.url.format(*box, size=size))
+        if len(data) < size * size * 4:
+            raise RuntimeError(f"no heights for {box}: {data[:200]!r}")
+        z = np.frombuffer(data, "<f4", size * size).reshape(size, size)
+    return np.where(z < -500, np.nan, z)
+
+
 def fetch(source: Heights, folder: Path, at: tuple[int, int]) -> None:
     """A sheet's heights, by its south-west corner; kept."""
     x, y = at
     out = folder / f"{x}_{y}.npy"
     if not out.exists():
-        data = ask(source.url.format(x, y, x + SHEET, y + SHEET, size=SHEET))
-        if len(data) < SHEET * SHEET * 4:
-            raise RuntimeError(f"no heights for {at}: {data[:200]!r}")
-        z = np.frombuffer(data, "<f4", SHEET * SHEET).reshape(SHEET, SHEET)
-        keep(out, np.where(z < -500, np.nan, z))
+        keep(out, look_up(source, (x, y, x + SHEET, y + SHEET), SHEET))
 
 
 def with_margin(folder: Path, at: tuple[int, int], cell: int) -> np.ndarray:
@@ -382,49 +404,40 @@ def toned(z: np.ndarray, where: np.ndarray, cell: float) -> tuple[np.ndarray, li
     return tone, paths, both, [step(tone, i) for i in range(n)]
 
 
-def widths(tone: np.ndarray) -> np.ndarray:
-    """A stroke's thickness, 1 (light) to 6 (dark)."""
-    return 1 + 5 * np.clip((0.78 - tone) / 0.55, 0, 1)
-
-
-def pieces(line: np.ndarray, width: np.ndarray, run: float = RUN) -> list[tuple[int, np.ndarray]]:
-    """A stroke that swells and thins, as pieces of one thickness each: MapLibre can't draw it as one line. A piece
-    shorter than `run` goes with the neighbour nearest in thickness."""
-    w = np.clip(ndi.uniform_filter1d(width.astype("f8"), 3, mode="nearest"), 1, 8)[:-1]  # by stretch
-    long = np.hypot(*np.diff(line, axis=0).T)
-    cuts = [0, *(np.flatnonzero(np.diff(np.round(w))) + 1).tolist(), len(w)]
-    runs = [[a, b, float(long[a:b].sum()), float(w[a:b].mean())] for a, b in pairwise(cuts)]
-    while len(runs) > 1:
-        i = min(range(len(runs)), key=lambda k: runs[k][2])
-        if runs[i][2] >= run:
-            break
-        beside = [k for k in (i - 1, i + 1) if 0 <= k < len(runs)]
-        j = min(beside, key=lambda k: abs(runs[k][3] - runs[i][3]))
-        one, two = runs[min(i, j)], runs[max(i, j)]
-        both = one[2] + two[2]
-        mean = (one[3] * one[2] + two[3] * two[2]) / both if both else one[3]
-        runs[min(i, j) : max(i, j) + 1] = [[one[0], two[1], both, mean]]
-    out: list[tuple[int, np.ndarray]] = []
-    for a, b, _, mean in runs:
-        if out and out[-1][0] == round(mean):
-            out[-1] = (round(mean), np.concatenate([out[-1][1], line[a + 1 : b + 1]]))
-        else:
-            out.append((round(mean), line[a : b + 1]))
+def angular(line: np.ndarray, rng: np.random.Generator, shake: float = 0.25) -> np.ndarray:
+    """A few straight stretches in place of a smooth curve, as craggy rock is drawn."""
+    at = [0]
+    while at[-1] < len(line) - 1:
+        at.append(at[-1] + int(rng.integers(3, 8)))
+    at[-1] = len(line) - 1
+    if len(at) > 2 and at[-1] - at[-2] < 2:
+        del at[-2]
+    out = line[at].astype("f8")
+    out[1:-1] += rng.normal(0, shake, out[1:-1].shape)
     return out
 
 
-def jittered(line: np.ndarray, rng: np.random.Generator, size: float = 0.3) -> np.ndarray:
-    """As from an unsteady pen (5.3.1): a wave and some noise across the line, its ends kept."""
-    if len(line) < 3:
-        return line
+def shaped(line: np.ndarray, width: np.ndarray) -> np.ndarray:
+    """A stroke as the outline of its ink: a pen's line of changing thickness (in cells)."""
     way = np.gradient(line, axis=0)
     across = np.column_stack([-way[:, 1], way[:, 0]]) / np.maximum(np.hypot(*way.T), 1e-6)[:, None]
-    t = np.arange(len(line))
-    off = size * np.sin(t * 1.1 + rng.uniform(0, 6.3)) + rng.normal(0, size / 2, len(line))
-    off[[0, -1]] = 0
-    return line + across * off[:, None]
+    half = across * (width / 2)[:, None]
+    return np.concatenate([line + half, (line - half)[::-1]])
 
 
+def broken(line: np.ndarray, rng: np.random.Generator) -> list[np.ndarray]:
+    """A long line as the short ones a hand draws, a little apart and not quite in line."""
+    out, a = [], 0
+    while len(line) - a >= 4:
+        b = a + int(rng.integers(*PIECE))
+        if len(line) - b < 5:
+            b = len(line)
+        out.append(line[a:b] + rng.normal(0, 0.15, 2))
+        a = b + 2
+    return out
+
+
+@cache
 def disc(radius: float) -> np.ndarray:
     k = math.ceil(radius)
     a, b = np.mgrid[-k : k + 1, -k : k + 1]
@@ -432,182 +445,222 @@ def disc(radius: float) -> np.ndarray:
 
 
 class Page:
-    """Where strokes lie already: how near a new one may begin, and how near one may come as it grows."""
+    """Where there is ink already. Every stroke claims its room, so none ever crosses or touches another: `begin` is where
+    no new one may start, `grow` where one that is being drawn must stop."""
 
-    def __init__(self, shape: tuple[int, int]):
-        self.begin, self.grow = np.zeros(shape, bool), np.zeros(shape, bool)
-        self.discs = [(disc(GAP * k * 0.85), disc(GAP * k * 0.5)) for k in (1.0, 2.2)]
+    def __init__(self, room: np.ndarray):
+        self.begin, self.grow = ~room, ~room
 
-    def add(self, line: np.ndarray, wall: np.ndarray) -> None:
-        for r, c in line.astype(int).tolist():
-            for page, d in zip((self.begin, self.grow), self.discs[int(wall[r, c])], strict=True):
+    def __copy__(self) -> Page:
+        other = Page(~self.begin)
+        other.grow = self.grow.copy()
+        return other
+
+    def claim(self, line: np.ndarray, begin: np.ndarray, grow: np.ndarray) -> None:
+        """Room around a line: so many cells to where the next may start, and to where one must stop."""
+        for page, radii in ((self.begin, begin), (self.grow, grow)):
+            for (r, c), radius in zip(line.astype(int).tolist(), (np.round(radii * 4) / 4).tolist(), strict=True):
+                d = disc(radius)
                 k = d.shape[0] // 2
                 if k <= r < page.shape[0] - k and k <= c < page.shape[1] - k:
                     page[r - k : r + k + 1, c - k : c + k + 1] |= d
 
 
-def across_slope(area: np.ndarray, stop: np.ndarray, wall: np.ndarray, z: np.ndarray) -> list[np.ndarray]:
-    """Evenly spaced lines along the slope, each grown from its neighbour, ending at gullies (5.3.1)."""
-    dr, dc, _ = downhill(ndi.gaussian_filter(z, 1.8))
+def evenly(area: np.ndarray, way: tuple[np.ndarray, np.ndarray], gap: np.ndarray, page: Page, least: int, most: int):
+    """Evenly spaced lines that follow a direction, each begun beside its neighbour (Jobard and Lefer; 5.3.1)."""
+    dr, dc = way
     n, m = area.shape
-    room = area & ~stop
-    rim = math.ceil(GAP * 2.2)  # a stroke's room must fit on the page
-    room[:rim] = room[-rim:] = room[:, :rim] = room[:, -rim:] = False
-    page = Page(area.shape)
-    far = ndi.distance_transform_edt(~stop)
-    seeds = np.argwhere(room)
+    open_ = area & ~page.begin
+    far = ndi.distance_transform_edt(open_)
+    seeds = np.argwhere(open_)
     seeds = seeds[np.argsort(-far[seeds[:, 0], seeds[:, 1]], kind="stable")]
     out: list[np.ndarray] = []
 
     def grown(r: float, c: float) -> np.ndarray | None:
         ends = []
-        been: dict[tuple[int, int], int] = {}
-        for way in (1, -1):
+        for sign in (1, -1):
             a, b, path = r, c, []
-            for k in range(300):
+            va, vb = sign * dr[int(r), int(c)], sign * dc[int(r), int(c)]
+            for _ in range(most // 2):
                 i, j = int(a), int(b)
-                a, b = a - way * dc[i, j], b + way * dr[i, j]
-                i, j = int(a), int(b)
-                if not (0 <= i < n and 0 <= j < m) or not room[i, j] or page.grow[i, j]:
+                wa, wb = dr[i, j], dc[i, j]
+                turn = va * wa + vb * wb
+                if abs(turn) < 0.7:  # a sharp bend: over a ridge or into a gully
                     break
-                # Back where it has been (round a top): enough.
-                if abs(been.setdefault((i // 3, j // 3), way * k) - way * k) > 12:
+                va, vb = (wa, wb) if turn > 0 else (-wa, -wb)
+                a, b = a + va, b + vb
+                i, j = int(a), int(b)
+                if not (0 <= i < n and 0 <= j < m) or not area[i, j] or page.grow[i, j]:
                     break
                 path.append((a, b))
             ends.append(path)
         line = [*ends[1][::-1], (r, c), *ends[0]]
-        return np.array(line, "f4") if len(line) >= 4 else None
+        return np.array(line, "f4") if len(line) >= least else None
 
     for sr, sc in seeds.tolist():
         queue = deque([(sr + 0.5, sc + 0.5)])
         while queue:
             r, c = queue.popleft()
             i, j = int(r), int(c)
-            if not (0 <= i < n and 0 <= j < m) or not room[i, j] or page.begin[i, j]:
+            if not (0 <= i < n and 0 <= j < m) or not area[i, j] or page.begin[i, j]:
                 continue
             line = grown(r, c)
             if line is None:
                 continue
-            page.add(line, wall)
+            at = line.astype(int)
+            room = gap[at[:, 0], at[:, 1]]
+            page.claim(line, room * 0.95, room * 0.8)
             out.append(line)
-            # The next ones, above and below its middle.
-            mid = line[len(line) // 2]
-            i, j = int(mid[0]), int(mid[1])
-            d = GAP * (2.2 if wall[i, j] else 1.0)
-            queue += [(mid[0] + k * d * dr[i, j], mid[1] + k * d * dc[i, j]) for k in (1, -1)]
+            for k in (len(line) // 2, len(line) // 5, -1 - len(line) // 5):  # the next ones, on both sides
+                i, j = at[k]
+                d = float(room[k])
+                queue += [(line[k][0] - s * d * dc[i, j], line[k][1] + s * d * dr[i, j]) for s in (1, -1)]
+    return out
+
+
+def elements(face: np.ndarray, down: tuple[np.ndarray, np.ndarray], dark: np.ndarray, steep: np.ndarray) -> np.ndarray:
+    """The rock as a patchwork of small faces, each of ground that lies the same way, is as dark and as steep (numbered from
+    1). A mapmaker fills such a face with strokes of one kind."""
+    looks = np.dstack([down[0], down[1], dark * 1.2, np.clip(steep, -1, 1) * 0.6]).astype("f8")
+    looks = ndi.gaussian_filter(looks, (1.5, 1.5, 0))
+    many = max(1, round(face.sum() / ELEMENT))
+    return slic(looks, many, compactness=0.12, mask=face, channel_axis=-1, start_label=1, convert2lab=False)
+
+
+def upper_edges(face: np.ndarray, down: tuple[np.ndarray, np.ndarray]) -> list[np.ndarray]:
+    """The lines where the ground breaks off into a face."""
+    soft = ndi.gaussian_filter(face.astype("f4"), 2)
+    inr, inc = np.gradient(soft)
+    top = (inr * down[0] + inc * down[1]) > 0.6 * np.hypot(inr, inc)
+    out = []
+    for line in find_contours(soft, 0.5):
+        at = line.round().astype(int)
+        for run in ndi.find_objects(ndi.label(top[at[:, 0], at[:, 1]])[0]):
+            out.append(line[run[0]] + 0.5)
     return out
 
 
 def drawing(z: np.ndarray, raw: np.ndarray, solid: np.ndarray, cell: int, rng: np.random.Generator):
-    """A sheet's strokes at one scale: (thickness 1–8, line), and its rock."""
-    _, _, slope = downhill(ndi.gaussian_filter(raw, 0.7), cell)
+    """A sheet's strokes at one scale, as outlines, and its rock."""
+    _, _, slope = downhill(ndi.gaussian_filter(raw, 1.4), cell)
     face = faces(slope) & solid
     if not face.any():
         return [], face
     tone, paths, both, steps = toned(z, ndi.binary_dilation(face, iterations=4), cell)
-    wall = ndi.gaussian_filter((slope > WALL).astype("f4"), 1.5) > 0.5
-    dr, dc, _ = downhill(ndi.gaussian_filter(z, 2.0))
+    dark = np.clip((0.78 - tone) / 0.55, 0, 1)
+    dr, dc, _ = downhill(ndi.gaussian_filter(z, 3.0))
     meets = np.gradient(dr, axis=0) + np.gradient(dc, axis=1) < 0  # the ground runs together: a gully, not a ridge
-    stop = np.zeros(face.shape, bool)
-    out: list[tuple[int, np.ndarray]] = []
-    for p, (left, right), step in zip(paths, both, steps, strict=True):
-        inside = face[p[:, 0], p[:, 1]]
-        if inside.mean() < 0.5:
-            continue
-        line = ndi.uniform_filter1d(p.astype("f4"), 5, axis=0, mode="nearest") + 0.5
-        way = np.gradient(line, axis=0)
-        down = np.abs((way * np.column_stack([dr[p[:, 0], p[:, 1]], dc[p[:, 0], p[:, 1]]])).sum(1)).sum()
-        down /= np.hypot(*way.T).sum()
-        gully = meets[p[:, 0], p[:, 1]].mean() > 0.5
-        dark = right if step > 0 else left
-        toward_dark = (dark - p).astype("f4")
-        toward_dark /= np.maximum(np.hypot(*toward_dark.T), 1e-6)[:, None]
-        t = np.linspace(0, 1, len(p))
+    rim = np.zeros(face.shape, bool)
+    rim[8:-8, 8:-8] = True
+    page = Page(rim)
+    out: list[np.ndarray] = []
+    last = np.array(face.shape) - 1
+
+    def of(values: np.ndarray, line: np.ndarray) -> np.ndarray:
+        at = line.astype(int).clip(0, last)
+        return values[at[:, 0], at[:, 1]]
+
+    def ink(line: np.ndarray, width: Callable[[np.ndarray], np.ndarray], shake: float = 0.25) -> None:
+        """`width` by how far along the stroke, 0 to 1."""
+        line = angular(line, rng, shake)
+        far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        out.append(shaped(line, width(far / far[-1])))
+
+    def free(line: np.ndarray, least: int) -> list[np.ndarray]:
+        """The parts of a line with room for it."""
+        runs = ndi.find_objects(ndi.label(~of(page.grow, line))[0])
+        return [line[r[0]] for r in runs if r[0].stop - r[0].start >= least]
+
+    # The skeleton: gullies as thick strokes ("shape strokes"), ridges as thin ones ("contour strokes").
+    for p, (left, right), step in sorted(zip(paths, both, steps, strict=True), key=lambda q: -abs(q[2]) * len(q[0])):
         force = min(1.0, abs(step) / 0.35)
-        if gully and down > 0.6:
-            # A broad stroke on the dark side, and a blank strip on the lit one (5.3.2).
-            lit = left if step > 0 else right
-            for q in (p, lit, (p + dark) // 2):
-                stop[q[:, 0], q[:, 1]] = True
-            if t.size > 7:
-                w = 2 + 6 * (0.35 + 0.65 * force) * np.sin(np.pi * t**0.8) ** 0.7
-                out += pieces(jittered(line + toward_dark * 0.6, rng, 0.2)[::2], w[::2])
-        elif not gully and force > 0.35:
-            out += pieces(jittered(line + toward_dark * 0.4, rng, 0.2)[::2], (1 + 2.5 * force * np.sin(np.pi * t))[::2])
-    lines = across_slope(face, ndi.binary_dilation(stop, np.ones((2, 2))), wall, z)
-    owner = np.full(face.shape, -1, "i4")
-    for i, line in enumerate(lines):
-        owner[line[:, 0].astype(int), line[:, 1].astype(int)] = i
-    fr, fc, _ = downhill(ndi.gaussian_filter(z, 1.0))
-    hit = ndi.maximum_filter(owner, 2)
-    for i, line in enumerate(lines):
-        at = line.astype(int)
-        light = tone[at[:, 0], at[:, 1]]
-        steep = wall[at[:, 0], at[:, 1]]
-        drawn = jittered(line, rng)
-        w = widths(light)
-        # Thin at both ends, as a pen lifts.
-        w = np.minimum(w, 1 + 2.0 * np.minimum(np.arange(len(w)), np.arange(len(w))[::-1]))
-        if steep.mean() < 0.3:
-            out += pieces(drawn[::2] if len(drawn) > 6 else drawn, w[::2] if len(drawn) > 6 else w)
+        if len(p) < SKELETON or force < CLEAR or of(face, p).mean() < 0.7:
             continue
-        # A ledge: broken where it is lit, whole in the shade; strokes hang from it.
-        since = 0  # where the part being drawn began
-        for a in range(0, len(line) - 1, 3):
-            b = min(a + 3, len(line) - 1)
-            whole = not steep[a] or rng.random() < (0.92 if light[a] < 0.5 else 0.6)
-            end = b if whole else a
-            if end > since and (not whole or b == len(line) - 1):
-                out += pieces(drawn[since : end + 1], np.minimum(w[since : end + 1], 5))
-            if not whole:
-                since = b
-            if not steep[a]:
+        gully = of(meets, p).mean() > 0.5
+        shade = (right if step > 0 else left) - p
+        aside = shade / np.maximum(np.hypot(*shade.T), 1e-6)[:, None]
+        line = ndi.uniform_filter1d(p.astype("f4"), 7, axis=0, mode="nearest") + 0.5 + aside * 0.5
+        for part in free(line, SKELETON):
+            most = 1.3 + 1.7 * force if gully else 1.1 + 0.8 * force
+            ink(part, lambda t, most=most: most * (0.35 + 0.65 * np.sin(np.pi * t) ** 0.7))
+            page.claim(part, np.full(len(part), most / 2 + 1.9), np.full(len(part), most / 2 + 1.0))
+    # Where the ground breaks off.
+    for line in upper_edges(face, (dr, dc)):
+        for part in free(line, 8):
+            most = 1.6 + 1.2 * of(dark, part).mean()
+            ink(part, lambda t, most=most: most * (0.5 + 0.5 * np.sin(np.pi * t) ** 0.6))
+            page.claim(part, np.full(len(part), 2.4), np.full(len(part), 1.7))
+
+    soft = ndi.gaussian_filter(slope, 2.5)
+    steep = ndi.gaussian_filter((soft - WALL) / 10 + (soft - ndi.gaussian_filter(slope, STEP)) / 12, 2)
+    element = elements(face, (dr, dc), dark, steep)
+    n = element.max() + 1
+    size = np.maximum(np.bincount(element.ravel(), minlength=n), 1)
+
+    def mean(values: np.ndarray) -> np.ndarray:
+        return (np.bincount(element.ravel(), values.ravel(), n) / size)[element]
+
+    # One direction and one tone to an element: mostly its own, a little of the place's.
+    way = np.stack([0.75 * mean(dr) + 0.25 * dr, 0.75 * mean(dc) + 0.25 * dc])
+    way /= np.maximum(np.hypot(*way), 1e-6)
+    shade = 0.7 * mean(dark) + 0.3 * dark
+    gap = GAP_LIGHT + (GAP_DARK - GAP_LIGHT) * shade
+    wall = (mean(steep) > 0) & face
+    seam = ndi.maximum_filter(element, 2) != ndi.minimum_filter(element, 2)  # a little white between elements
+    along = (-way[1], way[0])
+
+    def wedge(line: np.ndarray, most: float, turned: bool) -> None:
+        """Blunt where it begins and pointed where it ends, or turned round."""
+        ink(line, lambda t: most * np.interp(1 - t if turned else t, [0, 0.15, 0.6, 1], [0.8, 1.15, 1.05, 0.45]))
+
+    # Steep faces: lines along the slope a row apart, each with strokes hanging from it that end short of the next.
+    apart = copy(page)
+    rows = evenly(wall, (-dc, dr), np.full(face.shape, ROW), apart, 10, 160)
+    for line in rows:
+        page.claim(line, np.full(len(line), 3.3), np.full(len(line), 2.5))
+    for line in rows:
+        d = of(shade, line).mean()
+        ink(line, lambda t, d=d: (1.6 + 1.1 * d) * (0.6 + 0.4 * np.sin(np.pi * t) ** 0.5))
+        if rng.random() < PLAIN:
+            continue
+        k = float(rng.uniform(1, 3))
+        aslant = rng.normal(0, 0.12, 2)  # a row's strokes lean the same way
+        while k < len(line) - 1:
+            start = line[int(k)]
+            space = float(of(gap, start[None])[0])
+            k += space * rng.uniform(0.85, 1.3) * (2.2 if rng.random() < 0.1 else 1)  # now and then one is left out
+            fall = np.array([of(dr, start[None])[0], of(dc, start[None])[0]])
+            most = ROW * rng.uniform(0.4, 1.0) + 1
+            path = start + fall * np.arange(0, most)[:, None] + aslant * np.arange(0, most)[:, None]
+            stop = of(page.grow, path) | ~of(face, path)
+            stop[:5] = False  # the line it hangs from
+            n = int(stop.argmax()) if stop.any() else len(path)
+            if n < 5:
                 continue
-            r, c = line[a]
-            path = [(r, c)]
-            for k in range(int(GAP * 3)):
-                q = int(r), int(c)
-                r, c = r + fr[q], c + fc[q]
-                q = int(r), int(c)
-                if not (0 <= q[0] < face.shape[0] and 0 <= q[1] < face.shape[1]) or not face[q] or stop[q]:
-                    break
-                path.append((r, c))
-                if k > 1 and hit[q] not in (-1, i):
-                    break
-            if len(path) < 4:
-                continue
-            down = jittered(np.array(path, "f4"), rng, 0.15)
-            t = np.linspace(0, 1, len(down))
-            most = widths(light[a : a + 1])[0]
-            # Tapers to the top in the light, to the foot in the shade.
-            out += pieces(down, 1 + most * 0.85 * (1 - t if light[a] < 0.5 else t), RUN_WALL)
+            path = path[:n]
+            page.claim(path, np.full(n, space * 0.8), np.full(n, space * 0.5))
+            if d > 0.2 or rng.random() < 0.8:
+                wedge(path, LEAN + (FAT - LEAN) * d, False)
+    # All other faces: strokes along the slope.
+    for line in evenly(face & ~seam, along, gap, page, 5, 60):
+        for part in broken(line, rng):
+            wedge(part, LEAN + (FAT - LEAN) * of(shade, part).mean(), rng.random() < 0.5)
     return out, face
 
 
 def sheet(heights: Path, folder: Path, crs: int, at: tuple[int, int]) -> dict[int, float]:
-    """Draws a sheet at every zoom and keeps its strokes, in Web Mercator. Its km² of rock, by zoom."""
+    """Draws a sheet at every zoom and keeps its ink as polygons, in Web Mercator. Its km² of rock, by zoom."""
     to = Transformer.from_crs(crs, 3857, always_xy=True)
     got: dict[str, np.ndarray] = {}
     km2 = {}
     for zoom, cell in CELL.items():
         lines, km2[zoom] = strokes(heights, at, zoom)
-        if not lines:
+        parts = inked(lines, at, cell)
+        if not len(parts):
             continue
-        ends = np.cumsum([len(q) for _, q in lines])
-        every = np.concatenate([q for _, q in lines])
-        x, y = at[0] + (every[:, 1] - MARGIN) * cell, at[1] + SHEET - (every[:, 0] - MARGIN) * cell
-        shapes = shapely.linestrings(
-            np.column_stack([x, y]), indices=np.repeat(np.arange(len(lines)), np.diff(ends, prepend=0))
-        )
-        shapes = shapely.simplify(shapes, SMOOTH * cell, preserve_topology=False)
-        # Cut at the sheet's edge: the next one draws on from there.
-        shapes = shapely.clip_by_rect(shapes, at[0], at[1], at[0] + SHEET, at[1] + SHEET)
-        parts, whose = shapely.get_parts(shapes, return_index=True)
-        kept = shapely.get_num_coordinates(parts) > 1
-        points = shapely.get_coordinates(parts[kept])
-        got[f"at{zoom}"] = np.column_stack(to.transform(points[:, 0], points[:, 1]))
-        got[f"n{zoom}"] = shapely.get_num_coordinates(parts[kept]).astype("i4")
-        got[f"w{zoom}"] = np.array([w for w, _ in lines], "u1")[whose[kept]]
+        parts = shapely.transform(parts, lambda c: np.column_stack(to.transform(c[:, 0], c[:, 1])))
+        _, points, (rings, shapes) = shapely.to_ragged_array(parts)
+        got |= {f"points{zoom}": points, f"rings{zoom}": rings, f"shapes{zoom}": shapes}
     out = folder / f"{at[0]}_{at[1]}.npz"
     part = out.with_suffix(".part.npz")
     np.savez(part, **got)
@@ -615,8 +668,21 @@ def sheet(heights: Path, folder: Path, crs: int, at: tuple[int, int]) -> dict[in
     return km2
 
 
-def strokes(heights: Path, at: tuple[int, int], zoom: int) -> tuple[list[tuple[int, np.ndarray]], float]:
-    """A sheet's strokes at one zoom, as (thickness, cells), and its km² of rock."""
+def inked(lines: list[np.ndarray], at: tuple[int, int], cell: int) -> np.ndarray:
+    """A sheet's strokes as polygons on the ground. Those that touch are one, and all are cut at the sheet's edge: the
+    next one draws on from there."""
+    outlines = [
+        shapely.Polygon(np.column_stack([(q[:, 1] - MARGIN) * cell, SHEET - (q[:, 0] - MARGIN) * cell]) + at)
+        for q in lines
+    ]
+    ink = shapely.union_all(shapely.make_valid(np.array(outlines, object)))
+    ink = shapely.simplify(shapely.clip_by_rect(ink, at[0], at[1], at[0] + SHEET, at[1] + SHEET), SMOOTH * cell)
+    parts = shapely.get_parts(ink)
+    return parts[shapely.get_type_id(parts) == shapely.GeometryType.POLYGON]
+
+
+def strokes(heights: Path, at: tuple[int, int], zoom: int) -> tuple[list[np.ndarray], float]:
+    """A sheet's strokes at one zoom, as outlines in cells, and its km² of rock."""
     cell = CELL[zoom]
     raw = with_margin(heights, at, cell)
     here = np.isfinite(raw)
@@ -630,24 +696,10 @@ def strokes(heights: Path, at: tuple[int, int], zoom: int) -> tuple[list[tuple[i
     return lines, float(face[lo:hi, lo:hi].sum()) * cell**2 / 1e6
 
 
-def in_reach(lines: np.ndarray) -> list[shapely.LineString]:
-    """The strokes in the order a hurried pen takes them, each from its nearer end: the steps between them are written
-    down too, and short ones take less."""
-    points = [shapely.get_coordinates(g) for g in lines]
-    ends = np.array([(p[0], p[-1]) for p in points])
-    out, at = [], np.zeros(2)
-    for _ in points:
-        far = np.abs(ends - at).max(2)
-        i, back = np.unravel_index(far.argmin(), far.shape)
-        out.append(points[i][::-1] if back else points[i])
-        ends[i], at = np.inf, out[-1][-1]
-    return [shapely.linestrings(p) for p in out]
-
-
 def cut(
     folder: Path, sheets: dict[tuple[int, int], tuple[float, ...]], may: shapely.Geometry | None, over: mercantile.Tile
 ) -> list[tuple[int, bytes]]:
-    """The tiles under a coarser one, as (id, gzipped tile): the strokes of one thickness as one shape."""
+    """The tiles under a coarser one, as (id, gzipped tile): its ink as one shape."""
     b = mercantile.xy_bounds(over)
     pad = 200
     near_by = [
@@ -663,42 +715,42 @@ def cut(
     out = []
     files = [np.load(folder / f"{x}_{y}.npz") for x, y in near_by]
     for zoom in CELL:
-        mine = [f for f in files if f"n{zoom}" in f]
+        mine = [f for f in files if f"points{zoom}" in f]
         if not mine:
             continue
-        n = np.concatenate([f[f"n{zoom}"] for f in mine])
-        thick = np.concatenate([f[f"w{zoom}"] for f in mine])
-        lines = shapely.linestrings(
-            np.concatenate([f[f"at{zoom}"] for f in mine]), indices=np.repeat(np.arange(len(n)), n)
+        ink = np.concatenate(
+            [
+                shapely.from_ragged_array(
+                    shapely.GeometryType.POLYGON, f[f"points{zoom}"], (f[f"rings{zoom}"], f[f"shapes{zoom}"])
+                )
+                for f in mine
+            ]
         )
+        ink = shapely.make_valid(ink)  # moved to another grid, a sliver may cross itself
         if may is not None:
             # Whole inside or outside is quick to tell. Only the few that cross an edge are cut, which is slow.
-            inside, touches = shapely.contains(may, lines), shapely.intersects(may, lines)
+            inside, touches = shapely.contains(may, ink), shapely.intersects(may, ink)
             crosses = touches & ~inside
-            lines[crosses] = shapely.intersection(lines[crosses], may)
-            lines, thick = lines[touches], thick[touches]
-        tree = shapely.STRtree(lines)
+            ink[crosses] = shapely.intersection(ink[crosses], may)
+            ink = ink[touches]
+        tree = shapely.STRtree(ink)
         for t in mercantile.children(over, zoom=zoom):
             q = mercantile.xy_bounds(t)
             unit = 2 * MERC / 2**zoom / GRID
             box = (q.left - EDGE * unit, q.bottom - EDGE * unit, q.right + EDGE * unit, q.top + EDGE * unit)
             hits = np.sort(tree.query(shapely.box(*box)))
-            parts, whose = shapely.get_parts(shapely.clip_by_rect(lines[hits], *box), return_index=True)
+            parts = shapely.get_parts(shapely.clip_by_rect(ink[hits], *box))
+            parts = parts[shapely.area(parts) > (SPECK * unit) ** 2]
             if not len(parts):
                 continue
-            big = shapely.length(parts) > SPECK * 2 * unit
-            parts, whose = shapely.simplify(parts[big], BEND * 2 * unit, preserve_topology=False), whose[big]
-            parts = shapely.transform(parts, lambda c, q=q, u=unit: np.round((c - [q.left, q.bottom]) / u))
-            parts = shapely.remove_repeated_points(parts)
-            long = shapely.length(parts) > 0
-            parts, w = parts[long], thick[hits][whose[long]]
-            shapes = [
-                {"geometry": shapely.multilinestrings(in_reach(parts[w == k])), "properties": {"w": int(k)}}
-                for k in np.unique(w)
-            ]
-            if shapes:
+            parts = shapely.simplify(parts, BEND * unit)
+            parts = shapely.transform(parts, lambda c, q=q, u=unit: (c - [q.left, q.bottom]) / u)
+            parts = shapely.get_parts(shapely.set_precision(parts, 1))
+            parts = parts[shapely.get_type_id(parts) == shapely.GeometryType.POLYGON]
+            if len(parts):
+                shape = {"geometry": shapely.multipolygons(parts), "properties": {}}
                 data = mapbox_vector_tile.encode(
-                    {"name": "stroke", "features": shapes}, default_options={"extents": GRID}
+                    {"name": "hachure", "features": [shape]}, default_options={"extents": GRID}
                 )
                 out.append((zxy_to_tileid(t.z, t.x, t.y), zopfli.gzip.compress(data)))
     return out
@@ -716,11 +768,8 @@ def worth_drawing(source: Heights, outline: shapely.Geometry) -> list[tuple[int,
 
     def look(corner: tuple[int, int]) -> list[tuple[int, int]]:
         x, y = corner
-        data = ask(source.url.format(x, y, x + n * SHEET, y + n * SHEET, size=n * of))
-        if len(data) < (n * of) ** 2 * 4:
-            raise RuntimeError(f"no heights for {corner}: {data[:200]!r}")
-        z = np.frombuffer(data, "<f4", (n * of) ** 2).reshape(n * of, n * of)[::-1]
-        gy, gx = np.gradient(np.where(z < -500, np.nan, z), LOOK)
+        z = look_up(source, (x, y, x + n * SHEET, y + n * SHEET), n * of)[::-1]
+        gy, gx = np.gradient(z, LOOK)
         steep = np.hypot(gx, gy) > math.tan(math.radians(LOOK_STEEP))
         many = steep.reshape(n, of, n, of).sum((1, 3)) >= LOOK_LEAST
         return [(x + int(i) * SHEET, y + int(j) * SHEET) for j, i in np.argwhere(many)]
@@ -739,7 +788,7 @@ def main() -> None:
     args = p.parse_args()
     region, box = AREAS[args.area]
     source = heights(region)
-    kept, folder = CACHE / f"heights-{source.crs}", CACHE / args.area
+    kept, folder = CACHE / f"heights-{source.crs}", CACHE / "ink" / args.area
     for f in (kept, folder):
         f.mkdir(parents=True, exist_ok=True)
     to = Transformer.from_crs(4326, source.crs, always_xy=True)
@@ -813,7 +862,7 @@ def main() -> None:
                 f"largest {sizes[-1] / 1e3:.0f} kB"
             )
     out = HERE / "cache" / f"rock-{args.area}.pmtiles"
-    write(out, tiles, tuple(map(float, box)), About(out.stem, source.credit, source.licence, ["stroke"]), LOW, HIGH)
+    write(out, tiles, tuple(map(float, box)), About(out.stem, source.credit, source.licence, ["hachure"]), LOW, HIGH)
     print(f"{out}: {out.stat().st_size / 1e6:.1f} MB, cut in {time.time() - t:.0f} s")
 
 

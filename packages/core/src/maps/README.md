@@ -3,26 +3,24 @@
 Each base map is one class in a folder per country (`norway/kartverket.ts`, `italy/igmi.ts`, `global/opentopomap.ts`),
 implementing `MapSource` (`types.ts`). `index.ts` lists them **in the order they lie in Auto, top first**. Everything
 else is made from that list (`derive.ts`): each map's entries in the picker (one per edition: `igmi`, `igmi-grey`), the
-Auto stacks (`topo`, `grey`, `satellite`), the grey of a map without one, the overlays drawn in Auto, coverage and
+Auto stacks (`topo`, `topo-paper`, `grey`, `satellite`), the grey of a map without one, the overlays drawn in Auto, coverage and
 bounds from the country's outline, the relays and tile sets the Worker serves, pack sizes, and how many layers the
 map makes (`MAX_UNDER`). Plan and decisions: `docs/PLAN-maps.md`.
 
 ## The maps we have, and why (2026-12-22)
 
-How to choose a country's map is in AGENTS.md ("Choosing a country's base map"): the mapping agency's paper map up close
-where its licence lets us host it and keep it on a device, our own drawing of the agency's open vector data elsewhere,
-OpenTopoMap where a country has neither.
+How to choose a country's map is in AGENTS.md ("Choosing a country's base map"). Topo has two Auto stacks: `topo` prefers our vector
+maps, `topo-paper` the agencies' own (`paperMaps` in a view; `preferred` in `../basemaps.ts`). A country with one kind shows it in both.
 
-| Country         | Up close                                      | Zoomed out                | The paper map                                                                                                                                        |
-| --------------- | --------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Norway          | Kartverket's topo map (CC BY 4.0)             | the same                  | Is what we show.                                                                                                                                     |
-| Norway, by name | our drawing of Kartverket's N50 (not in Auto) | N250, N500 and N1000      | See `docs/PLAN-norway-map.md`.                                                                                                                       |
-| Switzerland     | swisstopo's national map (open, with credit)  | the same                  | Is what we show, with the winter map.                                                                                                                |
-| Austria         | BEV's 1:50 000 (KM50-R, CC BY 4.0), from 12.3 | our drawing of BEV's data | The printed ÖK 50 is sold; its digital twin KM50-R is open. It holds the rock and scree BEV's vector data lacks.                                     |
-| Sweden          | our drawing of Lantmäteriet's Topografi 10    | Topografi 250 and 1M      | The 1:50 000 raster is CC0 but made for print, and was not the map wanted; Min karta's map is the same data as ours, drawn differently.              |
-| Italy           | our drawing of IGMI's DBSN (ODbL)             | made from the same        | The 1:25 000 sheets ("Serie 25 DBSN automatica") are drawn by a program from the DBSN and sold; no open licence found. IGMI's web map is under ours. |
-| France          | our drawing of IGN's BD TOPO (Etalab 2.0)     | made from the same        | SCAN 25: a public app, free or paid, needs a signed licence, and the tiles sit behind a key. Plan IGN was dropped for our drawing.                   |
-| Elsewhere       | OpenTopoMap (CC BY-SA)                        | the same                  | —                                                                                                                                                    |
+| Country     | Vector map (the default)                 | Paper map                                                                | About the paper map                                                                                                                     |
+| ----------- | ---------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Norway      | from Kartverket's N50, N250, N500, N1000 | Kartverket's topo map (CC BY 4.0)                                        | See `docs/PLAN-norway-map.md`.                                                                                                          |
+| Switzerland | `swisstopo-topo` (one area so far)       | swisstopo's national map (open, with credit)                             | It has a winter map too, not in the menu.                                                                                               |
+| Austria     | from BEV's data                          | BEV's 1:50 000 (KM50-R, CC BY 4.0) from zoom 12.3, the vector map before | The printed ÖK 50 is sold; its digital twin KM50-R is open. It holds the rock and scree BEV's vector data lacks.                        |
+| Sweden      | from Lantmäteriet's Topografi            | none                                                                     | The 1:50 000 raster is CC0 but made for print, and was not the map wanted; Min karta's map is the same data as ours, drawn differently. |
+| Italy       | from IGMI's DBSN (ODbL)                  | IGMI's web map (CC BY 4.0)                                               | The 1:25 000 sheets ("Serie 25 DBSN automatica") are drawn by a program from the DBSN and sold; no open licence found.                  |
+| France      | from IGN's BD TOPO (Etalab 2.0)          | none                                                                     | SCAN 25: a public app, free or paid, needs a signed licence, and the tiles sit behind a key. Plan IGN was dropped for our drawing.      |
+| Elsewhere   | none                                     | OpenTopoMap (CC BY-SA)                                                   | —                                                                                                                                       |
 
 What we learned making them:
 
@@ -32,8 +30,8 @@ What we learned making them:
   step in the slope, a road's bank too.
 - **Only the agency's data.** Cliffs from OpenStreetMap lay round flat ground by lakes; cliffs worked out from the
   contour lines and rock traced from pictures were wrong too. All were taken out. A gap is better than a wrong cliff.
-- **Vector tiles are small and sharp, and the look is ours:** one set gives the topo and grey maps, and a change of
-  style (`apps/app/src/map/vector/papers.ts`) needs no new tiles. A paper map is pictures: fixed, larger, and soft past
+- **Vector tiles are small and sharp, and the look is ours:** one set gives every look, and a change of
+  style (`apps/app/src/map/vector/papers.ts`, `looks.ts`) needs no new tiles. A paper map is pictures: fixed, larger, and soft past
   its scale.
 - **A drawing of a country must hold all of its outline,** cut at the border: the app shows no other map inside it, and
   whatever lies past the border is drawn over the neighbour's map.
@@ -55,7 +53,7 @@ What we learned making them:
      country no other map is loaded or shown, also while it loads (see below). Offline packs keep its tiles as they are, so a tile set drawn in another way needs a
      new name: packs made from the old one then say that they must be made again.
      Its names and signs can then also be shown over the satellite maps, with nothing more to do.
-     `drawnTo` ends the drawing at a zoom in Auto, where the map under it is better from there (`austria/bev-topo.ts`). If that map has
+     `drawnTo` ends the drawing at a zoom in `topo-paper`, where the map under it is better from there (`austria/bev-topo.ts`). If that map has
      relief of its own (`hillshade: false`), it then lies over our hillshade and the neighbours' maps: its outline must be exact.
    - `{ pmtiles }`: the provider's PMTiles file, read by range (swisstopo's archives, for packs: `packTiles`).
 4. **Its place in Auto**: one line in `index.ts`. Above a neighbour where its map is the better one at the border, and

@@ -5,6 +5,7 @@ import type { BBox, LatLon } from './domain';
 import { pointInRing } from './grid';
 import { densify, distanceM } from './route';
 import type { Activity } from './routeLibrary';
+import { shareMonth } from './seasons';
 
 /** From a day to a day, both in it, each year; may go over New Year. */
 export type ClosedSeason = { from: [month: number, day: number]; to: [month: number, day: number] };
@@ -110,11 +111,7 @@ export function closedOnRoute(
   return areas
     .flatMap((area) => {
       if (area.snowOnly && activity && !SNOW.includes(activity)) return [];
-      if (
-        months.length &&
-        area.seasons.length &&
-        !area.seasons.some((s) => seasonMonths(s).some((m) => months.includes(m)))
-      )
+      if (months.length && area.seasons.length && !area.seasons.some((s) => shareMonth(seasonMonths(s), months)))
         return [];
       const box = boxOf(area.shape);
       let first = -1,

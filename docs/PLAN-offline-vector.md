@@ -29,8 +29,19 @@ out. Goal: a pack shows the same map offline as online, also where that map is o
   Also checked: the grey map; a tapped name's
   card; our API failing half way (the build stops, and goes on from its last batch); a missing set
   (`kartverket-n50`: Kartverket's pictures go in instead); a pack in the old form; the warning on an outdated pack.
-- **Not checked:** the iOS simulator and Safari; `kartverket-n50` itself in a pack (not on the live bucket: its size is a
-  rough guess); relief stays softer offline than online, as packs hold terrain to zoom 12.
+- 2026-12-28, later: **merged with Vector or Paper, the looks and Switzerland's vector map** (`docs/PLAN-map-controls.md`), which
+  came to `main` first. What that changed here:
+  - A pack holds the kind of map picked, Vector or Paper, and takes the view's look (Winter, High contrast, Night).
+  - **G is replaced:** our drawing is Norway's map in Auto now, so packs hold it too. Paper gives Kartverket's pictures.
+  - In Austria our drawing is kept to zoom 14; only with Paper does it end at 12, with BEV's pictures from there.
+  - **A very large area in Norway may no longer fit.** 110 × 110 km was about 157 MB as an Overview in pictures; our drawing is
+    kept whole (C), about 300 MB by estimate, over the limit of 250. With Paper it fits as before.
+  - `packKb` for Norway and Switzerland is worked out, not measured: from the build's weight per km², and from swisstopo's own tiles.
+    Measure both once the sets are on the live bucket.
+  - Checked again in the browser, online beside offline: Austria in Winter and on paper in Night, Sweden in Night, Davos without
+    our set (swisstopo's pictures go in), satellite at Davos, a failed download that goes on, a pack in the old form.
+- **Not checked:** the iOS simulator and Safari; `kartverket-n50` and `swisstopo-topo` themselves in a pack (neither is on the
+  live bucket); relief stays softer offline than online, as packs hold terrain to zoom 12.
 
 ## Before
 

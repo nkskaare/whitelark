@@ -1,5 +1,6 @@
 // Norway's topo map from Kartverket, colour and grey, straight from Kartverket's tile cache. Its tiles are empty past
-// Norway, so it is not cut at the border: drawn wherever it has tiles, on top in Auto.
+// Norway, so it is not cut at the border: drawn wherever it has tiles, under our own drawing
+// (kartverket-data.ts) in Auto.
 import type { MapSource } from '../types';
 import { NORWAY } from './outline';
 

@@ -12,3 +12,8 @@
     color: inherit;
   }
 }
+/* The mark of an official route, beside what else is said of it. */
+.official {
+  display: inline-flex;
+  vertical-align: text-bottom;
+}

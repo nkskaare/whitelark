@@ -1,22 +1,16 @@
-/* The layers menu's content (LayerPanel.tsx): base maps, map features, the terrain filter, and opacity and colour
-   under a fold. */
-/* Its place: the right rail's panel (ui/Rail), under the panel's header. */
+/* The map's sections of the menu (LayerPanel.tsx): base maps, map features, the terrain filter. */
 .map-layers {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding-top: 8px;
   font-size: 12px;
 }
 .basemaps {
+  align-items: center;
   margin-bottom: 8px;
-}
-.menu-h {
-  margin: 2px 0 -2px;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  font-weight: 600;
+  .advanced {
+    margin-left: auto;
+  }
 }
 /* A group's name across a bar of buttons. */
 .ibar .group {
@@ -41,31 +35,4 @@
   color: var(--muted);
   font-weight: 600;
   border-top: 1px solid var(--soft);
-}
-.layers {
-  display: grid;
-  gap: 3px;
-}
-.layer {
-  display: grid;
-  grid-template-columns: 18px 1fr 110px;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-  .static {
-    border-color: var(--soft);
-    cursor: default;
-  }
-  input[type="range"] {
-    width: 110px;
-    accent-color: var(--fg);
-  }
-  input[type="range"]:disabled {
-    opacity: 0.3;
-  }
-}
-.btn.small {
-  font-size: 11px;
-  padding: 2px 8px;
-  justify-self: start;
 }

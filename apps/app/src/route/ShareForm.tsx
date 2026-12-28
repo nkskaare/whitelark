@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   cutEnds,
-  isActivity,
   randomCut,
   SHARE_LICENCE,
   SHARE_LIMITS,
@@ -17,7 +16,7 @@ import { changeProfile, getAccount, useAccount } from '../account/store';
 import { ProfileEdit } from '../account/ProfileSettings';
 import { useTask } from '../account/task';
 import { SOURCE_URL } from '../releaseNotes';
-import { ACTIVITY_SYMBOLS } from '../ui/activities';
+import { ActivitySelect } from '../ui/ActivitySelect';
 import { Chip } from '../ui/Button';
 import { MonthBar } from '../ui/MonthBar';
 import { REASONS } from './reasons';
@@ -71,9 +70,9 @@ function Standing({ copy: { state, why, note, marks } }: { copy: SharedRoute }) 
 
 function Words({ route, copy, onPreview, onClose, tag }: Props & { tag: string }) {
   const [name, setName] = useState(copy?.name ?? route.name);
-  const [activity, setActivity] = useState<Activity | ''>(copy?.activity ?? route.meta?.activities[0] ?? '');
+  const [activity, setActivity] = useState<Activity | undefined>(copy?.activity ?? route.meta?.activities[0]);
   const [months, setMonths] = useState(copy?.months ?? route.meta?.months ?? []);
-  const [description, setDescription] = useState(copy?.description ?? '');
+  const [description, setDescription] = useState((copy ? copy.description : route.description) ?? '');
   const [cut, setCut] = useState(!!route.imported || route.points.length > RECORDED);
   const [cuts] = useState(() => [randomCut(), randomCut()] as const);
   const [mine, setMine] = useState(false);
@@ -106,18 +105,7 @@ function Words({ route, copy, onPreview, onClose, tag }: Props & { tag: string }
       </label>
       <label>
         Activity
-        <select
-          required
-          value={activity}
-          onChange={(e) => setActivity(isActivity(e.target.value) ? e.target.value : '')}
-        >
-          <option value="">Pick one</option>
-          {Object.entries(ACTIVITY_SYMBOLS).map(([id, a]) => (
-            <option key={id} value={id}>
-              {id === 'other' ? 'Other' : a.name}
-            </option>
-          ))}
-        </select>
+        <ActivitySelect required none="Pick one" value={activity} onPick={setActivity} />
       </label>
       <div className="share-months">
         <b>Good months</b>
@@ -152,7 +140,7 @@ function Words({ route, copy, onPreview, onClose, tag }: Props & { tag: string }
           </div>
         </>
       )}
-      <ClosedAreas line={shown} months={months} activity={activity || undefined} />
+      <ClosedAreas line={shown} months={months} activity={activity} />
       {error && (
         <p className="share-error" role="alert">
           {error}

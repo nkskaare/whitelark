@@ -1,7 +1,7 @@
 # Plan: drawn rock from LiDAR
 
-Paper maps draw rock by hand: faces, ridges, gullies. Our own vector maps have none, because no agency gives that drawing
-away. This tries to make one from laser-scanned terrain, in the Swiss manner, as a layer of its own over our topo maps.
+Paper maps draw rock by hand: faces, ridges, gullies. Our own vector maps have none, because almost no agency gives that drawing
+away (swisstopo does, and BEV for a few sheets). This tries to make one from laser-scanned terrain, in the Swiss manner, as a layer of its own over our topo maps.
 
 ## Status
 
@@ -14,6 +14,16 @@ away. This tries to make one from laser-scanned terrain, in the Swiss manner, as
 - 2026-12-22: **Haute-Savoie built**, on this computer only, and rock kept to the agency's bare ground, off its glaciers.
 - 2026-12-22: **two small areas in Jotunheimen**, over our own map of Norway (the user), on this computer only.
 
+- 2026-12-28: **Austria can be drawn**: BEV's 1 m heights, on the bare ground of its Land Cover. Two small areas, Kalkkögel and Reißkofel, on this
+  computer only (`PLAN-austria.md`, "Rock and scree"). In Switzerland swisstopo gives its own rock drawing away, so none is needed there
+  (`PLAN-switzerland-map.md`).
+
+- 2026-12-28: **measured against swisstopo's rock and redrawn after it** (the user): "Compared with swisstopo" below. The first
+  redrawing had too many strokes down the slope, on top of each other (the user), so it was **drawn anew by swisstopo's own written rules**. The
+  tiles hold shapes now, not lines: Kalkkögel and Reißkofel are redrawn, and **the French and Norwegian areas don't show until they
+  are built again**.
+- 2026-12-28: BEV's own rock lay under ours at the Reißkofel, two drawings at once. It gives way now where ours is on.
+
 ## How it works
 
 `pipeline/packs/build_rock.py`: our own code from the text of Roman Geisthövel's thesis, "Automatic Swiss style rock
@@ -24,25 +34,66 @@ depiction" (ETH Zürich 2017, https://doi.org/10.3929/ethz-b-000201368).
    two edges that lie together, the straighter stays.
 3. **Tones:** each skeleton line gets a light side and a dark side, agreed with its neighbours; the faces between are
    filled in smoothly from them.
-4. **Strokes:** evenly spaced lines across the slope, thick in the shade and thin in the light, that stop at gullies. Steep
-   walls are ledges with short strokes down between them. A gully is one broad stroke on its dark side with a blank strip on
-   its lit side; a ridge is a thin line.
+4. **Skeleton strokes:** clear gullies thick, ridges thin, and a line where the ground breaks off into a face.
+5. **Elements:** the rest is split into small faces of about 40 m, each with one direction, one tone and one kind of stroke.
+6. **Fill:** strokes along the slope on most rock. Faces over about 50°, or steeper than around them, get long lines along the slope, 22 m apart, with
+   short strokes that hang from them and end short of the next. Thicker and closer in the shade.
+7. **No stroke crosses another:** each claims the room around it, and later ones stop there.
+
+Steps 4 to 7 follow swisstopo's rules as its own cartographer wrote them down with ETH: Jenny, Gilgen, Geisthövel, Marston and Hurni,
+"Design Principles for Swiss-style Rock Drawing" (The Cartographic Journal, 2014). What we took from it: strokes don't cross;
+their direction says how steep it is (along the slope where one can walk, down it where one must climb); hanging strokes are joined to the line above;
+7 strokes to 2 mm on the map, fewer in the light and more in the shade; rock is a patchwork of small faces. The thesis itself could not be opened again
+on 2026-12-28 (ETH's archive turns automatic readers away), so steps 1 to 3 are as read on 22 December.
 
 The app draws it (`apps/app/src/map/vector/rock.ts`) over the base map and under the relief shading; the areas are in
 `packages/core/src/rock.ts`. Not in offline packs.
 
 ### Where it differs from the thesis
 
-- **Rock mask:** the thesis is given one. Ours is steep ground (over 42° that holds some over 52°) that lies on **bare ground
+- **Rock mask:** the thesis is given one. Ours is steep ground (over 38° that holds some over 47°) that lies on **bare ground
   in the mapping agency's own data**: IGN's OCS GE (CS1.2.1, rock and scree in one, the light grey on our France map),
   widened by 10 m, less its glaciers. The masks are a list in `pipeline/packs/rock_masks.py`, used only when the tiles are
   cut: change one, run the builder again, and nothing is drawn anew. The list is the same for every country and names no
   agency: the areas come from `pipeline/packs/sources/`, a file per agency (decision G).
-- **Walls** start at 58°, not 35°: nearly all of our mask is over 35°. Their strokes are drawn down from each ledge, not
-  between matched points of two ledges, and ledges lie further apart than other strokes.
+- **Lines with hanging strokes** are not wherever it is over 35° (nearly all of our mask is), but from about 50°, sooner where it
+  is steeper than around it.
 - **Even tones within a face** come from plain spreading that stops at skeleton lines, not from "rotational LIC".
-- **Vectors:** each zoom from 13 to 16 is a drawing of its own, and a stroke that swells is cut into pieces of one
-  thickness, as MapLibre can't draw a line of changing width.
+- **Vectors:** zooms 13 and 14 each have a drawing of their own, kept as shapes, so that strokes can swell and taper. Closer in,
+  zoom 14's grows with the ground, as swisstopo's does.
+
+## Compared with swisstopo (2026-12-28)
+
+swisstopo gives its map's rock away stroke by stroke (`PLAN-switzerland-map.md`), and the 0.5 m heights under it. So we can draw
+the same ground and compare. `pipeline/packs/compare_rock.py` does it for six patches of 4 × 4 km (Salbitschijen, Säntis, Eiger,
+Zermatt, Churfirsten, Engadin), in numbers and as pictures side by side. At zoom 14, means of the six:
+
+| On rock                             | swisstopo  | Ours now   |
+| ----------------------------------- | ---------- | ---------- |
+| Ink (share of the ground), by slope | 32 to 37 % | 29 to 35 % |
+| Ink in the shade, in the sun        | 43, 27 %   | 38, 24 %   |
+| Metres between lines                | 10         | 12         |
+| Strokes that run downhill, by slope | 34 to 39 % | 19 to 35 % |
+| Tangles (four strokes or more) a km | 3.4        | 0.9        |
+
+(swisstopo's tangles are strokes that join on purpose, at the corners of faces.)
+
+- **What the averages hid:** the first redrawing came close in all of these but the last, which wasn't counted, and still looked wrong. Now strokes that meet four at a
+  time are counted too, and the pictures lay ours over theirs.
+- **Still different:** our strokes are further apart and more regular than a hand's. A mapmaker picks out what matters on a face, joins its lines and
+  leaves white where the light falls; ours fills every face alike. swisstopo also draws gentle rock, boulders and karst that we leave
+  out, and we draw some steep grass (no bare ground was used in this comparison).
+- **File size**, the rock alone at zoom 14, packed: ours is 536 kB where swisstopo's is 904 kB (11 tiles inside the six patches; swisstopo also
+  draws gentle rock there). At the Reißkofel ours is 393 kB and BEV's 180 kB: a coarser drawing, for 1:50 000.
+- Its long double lines are the gaps it leaves for contour lines: not copied.
+
+**Where the rock is.** swisstopo's rock is the truth the plan below asked for:
+
+- **Steepness finds two thirds of it.** 32 % of swisstopo's rock is flatter than 42°. Among its rock and scree (no grass), ground over
+  42° is rock in 90 % of the cases and holds 66 % of the rock; over 38°, 86 and 74 %; over 34°, 77 and 81 %.
+- **Roughness hardly helps.** Tried at four scales with how much the slope and its direction change, each patch judged by a rule
+  learned on the other five. The overlap with swisstopo's rock was 41 to 71 %, against 42 to 67 % for "over 42°" alone. So
+  step 2 of "Next" is not worth building: what tells rock from grass has to come from the agency's bare ground, or from photos.
 
 ## What was measured (2026-12-22)
 
@@ -135,10 +186,10 @@ as in any height model.
 The drawing works; the weak part is knowing where there is rock. Step 3 is done for France
 and took out most of the fault; the others are neither built nor tested, except that infrared was used once to measure it. In this order, stopping when the result is good enough:
 
-1. **Something to measure against.** Mark rock, grass, woods and loose ground by hand on IGN's orthophoto, on a few sheets:
+1. **Something to measure against:** done with swisstopo's rock, above. For France, the plan was: mark rock, grass, woods and loose ground by hand on IGN's orthophoto, on a few sheets:
    the summit walls, the grassy flank by Col des Verts, the bare ground above Lanchéron, and some woods lower down. For each
    step, count how much grass is drawn as rock and how much rock is lost. Losing a cliff is the worse fault.
-2. **Roughness, from the same LiDAR.** Rock should be broken at a few metres where grass is smooth. Costs no new data and
+2. **Roughness, from the same LiDAR:** tried 2026-12-28, hardly helps (above). The thought was: rock should be broken at a few metres where grass is smooth. Costs no new data and
    works wherever we have 1 m heights. May fail on smooth slabs and on tussocks or terraced grass.
 3. **Rock areas the agency has mapped:** done for France, see "The masks". Other countries: look for the like in their data.
 4. **Infrared aerial photos** (IGN's for France): plants stand out clearly. Takes out grass and woods, but not bare loose
@@ -149,6 +200,24 @@ and took out most of the fault; the others are neither built nor tested, except 
    computing and a check in each new country.
 
 Photos would only decide where rock may be drawn. The strokes themselves stay measured from the heights.
+
+## Later: a model that draws (the user's idea, 2026-12-28)
+
+Rules bring us this far; the choices a mapmaker makes are hard to write down. swisstopo's open data is a rare training set for them: every
+stroke of the national map's rock, and the 0.5 m heights under it, for the whole of Switzerland. Not started. To settle first:
+
+- **What it would make (a proposal):** not the strokes themselves, but what our rules are weak at. From the heights (1 m, with slope and hillshade), for
+  each place: is there rock, is there a skeleton line, which way do the strokes run, how dark is it, and do they hang or lie along the slope. Our code
+  then draws the strokes from that, clean and never crossing. All five can be read out of swisstopo's shapes by code, so nothing is marked by hand.
+- **Kind of model:** a U-Net (a network from picture to picture), small enough for one graphics card: some 10 to 30 million weights, squares of
+  512 × 512 m, turned heights only together with the light (the light always comes from the north-west).
+- **Only if that still looks mechanical:** a second network that draws the ink as a picture (a diffusion model steered by the first one's maps), traced to
+  shapes afterwards. Closer to a hand, but it can invent, smudge and leave seams between squares, and is several times the work.
+- **What to expect:** the first is ordinary work with known methods; the training pairs and the judging are most of it. The second is research.
+- **Judging it:** on whole regions it has not seen, with `compare_rock.py`, and by eye.
+- **Where the strokes and the ground don't match:** mapmakers move rock by up to 0.3 mm (7 m) and draw it as seen from the ground.
+- **Licence:** swisstopo's data is free to use with its name on it. Check that this covers a model trained on it, and credit it.
+- **Truth:** a drawn stroke must still say "steep here". A model can invent; the measured slope should have the last word.
 
 ## Later
 
@@ -167,8 +236,7 @@ Photos would only decide where rock may be drawn. The strokes themselves stay me
   Tried ourselves: Trentino's sheets at Cima Tosa, Presanella and Marmolada are full; South Tyrol's 0.5 m model is empty at
   the Ortler and the Rosengarten, its 2.5 m one full. **So a first try fits Trentino best.** It needs `Heights` to take a
   source of files as well as a service, and its licence confirmed.
-- Compare it with a place where the rock drawing is open: Switzerland's national map, with swissALTI3D as the input.
 - Scree, which the Swiss maps draw as dots: also the right sign for the bare loose ground now drawn as rock.
-- Norway: a lower limit than 42° where the ground is broken, for its rounded rock ("Next", step 2: roughness). A try in lower, greener
+- Norway: a lower limit than 42° where the ground is broken, for its rounded rock (roughness doesn't find it, see above). A try in lower, greener
   mountains.
 - Before going live: build time and size for a whole massif, the upload to the live bucket, and offline packs.

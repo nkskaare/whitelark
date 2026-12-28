@@ -39,7 +39,6 @@ import {
   type GridGeometry,
   type LatLon,
   type LibraryRoute,
-  type Season,
   type Observation,
   type RadarFrame,
   type Scale,
@@ -52,6 +51,7 @@ import { ApiDown, mapTile, onlineTiles, type MapTiles } from './tileFetch';
 import { clipTile, cutOut } from './tileMask';
 import { nameAt, type MapPick } from './nameAt';
 import { nameLayers, namesOver, vectorLayers, type Look } from './vector/look';
+import { pictureLook, SHADE, type MapLook } from './vector/looks';
 import { addPatterns } from './vector/patterns';
 import { offersRock, rockLayers } from './vector/rock';
 import { activeTerrains } from './terrainTiles';
@@ -71,6 +71,7 @@ import { setWindIcons } from './windGlyph';
 import { WindGl } from './windGl';
 import { useHotkeys } from '../ui/hotkeys';
 import { LibraryRoutes } from './libraryRoutes';
+import { PhotoMarks, type PhotoMark } from './photoMarks';
 import { RoutePoints } from './routePoints';
 import { addWindModelLayers, setWindModel } from './windModelLayer';
 import { WindAloftLayer } from './windAloftLayer';
@@ -198,6 +199,8 @@ type Props = {
   layers: LayerToggles;
   /** Base map provider id (see BASEMAPS in core). An offline pack replaces it with the pack's own map. */
   basemap: string;
+  /** The look of the topo maps: the view's, or Night with the night theme. */
+  mapLook: MapLook;
   /** Names from our own maps over imagery. */
   names: boolean;
   /** Rock drawn from LiDAR terrain, over the topo maps we draw ourselves. */
@@ -218,6 +221,12 @@ type Props = {
   route?: RouteLayer;
   /** The open route's points, changed on the map while it is edited. */
   onRoutePoints?: (points: LatLon[]) => void;
+  /** Its photos, the one last looked at, and opening one. */
+  routePhotos?: PhotoMark[];
+  routePhoto?: string;
+  onRoutePhoto?: (id: string) => void;
+  /** A photo waits for its place: the next tap is it, whatever lies there. */
+  placing?: boolean;
   /** When set, the map reads base map and terrain only from this offline pack. */
   pack?: OpenPack;
   pick?: { lat: number; lon: number };
@@ -225,11 +234,13 @@ type Props = {
   onPick: (p: LatLon, named?: MapPick) => void;
   /** A tap on the open route's line (within a finger's width), with the place tapped. */
   onRouteTap?: (p: { lat: number; lon: number }) => void;
-  /** Ready-made routes: which activities and season, whether they can be asked for, the one whose card is open, and a tap on some. */
+  /** Ready-made routes: which activities and months, whether they can be asked for, the one whose card is open, and a tap on some. */
   routeKinds: Activity[];
-  routeSeason: Season | null;
+  routeMonths: number[];
   /** Those users share too. */
   sharedRoutes: boolean;
+  /** Only these, by id; all when undefined. */
+  heartedRoutes?: string[];
   online: boolean;
   libraryId?: string;
   onLibraryRoutes?: (routes: LibraryRoute[], at: LatLon) => void;
@@ -395,6 +406,9 @@ function shownMap({ pack, basemap: id }: Pick<Props, 'pack' | 'basemap'>) {
 }
 
 const vis = (on: boolean) => (on ? 'visible' : 'none');
+
+/** What is drawn on the map without a colour of its own (wind, borders): dark on maps, white on imagery and on a dark map. */
+const inkOf = (p: Props) => (p.mapLook === 'night' || shownMap(p)?.kind === 'satellite' ? '#fff' : '#000');
 
 /** A number per wind model result, so a new answer redraws even when it looks the same. */
 const resultIds = new WeakMap<object, number>();
@@ -593,7 +607,7 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'obs', (e) => {
-        if (props.current.route?.editable) return;
+        if (props.current.placing || props.current.route?.editable) return;
         const id = e.features?.[0]?.properties?.id;
         const o = props.current.bundle.observations.find((x) => x.id === id);
         if (o) props.current.onObservation(o);
@@ -687,14 +701,19 @@ export function MapView(p: Props) {
         },
       });
       m.on('click', 'stations', (e) => {
-        if (props.current.route?.editable || m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length) return;
+        if (
+          props.current.placing ||
+          props.current.route?.editable ||
+          m.queryRenderedFeatures(e.point, { layers: ['obs'] }).length
+        )
+          return;
         const id = e.features?.[0]?.properties?.id;
         if (id) props.current.onStation?.(String(id));
       });
       // A hand over what a click opens: observations, stations, ready-made routes, names and signs.
       m.on('mousemove', (e) => {
         if (e.originalEvent.buttons) return; // the map is being moved
-        if (props.current.route?.editable) {
+        if (props.current.placing || props.current.route?.editable) {
           m.getCanvas().style.cursor = 'crosshair';
           return;
         }
@@ -707,6 +726,7 @@ export function MapView(p: Props) {
       m.on('click', (e) => {
         const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
         // While a route is drawn, every tap is a point of it, whatever lies there; with a point picked, it lets go of it.
+        if (props.current.placing) return props.current.onPick(at);
         if (props.current.route?.editable) {
           if (!routePoints.current?.unpick()) props.current.onPick(at);
           return;
@@ -770,6 +790,8 @@ export function MapView(p: Props) {
       routePoints.current = new RoutePoints(m, (points) => props.current.onRoutePoints?.(points));
       const open = props.current.route;
       if (open) routePoints.current.set(open);
+      photoMarks.current = new PhotoMarks(m, (id) => props.current.onRoutePhoto?.(id));
+      photoMarks.current.set(props.current.routePhotos ?? NO_PHOTOS, props.current.routePhoto);
 
       loaded.current = true;
       sync(m, props.current, true);
@@ -782,6 +804,8 @@ export function MapView(p: Props) {
       libraries.get(m)?.remove();
       routePoints.current?.remove();
       routePoints.current = undefined;
+      photoMarks.current?.remove();
+      photoMarks.current = undefined;
       windGl.current?.remove();
       windGl.current = null;
       loaded.current = false; // a re-created map (e.g. hot reload) must not be synced before its own 'load'
@@ -815,13 +839,7 @@ export function MapView(p: Props) {
       windKey.current = p.arrows.key;
       w.setField(p.arrows.grid, p.arrows.dir, p.arrows.spd);
     }
-    // Dark on maps, white on imagery; in the night theme, the theme's red (the map under them is dark there).
-    const ink =
-      document.documentElement.dataset.theme === 'night'
-        ? '#ff3b30'
-        : shownMap(p)?.kind !== 'satellite'
-          ? '#000'
-          : '#fff';
+    const ink = inkOf(p);
     // Under 3D wind aloft the ground wind steps back, so the two don't read as one.
     w.show(p.layers.arrows && !!p.arrows, p.windStyle, ink, p.layers.terrain3d && p.layers.arrows && p.aloft ? 0.3 : 1);
   });
@@ -843,6 +861,13 @@ export function MapView(p: Props) {
   const { points: at = NO_POINTS, editable = false, endsOnly } = p.route ?? {};
   useEffect(() => routePoints.current?.set({ points: at, editable, endsOnly }), [at, editable, endsOnly]);
 
+  const photoMarks = useRef<PhotoMarks | undefined>(undefined);
+  const { routePhotos = NO_PHOTOS, routePhoto, placing = false } = p;
+  useEffect(() => photoMarks.current?.set(routePhotos, routePhoto), [routePhotos, routePhoto]);
+  useEffect(() => {
+    map.current?.getContainer().classList.toggle('map-taps', editable || placing);
+  }, [editable, placing]);
+
   useEffect(() => {
     if (p.scaleSlot && scaleEl.current) p.scaleSlot.replaceChildren(scaleEl.current);
   }, [p.scaleSlot]);
@@ -859,6 +884,7 @@ export function MapView(p: Props) {
 }
 
 const NO_POINTS: LatLon[] = [];
+const NO_PHOTOS: PhotoMark[] = [];
 
 // Diff-free sync: cheap enough for a POC. Keys guard the expensive parts.
 const lastKeys = new WeakMap<MlMap, Record<string, string>>();
@@ -875,7 +901,13 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
   const library = libraries.get(m);
-  library?.show(p.layers.routes ? p.routeKinds : [], p.routeSeason ?? undefined, p.online && !p.pack, p.sharedRoutes);
+  library?.show(
+    p.layers.routes ? p.routeKinds : [],
+    p.routeMonths,
+    p.online && !p.pack,
+    p.sharedRoutes,
+    p.heartedRoutes,
+  );
   library?.pick(p.libraryId);
 
   const packId = p.pack?.manifest.id ?? '';
@@ -901,23 +933,11 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
   m.setLayoutProperty('sun', 'visibility', vis(!!p.sun));
   // Wind aloft follows the wind direction setting: arrows, barbs or particles, like the wind on the ground.
-  // Ink as everywhere on the map: dark on maps, white on imagery, the theme's red at night. The ground icons and the
-  // 3D symbols share it.
-  const ink =
-    document.documentElement.dataset.theme === 'night'
-      ? '#ff3b30'
-      : shownMap(p)?.kind !== 'satellite'
-        ? '#000'
-        : '#fff';
+  // The ground icons and the 3D symbols share the ink.
+  const ink = inkOf(p);
   const aloft = aloftLayers.get(m),
     al = p.layers.terrain3d && p.layers.arrows ? p.aloft : undefined;
-  if (
-    aloft &&
-    changed(
-      'aloft',
-      al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${provider?.id}/${document.documentElement.dataset.theme}` : '',
-    )
-  ) {
+  if (aloft && changed('aloft', al ? `${al.key}/${p.windStyle}/${scalesVersion()}/${ink}` : '')) {
     if (!al)
       aloft.clear(p.layers.terrain3d); // arrows and barbs sink back into the ground arrows
     else if (p.windStyle === 'particles') aloft.setParticles(al.field, getScales().wind);
@@ -953,12 +973,19 @@ function sync(m: MlMap, p: Props, first: boolean) {
   m.setLayoutProperty('field-terrain', 'visibility', vis(onTerrain(renderer)));
   m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && !!provider?.hillshade));
   const o = p.opacity;
-  if (changed('opacity', JSON.stringify(o)) || packChanged || baseChanged) {
+  if (changed('opacity', JSON.stringify([o, p.mapLook])) || packChanged || baseChanged) {
     for (const id of [...BASE_PICTURES, 'topo-pack'])
       if (m.getLayer(id)) m.setPaintProperty(id, 'raster-opacity', o.base);
-    lookVectors(m, { opacity: o.base, brightness: o.brightness, saturation: o.saturation });
+    lookVectors(m, { opacity: o.base, brightness: o.brightness, saturation: o.saturation, map: p.mapLook });
+    const shade = SHADE[p.mapLook];
+    m.setPaintProperty('background', 'background-color', shade.background);
     for (const id of ['hillshade', 'hillshade-pack'])
-      if (m.getLayer(id)) m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
+      if (m.getLayer(id)) {
+        m.setPaintProperty(id, 'hillshade-exaggeration', o.hillshade);
+        m.setPaintProperty(id, 'hillshade-shadow-color', shade.shadow);
+        m.setPaintProperty(id, 'hillshade-highlight-color', shade.highlight);
+        m.setPaintProperty(id, 'hillshade-accent-color', shade.accent);
+      }
     m.setPaintProperty('weather', 'raster-opacity', o.weather);
     m.setPaintProperty('field-terrain', 'raster-opacity', o.weather);
     m.setPaintProperty('slope', 'raster-opacity', o.slope);
@@ -967,12 +994,19 @@ function sync(m: MlMap, p: Props, first: boolean) {
     if (m.getLayer('radar')) m.setPaintProperty('radar', 'raster-opacity', o.weather);
     m.setPaintProperty('danger', 'raster-opacity', o.danger);
     m.setPaintProperty('filter', 'raster-opacity', o.filter);
+    const picture = pictureLook(
+      p.mapLook,
+      provider ? provider.kind === 'satellite' : (p.pack?.manifest.imagery ?? p.pack?.manifest.hillshade === false),
+      o.brightness,
+    );
+    m.setPaintProperty('regions-line', 'line-color', inkOf(p));
     for (const id of [...BASE_PICTURES, 'topo-pack'])
       if (m.getLayer(id)) {
-        m.setPaintProperty(id, 'raster-brightness-max', o.brightness);
+        m.setPaintProperty(id, 'raster-brightness-min', picture.min);
+        m.setPaintProperty(id, 'raster-brightness-max', picture.max);
         // A map underneath: its own calming, and the user's saturation on top of it.
         const own = id.startsWith('base-under-') ? (provider?.under?.[parseInt(id.slice(11), 10)]?.saturation ?? 0) : 0;
-        m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + o.saturation)));
+        m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + picture.grey + o.saturation)));
       }
   }
   // Edited colour scales: redraw the terrain overlays (they read the scales when a tile is made).
@@ -1508,8 +1542,14 @@ function applyNames(m: MlMap, on: boolean) {
   });
 }
 
-/** The rock drawn from LiDAR: over the base map, under the relief shading, so put back when the base map changes. */
+/**
+ * The rock drawn from LiDAR: over the base map, under the relief shading, so put back when the base map changes. Austria's
+ * map holds BEV's own rock at the Reißkofel: that gives way, or the two drawings lie on top of each other.
+ */
 function applyRock(m: MlMap, on: boolean) {
+  for (const l of m.getStyle().layers)
+    if ('source-layer' in l && l['source-layer'] === 'hachure' && rasters.get(l.source)?.layer.map.id === 'bev-topo')
+      m.setLayoutProperty(l.id, 'visibility', vis(!on));
   for (const r of ROCK) {
     const id = `rock-${r.id}`,
       parts = rockLayers(id);

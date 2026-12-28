@@ -1,10 +1,54 @@
-/* Routes in the side panel (RoutesPanel.tsx): the ready-made ones with a heart, under the user's own. */
-.hearted {
-  margin-top: 10px;
-  h3 {
-    margin: 0 0 6px;
+/* The routes menu (RoutesPanel.tsx): the tools, and its lists of routes. */
+.route-tools .ib {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 6px;
+  padding: 0 10px;
+}
+.routes {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  li button {
+    display: grid;
+    grid-template-columns: 20px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    padding: 8px 6px;
+    border: none;
+    border-bottom: 1px solid var(--soft);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    &:hover {
+      background: var(--soft);
+    }
+    /* The one open on the map. */
+    &[aria-current] {
+      box-shadow: inset 3px 0 0 var(--fg);
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+  li:last-child button {
+    border-bottom: none;
+  }
+  .what {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .what > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .muted {
     font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
   }
 }

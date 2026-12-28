@@ -59,19 +59,27 @@ test("Auto's stack: the maps underneath, bottom first, and Kartverket's tiles sk
     'opentopomap',
     'basemap-at',
     'bev',
-    'bev-topo',
     'igmi',
+    'swisstopo',
+    'bev-topo',
     'igmi-topo',
     'ign-topo',
-    'swisstopo',
+    'swisstopo-topo',
     'lantmateriet-topo',
     'kartverket',
+    'kartverket-n50',
   ]);
   const [z, { x0: x, y0: y }] = [14, mercatorRange(box(8.5, 60.9, 8.51, 60.91), 14)];
   assert.deepEqual(
     tileLayers(basemap('topo'), z, x, y).map((t) => [t.layer.map.id, t.place]),
-    [['kartverket', 'whole']],
+    [
+      ['kartverket', 'whole'], // for packs: online our drawing keeps it out (tileUnder)
+      ['kartverket-n50', 'whole'],
+    ],
   );
+  const s = mercatorRange(box(15.6, 78.2, 15.61, 78.21), 12); // Longyearbyen: past our drawing
+  const svalbard = tileLayers(basemap('topo'), 12, s.x0, s.y0).map((t) => t.layer.map.id);
+  assert.ok(svalbard.includes('kartverket') && !svalbard.includes('kartverket-n50'), svalbard.join());
 });
 
 test('under a map we draw ourselves no other map shows, unless ours is missing', () => {
@@ -82,21 +90,33 @@ test('under a map we draw ourselves no other map shows, unless ours is missing',
       .drawnBy?.(b, z)
       .map((d) => `${d.tiles.tileset} ${d.whole ? 'whole' : 'part'}`);
   assert.deepEqual(names('opentopomap'), ['bev-oek whole', 'bev-topo-14 whole']);
-  assert.deepEqual(names('opentopomap', inside, 13), ['bev-oek whole'], "from there BEV's own map keeps it out");
+  assert.deepEqual(names('opentopomap', inside, 13), ['bev-oek whole', 'bev-topo-14 whole']);
+  assert.deepEqual(
+    names('opentopomap', inside, 13, 'topo-paper'),
+    ['bev-oek whole'],
+    "with paper maps preferred, from there BEV's own map keeps it out",
+  );
   assert.deepEqual(names('basemap-at'), ['bev-topo-14 whole'], "BEV's pictures leave it be: it shows if they fail");
   assert.deepEqual(names('bev'), ['bev-topo-14 whole']);
-  assert.deepEqual(names('bev', inside, 13), [], 'the drawing ends at zoom 12.3: from there the pictures show');
+  assert.deepEqual(names('bev', inside, 13), ['bev-topo-14 whole'], 'drawn at every zoom');
+  assert.deepEqual(
+    names('bev', inside, 13, 'topo-paper'),
+    [],
+    'the drawing ends at zoom 12.3: from there the pictures show',
+  );
   assert.deepEqual(
     names('bev', inside, 15, 'bev-topo'),
     ['bev-topo-14 whole'],
     'picked by name, it is drawn at every zoom',
   );
   const relief = (map: string) => stackLayers(basemap(map)).find((l) => l.map.id === 'bev')!.ownReliefFrom;
-  assert.equal(relief('topo'), 12.3, 'from there it goes over our hillshade');
+  assert.equal(relief('topo'), undefined);
+  assert.equal(relief('topo-paper'), 12.3, 'from there it goes over our hillshade');
   assert.equal(relief('bev-topo'), undefined);
   assert.deepEqual(names('igmi'), []);
   assert.deepEqual(names('bev', OTZTAL), ['bev-topo-14 part'], 'cut at the border, by its own country only');
-  assert.equal(names('kartverket'), undefined);
+  const hemsedal = mercatorBox(13, 4290, 2360);
+  assert.deepEqual(names('kartverket', hemsedal), ['kartverket-n50 whole']);
 });
 
 test('a pack keeps our own drawing, and no other map under it', () => {
@@ -106,18 +126,21 @@ test('a pack keeps our own drawing, and no other map under it', () => {
   assert.deepEqual(kept(6.3, 44.9, 13, missing(), 'grey'), ['ign-topo'], 'and in the grey stack');
 });
 
-test('in Austria a pack keeps our drawing zoomed out and the pictures from where they take over', () => {
-  assert.deepEqual(kept(11.4, 47.2, 12), ['bev-topo']);
-  assert.deepEqual(kept(11.4, 47.2, 13), ['bev'], 'and not basemap.at, which BEV covers');
-  assert.deepEqual(kept(11.4, 47.2, 14, missing(), 'bev-topo'), ['bev-topo'], 'picked by name: at every zoom');
+test('in Austria a pack keeps our drawing at every zoom; with Paper, the pictures from where they take over', () => {
+  assert.deepEqual(kept(11.4, 47.2, 14), ['bev-topo']);
+  assert.deepEqual(kept(11.4, 47.2, 12, missing(), 'topo-paper'), ['bev-topo']);
+  assert.deepEqual(kept(11.4, 47.2, 13, missing(), 'topo-paper'), ['bev'], 'and not basemap.at, which BEV covers');
 });
 
 test('a tile set that is missing: the pictures under it go in the pack', () => {
   assert.deepEqual(kept(12.0, 43.0, 13, missing('igmi-topo')), ['igmi']);
   assert.deepEqual(kept(6.3, 44.9, 13, missing('ign-topo')), []);
-  assert.deepEqual(kept(11.4, 47.2, 13, missing('bev-oek')), ['basemap-at']);
-  assert.deepEqual(kept(8.5, 60.9, 13, missing(), 'kartverket-n50'), ['kartverket-n50']);
-  assert.deepEqual(kept(8.5, 60.9, 13, missing('kartverket-n50'), 'kartverket-n50'), ['kartverket']);
+  assert.deepEqual(kept(11.4, 47.2, 13, missing('bev-topo-14')), ['bev']);
+  assert.deepEqual(kept(11.4, 47.2, 13, missing('bev-topo-14', 'bev-oek')), ['basemap-at']);
+  assert.deepEqual(kept(8.5, 60.9, 13), ['kartverket-n50']);
+  assert.deepEqual(kept(8.5, 60.9, 13, missing('kartverket-n50')), ['kartverket']);
+  assert.deepEqual(kept(9.83, 46.8, 13), ['swisstopo-topo']);
+  assert.deepEqual(kept(9.83, 46.8, 13, missing('swisstopo-topo')), ['swisstopo']);
 });
 
 test('a pack of the Écrins or Kebnekaise: nothing blank, and the detail level changes nothing', () => {
@@ -131,13 +154,17 @@ test('a pack of the Écrins or Kebnekaise: nothing blank, and the detail level c
   }
   assert.equal(detailMatters(KEBNEKAISE, { basemap: 'topo' }), false, "none of Kartverket's empty tiles");
   assert.equal(detailMatters(ECRINS, { basemap: 'ign-topo' }), false);
-  assert.equal(detailMatters(HEMSEDAL, { basemap: 'topo' }), true);
+  assert.equal(detailMatters(HEMSEDAL, { basemap: 'topo' }), false);
+  assert.equal(detailMatters(HEMSEDAL, { basemap: 'topo-paper' }), true);
 });
 
 test('across the border between Norway and Sweden: both maps, nothing blank', () => {
   const p = planPack(RIKSGRANSEN, { basemap: 'topo', detail: 'standard' });
-  assert.deepEqual(p.map.maps.sort(), ['kartverket', 'lantmateriet-topo']);
+  assert.deepEqual(p.map.maps.sort(), ['kartverket', 'kartverket-n50', 'lantmateriet-topo']);
   assert.equal(p.map.blank, 0);
+  const paper = planPack(RIKSGRANSEN, { basemap: 'topo-paper', detail: 'standard' });
+  assert.deepEqual(paper.map.maps.sort(), ['kartverket', 'lantmateriet-topo']);
+  assert.equal(paper.map.blank, 0);
 });
 
 test('the zooms of a pack: pictures by its detail, our drawings whole, or to where the map under them takes over', () => {
@@ -145,14 +172,15 @@ test('the zooms of a pack: pictures by its detail, our drawings whole, or to whe
   assert.deepEqual(packZooms(of('kartverket'), 'overview'), [8, 13]);
   assert.deepEqual(packZooms(of('kartverket'), 'detailed'), [8, 15]);
   assert.deepEqual(packZooms(of('ign-topo'), 'overview'), [7, 14]);
-  assert.deepEqual(packZooms(of('bev-topo'), 'detailed'), [7, 12]);
+  assert.deepEqual(packZooms(of('bev-topo', 'topo-paper'), 'detailed'), [7, 12]);
+  assert.deepEqual(packZooms(of('bev-topo'), 'overview'), [7, 14]);
   assert.deepEqual(packZooms(of('bev-topo', 'bev-topo'), 'overview'), [7, 14]);
 });
 
 test('the sets to ask about before a build: those that reach the box, each with a tile to ask for', () => {
   const sets = (b: BBox) => packSets(basemap('topo'), b).map((s) => s.tiles.tileset);
-  assert.deepEqual(sets(OTZTAL), ['bev-oek', 'bev-topo-14', 'igmi-topo']);
-  assert.deepEqual(sets(HEMSEDAL), []);
+  assert.deepEqual(sets(OTZTAL), ['bev-oek', 'bev-topo-14', 'igmi-topo', 'swisstopo-topo']);
+  assert.deepEqual(sets(HEMSEDAL), ['kartverket-n50']);
   for (const s of packSets(basemap('topo'), OTZTAL)) assert.ok(probeTile(s).z >= 4);
 });
 
@@ -162,8 +190,9 @@ test('a pack can be drawn while its maps are the ones the app draws', () => {
   assert.ok(!packDrawable('topo', [{ map: 'gone' }]));
 });
 
-test('a pack of Hemsedal: Kartverket only, nothing blank, the same tiles as the prebuilt pack', () => {
-  const p = planPack(HEMSEDAL, { basemap: 'topo', detail: 'detailed' });
+test('a pack of Hemsedal on paper: Kartverket only, nothing blank, the same tiles as the prebuilt pack', () => {
+  assert.deepEqual(planPack(HEMSEDAL, { basemap: 'topo', detail: 'standard' }).map.maps, ['kartverket-n50']);
+  const p = planPack(HEMSEDAL, { basemap: 'topo-paper', detail: 'detailed' });
   assert.deepEqual(p.map.maps, ['kartverket']);
   assert.equal(p.map.blank, 0);
   assert.deepEqual(p.map.credits, ['© Kartverket']);
@@ -220,9 +249,10 @@ test('the size limit: a big box fits only at a lower detail, a huge one not at a
   assert.equal(small, 'detailed');
   // Jotunheimen to Hemsedal, about 110 × 110 km: too big at Detailed, fits as an overview.
   const big = box(7.6, 60.6, 9.6, 61.6);
-  const b = planPack(big, { basemap: 'topo', detail: 'detailed', stopPastLimit: true });
+  const b = planPack(big, { basemap: 'topo-paper', detail: 'detailed', stopPastLimit: true });
   assert.ok(!b.fits && b.bytes > PACK_MAX_BYTES);
-  assert.equal(fittingDetail(big, { basemap: 'topo' }), 'overview');
+  assert.equal(fittingDetail(big, { basemap: 'topo-paper' }), 'overview');
+  assert.equal(fittingDetail(big, { basemap: 'topo' }), undefined, 'our drawing is kept whole, so it has no overview');
   // Southern Norway, about 380 × 550 km: too big even as an overview.
   assert.equal(fittingDetail(box(5, 59, 12, 64), { basemap: 'topo' }), undefined);
 });
@@ -285,4 +315,24 @@ test("a pack's conditions: one model's tiles, aloft, daily products and core par
   assert.equal(d.model, 'icon-ch');
   assert.deepEqual(Object.keys(d.manifest.cores ?? {}), ['slf']);
   assert.deepEqual(Object.keys(d.manifest.daily ?? {}), ['snowgrid']);
+});
+
+test('paper maps preferred: the paper map where a country has one, the vector map elsewhere; a pack holds what shows', () => {
+  const at = (id: string, lon: number, lat: number, z = 13) => {
+    const { x0: x, y0: y } = mercatorRange(box(lon, lat, lon + 0.0001, lat + 0.0001), z);
+    return { shown: tileLayers(basemap(id), z, x, y), packed: packTileLayers(basemap(id), 'standard', z, x, y) };
+  };
+  const top = (id: string, lon: number, lat: number) => at(id, lon, lat).shown.at(-1)!.layer.map.id;
+  for (const [place, lon, lat, vector, paper] of [
+    ['Galdhøpiggen', 8.31, 61.64, 'kartverket-n50', 'kartverket'],
+    ['Aosta', 7.3, 45.7, 'igmi-topo', 'igmi'],
+    ['Chamonix', 6.87, 45.92, 'ign-topo', 'ign-topo'],
+    ['Davos', 9.83, 46.8, 'swisstopo-topo', 'swisstopo'],
+  ] as const) {
+    assert.equal(top('topo', lon, lat), vector, place);
+    assert.equal(top('topo-paper', lon, lat), paper, place);
+    const packed = (id: string) => at(id, lon, lat).packed.map((t) => t.layer.map.id);
+    assert.deepEqual(packed('topo'), [vector], place);
+    assert.deepEqual(packed('topo-paper'), [paper], place);
+  }
 });

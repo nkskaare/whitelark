@@ -94,9 +94,8 @@ export function RouteAvalanche({
       <div className="route-aval-head">
         <b>Slopes that match the problems</b>
         <InfoTip>
-          Where the route crosses a slope of 30° or more, facing a way and at a height the day's forecast names for an
-          avalanche problem, at the hour you get there (the ⚠ row of the profile). From the elevation model along the
-          line; not an assessment of the slope.
+          Where the route crosses slopes of 30° or more that match the day’s avalanche problems (the ⚠ row of the
+          profile). Not an assessment of the slope.
         </InfoTip>
       </div>
       {!stretches.length ? (

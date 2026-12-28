@@ -6,6 +6,7 @@ import { solid, useScales } from '../scales';
 import { areaPath, finite, lin, linePath, niceCeil, scaleStops } from '../ui/chart';
 import type { Along } from './along';
 import type { RouteProfilePoint } from './profile';
+import './RouteProfile.css';
 
 const L = 30,
   R = 4;
@@ -17,6 +18,9 @@ export function RouteProfile({
   legEnds,
   cursor,
   onCursor,
+  photos,
+  onPhoto,
+  onPlace,
 }: {
   /** Drawn at 1 unit = 1 px. */
   width: number;
@@ -26,6 +30,10 @@ export function RouteProfile({
   legEnds: number[];
   cursor?: number;
   onCursor: (i: number | undefined) => void;
+  photos: { id: string; d: number }[];
+  onPhoto: (id: string) => void;
+  /** A tap picks a place along the way, instead of opening photos. */
+  onPlace?: (p: RouteProfilePoint) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const S = useScales();
@@ -70,7 +78,7 @@ export function RouteProfile({
   }
   const every = Math.ceil(hourTicks.length / 8) || 1;
 
-  const nearest = (e: React.PointerEvent) => {
+  const nearest = (e: React.MouseEvent) => {
     const r = svg.current!.getBoundingClientRect();
     const d = ((((e.clientX - r.left) / r.width) * W - L) / (W - R - L)) * D;
     let best = 0;
@@ -99,10 +107,12 @@ export function RouteProfile({
       role="img"
       aria-label="Route profile"
       onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        // A captured press would never click the photo under it.
+        if (!(e.target as Element).closest('.photo-tick')) e.currentTarget.setPointerCapture(e.pointerId);
         onCursor(nearest(e));
       }}
       onPointerMove={(e) => onCursor(nearest(e))}
+      onClick={(e) => onPlace?.(p[nearest(e)])}
       onPointerLeave={(e) => !e.buttons && onCursor(undefined)}
     >
       <defs>
@@ -151,6 +161,23 @@ export function RouteProfile({
           >
             {k === 0 ? 'S' : k === legEnds.length - 1 ? 'E' : k}
           </text>
+        </g>
+      ))}
+      {photos.map(({ id, d }) => (
+        <g
+          key={id}
+          className="photo-tick"
+          transform={`translate(${x(Math.min(d, D))} ${rows.elev[1] - 7})`}
+          onClick={(e) => {
+            if (onPlace) return;
+            e.stopPropagation();
+            onPhoto(id);
+          }}
+        >
+          <title>Photo</title>
+          <rect x={-9} y={-14} width={18} height={24} className="reach" />
+          <path d="M-6 -3.5 h2.5 l1.5 -2 h4 l1.5 2 h2.5 v8 h-12 z" />
+          <circle r={2} cy={0.2} />
         </g>
       ))}
       {label(rows.elev[0] + 7, `${hi}`)}
@@ -249,7 +276,7 @@ export function RouteProfile({
       ))}
 
       {cursor !== undefined && (
-        <line x1={xs[cursor]} x2={xs[cursor]} y1={rows.clock[1]} y2={H - 12} className="cursor" />
+        <line x1={xs[cursor]} x2={xs[cursor]} y1={rows.clock[1]} y2={H - 12} className="cursor" pointerEvents="none" />
       )}
     </svg>
   );

@@ -3,15 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PICTURE, PICTURE_START } from '@whitelark/core/src/profile';
 import { cleanJpeg } from '../src/picture';
+import { JPEG } from './jpeg';
 import { server } from './server';
 
-/** 16 by 16 test colours. */
-const JPEG = new Uint8Array(
-  Buffer.from(
-    '/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgoKC8oLzc3Nzc3N0E8QUNDQ0FBQUFDQ0NISEhVVVVISEhDQ0hIUFBVVVxfXFdXVVdfX2RkZHh4c3OMjJGsrM//xABtAAEBAAAAAAAAAAAAAAAAAAAFBgEBAQEAAAAAAAAAAAAAAAAABgMAEAEAAQMEAwEBAAAAAAAAAAABAgMRACFhMVFBBCKBEhEAAgEDAgUFAQEAAAAAAAAAAQIDERIAIQRhQXETMdJRMoEjcpH/wAARCAAQABADARIAAhIAAxIA/9oADAMBAAIRAxEAPwCZ/mVChBFGQSuLw2Trw65QyIVaMPuJaMY+HgDvbFMEMbmrKG/oVH+HTlhyDcur2iJm+z6cysXEoNPyCBOF5qx6nx0yEgO37loMgkt1HKzTjXz9YrWqnq1BiBES4Bxpe3GurbfBPZjOvNiQkfi9bbYLglkf5MzdST7++JItuiLcsyvTkKeo5ZFDmYmp7dlmpot3yoK01ym2ZWMoYhDJZoTqLeBpXP/Z',
-    'base64',
-  ),
-);
 const text = (s: string) => new TextEncoder().encode(s);
 const segment = (marker: number, body: Uint8Array) =>
   new Uint8Array([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255, ...body]);

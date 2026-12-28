@@ -2,8 +2,15 @@
 .route-kinds {
   margin-top: 0;
 }
-.route-season {
+.route-months {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
   margin-top: 8px;
+  .month-bar {
+    grid-column: 1 / -1;
+  }
 }
 .route-line-key {
   vertical-align: middle;

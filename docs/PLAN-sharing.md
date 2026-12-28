@@ -2,6 +2,8 @@
 
 Status: draft, 2026-12-25, changed the same day after the maintainer's answers. **All five steps are built** ("What step 1
 settled", and 2 to 5), turned off unless `SHARING=on`. Not deployed anywhere, and tried only on one computer.
+**To change before launch** (the maintainer, 2026-12-28): every shared route is reviewed before others see it (`docs/PLAN-review.md`). What is said
+below of routes that show at once is how it is built now.
 
 Share a route of your own, for anyone to find on the map, open and give a heart. The hearts your routes get add up, and
 bring badges. The aim: **make it worth sharing good routes.** It builds on accounts (`docs/PLAN-accounts.md`), with their
@@ -11,7 +13,7 @@ tag and avatar, and on ready-made routes (`docs/PLAN-routes.md`).
 
 ### Sharing
 
-**Only signed-in users can share.** Signing in is the check: nobody approves routes. "Share" is on the card of a route you made. Without
+**Only signed-in users can share.** Signing in is the only check in the app itself; the review, where a copy has one, is apart (see the top). "Share" is on the card of a route you made. Without
 a tag, picking one is the first step. Then one short form:
 
 - **Name, activity, months, description.** The description's placeholder asks for what helps others: "Where it starts, what to look
@@ -126,8 +128,8 @@ so far ("What step 5 settled").
   work as they are, and `credit.author` is the tag.
 - **In the accounts' database,** behind a port: only the accounts Worker reaches it. A table `shared` (id, account, words, line,
   state, times), one with the map squares each route touches, and one for reports. The line has at most 2000 points.
-- **Read at the same addresses as the others:** `/api/routes/user/11/<x>/<y>` and `/api/routes/user/route/<id>`. The main Worker passes
-  them on to the accounts Worker, without the cookie. At most 20 routes of each activity a square, those with the most hearts first.
+- **Read at the same addresses as the others:** `/api/routes/user/11/<x>/<y>` and `/api/routes/user/route/<id>`. The main Worker asks
+  the accounts Worker through an adapter for the same port as the other sources (`services/edge/src/sharedRoutes.ts`), without the cookie. At most 20 routes of each activity a square, those with the most hearts first.
 - **Cached for five minutes,** not a day: what is taken down must be gone soon. The app asks for shared routes only online, with
   the source on, and never in pack mode.
 - **An author has a public id of their own,** random and kept in `profiles`. The account's id never leaves the server, and the tag can
@@ -161,6 +163,7 @@ so far ("What step 5 settled").
   takes one off, "Let them share again" all of them. It stops new routes; those already shared stay.
 - **No filter for bad words** (the maintainer, 2026-12-27). Lists and packages were tried: they miss disguises, and refuse ordinary
   words of other languages ("con", "bitte", "slutt") and names of places (Helvete, Regina). Reports and moderators take care of those.
+  **Obsolete since 2026-12-28:** it was about the app itself, as things were then. Words are now looked at by the review, a service apart (`docs/PLAN-review.md`).
   Web and e-mail addresses are still refused in a route's text, against adverts.
 - **The daily mail** goes out when someone reports, or opens the app signed in, not at a fixed time. It says only how many.
 - **Not signed in:** ten reports a day per sender, and 20 kept per route.
@@ -168,14 +171,14 @@ so far ("What step 5 settled").
 ### What step 3 settled
 
 - **Code:** what everyone may read in `services/accounts/src/everyone.ts`; in the app `map/libraryRoutes.ts`, `route/PersonCard.tsx` and
-  `route/SharedBy.tsx`.
+  `route/RouteCredits.tsx`.
 - **"Shared by users" is on** wherever ready-made routes are on and the server has sharing. One switch turns it off. All
   activities show, also those no other source has (paddling, climbing).
 - **Only the most popular show** (the maintainer, 2026-12-27), also so that people heart a route that is there rather than share it
   once more: of each activity in each square, the 6 with the most hearts below zoom 12, 12 below zoom 13, and 20 from there. The rest are
   found on their authors' pages only. Each activity is ranked by itself: turning one on never hides another.
 - **The same routes at every zoom.** The squares are the same size however close the map is, so zooming in only adds routes. One
-  through several squares counts with its best place in those loaded (`map/sharedRank.ts`), whichever came first.
+  through several squares counts with its best place in those loaded (`map/routeRank.ts`), whichever came first.
 - **The more hearts, the stronger the line:** wider and less pale, up to 50 hearts. It goes by the number of hearts, not by the routes
   around it, so that a route looks the same everywhere.
 - **Tried with 3,000 made-up routes and 20,000 hearts** in one place, on one computer. A square that 1,989 routes touch took 0.06 s to
@@ -236,6 +239,19 @@ so far ("What step 5 settled").
 - **A hearted route that is gone** stays in the list as "no longer shared" until the heart is taken back.
 - **Badges follow the count:** a route taken down takes its hearts along.
 
+### One model for official and shared routes
+
+The maintainer, 2026-12-28: they are the same thing, so they are handled the same.
+
+- **One type, one port, one way through the app.** `LibraryRoute` and `RouteSource` in core; an adapter per provider, and one for our own
+  database. The same addresses, loading, ranking, drawing and lists.
+- **Official is a mark** that follows from where a route is from (`isOfficial` in `routeLibrary.ts`, the only place that checks). It shows as a
+  check mark in lists, and as a word on the card.
+- **An official route weighs as much as a shared one with 50 hearts** (`routeWeight`): the same line on the map, always shown, and it takes no
+  place from the shared ones. One without a name stays thinner.
+- **What still differs, on purpose:** shared routes are kept five minutes, not a day (`routesKeptS`), as they may be taken down; they can be reported, and
+  their author has a page. "Shared by users" still turns them off (the maintainer: keep it).
+
 ## Decisions
 
 Given by the maintainer 2026-12-25:
@@ -275,5 +291,5 @@ Store says that it has content from users.
 
 ## Not in this plan
 
-Comments, following people, photos of routes, trip reports, and one shared library for all self-hosted stacks. Strava's data
+Photos of routes (a plan of their own: `docs/PLAN-route-photos.md`), comments, following people, trip reports, and one shared library for all self-hosted stacks. Strava's data
 can't be shared (`docs/PLAN-accounts.md`, "Later: Strava").

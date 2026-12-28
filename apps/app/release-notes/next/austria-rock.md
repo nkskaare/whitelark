@@ -1,0 +1,1 @@
+- Austria: the vector map shows bare ground (rock and scree), and in parts of the south and east BEV's drawn rock and marked trails.

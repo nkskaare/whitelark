@@ -28,5 +28,5 @@ export class Bev implements MapSource {
     grey: { desaturate: true, note: "Austria's national map, greyscale" },
   };
   readonly under = ['basemap-at'];
-  readonly note = "Austria's national map: 1:250 000, and 1:50 000 from zoom 13; basemap.at where BEV has no tiles";
+  readonly note = "Austria's national map";
 }

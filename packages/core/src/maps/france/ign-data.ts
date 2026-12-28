@@ -10,7 +10,7 @@ export class IgnData implements MapSource {
   readonly id = 'ign-topo';
   readonly name = 'IGN';
   readonly provider = {
-    name: "IGN (Institut national de l'information géographique), drawn by Whitelark",
+    name: "Whitelark, based on data from IGN (Institut national de l'information géographique)",
     url: 'https://www.ign.fr',
   };
   readonly attribution = '© IGN, BD TOPO (Etalab 2.0)';
@@ -29,5 +29,5 @@ export class IgnData implements MapSource {
       packKb: { 7: 75, 8: 325, 9: 245, 10: 125, 11: 75, 12: 43, 13: 31, 14: 30 },
     },
   };
-  readonly note = "France's map, drawn by us from IGN's data";
+  readonly note = 'Vector map based on data from IGN';
 }

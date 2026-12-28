@@ -12,8 +12,11 @@ export const inTime = () => AbortSignal.timeout(TIMEOUT_MS);
 /** Who asks, with a contact. */
 export const userAgent = (c: Context<App>) => `Whitelark (${c.env.SEARCH_CONTACT || 'https://whitelark.app'})`;
 
-/** An answer, kept a day. */
-export const answer = (body: unknown) => Response.json(body, { headers: { 'Cache-Control': 'public, max-age=86400' } });
+/** An answer, kept a day; a shorter time (`keptS`, seconds) is shared out between our cache and the browser's. */
+export const answer = (body: unknown, keptS = 86_400) => {
+  const kept = keptS < 86_400 ? `max-age=${keptS / 5}, s-maxage=${(keptS * 4) / 5}` : `max-age=${keptS}`;
+  return Response.json(body, { headers: { 'Cache-Control': `public, ${kept}` } });
+};
 
 /** What went wrong upstream, in our answer: busy, too slow, or failed. None is kept. `what`: the kind of service. */
 export function failed(c: Context<App>, what: 'route' | 'closed areas', e: unknown) {

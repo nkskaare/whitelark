@@ -5,14 +5,7 @@
 // a quarter, an eighth of the finger's movement), so an exact hour is easy to hit; back down, full speed again.
 import { Button } from './Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  TbChevronLeft,
-  TbChevronRight,
-  TbClock,
-  TbHistory,
-  TbPlayerPauseFilled,
-  TbPlayerPlayFilled,
-} from 'react-icons/tb';
+import { TbChevronLeft, TbChevronRight, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 import type { TimeScale } from '@whitelark/core';
 import { dragTicks } from './haptics';
 import { TrackTicks } from './TrackTicks';
@@ -65,6 +58,8 @@ export function TimeSlider(props: {
   compact?: boolean;
   /** Shown after the time on the one-line row (compact): the picked point's avalanche danger. */
   badge?: ReactNode;
+  /** A button at the right end of the row under the track (the big size). */
+  action?: ReactNode;
   /** Snap to this step instead of the scale's stops (the sun animation's minutes). */
   step?: number;
   /** Play is driven from outside (the sun animation, paced by drawing): no timer here. */
@@ -143,7 +138,6 @@ export function TimeSlider(props: {
   }
   const labelled = dayLabels(days, scale, trackW || 600);
 
-  const past = shownTime < forecastStart;
   const play = (
     <Button small className="play" label={p.playing ? 'Pause' : 'Play'} onClick={() => p.onPlay(!p.playing)}>
       {p.playing ? <TbPlayerPauseFilled /> : <TbPlayerPlayFilled />}
@@ -159,11 +153,6 @@ export function TimeSlider(props: {
     >
       {text}
     </button>
-  );
-  const src = (
-    <span className="src" title={past ? 'History: observed and analysed' : 'Forecast'}>
-      {past ? <TbHistory size={16} /> : <TbClock size={16} />}
-    </span>
   );
 
   // The track runs along the footer's top edge: its line is the footer's border.
@@ -248,7 +237,6 @@ export function TimeSlider(props: {
           {when(fmtShort(shownTime))}
           {p.badge}
           {trackEl}
-          {src}
         </>
       ) : (
         <>
@@ -270,7 +258,7 @@ export function TimeSlider(props: {
               onClick={(e) => move(1, e.shiftKey)}
             />
             {when(fmtWhen(shownTime))}
-            {src}
+            {p.action && <span className="action">{p.action}</span>}
           </div>
         </>
       )}
