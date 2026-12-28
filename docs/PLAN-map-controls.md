@@ -57,7 +57,7 @@ _Decided_: what the user asked for (2026-12-28). _Proposed_: to confirm in the n
 3. **Done:** the looks Standard, Winter and Night (G, H, I): `mapLook` in the view.
 4. **Done:** High contrast: white ground, black names, darker and wider contour lines and paths.
 5. Maps of one's own, if wanted (question 2).
-6. **A vector map of Switzerland** (E): `PLAN-switzerland-map.md`. One area built; the whole country waits for the go-ahead to download.
+6. **Done:** a vector map of Switzerland (E), the whole country: `PLAN-switzerland-map.md`. It must be on the live bucket before the release.
 7. **Vector maps as detailed as the paper maps** (K): Austria's rock and scree (`PLAN-austria.md`, "Rock and scree"), then the other countries.
 
 ## Status
