@@ -34,6 +34,8 @@ export type ViewState = {
   routeMonths: number[];
   /** Routes other users share among them, where the server has them (docs/PLAN-sharing.md). */
   sharedRoutes: boolean;
+  /** Only those the user gave a heart. Says nothing when signed out. */
+  heartedRoutes: boolean;
   opacity: LayerOpacity;
   /** How wind direction is drawn when the wind layer is on. */
   windStyle: WindStyle;
@@ -88,6 +90,7 @@ export const DEFAULT_STATE: ViewState = {
   routeKinds: ['ski-tour', 'ski-track'],
   routeMonths: [],
   sharedRoutes: true,
+  heartedRoutes: false,
   terrainFilter: [],
   filterMix: false,
   opacity: DEFAULT_OPACITY,

@@ -7,6 +7,7 @@ import {
   TbArrowNarrowUp,
   TbBrightnessHalf,
   TbColorFilter,
+  TbHeartFilled,
   TbLetterCase,
   TbMap,
   TbMountain,
@@ -182,6 +183,7 @@ export function FeatureChoices({
   packMode,
   onRoutes,
   shared,
+  hearts,
   forecast,
 }: {
   state: ViewState;
@@ -191,6 +193,8 @@ export function FeatureChoices({
   onRoutes: () => void;
   /** Users share routes on this server. */
   shared: boolean;
+  /** How many routes the user gave a heart; undefined when signed out. */
+  hearts?: number;
   /** The forecast at the map centre (avalanche insight on): the terrain filter's "From the forecast". */
   forecast?: { region: string; problems: AvalancheProblem[] };
 }) {
@@ -207,9 +211,25 @@ export function FeatureChoices({
               onChange={onChange}
               packMode={packMode}
             />
-            <Chip className="to-routes" onClick={onRoutes}>
-              <TbRoute size={14} /> My routes
-            </Chip>
+            <div className="chips">
+              <Chip onClick={onRoutes}>
+                <TbRoute size={14} /> My routes
+              </Chip>
+              {hearts !== undefined && (
+                <Chip
+                  on={state.heartedRoutes}
+                  title={
+                    state.heartedRoutes ? 'Only routes you gave a heart are shown' : 'Show only routes you gave a heart'
+                  }
+                  onClick={() => onChange({ heartedRoutes: !state.heartedRoutes })}
+                >
+                  <TbHeartFilled size={14} /> Hearted
+                </Chip>
+              )}
+            </div>
+            {hearts === 0 && state.heartedRoutes && (
+              <p className="hint">Give a route a heart on its card to see it here.</p>
+            )}
           </div>
         </Section>
       )}

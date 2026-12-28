@@ -38,6 +38,7 @@ export function NearbyRoutes({
   kinds,
   months,
   shared,
+  hearted,
   online,
   onRoute,
   onReady,
@@ -50,6 +51,8 @@ export function NearbyRoutes({
   months: number[];
   /** Those users share too. */
   shared: boolean;
+  /** Only these of them, by id; all when undefined. */
+  hearted?: string[];
   /** Ready-made routes can be asked for: online, and no offline pack open. */
   online: boolean;
   onRoute: (r: Route) => void;
@@ -72,10 +75,11 @@ export function NearbyRoutes({
       (r) =>
         kinds.includes(r.meta.activities[0]) &&
         (!months.length || shareMonth(filterMonths(r.meta), months)) &&
+        (!hearted || hearted.includes(r.id)) &&
         !fromHidden(r),
     );
     return nearbyRoutes(routes, found, { lat, lon }, { radiusM: RADIUS_M });
-  }, [data, routes, kinds, months, lat, lon]);
+  }, [data, routes, kinds, months, hearted, lat, lon]);
   return (
     <NearbyList
       id="near-routes"

@@ -6,3 +6,4 @@
 - Official routes have a check mark, and are drawn as strongly as the most popular routes other users share.
 - Say what your own route is for (ski tour, hike, bike ride and so on), on its card. It then gets the pace and the usual season for that, and its line in your list.
 - While you change your own route, each point has a pause in minutes and a button to remove it, in the table on its card. Arrival times and the weather along the way count the pauses in.
+- Signed in, "Hearted" in the same section shows only the routes you gave a heart, of the activities and months picked.

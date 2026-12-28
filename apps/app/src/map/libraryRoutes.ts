@@ -109,6 +109,8 @@ export class LibraryRoutes {
   private months: readonly number[] = [];
   /** Those users share too. */
   private shared = false;
+  /** Only these, the ones the user gave a heart; every one when undefined. */
+  private hearted?: readonly string[];
   /** Per activity: what its running fade still has to do. */
   private readonly pending = new Map<Activity, () => void>();
   private online = true;
@@ -176,19 +178,26 @@ export class LibraryRoutes {
   }
 
   /** What to show. Without a connection to use (`online` false: an offline pack is open), nothing is asked for. */
-  show(activities: readonly Activity[], months: readonly number[], online: boolean, shared: boolean) {
+  show(
+    activities: readonly Activity[],
+    months: readonly number[],
+    online: boolean,
+    shared: boolean,
+    hearted?: readonly string[],
+  ) {
     const next = new Set(activities.filter((a) => ACTIVITIES.includes(a)));
     const on = [...next].filter((a) => !this.shown.has(a)),
       off = [...this.shown].filter((a) => !next.has(a));
-    const turned = `${months}` !== `${this.months}` || shared !== this.shared;
+    const turned = `${months}` !== `${this.months}` || shared !== this.shared || `${hearted}` !== `${this.hearted}`;
     if (!on.length && !off.length && !turned && online === this.online) return;
     this.shown = next;
     this.online = online;
     this.months = months;
     this.shared = shared;
+    this.hearted = hearted;
     for (const a of off) this.fadeOut(a);
     const loaded = this.refresh();
-    // Other months, or those users share on or off: what shows fades out, and what should show fades in. A filter alone would make them jump.
+    // Other months, those users share on or off, or other hearts: what shows fades out, and what should show fades in. A filter alone would make them jump.
     if (turned) for (const a of next) if (!on.includes(a)) this.fadeOut(a, () => this.fadeIn(a, loaded));
     for (const a of on) this.fadeIn(a, loaded);
   }
@@ -253,7 +262,8 @@ export class LibraryRoutes {
       'all',
       ['==', ['get', 'activity'], a],
       this.months.length ? ['any', ...this.months.map(goodIn)] : true,
-      ['<', ['get', 'rank'], PLACES_SHOWN],
+      // One's own hearts show whatever others think of the route.
+      this.hearted ? ['in', ['get', 'id'], ['literal', [...this.hearted]]] : ['<', ['get', 'rank'], PLACES_SHOWN],
       this.shared ? true : ['get', 'official'],
     ];
   }

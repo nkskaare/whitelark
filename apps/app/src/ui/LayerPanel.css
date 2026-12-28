@@ -56,8 +56,3 @@
     opacity: 0.3;
   }
 }
-
-/* From Routes among the map features to the routes menu. */
-.chip.to-routes {
-  justify-self: start;
-}

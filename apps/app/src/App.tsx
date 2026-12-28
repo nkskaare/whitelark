@@ -378,6 +378,11 @@ export function App() {
   const hearts = useHearts();
   const shared = useShared(online && !pack);
   const { email } = useAccount();
+  /** With only those picked: the routes the user gave a heart. */
+  const hearted = useMemo(
+    () => (look.heartedRoutes && email ? hearts.map((h) => h.id) : undefined),
+    [look.heartedRoutes, email, hearts],
+  );
   const me = useOwn(online && !pack),
     newBadge = useNewBadge(online && !pack);
   const sharingHere = useSharingHere(online && !pack);
@@ -1479,6 +1484,7 @@ export function App() {
         packMode={!!pack}
         onRoutes={showRoutesMenu}
         shared={sharingHere}
+        hearts={email ? hearts.length : undefined}
         forecast={
           insight && centreRegion
             ? (() => {
@@ -1729,6 +1735,7 @@ export function App() {
             kinds={look.routeKinds}
             months={look.routeMonths}
             shared={look.sharedRoutes && sharingHere}
+            hearted={hearted}
             online={online && !pack}
             onRoute={(r) => openNearRoute(r.id)}
             onReady={(r) => openNearRoute(r.id, [r])}
@@ -1983,6 +1990,7 @@ export function App() {
         routeKinds={look.routeKinds}
         routeMonths={look.routeMonths}
         sharedRoutes={look.sharedRoutes && sharingHere}
+        heartedRoutes={hearted}
         online={online}
         libraryId={ready?.id}
         onLibraryRoutes={openLibrary}

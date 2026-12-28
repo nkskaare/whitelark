@@ -185,7 +185,7 @@ WebGL2 is required; there is no CPU fallback.
   which way and when. Core's `routePhotos.ts` finds each one's place on the line. One without a place is put there with a tap on
   the map or the profile. Marks: `map/photoMarks.ts`. A deleted route takes its photos along.
 - **Ready-made routes** (`docs/PLAN-routes.md`): routes from open databases, the Routes button among the map features, a
-  switch per activity, on in the Touring view (ski tours, ski tracks) and in Trail running (hiking), and the months they are good in (`ui/MonthBar.tsx`), or any. Loaded and shown from zoom 11. `map/libraryRoutes.ts` is all of it on the map: one
+  switch per activity, on in the Touring view (ski tours, ski tracks) and in Trail running (hiking), and the months they are good in (`ui/MonthBar.tsx`), or any; signed in, also only those with one's own heart. Loaded and shown from zoom 11. `map/libraryRoutes.ts` is all of it on the map: one
   GeoJSON source, layers per activity that fade, and the loading, by map square through `/api/routes`
   (`data/routes.ts`). It stays out of React, so the time slider never touches it. Official routes and those users share go the same way
   through all of it (core's `isOfficial`, `routeWeight`). A tap opens the
