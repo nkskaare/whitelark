@@ -13,6 +13,7 @@ import {
   MUNTER_SKI,
   PACE_BIKE,
   PACE_MTB,
+  PACE_RUN,
   simplify,
   type Pace,
   type Route,
@@ -94,7 +95,27 @@ export type LibraryRoute = {
   hearts?: number;
 };
 
-/** Port: ready-made routes, live. One adapter per upstream API. */
+/** The source of routes people share, among the others (`credit.source`). Not in the source registry: a copy may not have it. */
+export const SHARED_SOURCE = 'user';
+/**
+ * From a mapping agency, a club or a road authority, not shared by a person. The one place that knows: official routes and
+ * people's are the same in all else, and what does differ (their weight, how long they are kept) follows from this.
+ */
+export const isOfficial = (from: Pick<RouteCredit, 'source'>) => from.source !== SHARED_SOURCE;
+
+/** From this many hearts a route counts as much as an official one. */
+const MANY_HEARTS = 50;
+/**
+ * 0 to 1: how much a route counts, and how strongly it is drawn. Official ones as the most popular of people's. By its own hearts
+ * alone, not the routes around it, so that it looks the same everywhere. The first hearts count for the most.
+ */
+export const routeWeight = (r: Pick<LibraryRoute, 'credit' | 'hearts'>) =>
+  isOfficial(r.credit) ? 1 : Math.min(1, Math.log1p(r.hearts ?? 0) / Math.log1p(MANY_HEARTS));
+
+/** Seconds an answer about a source's routes may be kept: a day, but one a person shared may be taken down. */
+export const routesKeptS = (source: string) => (isOfficial({ source }) ? 86_400 : 300);
+
+/** Port: ready-made routes. One adapter per upstream API, and one for our own database of those people share. */
 export interface RouteSource {
   readonly id: string;
   /** Every route that touches the box; whole, or marked `partial`. */
@@ -354,7 +375,21 @@ const PACES: Partial<Record<Activity, Pace>> = {
   'ski-track': MUNTER_SKI,
   bike: PACE_BIKE,
   mtb: PACE_MTB,
+  run: PACE_RUN,
 };
+/** The usual pace. A route nobody has said the activity of counts as a ski tour. */
+export const paceOf = (a?: Activity): Pace => (a ? (PACES[a] ?? MUNTER_FOOT) : MUNTER_SKI);
+
+/** One of the user's own routes as another activity, or none: with that one's pace, unless they had set their own. */
+export function withActivity(r: Route, activity?: Activity): Route {
+  const was = paceOf(r.meta?.activities[0]),
+    untouched = r.pace.up === was.up && r.pace.down === was.down;
+  return {
+    ...r,
+    pace: untouched ? paceOf(activity) : r.pace,
+    meta: activity && { ...r.meta, activities: [activity] },
+  };
+}
 
 /**
  * A library route as one of the user's own, to look at, change and save: the line to follow, thinned like an imported
@@ -366,7 +401,7 @@ export function openLibraryRoute(r: LibraryRoute, id: string): { route: Route } 
     id,
     name: r.name ?? 'Unnamed route',
     points: simplify(line),
-    pace: PACES[r.meta.activities[0]] ?? MUNTER_FOOT,
+    pace: paceOf(r.meta.activities[0]),
     meta: r.meta,
     from: r.credit,
   };

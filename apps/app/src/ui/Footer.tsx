@@ -137,7 +137,7 @@ export function Footer({
   }, [settleFrom, content]);
 
   // How much of the window's foot the footer takes, and a gap above it: `--footer-space` on the page. On a phone the
-  // drawers (the side panel, the layers menu) end there, just above the sheet, whatever its size.
+  // drawers (the side panel) end there, just above the sheet, whatever its size.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

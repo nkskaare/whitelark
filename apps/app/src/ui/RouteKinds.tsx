@@ -1,11 +1,10 @@
 // Which ready-made routes show (docs/PLAN-routes.md): a switch per activity some source has routes for, in the colour
-// and dashes of its lines on the map, and what the map is doing about them. In the map layers tab while the layer is on.
+// and dashes of its lines on the map, and what the map is doing about them. In the menu, while Routes is on among the map features.
 import { ACTIVITIES, routeActivities, sourcesFor, type Activity } from '@whitelark/core';
 import { useRoutesStatus, type RoutesStatus } from '../map/libraryRoutes';
 import { TbUsers } from 'react-icons/tb';
 import { ACTIVITY_SYMBOLS } from './activities';
 import { Chip } from './Button';
-import { InfoTip } from './InfoTip';
 import { MonthBar } from './MonthBar';
 import './RouteKinds.css';
 
@@ -27,6 +26,21 @@ const SAYS: Partial<Record<RoutesStatus, string>> = {
   offline: 'New routes need a connection. Those already loaded still show.',
   none: 'No routes from our sources here.',
 };
+
+/** Where they come from and what they are, behind the "i" of their section. */
+export function RouteKindsInfo({ shared }: { shared: boolean }) {
+  return (
+    <>
+      <p>
+        From {[...new Set(sourcesFor('routes').map((s) => s.provider))].join(', ')}
+        {shared && ', and from other users'}. Tap a route to see what it is.
+      </p>
+      <p>With months picked, only routes good in one of them show.</p>
+      <p>A thin line has no name, or few hearts.</p>
+      <p>Snow, weather and avalanche danger decide whether a route can be done today.</p>
+    </>
+  );
+}
 
 export function RouteKinds({
   kinds,
@@ -53,27 +67,6 @@ export function RouteKinds({
       : SAYS[status];
   return (
     <>
-      <h3 className="menu-h">
-        Routes{' '}
-        <InfoTip label="Where the routes come from">
-          <p>
-            From{' '}
-            {[...new Set(sourcesFor('routes').map((s) => s.provider))]
-              .map((by) => {
-                const sets = sourcesFor('routes').filter((s) => s.provider === by);
-                return `${by} (${sets.map((s) => s.name.toLowerCase()).join(', ')})`;
-              })
-              .join('; ')}
-            {shared !== undefined && ', and from other users'}. Tap a route to see what it is.
-          </p>
-          <p>
-            With months picked, only routes good in one of them show. Where the source gives no months, the usual ones
-            for the activity count: winter sports December to May, the others June to October.
-          </p>
-          <p>A thin line has no name or grade in the source.</p>
-          <p>A route is a line on a map. Snow, weather and avalanche danger decide whether it can be done today.</p>
-        </InfoTip>
-      </h3>
       <div className="chips route-kinds" role="group" aria-label="Which routes to show">
         {of.map((a) => {
           const { icon: Icon, plural } = ACTIVITY_SYMBOLS[a],

@@ -8,7 +8,7 @@ import { SWEDEN_DRAWN } from './outline';
 export class Lantmateriet implements MapSource {
   readonly id = 'lantmateriet-topo';
   readonly name = 'Lantmäteriet';
-  readonly provider = { name: 'Lantmäteriet, drawn by Whitelark', url: 'https://www.lantmateriet.se' };
+  readonly provider = { name: 'Whitelark, based on data from Lantmäteriet', url: 'https://www.lantmateriet.se' };
   readonly attribution = '© Lantmäteriet (CC BY 4.0)';
   readonly terms = {
     licence: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
@@ -23,5 +23,5 @@ export class Lantmateriet implements MapSource {
   readonly variants: MapSource['variants'] = {
     topo: { tiles: { tileset: 'lantmateriet-topo', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },
   };
-  readonly note = "Sweden's map, drawn by us from Lantmäteriet's 1:10,000 data";
+  readonly note = 'Vector map based on data from Lantmäteriet';
 }

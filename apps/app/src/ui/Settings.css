@@ -7,6 +7,38 @@
   place-items: center;
   background: rgba(0, 0, 0, 0.25);
 }
+/* The menu steps aside for them. */
+:root:has(.settings-backdrop.see-map) .dock.left .dock-body {
+  opacity: 0;
+  visibility: hidden;
+}
+/* The advanced map controls: the map stays in sight, as it is what they change. On a phone the tabs stay where they are,
+   and the controls take the lower half. */
+.settings-backdrop.see-map {
+  background: none;
+  .settings {
+    @media (max-width: 720px) {
+      grid-template-rows: auto minmax(0, 52dvh);
+      align-content: space-between;
+      background: none;
+      pointer-events: none;
+    }
+  }
+  .settings-nav,
+  .settings-body {
+    @media (max-width: 720px) {
+      background: var(--bg);
+      pointer-events: auto;
+    }
+  }
+  .settings-body {
+    @media (max-width: 720px) {
+      border-top: var(--bw) solid var(--line);
+      /* As the bottom sheet. Square corners make Chromium leave out the map above (a fault in how it skips what is covered). */
+      border-radius: 12px 12px 0 0;
+    }
+  }
+}
 .settings {
   position: relative;
   display: grid;

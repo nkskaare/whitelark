@@ -235,6 +235,8 @@ type Props = {
   routeMonths: number[];
   /** Those users share too. */
   sharedRoutes: boolean;
+  /** Only these, by id; all when undefined. */
+  heartedRoutes?: string[];
   online: boolean;
   libraryId?: string;
   onLibraryRoutes?: (routes: LibraryRoute[], at: LatLon) => void;
@@ -892,7 +894,13 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setLayoutProperty(id, 'visibility', vis(p.layers.regions));
 
   const library = libraries.get(m);
-  library?.show(p.layers.routes ? p.routeKinds : [], p.routeMonths, p.online && !p.pack, p.sharedRoutes);
+  library?.show(
+    p.layers.routes ? p.routeKinds : [],
+    p.routeMonths,
+    p.online && !p.pack,
+    p.sharedRoutes,
+    p.heartedRoutes,
+  );
   library?.pick(p.libraryId);
 
   const packId = p.pack?.manifest.id ?? '';

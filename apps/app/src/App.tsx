@@ -10,7 +10,6 @@ import {
   SNOW_CM_PER_MM,
   phaseEstimator,
   basemap,
-  basemapsFor,
   dayOf,
   fieldAt,
   groupOf,
@@ -27,6 +26,7 @@ import {
   type DailyVariable,
   type ElevationBand,
   type LatLon,
+  type RoutePoint,
   type LibraryRoute,
   type Observation,
   type Pass,
@@ -41,40 +41,24 @@ import {
   openLibraryRoute,
   personRouteAsLibrary,
   sharedAsLibrary,
-  SHARED_SOURCE,
+  isOfficial,
+  sharedId,
 } from '@whitelark/core';
-import {
-  TbCloudComputing,
-  TbCube3dSphere,
-  TbPointFilled,
-  TbSearch,
-  TbSettings,
-  TbStack2,
-  TbWifiOff,
-} from 'react-icons/tb';
+import { TbCube3dSphere, TbPointFilled, TbRoute, TbSearch, TbSettings, TbWifiOff } from 'react-icons/tb';
 import { SheetPages, type SheetPage } from './ui/SheetPages';
 import { frameAt, useRadarFrames } from './data/radar';
 import { MapView, type ArrowLayer, type Camera, type FieldLayer, type MapControls } from './map/MapView';
 import type { MapPick } from './map/nameAt';
 import { MapButtons } from './map/MapButtons';
 import { startCamera } from './map/startCamera';
-import { LayerPanel } from './ui/LayerPanel';
+import { BaseMapPanel, FeatureChoices, FeaturesPanel } from './ui/LayerPanel';
+import { NearbyRoutes } from './route/NearbyRoutes';
 import { RouteList } from './route/RouteList';
-import { haveWholeRoute, NotShared, openRouteQuery, useSharingHere } from './data/routes';
+import { haveWholeRoute, RouteGone, openRouteQuery, useSharingHere } from './data/routes';
 import { rendererFor } from './map/fieldRenderers';
-import { ViewsPanel } from './ViewsPanel';
-import {
-  AUTO_MODEL,
-  loadCurrent,
-  loadViews,
-  onThemeElsewhere,
-  onViewsElsewhere,
-  saveCurrent,
-  saveTheme,
-  saveViews,
-  type SavedView,
-  type ViewState,
-} from './views';
+import { ViewBar } from './ui/ViewBar';
+import { useViews } from './useViews';
+import { AUTO_MODEL, loadCurrent, loadTheme, onThemeElsewhere, saveCurrent, saveTheme, type ViewState } from './views';
 import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
 import {
   ALOFT_COARSEST,
@@ -138,7 +122,7 @@ import { ReportForm } from './route/ReportForm';
 import { ShareForm } from './route/ShareForm';
 import { useOwn, useShared } from './route/shared';
 import { useNewBadge } from './route/standing';
-import { loadRoutes, onRoutesElsewhere, saveRoutes } from './route/store';
+import { loadRoutes, newRoute, onRoutesElsewhere, saveRoutes } from './route/store';
 import { useRouteProfile } from './route/profile';
 import { TimeSlider } from './ui/TimeSlider';
 import { AspectRose } from './ui/AspectRose';
@@ -221,6 +205,10 @@ function useNarrow() {
 
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T | null) ?? fallback;
 
+/** Does a model's forecast lack a weather layer? */
+const lacks = (g: WeatherGrid, id: WeatherLayerId) =>
+  isGridField(id) && [FIELDS[id].hourly, FIELDS[id].second?.hourly].some((v) => v && !g.values[v]);
+
 /** The area's bundle with the cells read around a point or route in place of its grids, and the model's grid there. */
 function withCells<B extends { weather: WeatherGrid[] }>(
   bundle: B | undefined,
@@ -239,7 +227,7 @@ export function App() {
   const [loaded, setLoaded] = useState<LoadedBundle>();
   const [error, setError] = useState<string>();
   const [skip, setSkip] = useState(loadSkipped);
-  // How the map looks (base map, layers, field, theme): one object, so it can be saved as a view and restored.
+  // How the map looks (base map, layers, field): one object, so it can be saved as a view and restored.
   const [look, setLookRaw] = useState<ViewState>(loadCurrent);
   // The terrain filter turned on with no rules starts with one (30–60°, any aspect), so it shows something at once.
   const setLook: typeof setLookRaw = (u) =>
@@ -250,14 +238,14 @@ export function App() {
         : n;
     });
   const set = (s: Partial<ViewState>) => setLook((l) => ({ ...l, ...s }));
-  const { field, windowH, theme } = look;
+  const { field, windowH } = look;
+  const [theme, setTheme] = useState(loadTheme);
   // Avalanche insight off: its layers are off too, while the view keeps its own toggles for when it comes back.
   const insight = look.avalanche;
   const layers = useMemo(
     () => (insight ? look.layers : { ...look.layers, danger: false, observations: false, regions: false }),
     [insight, look.layers],
   );
-  const setModelId = (modelId: string) => set({ modelId });
   // A layer picked: its button remembers it as the option to show next time.
   const setField = (field: WeatherLayerId | null) =>
     setLook((l) => {
@@ -268,7 +256,6 @@ export function App() {
     setField(layerGroup(field)?.id === g.id ? null : (look.options[g.id] ?? g.options[0].id));
   /** Amount windows carry a sign for fieldAt: negative is the hours after the time. */
   const signedWindow = look.coming ? -windowH : windowH;
-  const setTheme = (theme: ViewState['theme']) => set({ theme });
   const scales = useScales();
   // How rain or snow is told apart on the terrain (core/phase.ts): one estimator today, swappable later.
   const estimator = phaseEstimator();
@@ -276,7 +263,7 @@ export function App() {
   const [sideOpen, setSideOpen] = useState(() => stored('whitelark.side', 'open') === 'open');
   const [tab, setTab] = useState<SideTab>('layers');
   // Phone: the side panel's own tab (its tools); the picked thing's tab (`tab`) drives the bottom sheet.
-  const [phoneSide, setPhoneSide] = useState<'layers' | 'wind' | 'map'>('layers');
+  const [phoneSide, setPhoneSide] = useState<'layers' | 'routes' | 'wind'>('layers');
   // The wind model only where a wind service answers (windModel.ts).
   const [windOn, setWindOn] = useState(false);
   useEffect(() => {
@@ -296,7 +283,6 @@ export function App() {
   const [news, setNews] = useState(hasUnseenNotes);
   const openSettings = (t: SettingsTab = 'appearance') => {
     setDetails(false);
-    closeMap();
     setSettings(t);
   };
   const closeSettings = () => {
@@ -305,16 +291,16 @@ export function App() {
   };
   const [routeCursorIdx, setRouteCursorIdx] = useState<number>();
   const narrow = useNarrow();
-  // Map layers is a tab of the side panel (`menuOpen`: the panel is open on it). L toggles it; closing it folds the panel.
+  // The menu is a tab of the side panel (`menuOpen`: the panel is open on it). L toggles it; closing it folds the panel.
   const sideTab = narrow ? phoneSide : tab;
-  const menuOpen = sideOpen && sideTab === 'map';
-  const closeMap = () => {
+  const menuOpen = sideOpen && sideTab === 'layers';
+  const closeMenu = () => {
     if (menuOpen) setSideOpen(false);
   };
-  const toggleMap = () => {
+  const toggleMenu = () => {
     if (menuOpen) return setSideOpen(false);
-    if (narrow) setPhoneSide('map');
-    else setTab('map');
+    if (narrow) setPhoneSide('layers');
+    else setTab('layers');
     setSideOpen(true);
   };
   // Phone: the open panel minimises the footer, so the sheet doesn't stand out beside it; the footer's size comes back
@@ -333,10 +319,19 @@ export function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sideOpen, narrow]);
-  const [views, setViews] = useState<SavedView[]>(loadViews);
   const [camera, setCamera] = useState<Camera & { key: string }>();
   const cameraRef = useRef<() => Camera>(undefined);
   const [liveCamera, setLiveCamera] = useState<Camera>();
+  const views = useViews({
+    look,
+    onLook: setLook,
+    onCamera: (c, id) => setCamera({ ...c, key: `${id}/${Date.now()}` }),
+    place: () => {
+      if (!cameraRef.current) return undefined;
+      const { bounds: _, ...c } = cameraRef.current();
+      return c;
+    },
+  });
   const [scaleSlot, setScaleSlot] = useState<HTMLDivElement | null>(null);
   // What the map's own buttons on the right rail work with (map/MapButtons), once the map has made it.
   const [mapCtl, setMapCtl] = useState<MapControls>();
@@ -378,13 +373,16 @@ export function App() {
   }, [theme]);
   useEffect(() => saveCurrent(look), [look]);
   useEffect(() => saveTheme(theme), [theme]);
-  useEffect(() => onThemeElsewhere((theme) => set({ theme })), []);
-  useEffect(() => onViewsElsewhere(setViews), []);
-  useEffect(() => saveViews(views), [views]);
+  useEffect(() => onThemeElsewhere(setTheme), []);
   useSyncing(online && !pack);
   const hearts = useHearts();
   const shared = useShared(online && !pack);
   const { email } = useAccount();
+  /** With only those picked: the routes the user gave a heart. */
+  const hearted = useMemo(
+    () => (look.heartedRoutes && email ? hearts.map((h) => h.id) : undefined),
+    [look.heartedRoutes, email, hearts],
+  );
   const me = useOwn(online && !pack),
     newBadge = useNewBadge(online && !pack);
   const sharingHere = useSharingHere(online && !pack);
@@ -405,7 +403,7 @@ export function App() {
   useEffect(() => saveRail(rail), [rail]);
   /**
    * Show a picked point or route: in the side panel, and its graphs under the timeline. On a phone the card goes into
-   * the bottom sheet instead (docs/PLAN-phone-sheet.md), which comes up to show it; the side panel and map layers panel close.
+   * the bottom sheet instead (docs/PLAN-phone-sheet.md), which comes up to show it; the side panel closes.
    */
   const show = (t: SideTab) => {
     setTab(t);
@@ -464,11 +462,11 @@ export function App() {
     );
     placePhoto(near && near.off <= finger ? near.at : p);
   };
-  const sharedCopy = shared?.find((s) => s.origin === savedRoute?.id || `user:${s.id}` === ready?.id);
+  const sharedCopy = shared?.find((s) => s.origin === savedRoute?.id || sharedId(s.id) === ready?.id);
   const updateRoute = (r: Route) =>
     savedRoute ? setRoutes((rs) => rs.map((x) => (x.id === r.id ? r : x))) : setDraft(r);
   /** New points for the open route, with the ones before kept for Undo. */
-  const changePoints = (points: LatLon[]) => {
+  const changePoints = (points: RoutePoint[]) => {
     if (!route) return;
     setPointsBefore((was) => [...was, route.points]);
     updateRoute({ ...route, points });
@@ -501,6 +499,8 @@ export function App() {
   const startTrail = () => setTrail(route ? [{ tab: 'route', name: route.name }] : []);
   /** A tab of the rail. */
   const pickTab = (t: SideTab) => {
+    // The routes' button goes back to what is open there.
+    if (t === 'routes' && (route || library || person)) t = 'route';
     if (t === 'route') setTrail([]);
     else startTrail();
     setTab(t);
@@ -530,7 +530,7 @@ export function App() {
     if (sideOpen && sideTab === 'wind')
       return setWindSetup({ ...DEFAULT_WIND_SETUP, ...windSetup, lat: p.lat, lon: p.lon });
     if (route && editing && tab === 'route') {
-      closeMap();
+      closeMenu();
       return changePoints([...route.points, p]);
     }
     if (closeOnTap()) return;
@@ -538,12 +538,6 @@ export function App() {
     setStationId(undefined);
     startTrail();
     show('point');
-  };
-
-  const applyView = (v: SavedView) => {
-    const { camera: c, ...rest } = v.state;
-    setLook(rest);
-    if (c) setCamera({ ...c, key: `${v.id}/${Date.now()}` });
   };
 
   useEffect(() => {
@@ -592,7 +586,11 @@ export function App() {
     return [...out.values()];
   }, [manifest, bundle, packWeather]);
   const autoModel = pickSource('weather', mapAt, (id) => models.some((m) => m.id === id))?.id;
-  const modelId = look.modelId === AUTO_MODEL ? (autoModel ?? models[0]?.id ?? '') : look.modelId;
+  // A layer that model doesn't have comes from one that does.
+  const autoGrid = bundle?.weather.find((g) => g.model.id === autoModel);
+  const otherModel =
+    field && autoGrid && lacks(autoGrid, field) ? bundle?.weather.find((g) => !lacks(g, field))?.model.id : undefined;
+  const modelId = look.modelId === AUTO_MODEL ? (otherModel ?? autoModel ?? models[0]?.id ?? '') : look.modelId;
   const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
 
   // Wind aloft in 3D: over 3D terrain, with the wind direction on.
@@ -863,7 +861,8 @@ export function App() {
       b = bundle?.area.bbox;
     return !cc || !b || (cc[0] >= b.west && cc[0] <= b.east && cc[1] >= b.south && cc[1] <= b.north);
   })();
-  const aloftGrid = aloftTiles ?? (camIn && grid?.aloft ? grid : undefined);
+  // Offline too, another model's where the one in use has none.
+  const aloftGrid = aloftTiles ?? (camIn ? (grid?.aloft ? grid : bundle?.weather.find((g) => g.aloft)) : undefined);
   // The 3D columns stand on the ground arrows' cells, so each ground arrow lifts into its own column.
   const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn, wind);
   // The altitude slider fades in when wind aloft comes on, and out when it goes.
@@ -951,7 +950,7 @@ export function App() {
     }
     if (k === 'Escape') {
       if (details) setDetails(false);
-      else if (menuOpen) closeMap();
+      else if (menuOpen || (sideOpen && sideTab === 'routes')) setSideOpen(false);
       else if (placing) setPlacing(undefined);
       else if (editing && tab === 'route') setEditing(false);
       else if (!narrow && (tab === 'point' || tab === 'route' || tab === 'obs' || tab === 'station')) closeCard();
@@ -978,11 +977,9 @@ export function App() {
         ({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's'],
       );
     else if ((k === 'b' || k === 'B') && bundle && !pack) {
-      const all = basemapsFor(view ?? bundle.area.bbox),
-        i = all.findIndex((b) => b.id === look.basemap);
-      set({ basemap: all[(i + 1) % all.length].id });
+      set({ basemap: basemap(look.basemap).kind === 'topo' ? 'satellite' : 'topo' });
     } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
-    else if (k === 'l' || k === 'L') toggleMap();
+    else if (k === 'l' || k === 'L') toggleMenu();
     else if (k === 'p' || k === 'P') setSideOpen(!sideOpen);
     else if (k === 'f' || k === 'F') setFooter(footer === 'min' ? 'max' : 'min');
     else if (k === '?' || k === 'h' || k === 'H') openSettings('help');
@@ -1041,18 +1038,11 @@ export function App() {
 
   const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
 
-  // What the chosen model can't show: greyed options, with the reason and a model that can (a click switches to it).
   const modelName = (id: string) =>
     models.find((m) => m.id === id)?.name ?? bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
-  const missing = (id: WeatherLayerId): { why: string; fix?: string } | undefined => {
-    const vars = isGridField(id) ? [FIELDS[id].hourly, FIELDS[id].second?.hourly].filter((v) => !!v) : [];
-    const lacks = (g: typeof grid) => vars.some((v) => !g.values[v!]);
-    if (!lacks(grid)) return undefined;
-    return {
-      why: `${grid.model.name} has no ${FIELD_SYMBOLS[id].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`,
-      fix: bundle.weather.find((g) => !lacks(g))?.model.id,
-    };
-  };
+  // Why a layer can't be shown (greyed): no model we have holds it. When only Auto's lacks it, another is used (modelId).
+  const missing = (id: WeatherLayerId): string | undefined =>
+    bundle.weather.some((g) => !lacks(g, id)) ? undefined : `No forecast here has ${FIELD_SYMBOLS[id].label}`;
   const cc = liveCamera?.center,
     b0 = bundle.area.bbox;
   const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
@@ -1060,25 +1050,22 @@ export function App() {
   const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
   // The national tiles hold the next two days (ALOFT_HOURS).
   const aloftEnds = aloftTiles?.times.length ? Date.parse(aloftTiles.times[aloftTiles.times.length - 1]) : undefined;
-  const aloftMissing: { why: string; fix?: string } | undefined =
+  const aloftMissing: string | undefined =
     aloftEnds !== undefined && t > aloftEnds
-      ? { why: 'Wind aloft covers the next two days' }
+      ? 'Wind aloft covers the next two days'
       : aloftGrid
         ? undefined
         : aloftLevel !== undefined
           ? aloftLevel > ALOFT_COARSEST
-            ? { why: 'Zoom in to a region to see wind aloft' }
+            ? 'Zoom in to a region to see wind aloft'
             : aloftLoading
-              ? { why: 'Loading wind aloft…' }
+              ? 'Loading wind aloft…'
               : undefined
           : !inArea
-            ? { why: `Wind aloft offline is only in ${bundle.area.name}` }
-            : !grid.aloft
-              ? { why: `${grid.model.name} has no wind aloft`, fix: bundle.weather.find((g) => g.aloft)?.model.id }
-              : undefined;
+            ? `Wind aloft offline is only in ${bundle.area.name}`
+            : 'No forecast here has wind aloft';
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon,
-    ObsIcon = OVERLAY_SYMBOLS.observations.icon,
-    WindIcon = OVERLAY_SYMBOLS.arrows.icon;
+    ObsIcon = OVERLAY_SYMBOLS.observations.icon;
 
   const openObs = (o: Observation) => {
     setObs(o);
@@ -1177,6 +1164,18 @@ export function App() {
     openRoute(found.length === 1 ? openId(found[0]) : undefined, found);
     show('route');
   };
+  /** From the point card; that is where Back goes. */
+  const openNearRoute = (id: string, found?: LibraryRoute[]) => {
+    openRoute(id, found);
+    show('route');
+    fromCard();
+  };
+  /** A new one of the user's. */
+  const addRoute = (r: Route, edit: boolean) => {
+    setRoutes([...routes, r]);
+    openRoute(r.id, undefined, edit);
+    show('route');
+  };
   /** Everything somebody shares; `from`: the open route, to go back to. */
   const openPerson = (id: string, from?: { id: string; library?: LibraryRoute[] }) => {
     openRoute(undefined, undefined, false, { id, from });
@@ -1229,16 +1228,19 @@ export function App() {
     );
   // On a phone the picked things live in the bottom sheet, so the rail keeps only the panel's own tabs.
   const atStation = station && pick?.lat === station.position.lat && pick.lon === station.position.lon;
+  const routesPinned = rail.includes('overlay:routes');
   const available = new Set<SideTab>([
     'layers',
-    'map',
+    // Pinned there, or while it is open or something of it is, as with a picked point.
+    ...(routesPinned || (sideOpen && sideTab === 'routes') || (!narrow && (route || library || person))
+      ? ['routes' as const]
+      : []),
     ...(windOn ? ['wind' as const] : []),
     ...(narrow
       ? []
       : [
           // A station's own spot is not a point the user picked: its card has the forecast there.
           ...(pick && !atStation ? ['point' as const] : []),
-          ...(route || library ? ['route' as const] : []),
           ...(obs && insight ? ['obs' as const] : []),
           ...(station ? ['station' as const] : []),
         ]),
@@ -1277,6 +1279,8 @@ export function App() {
       if (FIELD_SYMBOLS[id as WeatherLayerId]) run.push(id as WeatherLayerId);
       continue;
     }
+    // Not a switch: its button opens the routes menu, among the tabs.
+    if (id === 'routes') continue;
     flush();
     const sym = OVERLAY_SYMBOLS[id as keyof typeof OVERLAY_SYMBOLS];
     if (!sym || (!insight && isAvalancheFeature(id))) continue;
@@ -1293,6 +1297,12 @@ export function App() {
   }
   flush();
 
+  /** The routes menu: on a phone in the side panel, while an open route is in the sheet. */
+  const showRoutesMenu = () => {
+    if (narrow) setPhoneSide('routes');
+    else setTab('routes');
+    setSideOpen(true);
+  };
   const layersBody = (
     <>
       <header>
@@ -1305,11 +1315,20 @@ export function App() {
             data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
           </div>
         </div>
+        <ViewBar views={views} />
       </header>
+
+      <BaseMapPanel
+        area={view ?? bundle.area.bbox}
+        state={look}
+        onChange={set}
+        packMode={!!pack}
+        onAdvanced={() => openSettings('maps')}
+      />
 
       <Section id="weather" title="Weather layers">
         {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
-        <div className="ibar">
+        <div className="ibar weather-row">
           <Segmented
             className="icons"
             label="Weather layer"
@@ -1320,6 +1339,13 @@ export function App() {
               const g = WEATHER_GROUPS.find((w) => w.id === (id ?? groupNow?.id));
               if (g) pickGroup(g);
             }}
+          />
+          {/* Not one of them: it shows on top of any. */}
+          <Button
+            icon={OVERLAY_SYMBOLS.arrows.icon}
+            on={layers.arrows}
+            label={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
+            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}
           />
         </div>
         {groupNow && (groupNow.options.length > 1 || groupNow.id === 'wind') && (
@@ -1339,15 +1365,11 @@ export function App() {
                       <span>{o.short}</span>
                     </>
                   ),
-                  title: na ? `${na.why}${na.fix ? `: click to switch to ${modelName(na.fix)}` : ''}` : label,
+                  title: na ?? label,
                 };
               })}
               onPick={(id) => {
-                if (!id) return;
-                const na = missing(id);
-                if (na && !na.fix) return;
-                if (na?.fix) setModelId(na.fix);
-                setField(id);
+                if (id && !missing(id)) setField(id);
               }}
             />
             {groupNow.id === 'wind' &&
@@ -1360,16 +1382,11 @@ export function App() {
                     <Button
                       on={on}
                       className={na ? 'na' : ''}
-                      label={
-                        na
-                          ? `${na.why}${na.fix && !on ? `: click to switch to ${modelName(na.fix)}` : ''}`
-                          : 'Wind aloft in 3D: arrows at several altitudes over the 3D terrain, never below the ground, with a slider for the altitude band'
-                      }
+                      label={na ?? 'Wind aloft in 3D: arrows at several altitudes, with a slider for which'}
                       onClick={() => {
                         if (on) return set({ wind3d: { ...look.wind3d, on: false } });
-                        if (na && !na.fix) return;
+                        if (na) return;
                         set({
-                          ...(na?.fix ? { modelId: na.fix } : {}),
                           wind3d: { ...look.wind3d, on: true },
                           layers: { ...look.layers, arrows: true, terrain3d: true },
                         });
@@ -1383,7 +1400,7 @@ export function App() {
               })()}
           </div>
         )}
-        {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing.why}</p>}
+        {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing}</p>}
         {groupNow?.id === 'wind' && look.wind3d.on && !aloftMissing && aloftView && aloftModel !== tileModel && (
           <p className="hint">
             Wind aloft from {modelName(aloftModel)} ({modelName(tileModel)} has none)
@@ -1439,16 +1456,7 @@ export function App() {
             Whitelark’s estimate on the real terrain <InfoTip>{estimator.note}</InfoTip>
           </p>
         )}
-        {field === 'uv' && (
-          <p className="hint">
-            The day’s highest, higher on snow and high up{' '}
-            <InfoTip>
-              The day’s highest UV index from the model (NOAA GFS, about 25 km), at its own ground, without snow. Snow
-              reflects up to about 80 % of UV, and UV rises about 10 % per 1000 m, so on a snowy summit the dose can be
-              well above what the map shows. Nothing is drawn under 1.
-            </InfoTip>
-          </p>
-        )}
+        {field === 'uv' && <p className="hint">The day’s highest. The real dose is higher on snow and high up.</p>}
         {radarOn && (
           <p className="hint">
             {radar.error
@@ -1460,68 +1468,25 @@ export function App() {
                   : 'Radar covers the last 2 hours only: move the time slider to now.'}
           </p>
         )}
-        <div className="weather-settings">
-          <Chip
-            on={layers.arrows}
-            title={`${OVERLAY_SYMBOLS.arrows.label} (W). Drawn as ${look.windStyle}: change in settings`}
-            onClick={() => set({ layers: { ...look.layers, arrows: !layers.arrows } })}
-          >
-            <WindIcon size={14} /> wind direction
-          </Chip>
-          <div className="row">
-            <TbCloudComputing size={18} title="Forecast model" />
-            <select
-              value={look.modelId === AUTO_MODEL ? AUTO_MODEL : modelId}
-              onChange={(e) => setModelId(e.target.value)}
-              title="Forecast model. Auto: the best model for where the map is"
-            >
-              <option value={AUTO_MODEL}>
-                Auto · {models.find((m) => m.id === autoModel)?.name ?? grid.model.name} here
-              </option>
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                  {m.resolutionKm ? ` · ${m.resolutionKm} km` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
       </Section>
 
-      <RoutesPanel
-        routes={routes}
-        activeId={routeId}
-        onSelect={(id) => {
-          openRoute(id);
-          show('route');
-        }}
-        onAdd={(r, edit) => {
-          setRoutes([...routes, r]);
-          openRoute(r.id, undefined, edit);
-          show('route');
-        }}
-        shared={shared}
-        onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me?.person }))}
-        hearts={hearts}
-        online={online && !pack}
-        onHeart={(h) => {
-          const r = heartedRoute(h);
-          openRoute(openId(r), [r]);
-          show('route');
-          if (h.at) goTo(h.at);
-        }}
-      />
+      <FeaturesPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
 
-      <ViewsPanel
+      <FeatureChoices
         state={look}
-        views={views}
-        onViews={setViews}
-        onApply={applyView}
-        current={() => {
-          const { bounds: _, ...c } = cameraRef.current?.() ?? ({} as Camera);
-          return { ...look, camera: cameraRef.current ? c : undefined };
-        }}
+        onChange={set}
+        packMode={!!pack}
+        onRoutes={showRoutesMenu}
+        shared={sharingHere}
+        hearts={email ? hearts.length : undefined}
+        forecast={
+          insight && centreRegion
+            ? (() => {
+                const f = forecasts.find((x) => x.regionId === centreRegion.id);
+                return f && { region: centreRegion.name, problems: f.problems };
+              })()
+            : undefined
+        }
       />
 
       {insight && (
@@ -1578,6 +1543,31 @@ export function App() {
     </>
   );
 
+  /** From an open route, or a list of them, to the menu. */
+  const toRoutes =
+    look.layers.routes || routesPinned ? { label: 'Back to all routes', onClick: showRoutesMenu } : undefined;
+  const routesBody = (
+    <RoutesPanel
+      routes={routes}
+      activeId={routeId}
+      onSelect={(id) => {
+        if (id !== routeId) openRoute(id);
+        show('route');
+      }}
+      onAdd={addRoute}
+      shared={shared}
+      onShared={(s) => openShared(sharedAsLibrary(s, { ...getAccount().profile, id: me?.person }))}
+      hearts={hearts}
+      online={online && !pack}
+      onHeart={(h) => {
+        const r = heartedRoute(h);
+        openRoute(openId(r), [r]);
+        show('route');
+        if (h.at) goTo(h.at);
+      }}
+    />
+  );
+
   const windPanel = (
     <WindModelPanel
       setup={windSetup}
@@ -1608,7 +1598,7 @@ export function App() {
       onUndo={pointsBefore.length ? undoPoints : undefined}
       unsaved={
         ready && {
-          state: opened ? 'ready' : whole.isError ? (whole.error instanceof NotShared ? 'gone' : 'failed') : 'loading',
+          state: opened ? 'ready' : whole.isError ? (whole.error instanceof RouteGone ? 'gone' : 'failed') : 'loading',
           leftOut: opened?.gap ? 'gap' : opened?.rest.length ? 'branches' : undefined,
           gpx: opened && r.points === opened.route.points ? () => libraryGpx(opened.whole) : undefined,
           onSave: () => saveRoute(),
@@ -1619,7 +1609,10 @@ export function App() {
           ? { label: 'Back to the person’s routes', onClick: () => openPerson(person.id) }
           : library && library.length > 1
             ? { label: 'Back to the routes here', onClick: () => openRoute(undefined, library) }
-            : undefined
+            : // From the point card's list. An open route is never its own way back.
+              backTo && backTo.tab !== 'route'
+              ? back
+              : toRoutes
       }
       editing={editing}
       onEditing={(on) => {
@@ -1665,7 +1658,7 @@ export function App() {
             : undefined
       }
       report={
-        ready?.credit.source === SHARED_SOURCE && !sharedCopy && online && !pack
+        ready && !isOfficial(ready.credit) && !sharedCopy && online && !pack
           ? {
               onToggle: () => setReporting(!reporting),
               form: reporting && (
@@ -1700,13 +1693,18 @@ export function App() {
       onDelete={() => {
         setRoutes(routes.filter((x) => x.id !== r.id));
         openRoute(undefined);
-        setTab('layers');
+        setTab(narrow || !look.layers.routes ? 'layers' : 'routes');
       }}
       onPerson={sharingHere ? (id) => openPerson(id, { id: r.id, library }) : undefined}
       onClose={closeCard}
       pages={pages}
     />
   );
+  /** A new route from the picked point: in its card's head, on a phone at the end of the time row. */
+  const drawHere =
+    pointTab && look.layers.routes
+      ? () => addRoute({ ...newRoute(routes.length + 1), points: [{ lat: pick.lat, lon: pick.lon }] }, true)
+      : undefined;
   const pointCard = (p: NonNullable<typeof pick>, pages?: React.ComponentProps<typeof PointCard>['pages']) => (
     <PointCard
       back={back}
@@ -1721,35 +1719,25 @@ export function App() {
       observations={insight ? bundle.observations : undefined}
       onObservation={openNearObs}
       stations={nearStations(p, terrain?.elevation)}
+      routes={
+        look.layers.routes && (
+          <NearbyRoutes
+            target={p}
+            routes={routes}
+            kinds={look.routeKinds}
+            months={look.routeMonths}
+            shared={look.sharedRoutes && sharingHere}
+            hearted={hearted}
+            online={online && !pack}
+            onRoute={(r) => openNearRoute(r.id)}
+            onReady={(r) => openNearRoute(r.id, [r])}
+          />
+        )
+      }
+      onDraw={drawHere}
       terrainFilter={look.layers.filter ? look.terrainFilter : undefined}
       pages={pages}
     />
-  );
-  // The map layers tab: base maps, map features, opacity and colour.
-  const mapLayersBody = (
-    <>
-      <header>
-        <TbStack2 size={16} />
-        <b>Map layers</b>
-      </header>
-      <div className="map-layers">
-        <LayerPanel
-          area={view ?? bundle.area.bbox}
-          state={look}
-          onChange={set}
-          packMode={!!pack}
-          sharing={sharingHere}
-          forecast={
-            insight && centreRegion
-              ? (() => {
-                  const f = forecasts.find((x) => x.regionId === centreRegion.id);
-                  return f && { region: centreRegion.name, problems: f.problems };
-                })()
-              : undefined
-          }
-        />
-      </div>
-    </>
   );
   const body = stationTab ? (
     <StationCard
@@ -1771,10 +1759,12 @@ export function App() {
       id={personTab.id}
       own={personTab.id === me?.person ? me.standing : undefined}
       back={
-        personTab.from && {
-          label: 'Back to the route',
-          onClick: () => openRoute(personTab.from!.id, personTab.from!.library),
-        }
+        personTab.from
+          ? {
+              label: 'Back to the route',
+              onClick: () => openRoute(personTab.from!.id, personTab.from!.library),
+            }
+          : toRoutes
       }
       onPick={(r, by) => {
         const found = personRouteAsLibrary(r, by);
@@ -1784,13 +1774,15 @@ export function App() {
       onClose={closeCard}
     />
   ) : listTab ? (
-    <RouteList routes={listTab} onPick={(r) => openRoute(openId(r), listTab)} onClose={closeCard} />
+    <RouteList routes={listTab} back={toRoutes} onPick={(r) => openRoute(openId(r), listTab)} onClose={closeCard} />
   ) : tab === 'wind' ? (
     windPanel
   ) : routeTab ? (
     routeCard(route)
   ) : pointTab ? (
     pointCard(pick)
+  ) : tab === 'routes' ? (
+    routesBody
   ) : (
     layersBody
   );
@@ -1990,6 +1982,7 @@ export function App() {
         routeKinds={look.routeKinds}
         routeMonths={look.routeMonths}
         sharedRoutes={look.sharedRoutes && sharingHere}
+        heartedRoutes={hearted}
         online={online}
         libraryId={ready?.id}
         onLibraryRoutes={openLibrary}
@@ -2006,10 +1999,10 @@ export function App() {
           tab={sideTab}
           pins={pins}
           available={available}
-          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'map' ? x : 'layers') : pickTab}
+          onTab={narrow ? (x) => setPhoneSide(x === 'wind' || x === 'routes' ? x : 'layers') : pickTab}
         >
           <Guard part="side panel" resetOn={sideTab}>
-            {sideTab === 'map' ? mapLayersBody : narrow ? (phoneSide === 'wind' ? windPanel : layersBody) : body}
+            {narrow ? (phoneSide === 'wind' ? windPanel : phoneSide === 'routes' ? routesBody : layersBody) : body}
           </Guard>
         </SidePanel>
 
@@ -2103,6 +2096,7 @@ export function App() {
               onPlay={setPlaying}
               compact={compact}
               badge={pickDanger}
+              action={narrow && drawHere && <Button small icon={TbRoute} label="Draw route" onClick={drawHere} />}
               step={sunFine ? SUN_STEP : undefined}
               paced={sunFine}
               sun={sunAlong}
@@ -2132,8 +2126,6 @@ export function App() {
             onTheme={setTheme}
             windStyle={look.windStyle}
             onWindStyle={(windStyle) => set({ windStyle })}
-            wind3d={look.wind3d.on}
-            onWind3d={(on) => set({ wind3d: { ...look.wind3d, on } })}
             avalanche={look.avalanche}
             onAvalanche={(avalanche) => set(avalanche ? { avalanche, history: true } : { avalanche })}
             history={look.history}
@@ -2148,6 +2140,7 @@ export function App() {
               setSettings(undefined);
               openPerson(id);
             }}
+            map={{ state: look, onChange: set, packMode: !!pack }}
             legend={legend}
           />
         </Guard>

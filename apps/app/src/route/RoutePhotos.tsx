@@ -96,10 +96,7 @@ export function RoutePhotos({
       <h3>
         Photos
         <InfoTip label="About photos">
-          <p>
-            A photo that says where it was taken is put there on the route. Many phones leave that out: then you place
-            it yourself.
-          </p>
+          <p>A photo that says where it was taken is put there on the route. Else you place it yourself.</p>
           <p>On an iPhone, pick from the library, with “Location” on under “Options”.</p>
           <p>
             {synced

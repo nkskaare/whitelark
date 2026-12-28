@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceToLine, nearbyObservations } from '../src/nearby';
+import { distanceToLine, nearbyObservations, nearbyRoutes } from '../src/nearby';
 import type { Observation } from '../src/domain';
+import type { LibraryRoute } from '../src/routeLibrary';
+import { MUNTER_SKI, type Route } from '../src/route';
 
 const NOW = Date.parse('2026-12-08T12:00:00Z');
 const o = (id: string, lat: number, lon: number, hoursAgo: number): Observation => ({
@@ -54,4 +56,46 @@ test('route: distance to the nearest leg, and how far along', () => {
     ['beside km 4'],
   );
   assert.ok(Math.abs(r[0].alongM! - 4000) < 10);
+});
+
+test('routes: the nearest first, a saved copy once, a route in parts by its nearest part', () => {
+  const line = (km: number) => [
+    { lat: 61.5 + km * KM_LAT, lon: 8.4 },
+    { lat: 61.5 + km * KM_LAT, lon: 8.6 },
+  ];
+  const credit = (sourceId: string) => ({ source: 's', sourceId, author: undefined }) as LibraryRoute['credit'];
+  const ready = (id: string, km: number, partial?: true): LibraryRoute => ({
+    id: `s:${id}`,
+    lines: [line(km)],
+    partial,
+    meta: { activities: ['hike'] },
+    credit: credit(id),
+  });
+  const own = (id: string, points: Route['points'], from?: Route['from']): Route => ({
+    id,
+    name: id,
+    points,
+    pace: MUNTER_SKI,
+    from,
+  });
+  const r = nearbyRoutes(
+    [own('mine', line(2)), own('copy', line(1), credit('copied')), own('empty', []), own('one point', [HERE])],
+    [ready('copied', 1), ready('parts', 4, true), ready('parts', 3, true), ready('parts', 4.5, true), ready('far', 6)],
+    HERE,
+  );
+  assert.deepEqual(
+    r.map((n) => [n.mine?.id ?? n.found?.id, Math.round(n.distanceM / 100) / 10]),
+    [
+      ['one point', 0],
+      ['copy', 1],
+      ['mine', 2],
+      ['s:parts', 3],
+    ],
+  );
+  // Many ready-made ones nearer don't push out the user's own.
+  const few = nearbyRoutes([own('mine', line(2))], [ready('a', 1), ready('b', 1.5)], HERE, { limit: 1 });
+  assert.deepEqual(
+    few.map((n) => n.mine?.id ?? n.found?.id),
+    ['s:a', 'mine'],
+  );
 });

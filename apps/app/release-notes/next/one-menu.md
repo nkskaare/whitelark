@@ -1,0 +1,11 @@
+- One menu instead of two: views, weather, base map, map features and the avalanche forecast are together under the layers button (L).
+- Views are at the top of the menu, then the map, the weather and the map features. What you change is marked with a * on the view until you save it, save it as a new view or undo it. The changes stay there when you look at another view.
+- Built-in views can be changed too, and reset to how they came.
+- Autosave for a view: hold Save on a phone, or open the small menu beside it.
+- A view no longer moves the map or changes the theme. To have it go to a place, pick "Go to this place" in its menu.
+- Routes show on the map from the start for new users.
+- Two base maps: Topo and Satellite, each with the best map of every country. Grey is now a colour of the topo map, under Advanced. Picking a single provider's map, and Switzerland's winter map, are gone for now.
+- The weather model is always the best one for where the map is. Wind direction is a button beside the weather layers.
+- There is always one view picked. New users start in "View 1", which is theirs to change and save.
+- The terrain filter's rules are a section of their own under the weather layers that you can fold away, there while the filter is on.
+- "Advanced" beside the base maps opens Maps in the settings: the base map's colour, how strongly each layer shows, and which map each country has. The map stays in sight while you change it.

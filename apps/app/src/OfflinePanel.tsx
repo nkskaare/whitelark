@@ -314,9 +314,7 @@ export function OfflinePanel({
           <div className="row">
             <b>New offline area</b>
             <InfoTip>
-              Drag the corners of the box on the map to change it, and its middle to move it. The device downloads the
-              map as you see it, the terrain, and the latest forecast for the box. Nothing outside the box works
-              offline.
+              Drag the box’s corners to change it, its middle to move it. Nothing outside it works offline.
             </InfoTip>
             <Button icon={TbX} small label="Cancel" onClick={() => onBox(undefined)} />
           </div>

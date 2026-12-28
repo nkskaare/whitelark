@@ -1,13 +1,14 @@
 // Norway's topo map drawn by us from Kartverket's open data (N50, contour lines made from its 1 m terrain model, marked
 // winter routes), as vector tiles we build and host (pipeline/packs/build_kartverket_map.py, docs/PLAN-norway-map.md).
-// Not in Auto yet: picked by name. Kartverket's own tiles (kartverket.ts) stay the map of Norway, and what offline packs hold.
+// Kartverket's own tiles (kartverket.ts) lie under it: they show on Svalbard and Jan Mayen, and where our tile set is
+// missing, and are what offline packs hold.
 import type { MapSource } from '../types';
 import { NORWAY_DRAWN } from './outline';
 
 export class KartverketData implements MapSource {
   readonly id = 'kartverket-n50';
-  readonly name = 'Kartverket, drawn by us';
-  readonly provider = { name: 'Kartverket, drawn by Whitelark', url: 'https://www.kartverket.no' };
+  readonly name = 'Kartverket (vector)';
+  readonly provider = { name: 'Whitelark, based on data from Kartverket', url: 'https://www.kartverket.no' };
   readonly attribution = '© Kartverket (CC BY 4.0)';
   readonly terms = {
     licence: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
@@ -18,11 +19,10 @@ export class KartverketData implements MapSource {
   readonly outline = NORWAY_DRAWN;
   // Takes the slivers between the outlines. It covers nothing of the neighbours': its ground ends at the exact border.
   readonly growKm = 1;
-  readonly auto = false;
   readonly hillshade = true;
   readonly variants: MapSource['variants'] = {
     topo: { tiles: { tileset: 'kartverket-n50', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },
   };
   readonly under = ['kartverket'];
-  readonly note = "Norway's topo map, drawn by us from Kartverket's 1:50,000 data and laser-scanned terrain";
+  readonly note = 'Vector map based on data from Kartverket';
 }

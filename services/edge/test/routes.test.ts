@@ -72,6 +72,7 @@ test('routes people share are the accounts Worker’s, asked with nothing about 
     ACCOUNTS = {
       fetch: async (r: Request) => {
         seen.push(r);
+        if (r.url.endsWith('/down')) return Response.json({}, { status: 500 });
         return r.url.endsWith('/gone')
           ? Response.json({}, { status: 404 })
           : Response.json({ routes: [] }, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=240' } });
@@ -81,8 +82,14 @@ test('routes people share are the accounts Worker’s, asked with nothing about 
   const ask = (path: string, env: object = { ACCOUNTS }) => app.request(`/api/routes/user${path}`, { headers }, env);
   const res = await ask('/11/1/2');
   assert.deepEqual([res.status, res.headers.get('Cache-Control')], [200, 'public, max-age=60, s-maxage=240']);
+  assert.deepEqual(
+    [await res.json(), seen.map((r) => new URL(r.url).pathname)],
+    [{ routes: [] }, ['/api/routes/user/11/1/2']],
+  );
   assert.doesNotMatch(JSON.stringify([...seen[0].headers]), /secret|192\.0\.2\.9/);
   assert.equal((await ask('/route/gone')).status, 404);
+  assert.equal((await ask('/route/down')).status, 502);
+  assert.equal((await ask('/person/gone')).status, 404);
   const asked = seen.length;
   assert.equal((await ask('/11/1/2?again=1')).status, 404);
   assert.equal(seen.length, asked, 'not a second address for the same answer');

@@ -13,3 +13,10 @@
     border: var(--bw) solid var(--line);
   }
 }
+.ib.small.draw-route {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 5px;
+  padding: 0 8px;
+  white-space: nowrap;
+}

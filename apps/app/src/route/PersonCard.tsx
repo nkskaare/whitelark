@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { TbFlag, TbUser } from 'react-icons/tb';
 import type { OwnStanding, Person, PersonRoute } from '@whitelark/core';
 import { Avatar } from '../account/Avatar';
-import { NotShared, personQuery } from '../data/routes';
+import { RouteGone, personQuery } from '../data/routes';
 import { Button } from '../ui/Button';
 import { CardHead, type CardBack } from '../ui/CardHead';
 import { RouteLine } from '../ui/RouteKinds';
@@ -40,7 +40,7 @@ export function PersonCard({
       />
       {error && (
         <p className="hint" role="status">
-          {error instanceof NotShared ? 'No shared routes any more.' : 'Could not be loaded. Try again in a moment.'}
+          {error instanceof RouteGone ? 'No shared routes any more.' : 'Could not be loaded. Try again in a moment.'}
         </p>
       )}
       {!person && !error && <p className="hint">Loading…</p>}

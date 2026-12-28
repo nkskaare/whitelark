@@ -1,11 +1,11 @@
-// The route in the side panel: name, tools, stats, legs. Every route opens here: the user's own, and a ready-made one
+// The route in the side panel: name, tools, stats, points. Every route opens here: the user's own, and a ready-made one
 // tapped on the map (`unsaved`), which is theirs only once they save or edit it. The profile with the conditions along the way is drawn
 // under the timeline (RouteDrawer), where it gets the full width.
 // Editing its points happens on the map (map/routePoints.ts).
 import { CardHead, type CardBack } from '../ui/CardHead';
 import { Button } from '../ui/Button';
 import { InfoTip } from '../ui/InfoTip';
-import { SHARED_SOURCE, toGpx, type Observation, type Route } from '@whitelark/core';
+import { toGpx, withActivity, type Observation, type Route } from '@whitelark/core';
 import { NearbyObservations } from '../ui/NearbyObservations';
 import {
   TbArrowBackUp,
@@ -25,14 +25,14 @@ import {
 } from 'react-icons/tb';
 import type { RouteProfilePoint } from './profile';
 import { downloadGpx } from './store';
-import { clock, dayClock, hm, km, type RouteTiming } from './timing';
+import { dayClock, hm, km, type RouteTiming } from './timing';
+import { RoutePointsTable } from './RoutePointsTable';
 import { useRouteSun } from './routeSun';
 import { Section } from '../ui/Section';
 import { OVERLAY_SYMBOLS } from '../ui/symbols';
 import { RouteAbout } from './RouteAbout';
 import { RouteCredits } from './RouteCredits';
 import { RouteFacts } from './RouteFacts';
-import { SharedBy } from './SharedBy';
 import './RouteCard.css';
 /** More legs than this say nothing (a GPX track). A ready-made route shows none: its points are only the line's bends. */
 const MANY_LEGS = 40;
@@ -110,12 +110,13 @@ export function RouteCard({
   /** Phone: lay out as pages in the bottom sheet (docs/PLAN-sheet-pages.md): the route, its avalanche page, and what is along it. */
   pages?: (parts: { route: React.ReactNode; avalanche?: React.ReactNode; nearby?: React.ReactNode }) => React.ReactNode;
 }) {
-  const { stats, along, legs, legEnds, start } = timing;
+  const { stats, along, start, pauses } = timing;
   const set = (r: Partial<Route>) => onChange({ ...route, ...r });
   const ready = unsaved?.state === 'ready';
   const sun = useRouteSun(profile, along?.time);
+  // Not while its points are being changed: what is nearby is for reading a route.
   const nearby =
-    route.points.length > 0 && ((observations && onObservation) || stations) ? (
+    !editing && route.points.length > 0 && ((observations && onObservation) || stations) ? (
       <>
         {observations && onObservation && (
           <NearbyObservations observations={observations} target={route.points} onOpen={onObservation} />
@@ -229,11 +230,9 @@ export function RouteCard({
             <TbDeviceFloppy size={15} /> Save to my routes
           </button>
           <InfoTip label="What saving does">
-            <p>Keeps a copy among your routes, to rename and change. Its credit stays with it.</p>
-            <p>
-              Export GPX gives the source’s whole line, without heights. A saved copy’s GPX has heights and times too.
-            </p>
-            <p>Some sources draw a route from its end. If it runs the wrong way, “Reverse” turns it round.</p>
+            <p>Keeps a copy among your routes, to rename and change.</p>
+            <p>A saved copy’s GPX has heights and times too.</p>
+            <p>If it runs the wrong way, “Reverse” turns it round.</p>
           </InfoTip>
         </div>
       )}
@@ -246,7 +245,7 @@ export function RouteCard({
 
       {unsaved?.state === 'gone' && (
         <p className="hint" role="status">
-          This route is no longer shared.
+          This route is no longer available.
         </p>
       )}
 
@@ -276,12 +275,14 @@ export function RouteCard({
             <b>{stats.descent}</b>
             <span className="u">m</span>
           </div>
-          <div title={`Munter: ${route.pace.up} up, ${route.pace.down} down`}>
+          <div
+            title={`Munter: ${route.pace.up} up, ${route.pace.down} down${pauses ? `, and ${hm(pauses)} of pauses` : ''}`}
+          >
             <TbClock size={17} />
             <b>{hm(stats.hours)}</b>
           </div>
           {sun && (
-            <div title="In direct sun along the way, as you pass each place at the timed hour (terrain and the slope; cloud aside)">
+            <div title="In direct sun along the way, at the hour you pass, without clouds">
               <TbSun size={17} />
               <b>{hm(sun.sun)}</b>
             </div>
@@ -295,6 +296,12 @@ export function RouteCard({
         </div>
       )}
 
+      {/* What a source says of its route stays; the user's own is what they say it is. */}
+      {route.from ? (
+        route.meta && <RouteFacts meta={route.meta} />
+      ) : (
+        <RouteFacts meta={route.meta} onActivity={(a) => onChange(withActivity(route, a))} />
+      )}
       {!unsaved && (
         <RouteAbout
           key={`about-${route.id}`}
@@ -303,8 +310,6 @@ export function RouteCard({
         />
       )}
       {photos}
-
-      {route.meta && <RouteFacts meta={route.meta} />}
       {unsaved?.leftOut && (
         <p className="hint">
           {unsaved.leftOut === 'gap'
@@ -317,14 +322,14 @@ export function RouteCard({
           <p className="hint">
             A line on a map: snow, weather and avalanche danger decide whether it can be done today.
           </p>
-          {route.from.source === SHARED_SOURCE ? (
-            <SharedBy credit={route.from} onPerson={onPerson} />
-          ) : (
-            <RouteCredits credit={route.from} />
-          )}
+          <RouteCredits credit={route.from} onPerson={onPerson} />
         </>
       )}
 
+      {!route.from && route.points.length > 1 && route.points.length <= MANY_LEGS + 1 && (
+        <RoutePointsTable points={route.points} timing={timing} editing={editing} onPoints={onPoints} />
+      )}
+      {!pages && nearby}
       {!pages && avalanche && (
         <Section
           id="route-danger"
@@ -336,24 +341,6 @@ export function RouteCard({
         >
           {avalanche}
         </Section>
-      )}
-      {!pages && nearby}
-
-      {legs.length > 0 && !route.from && legs.length <= MANY_LEGS && (
-        <div className="legs">
-          {legs.map((l, i) => (
-            <div key={i} className="leg">
-              <span className="n">
-                {i === 0 ? 'S' : i}→{i === legs.length - 1 ? 'E' : i + 1}
-              </span>
-              <span>{km(l.distance)}</span>
-              <span>↑{l.ascent}</span>
-              <span>↓{l.descent}</span>
-              <span>{hm(l.hours)}</span>
-              <span className="at">{along && clock(along.time[legEnds[i + 1]])}</span>
-            </div>
-          ))}
-        </div>
       )}
     </div>
   );

@@ -146,7 +146,7 @@ test('names over imagery: every map we draw, offered and fetched only in its cou
     namesFor({ west: lon, east: lon + 0.1, south: lat, north: lat + 0.1 }).map((p) => p.id);
   assert.deepEqual(at(6.3, 44.9), ['ign-topo'], 'the Écrins');
   assert.deepEqual(at(13.5, 47.3), ['bev-topo'], 'Austria');
-  assert.deepEqual(at(8.3, 61.6), [], 'Jotunheimen');
+  assert.deepEqual(at(8.3, 61.6), ['kartverket-n50'], 'Jotunheimen');
   assert.deepEqual(at(8.0, 46.5), [], 'Switzerland, inside the box around Italy');
   const ign = NAME_LAYERS.find((l) => l.map.id === 'ign-topo')!;
   const place = (lon: number, lat: number) => {

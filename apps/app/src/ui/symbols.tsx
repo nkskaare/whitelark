@@ -3,7 +3,7 @@
 //   weather layers: change with the time slider (forecast fields, cloud base, radar, sun). One at a time, plus wind
 //                   direction on top. In the side panel, with the forecast model.
 //   map features:   the terrain and the season's state (slope, aspect, avalanche danger, observations, regions).
-//                   Any number at once. In the map-layers menu, with the base map.
+//                   Any number at once. In the menu, under the base map.
 import type { IconType } from 'react-icons';
 import {
   TbAlertTriangle,

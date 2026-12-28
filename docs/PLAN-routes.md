@@ -218,7 +218,7 @@ MapLibre's own line layers, so WebGL, in the map we have: no second canvas and n
 5. **Through the Worker, not straight from the app** (2026-12-23). Confirmed.
 6. **Swiss lines without information** are drawn thinner, since they are real variants on the official map, and open as
    "Unnamed route" (2026-12-23). Confirmed.
-7. **On at the start** in the built-in Touring view, with ski tours and snowshoeing, and in Trail running with trails;
+7. **On at the start** in the built-in Touring view, with ski tours and ski tracks (snowshoeing until 2026-12-28), and in Trail running with trails;
    off in the others (2026-12-23). Confirmed.
 8. **UT.no:** we don't read their service; the maintainer asks DNT (2026-12-23). Confirmed.
 9. **An overlay of line data, not tiles** (2026-12-23). Confirmed. See "How it is drawn".

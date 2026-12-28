@@ -1,7 +1,8 @@
 // What the source of a ready-made route says about it (its activity, season, grade, own numbers and text): on the route
 // card, for one just opened from the map and for a saved copy.
 import { TbAlertTriangle, TbCalendar, TbFlag, TbSignRight, TbTrack } from 'react-icons/tb';
-import { distanceM, routeSeason, type LatLon, type RouteMeta } from '@whitelark/core';
+import { distanceM, routeSeason, type Activity, type LatLon, type RouteMeta } from '@whitelark/core';
+import { ActivitySelect } from '../ui/ActivitySelect';
 import { ACTIVITY_SYMBOLS } from '../ui/activities';
 import { MONTHS } from '../ui/MonthBar';
 import { RouteLine } from '../ui/RouteKinds';
@@ -29,9 +30,11 @@ export const lengthM = (line: LatLon[]) => line.slice(1).reduce((sum, p, i) => s
 /** Longer text than this is folded away. */
 const LONG_TEXT = 220;
 
-export function RouteFacts({ meta }: { meta: RouteMeta }) {
-  const season = routeSeason(meta),
-    s = meta.stated;
+/** `onActivity`: one of the user's own, whose activity they pick. */
+export function RouteFacts({ meta, onActivity }: { meta?: RouteMeta; onActivity?: (a?: Activity) => void }) {
+  const activity = meta?.activities[0],
+    season = meta && routeSeason(meta),
+    s = meta?.stated;
   const stated = s && [
     s.ascent && `↑ ${Math.round(s.ascent)} m`,
     s.descent && `↓ ${Math.round(s.descent)} m`,
@@ -42,13 +45,18 @@ export function RouteFacts({ meta }: { meta: RouteMeta }) {
   const said = stated?.filter(Boolean).join(' · ');
   return (
     <div className="route-facts">
-      {meta.reported?.map((m) => (
+      {meta?.reported?.map((m) => (
         <b key={m}>
           <TbAlertTriangle size={14} /> Reported as {m}
         </b>
       ))}
       <span>
-        <RouteLine activity={meta.activities[0]} /> {ACTIVITY_SYMBOLS[meta.activities[0]].name}
+        {activity && <RouteLine activity={activity} />}{' '}
+        {onActivity ? (
+          <ActivitySelect none="Pick an activity" value={activity} onPick={onActivity} />
+        ) : (
+          activity && ACTIVITY_SYMBOLS[activity].name
+        )}
       </span>
       {season && (
         <span title={season.stated ? 'Season, from the source' : 'The usual season for this activity here'}>
@@ -56,18 +64,18 @@ export function RouteFacts({ meta }: { meta: RouteMeta }) {
           {!season.stated && ' (usual season)'}
         </span>
       )}
-      {meta.groomed !== undefined && (
+      {meta?.groomed !== undefined && (
         <span title="From the source; not whether it is groomed today">
           <TbTrack size={14} /> {meta.groomed ? 'Groomed in season' : 'Not groomed'}
         </span>
       )}
-      {meta.marked !== undefined && (
+      {meta?.marked !== undefined && (
         <span title="From the source">
           <TbSignRight size={14} /> {meta.marked ? 'Marked' : 'Not marked'}
         </span>
       )}
-      {meta.grade && <Grade grade={meta.grade} />}
-      {meta.target && (
+      {meta?.grade && <Grade grade={meta.grade} />}
+      {meta?.target && (
         <span title="Where it goes">
           <TbFlag size={14} /> {meta.target.name}
           {meta.target.elevation !== undefined && `, ${Math.round(meta.target.elevation)} m`}
@@ -78,7 +86,7 @@ export function RouteFacts({ meta }: { meta: RouteMeta }) {
           The source says: {said}
         </span>
       )}
-      {meta.description &&
+      {meta?.description &&
         (meta.description.length > LONG_TEXT ? (
           <details>
             <summary>About this route</summary>

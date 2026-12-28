@@ -4,10 +4,13 @@
 import type { LatLon } from './domain';
 import type { RouteCredit, RouteMeta } from './routeLibrary';
 
+/** `pause`: minutes stopped there. It counts between the start and the end only. */
+export type RoutePoint = LatLon & { pause?: number };
+
 export type Route = {
   id: string;
   name: string;
-  points: LatLon[];
+  points: RoutePoint[];
   /** Munter pace, see below. Per route: a group of beginners and a fast pair plan differently. */
   pace: Pace;
   /** The user's own words about it. What a source says of a ready-made one is in `meta`. */
@@ -68,11 +71,12 @@ export const MUNTER_SKI: Pace = { up: 4, down: 10 };
 /** Down on foot or snowshoes is slower than on skis. */
 export const MUNTER_FOOT: Pace = { up: 4, down: 6 };
 /**
- * Munter's method has no pace for bikes: these are our estimates. Up on a mountain bike is the middle of what 65
+ * Munter's method has no pace for bikes or running: these are our estimates. Up on a mountain bike is the middle of what 65
  * mountain bike and cycle routes in Tirol state (2026-12-23); the others are rounded guesses. Flat counts as up.
  */
 export const PACE_MTB: Pace = { up: 8, down: 15 };
 export const PACE_BIKE: Pace = { up: 12, down: 20 };
+export const PACE_RUN: Pace = { up: 8, down: 14 };
 
 export type ProfilePoint = RouteSample & { elevation: number };
 
@@ -90,6 +94,22 @@ export function munterHours(p: ProfilePoint[], pace: Pace): number[] {
     out.push(out[i - 1] + hours);
   }
   return out;
+}
+
+/** The pause at a point in hours: none at the start and the end, where it says nothing. */
+const pauseH = (points: RoutePoint[], i: number) => (i > 0 && i < points.length - 1 ? (points[i].pause ?? 0) / 60 : 0);
+
+/** All the pauses along a route, in hours. */
+export const pausesH = (points: RoutePoint[]) => points.reduce((sum, _, i) => sum + pauseH(points, i), 0);
+
+/** Hours of moving with the pauses put in: when each sample is reached, so a point's own pause counts from the next one on. */
+export function withPauses(p: ProfilePoint[], hours: number[], points: RoutePoint[]): number[] {
+  let rested = 0,
+    leg = 0;
+  return hours.map((h, i) => {
+    for (; leg < p[i].leg; leg++) rested += pauseH(points, leg + 1);
+    return h + rested;
+  });
 }
 
 export type RouteStats = {
@@ -195,9 +215,13 @@ function gpxAbout(way: string): string | undefined {
   }
 }
 
-/** Track, route or waypoints from a GPX file (first one found, in that order). Recorded tracks are simplified. */
-export function parseGpx(text: string): { name?: string; description?: string; points: LatLon[] } {
+/**
+ * Track, route or waypoints from a GPX file (first one found, in that order). Recorded tracks are simplified. `type`: what kind
+ * of trip it says it is, in the words of the program that wrote it; ours writes an activity.
+ */
+export function parseGpx(text: string): { name?: string; type?: string; description?: string; points: LatLon[] } {
   const name = unesc(text.match(/<name>\s*(?:<!\[CDATA\[)?([^<\]]*)/)?.[1]?.trim() ?? '') || undefined;
+  const type = unesc(text.match(/<type>\s*([^<]*?)\s*<\/type>/)?.[1] ?? '') || undefined;
   // Side branches in our own files are not part of the way.
   const way = text.replace(/<trk>[\s\S]*?<\/trk>/g, (t) => (t.includes(BESIDE) ? '' : t));
   const description = gpxAbout(way);
@@ -206,7 +230,12 @@ export function parseGpx(text: string): { name?: string; description?: string; p
       .map((m) => ({ lat: Number(attr(m[0], 'lat')), lon: Number(attr(m[0], 'lon')) }))
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
     if (pts.length)
-      return { name, ...(description && { description }), points: kind === 'trkpt' ? simplify(pts) : pts };
+      return {
+        name,
+        ...(type && { type }),
+        ...(description && { description }),
+        points: kind === 'trkpt' ? simplify(pts) : pts,
+      };
   }
   throw new Error('No track, route or waypoints in this GPX file');
 }

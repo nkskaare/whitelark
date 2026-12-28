@@ -32,7 +32,7 @@ To skip the disclaimer while developing, start with `VITE_DISCLAIMER=off pnpm de
   folder `<id>.conditions`; "Update weather" fetches the latest run. In pack mode every read of the conditions API answers
   from that folder (`setPackConditions` in `data/conditions.ts`): the map's weather and daily tiles, wind aloft, the
   avalanche parts, and the point card's cells, cut out of the pack's tiles as the service cuts them (core's
-  `cellsFor`). The model picker offers the pack's model only, and no stations show.
+  `cellsFor`). Auto takes the pack's model, and no stations show.
   The offline panel (`OfflinePanel.tsx`) makes one: "New offline area" draws a box over the map in sight
   (`map/packBox.ts`: corner handles to change it, the middle one to move it; on a phone the panel folds away), and
   shows the size at each detail level against the limit (core's `planPack`), the forecast model, the maps' credits,
@@ -68,8 +68,8 @@ The map fills the screen; the middle stays free.
 
 - **Two rails**, one component (`ui/Rail.tsx`, `docs/PLAN-rails.md`): columns of icons that always stay, float over
   the map, and never move.
-  - **Left** (`ui/SidePanel.tsx`): the panel's tabs (weather and data, map layers, the wind model, the picked point,
-    the route) and the layer buttons you pinned there. A tab opens the panel beside it.
+  - **Left** (`ui/SidePanel.tsx`): the panel's tabs (the menu, the routes, the wind model, the picked
+    point) and the layer buttons you pinned there. A tab opens the panel beside it.
     A card's × (or Esc) folds the whole panel away and lets go of what was picked. A card opened from another one (a
     station from a point's nearby list) has a Back button instead of its icon (`trail` in `App.tsx`). The phone's sheet
     has neither.
@@ -95,7 +95,7 @@ Shared parts: `ui/Rail.tsx`, `ui/Button.tsx` (`Button`, `ButtonGroup`, `Segmente
 bar). Each component has its CSS file next to it; `styles.css` is only the base. Plans: `docs/PLAN-rails.md`, `PLAN-sidebar.md`,
 `PLAN-mobile.md`, `PLAN-phone-sheet.md`, `PLAN-sheet-pages.md`, `PLAN-consolidate.md`, `PLAN-css-split.md`.
 
-**Time** is the main control. Past hours (hatched) show history and the snow model, future hours the chosen model. With
+**Time** is the main control. Past hours (hatched) show history and the snow model, future hours the best model for the place. With
 history on, now is in the middle of the track, and the past gets narrower and coarser with age: it stops at every hour
 for the last 2 days, every 3 hours to 7 days, every 6 hours before that (heavy lines mark the changes). Its ruler
 (`ui/TrackTicks.tsx`) has a line per day and shorter ones at 12, 6, 3 and 1 hours, as far as the track stops there and
@@ -133,10 +133,27 @@ How some of them work:
   (a ray marched towards the sun over ~75 m terrain), dimmed by cloud. While it is on, time moves in 10-minute
   steps, so play sweeps the shadows through the day. Settings → Advanced has a lighter model without shadows.
 - **Terrain filter** (E, `docs/PLAN-terrain-filter.md`): up to four rules of slope, aspect and height, each in its own
-  colour. **From the forecast** fills it with the avalanche problems at the map centre.
+  colour. **From the forecast** fills it with the avalanche problems at the map centre. While it is on, its rules are a
+  section of the menu that folds.
 - **Radar** is RainViewer's last 2 hours, online only (`packages/adapters/src/global/rainviewer.ts`).
 - **UV index** is the day's highest from GFS (the daily product `uv-daily`, per 9 km cell), in WHO's bands
-  (`docs/PLAN-uv.md`).
+  (`docs/PLAN-uv.md`). It is for the model's own ground without snow: snow reflects up to about 80 % of UV, and UV rises
+  about 10 % per 1000 m. Nothing is drawn under 1.
+
+What the help texts in the app leave out (they say what a thing is, not how it is made: AGENTS.md):
+
+- **Precipitation per hour:** where snow and rain both fall, the larger in water shows. Further out the model gives 3-hour totals,
+  shown per hour. Rain or snow is the model's own call at its ground height (MET Nordic: split at 0 °C).
+- **Terrain in cloud:** the lowest layer with cloud cover over 50 % on the pressure levels, which are 500–1500 m apart.
+- **The snow line's margin** of 300 m is a rule of thumb; in reality it is 100–500 m.
+- **Station dots:** in the past, the value in that hour (14 days kept); from now on the latest, hollow when it is over 3 hours old
+  or the slider is in the future. Values the network flags as doubtful are left out.
+- **Slope and the terrain filter:** the terrain has cells of about 20–40 m online, 10 m in Norway's packs and 6 m in
+  Switzerland's. Aspect counts from 10° in the aspect layer and from 5° in the filter.
+- **A route's months:** where its source gives none, winter sports count as December to May, the others as June to October.
+- **Sun:** night is the sun more than 6° under the horizon; before that is twilight, with every slope in shade.
+- **Wind model:** the box faces the wind. Air comes in on the upwind edge with the forecast's wind at each height and leaves
+  through the sides and the back (`packages/windmodel`).
 
 ## Drawing on the graphics card
 
@@ -159,8 +176,8 @@ WebGL2 is required; there is no CPU fallback.
 ## Point card, stations and routes
 
 - **Point card** (tap the map): the terrain under the point (height, slope, aspect), a weather symbol and values for
-  the hour, the day's sun (`ui/SunDay.tsx`), the avalanche forecast for that slope, and observations and stations
-  nearby. Its graphs (`ui/chart.ts`, d3) cover the slider's whole span, on its scale: the past day by day, the forecast hour by hour.
+  the hour, the day's sun (`ui/SunDay.tsx`), the avalanche forecast for that slope, and the routes, observations and stations
+  nearby. With Routes on, it also starts a new route at the point (`route/NearbyRoutes.tsx` lists the user's own and the ready-made ones within 5 km). Its graphs (`ui/chart.ts`, d3) cover the slider's whole span, on its scale: the past day by day, the forecast hour by hour.
   Weather values are at the model's ground height, not the point's.
   A tap on a name or a sign of the maps we draw ourselves (`map/nameAt.ts`; also over imagery) opens the card for that
   summit, hut or place, with its name, what it is and its height where the tiles have it. While drawing a route the
@@ -169,10 +186,13 @@ WebGL2 is required; there is no CPU fallback.
   station card has its latest values, under them the forecast for its spot at the slider's time (`ui/WeatherHere.tsx`,
   the same as on the point card), and what it measured hour by hour, carried on by the forecast
   (`ui/StationTimeline.tsx`). The networks are in [packages/adapters](../../packages/adapters/README.md#weather-stations).
-- **Routes** (`route/`): draw one or import GPX. All of them, ready-made ones too, open in one card
+- **Routes** (`route/`): a menu of their own (`route/RoutesPanel.tsx`), opened from Routes among the map features, or from the rail
+  when it is pinned there or a route is open: the user's routes as a list (their climb and time are worked out once and kept on the device, `route/summaries.ts`), each with the activity picked on its card (which sets the pace), draw one or import GPX. Which others show on the map is a section
+  of the menu (`ui/RouteKinds.tsx`). All of them, ready-made ones too, open in one card
   (`route/RouteCard.tsx`). The pencil turns editing on, and the points change on the map (`map/routePoints.ts`): tap the
   map to add one at the end, drag one to move it, tap it to remove it, drag a small one to put a point in between. Undo
-  takes back one change at a time. Time by the Munter method, starting at the slider's time. The
+  takes back one change at a time. The card's table (`route/RoutePointsTable.tsx`) has each point, to take away or give a pause in minutes, which the times
+  after it and the weather there count in. Time by the Munter method, starting at the slider's time. The
   profile shows, at the hour you get there: the freezing level, slope classes, where the slope matches that day's
   avalanche problem, temperature, wind and precipitation, and time in sun. GPX export with a timed track.
   Core: `packages/core/src/route.ts`.
@@ -181,9 +201,10 @@ WebGL2 is required; there is no CPU fallback.
   which way and when. Core's `routePhotos.ts` finds each one's place on the line. One without a place is put there with a tap on
   the map or the profile. Marks: `map/photoMarks.ts`. A deleted route takes its photos along.
 - **Ready-made routes** (`docs/PLAN-routes.md`): routes from open databases, the Routes button among the map features, a
-  switch per activity, on in the Touring view (ski tours, snowshoeing) and in Trail running (hiking), and the months they are good in (`ui/MonthBar.tsx`), or any. Loaded and shown from zoom 11. `map/libraryRoutes.ts` is all of it on the map: one
+  switch per activity, on in the Touring view (ski tours, ski tracks) and in Trail running (hiking), and the months they are good in (`ui/MonthBar.tsx`), or any; signed in, also only those with one's own heart. Loaded and shown from zoom 11. `map/libraryRoutes.ts` is all of it on the map: one
   GeoJSON source, layers per activity that fade, and the loading, by map square through `/api/routes`
-  (`data/routes.ts`). It stays out of React, so the time slider never touches it. A tap opens the
+  (`data/routes.ts`). It stays out of React, so the time slider never touches it. Official routes and those users share go the same way
+  through all of it (core's `isOfficial`, `routeWeight`). A tap opens the
   route card with nothing saved (where several meet, `route/RouteList.tsx` first); what the source says is
   `route/RouteFacts.tsx`. "Save to my routes", or the pencil, makes a copy that keeps its credit. Colours and names per activity:
   `ui/activities.ts`. Core: `packages/core/src/routeLibrary.ts`.
@@ -209,9 +230,9 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 
 ## Maps, views and settings
 
-- **Base maps** (one file per map in `packages/core/src/maps/`, its README for adding one): **Topo**, **Topo grey** and
-  **Satellite** stack each country's own map over a map for everywhere (OpenTopoMap, Esri's imagery), so there is no
-  choice to make (imagery: France, Switzerland and Austria have their own photos); each map can still be picked by name, with its grey, imagery or winter edition. The stacks, the greys
+- **Base maps** (one file per map in `packages/core/src/maps/`, its README for adding one): **Topo** and
+  **Satellite**, the two in the menu, stack each country's own map over a map for everywhere (OpenTopoMap, Esri's imagery), so there is no
+  choice to make (imagery: France, Switzerland and Austria have their own photos); each map by itself, with its grey, imagery or winter edition, is still in core, but not in the menu for now; grey is a colour of the topo map in Settings → Maps, which "Advanced" beside the two opens (`ui/MapSettings.tsx`, `docs/PLAN-map-controls.md`: colour, opacity per layer, and which map each country has; the map stays in sight while it is open). The stacks, the greys
   of maps without one (the colour map at saturation −1) and each map's boxes are made from the maps' files, in the
   order of `maps/index.ts` (the first on top where two meet). In a stack each national map is drawn only in its own
   country, grown or shrunk by its `growKm` (`map/tileMask.ts` clips the tiles across the border and never fetches those
@@ -224,16 +245,20 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
 - **Drawn rock, a trial** (development server only; `rock` in the view, off by default, `docs/PLAN-rock.md`): rock in the Swiss manner,
   worked out from laser-scanned terrain, from zoom 13 (`map/vector/rock.ts`; the areas in core's `rock.ts`). Only over the
   topo maps we draw ourselves (`takesRock`), never over imagery, except
-  on the dev server, to check it against the photo (`offersRock`). The switch is under the base maps, only where there is
+  on the dev server, to check it against the photo (`offersRock`). The switch is among the map features, only where there is
   some in view; not in pack mode.
 - **Other terrain to try**, on the dev server only: `?terrain=direct` (`docs/PLAN-lidar.md`).
 - **Names and signs over imagery** (`names` in the view, off by default): the names, heights and signs of the maps we
   draw ourselves, white with a dark edge, over any satellite map. They come from the same vector tiles (`NAME_LAYERS` in
-  core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is under
-  the satellite maps, only where such a map is in view (Sweden, Austria, Italy, France); not in pack mode.
-- **Views** (`views.ts`): base map, layers, opacities, wind style, model, avalanche insight, theme and optionally the
-  camera. Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New snow); your own are
-  saved with "+" and can be exported as JSON. A new view field needs a default in `complete()`.
+  core's `mapStack.ts`, `nameLayers` in `map/vector/look.ts`), so nothing more is built or hosted. The switch is among
+  the map features, over satellite and only where such a map is in view (Norway, Sweden, Austria, Italy, France); not in pack mode.
+- **Views** (`views.ts`; `docs/PLAN-one-menu.md`): base map, layers, opacities, wind style, model and avalanche insight, as tabs at
+  the top of the menu (`ui/ViewBar.tsx`). Built-in ones double as activities (Touring, Trail running, Wind loading, Snow, New
+  snow). What you change is an edit to the picked view (`useViews.ts`): a `*` on its tab until you save it, save it as a new
+  one or undo it, also after picking another view or a restart. Autosave is per view: in the ▾ menu, or by holding Save on a
+  touch screen. A built-in view can be saved over (kept among yours under its own id) and reset. A view moves the map only if you
+  give it a place ("Go to this place"). What counts as a change is `viewChanges.ts`. A new view field needs a default in `complete()`.
+  The theme is not part of a view.
 - **Account** (Settings → Account; `src/account/`, `docs/PLAN-accounts.md`): sign in with an e-mail address and a code, when
   it last synced, a tag and avatar (`ProfileSettings.tsx`; `picture.ts` makes an uploaded picture small on the device; the avatar is drawn by `Avatar.tsx`, symbols and colours in core's
   `profile.ts`; others see them on routes you share), sign out (keeping the routes and views here or not), download
@@ -247,12 +272,12 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   on. The rules are in `SHARING.md`. **Closed areas** the route goes through are named above the Share button (`ClosedAreas.tsx`, `data/closed.ts`; what counts is core's
   `closed.ts`): Norway and Switzerland. **Shared routes** are ready-made ones with source `user`: "Shared by users" among the route switches (`sharedRoutes`
   in a view, on by default), drawn by `map/libraryRoutes.ts`, those with the most hearts first and fewer when zoomed out. The card says who shared it
-  (`SharedBy.tsx`); their tag opens all they share (`PersonCard.tsx`). **Badges** for the hearts one's routes get (`Badges.tsx`; the rules in core's `badges.ts`)
+  (`RouteCredits.tsx`); their tag opens all they share (`PersonCard.tsx`). **Badges** for the hearts one's routes get (`Badges.tsx`; the rules in core's `badges.ts`)
   are by the tag, and all of them on one's own page; new ones are told under Settings → Account (`standing.ts`, `account/OwnHearts.tsx`). Hidden where the server has no sharing. **Reporting** a route or a person
   (`ReportForm.tsx`) and hiding a person (`hiddenPeople.ts`, a synced setting) are on those cards. Accounts named as moderators have the list
   under Settings → Account (`src/account/Reported.tsx`).
 - **Hearts** (`src/account/hearts.ts`, `HeartButton.tsx`): a heart on a ready-made route's card, with how many it has from
-  everyone (never who), and "Hearted" under Routes in the side panel. Needs an account: signed out, tapping it opens
+  everyone (never who), and "Hearted" in the routes menu. Needs an account: signed out, tapping it opens
   Settings → Account. Hearts are kept on the device and synced; opening a hearted route needs the network.
 - **Sync** (`src/account/sync.ts`, `syncing.ts`): signed in, your routes, saved views, theme, colour scales, rail and search
   switch are the same on every device. Everything is read and written on the device first, through the item store
@@ -276,7 +301,7 @@ the cards. Every avalanche feature checks it (`AVALANCHE_FEATURES` in `ui/symbol
   in pack mode only coordinates and recent picks; nothing is kept for offline. Off in Settings → Appearance (a device
   preference, `prefs.search`).
 - **Hotkeys** (`ui/hotkeys.ts`, one list for the keys and the help): Space play · ←/→ an hour (Shift: a day) · N now ·
-  1–6 a weather layer · W wind · S A D O R E map features · B base map · T 3D · L map layers · P side panel ·
+  1–6 a weather layer · W wind · S A D O R E map features · B base map · T 3D · L menu · P side panel ·
   F footer · / or Ctrl/⌘ K search · ? legend · , settings · Esc close.
 - **Disclaimer** (`ui/Disclaimer.tsx`): accepted once per device and per version of its text, before the map loads.
 - Stored in localStorage under `whitelark.*`.

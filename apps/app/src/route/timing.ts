@@ -1,7 +1,16 @@
 // Munter timing and the conditions along a route, from the time slider's time. Shared by the route card (stats,
 // legs) and the profile under the timeline.
 import { useMemo } from 'react';
-import { legStats, munterHours, routeStats, type AreaBundle, type Route, type WeatherGrid } from '@whitelark/core';
+import {
+  legStats,
+  munterHours,
+  pausesH,
+  routeStats,
+  withPauses,
+  type AreaBundle,
+  type Route,
+  type WeatherGrid,
+} from '@whitelark/core';
 import { conditionsAlong } from './along';
 import type { RouteProfilePoint } from './profile';
 
@@ -14,9 +23,15 @@ export function useRouteTiming(
   grid: WeatherGrid | undefined,
   start: number,
 ) {
-  const pace = route?.pace;
-  const hours = useMemo(() => (profile && pace ? munterHours(profile, pace) : undefined), [profile, pace]);
-  const legs = useMemo(() => (profile && hours ? legStats(profile, hours) : []), [profile, hours]);
+  const pace = route?.pace,
+    points = route?.points;
+  /** Moving only: what a leg takes. */
+  const moving = useMemo(() => (profile && pace ? munterHours(profile, pace) : undefined), [profile, pace]);
+  const hours = useMemo(
+    () => (profile && moving && points ? withPauses(profile, moving, points) : undefined),
+    [profile, moving, points],
+  );
+  const legs = useMemo(() => (profile && moving ? legStats(profile, moving) : []), [profile, moving]);
   const along = useMemo(
     () => (profile && hours && bundle && grid ? conditionsAlong(bundle, grid, profile, hours, start) : undefined),
     [bundle, grid, profile, hours, start],
@@ -29,7 +44,7 @@ export function useRouteTiming(
     return ends;
   }, [profile]);
   const stats = profile && hours ? routeStats(profile, hours) : undefined;
-  return { hours, legs, along, legEnds, stats, start };
+  return { hours, legs, along, legEnds, stats, start, pauses: points ? pausesH(points) : 0 };
 }
 
 export const km = (m: number) => `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;

@@ -8,8 +8,11 @@ import { ITALY_DRAWN } from './outline';
 
 export class IgmiData implements MapSource {
   readonly id = 'igmi-topo';
-  readonly name = 'IGMI redrawn';
-  readonly provider = { name: 'IGMI (Istituto Geografico Militare), drawn by Whitelark', url: 'https://www.igmi.org' };
+  readonly name = 'IGMI (vector)';
+  readonly provider = {
+    name: 'Whitelark, based on data from IGMI (Istituto Geografico Militare)',
+    url: 'https://www.igmi.org',
+  };
   readonly attribution = '© IGMI, DBSN (ODbL)';
   readonly terms = {
     licence: { name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/' },
@@ -25,5 +28,5 @@ export class IgmiData implements MapSource {
     topo: { tiles: { tileset: 'igmi-topo', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },
   };
   readonly under = ['igmi'];
-  readonly note = "Italy's map, drawn by us from IGMI's data; IGMI's own map along the border and in offline packs";
+  readonly note = 'Vector map based on data from IGMI';
 }

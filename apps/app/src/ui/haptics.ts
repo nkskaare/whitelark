@@ -23,6 +23,11 @@ export function tick() {
   if (Capacitor.isNativePlatform()) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
 }
 
+/** A firmer one: a button held down long enough. Nothing outside the iOS app. */
+export function thump() {
+  if (Capacitor.isNativePlatform()) void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+}
+
 const HOUR = 3600e3;
 /** Least time between ticks while dragging (ms): a quick swipe over many hours stays a row of ticks, not a buzz. */
 const STOP_GAP = 50,
