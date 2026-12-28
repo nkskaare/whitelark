@@ -19,7 +19,7 @@ import argparse
 import gzip
 import math
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -126,9 +126,10 @@ def stream(p: dict) -> Pick:
 def contour(p: dict) -> Pick:
     """Every 20 m, the 100 m ones heavier, the 10 m ones between for close in. `stone`: on rock and scree, where the paper
     map's lines are grey, not brown."""
-    ele, on = round(p["ele"]), p["class"]
-    if on == "water" or "lake_depth" in p:
+    on = p["class"]
+    if on == "water" or "lake_depth" in p or "ele" not in p:
         return None
+    ele = round(p["ele"])
     grade = {"index": 1} if ele % 100 == 0 else {} if ele % 20 == 0 else {"fine": 1}
     return [("contour", {"ele": ele} | grade | ({"ice": 1} if on == "ice" else {"stone": 1} if on != "land" else {}))]
 
@@ -177,7 +178,7 @@ def summit(p: dict) -> Pick:
 
 
 def spot(p: dict) -> Pick:
-    if p["class"] not in ("spot_elevation", "terrain_spot_elevation", "lake_elevation"):
+    if p["class"] not in ("spot_elevation", "terrain_spot_elevation", "lake_elevation") or "ele" not in p:
         return None
     return [("spot", {"ele": round(p["ele"])} | ({"lake": 1} if p["class"] == "lake_elevation" else {}))]
 
@@ -239,6 +240,19 @@ def country(layers: dict) -> shapely.Geometry | None:
     return shapely.union_all(shapely.make_valid(ours)) if ours else None
 
 
+def read(data: bytes, wanted: Iterable[str]) -> dict:
+    """The layers asked for of a tile. Reading the rest too would take most of the time."""
+    if not data:
+        return {}
+    their = vector_tile_pb2.tile()
+    their.ParseFromString(data)
+    some = vector_tile_pb2.tile()
+    for layer in their.layers:
+        if layer.name in wanted:
+            some.layers.add().CopyFrom(layer)
+    return mapbox_vector_tile.decode(some.SerializeToString())
+
+
 class Name(NamedTuple):
     """A name on the map. Tiles cut one written along a line into pieces, each with the box of the whole (`box`)."""
 
@@ -251,8 +265,7 @@ class Name(NamedTuple):
 @lru_cache(4096)
 def names_in(t: mercantile.Tile) -> list[Name]:
     """The names in one of their tiles, in its units."""
-    data = tile("base", t)
-    theirs = mapbox_vector_tile.decode(data) if data else {}
+    theirs = read(tile("base", t), NAMES)
     return [
         Name(shape(f["geometry"]), *picked[0], f["properties"].get("bbox_coord"))
         for name, pick in NAMES.items()
@@ -343,9 +356,7 @@ def strokes(data: bytes, inside: shapely.Geometry | None) -> dict[str, bytes]:
                 out[layer.name] = one.SerializeToString()
         return out
     out = {}
-    for name, layer in mapbox_vector_tile.decode(data).items():
-        if name not in ("hachure", "scree"):
-            continue
+    for name, layer in read(data, ("hachure", "scree")).items():
         geoms = np.array([shape(f["geometry"]) for f in layer["features"]])
         keep = np.flatnonzero(
             shapely.contains_properly(inside, shapely.centroid(geoms))
@@ -361,7 +372,7 @@ def make(t: mercantile.Tile) -> tuple[int, bytes, dict[str, int]] | None:
     data = tile("base", t)
     if not data:
         return None
-    theirs = mapbox_vector_tile.decode(data)
+    theirs = read(data, {*LAYERS, "administrative_unit"})
     land = country(theirs)
     if land is None or land.is_empty:
         return None

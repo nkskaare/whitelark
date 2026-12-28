@@ -313,5 +313,8 @@ Kalkkögel the faces, gullies and ledges stand where the paper map has them (by 
 
 **Still missing** beside the paper map, outside the ten sheets: marked trails and their numbers, spot heights and fences.
 
-**To build the whole country** the builder downloads about 4 GB again (landscape model, buildings, forest, contour lines, the sheets) and reads Land Cover
+Land Cover near the rock of all Austria is about 1 GB more (measured 2026-12-28 from the file's index: 98,000 of its
+squares, 10 kB each).
+
+**To build the whole country** the builder downloads 5.4 GB (landscape model, buildings, forest, contour lines, the sheets) and reads Land Cover
 over the mountains. The set's name stays: older apps don't draw the new layers.
