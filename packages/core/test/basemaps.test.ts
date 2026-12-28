@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BASEMAPS, basemap } from '../src/basemaps';
 import { shape, inShapeGrown, boxAgainstShape } from '../src/shapes';
+import { isTileset } from '../src/tileSources';
 import type { LatLon } from '../src/domain';
 
 const region = shape;
@@ -17,12 +18,14 @@ const topAt = (stack: (typeof BASEMAPS)[number], p: LatLon) =>
     .map((u) => basemap(u.id))
     .find((m) => m.footprint && inShapeGrown(region(m.footprint.shape), p, m.footprint.growKm))?.id;
 
-test('Auto: each country gets its own map, and swisstopo the first 2 km of Austria', () => {
+test('Auto: each country gets its own map, and swisstopo’s goes over its neighbours’ own maps, under our drawings of them', () => {
   for (const stack of auto) {
     const maps = stack.under!.map((u) => basemap(u.id));
     const swiss = maps.find((m) => m.footprint?.shape === 'ch')!;
-    const austrian = [...maps].reverse().find((m) => m.footprint?.shape === 'at')!; // the top one: BEV
-    assert.ok(maps.indexOf(swiss) > maps.indexOf(austrian), `${stack.id}: swisstopo above the Austrian maps`);
+    const austrian = [...maps].reverse().find((m) => m.footprint?.shape === 'at')!; // the top one
+    const drawn = (m: (typeof maps)[number]) => isTileset(m.tiles!) && !!m.tiles.vector;
+    for (const m of maps.filter((m) => ['at', 'it'].includes(m.footprint?.shape ?? '')))
+      assert.equal(maps.indexOf(swiss) > maps.indexOf(m), !drawn(m), `${stack.id}: swisstopo and ${m.id}`);
     // Our own drawing, where the stack has it, ends at the exact border: swisstopo's map takes the strip past it.
     for (const [name, p] of [
       ['Davos', { lat: 46.8, lon: 9.84 }],

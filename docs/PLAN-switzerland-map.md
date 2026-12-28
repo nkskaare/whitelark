@@ -8,7 +8,10 @@ much a vector map should show. Step 6 of `PLAN-map-controls.md`.
 - 2026-12-28: sources looked at, the builder (`pipeline/packs/build_swisstopo_map.py`) and the drawing written, and **one area built and
   held against the paper map: Zermatt and the Matterhorn**, 14 × 14 km. On this computer only. The app takes the set where it is, and shows swisstopo's own
   map until then.
-- Next: the whole country. **To confirm first:** a download of 2.5 GB, and later the upload to the live bucket.
+- 2026-12-28: **the whole country built** (the user), on this computer only: 21 minutes, 1.28 GB, 20,937 tiles, the largest 0.52 MB
+  (zoom 11). Looked at in the browser at the Eiger, Bern, the Bernina and zoomed out. swisstopo's own map now goes under our maps of its
+  neighbours, as its 2 km past the border lay over them.
+- Next, **to confirm first:** the upload to the live bucket.
 
 ## What was looked at (2026-12-28)
 
@@ -62,4 +65,4 @@ on all our maps, and lifts are black. **Missing or different:**
 
 - A. swisstopo's vector tiles are the source, not swissTLM3D: they have the rock drawing and the contour lines, and are the smaller download.
 - B. The rock is swisstopo's, unchanged. Nothing is worked out from the terrain.
-- C. _To confirm:_ the 2.5 GB download and the build of the whole country.
+- C. The 2.5 GB download and the build of the whole country (the user, 2026-12-28).

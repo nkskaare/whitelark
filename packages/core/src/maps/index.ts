@@ -23,13 +23,13 @@ export const MAP_CLASSES: MapClass[] = [
   Kartverket,
   Lantmateriet, // our own drawing of its data, under Kartverket, which is empty past Norway
   SwisstopoData, // our own drawing of swisstopo's data, over swisstopo's own map
-  Swisstopo, // above its neighbours: it draws them as fully as Switzerland
   IgnData, // our own drawing of France
   IgnOrtho, // the photos, of all of France
   SwisstopoOrtho, // the photos, under IGN's: it goes a little past the border
   IgmiData, // our own drawing of IGMI's data, over IGMI's own map, which shows along the border and where ours is missing
-  Igmi,
   BevTopo, // our own drawing of BEV's data, over BEV's own map, which shows from zoom 12
+  Swisstopo, // goes 2 km past the border: under our drawings of its neighbours, over their own maps
+  Igmi,
   Bev,
   BasemapAt, // under BEV, where BEV has no tiles
   OpenTopoMap,

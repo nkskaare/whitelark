@@ -167,7 +167,7 @@ The maintainer's rule (2026-12-28, `docs/PLAN-map-controls.md`; before, the pape
 
 1. **A vector map at every zoom**, which we build from the mapping agency's open data (`pipeline/packs`) and draw in the app
    (`apps/app/src/map/vector/`): sharp at every zoom, no logos, small to send, and it can change look (Winter, Night). It is what
-   the app shows unless a view prefers paper maps. Switzerland's is built for one area so far (`docs/PLAN-switzerland-map.md`).
+   the app shows unless a view prefers paper maps.
 2. **The agency's traditional paper map beside it**, if it is open data and its terms let us use it (host it, and keep it on a
    device for packs). It holds what vector data usually lacks: drawn rock and cliffs, and small features of the terrain.
    Switzerland (swisstopo), Austria (BEV, from zoom 13), Norway (Kartverket) and Italy (IGMI's web map) have one. France's (IGN's SCAN
