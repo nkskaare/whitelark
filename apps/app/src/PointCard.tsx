@@ -185,7 +185,7 @@ export function PointCard({
         sub={about}
         action={
           onDraw && (
-            <Button small icon={TbRoute} label="Draw a route from here" className="draw-route" onClick={onDraw}>
+            <Button small icon={TbRoute} label="Draw route" className="draw-route" onClick={onDraw}>
               <span>Draw route</span>
             </Button>
           )

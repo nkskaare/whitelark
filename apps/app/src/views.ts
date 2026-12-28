@@ -85,7 +85,7 @@ export const DEFAULT_STATE: ViewState = {
     routes: true,
     terrain3d: true,
   },
-  routeKinds: ['ski-tour', 'snowshoe'],
+  routeKinds: ['ski-tour', 'ski-track'],
   routeSeason: null,
   sharedRoutes: true,
   terrainFilter: [],
