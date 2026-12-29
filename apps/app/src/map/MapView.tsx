@@ -7,11 +7,11 @@ import { setMapHandle } from './handle';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, LayerSpecification, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
-import { Protocol } from 'pmtiles';
+import { Protocol, type PMTiles } from 'pmtiles';
 // MapLibre 6 finds its worker next to its own module, but only for http(s) pages. In the iOS app the page is
 // capacitor://localhost, so we embed the worker source and start it from a blob: URL instead (works everywhere).
 import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
-import type { OpenPack } from '../data/packStore';
+import { packMapTiles, type OpenPack } from '../data/packStore';
 import {
   basemap,
   directUrl,
@@ -20,6 +20,7 @@ import {
   mercatorBox,
   NAME_LAYERS,
   isTileset,
+  isVector,
   stackLayers,
   tilePlace,
   tileUnder,
@@ -46,7 +47,7 @@ import {
   type WeatherVariable,
 } from '@whitelark/core';
 import { OBSERVATION_KINDS } from '../ui/symbols';
-import { ApiDown, isMissing, mapTile } from './tileFetch';
+import { ApiDown, mapTile, onlineTiles, type MapTiles } from './tileFetch';
 import { clipTile, cutOut } from './tileMask';
 import { nameAt, type MapPick } from './nameAt';
 import { nameLayers, namesOver, vectorLayers, type Look } from './vector/look';
@@ -398,11 +399,16 @@ const obsColor = [
   '#777',
 ] as unknown as maplibregl.ExpressionSpecification;
 
+/** The base map shown: an open pack's own; none for an older pack, whose map is one picture layer. */
+function shownMap({ pack, basemap: id }: Pick<Props, 'pack' | 'basemap'>) {
+  const shown = pack ? pack.manifest.maps && pack.manifest.basemap : id;
+  return shown ? basemap(shown) : undefined;
+}
+
 const vis = (on: boolean) => (on ? 'visible' : 'none');
 
 /** What is drawn on the map without a colour of its own (wind, borders): dark on maps, white on imagery and on a dark map. */
-const inkOf = (p: Props) =>
-  p.mapLook === 'night' || (!p.pack && basemap(p.basemap).kind === 'satellite') ? '#fff' : '#000';
+const inkOf = (p: Props) => (p.mapLook === 'night' || shownMap(p)?.kind === 'satellite' ? '#fff' : '#000');
 
 /** A number per wind model result, so a new answer redraws even when it looks the same. */
 const resultIds = new WeakMap<object, number>();
@@ -913,15 +919,15 @@ function sync(m: MlMap, p: Props, first: boolean) {
     delete keys.terrain;
     first = true; // re-push forecasts into the new danger source
   }
-  const provider = basemap(p.basemap);
-  const baseChanged = changed('basemap', provider.id);
+  const provider = shownMap(p);
+  const baseChanged = changed('basemap', provider?.id ?? '');
   if (baseChanged || packChanged) {
-    applyBasemap(m, p.pack ? undefined : provider, detail);
+    applyBasemap(m, provider, detail, p.pack);
     steadyCentre(m);
   }
-  const names = p.names && !p.pack && provider.kind === 'satellite';
+  const names = p.names && !p.pack && provider?.kind === 'satellite';
   if (changed('names', String(names))) applyNames(m, names);
-  const rock = p.rock && !p.pack && offersRock(provider);
+  const rock = p.rock && !p.pack && !!provider && offersRock(provider);
   if (changed('rock', String(rock)) || (rock && baseChanged)) applyRock(m, rock);
   m.setLayoutProperty('slope', 'visibility', vis(p.layers.slope));
   m.setLayoutProperty('aspect', 'visibility', vis(p.layers.aspect));
@@ -965,7 +971,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     ]);
   }
   m.setLayoutProperty('field-terrain', 'visibility', vis(onTerrain(renderer)));
-  m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && provider.hillshade));
+  m.setLayoutProperty('hillshade', 'visibility', vis(!p.pack && !!provider?.hillshade));
   const o = p.opacity;
   if (changed('opacity', JSON.stringify([o, p.mapLook])) || packChanged || baseChanged) {
     for (const id of [...BASE_PICTURES, 'topo-pack'])
@@ -990,7 +996,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.setPaintProperty('filter', 'raster-opacity', o.filter);
     const picture = pictureLook(
       p.mapLook,
-      p.pack ? (p.pack.manifest.imagery ?? p.pack.manifest.hillshade === false) : provider.kind === 'satellite',
+      provider ? provider.kind === 'satellite' : (p.pack?.manifest.imagery ?? p.pack?.manifest.hillshade === false),
       o.brightness,
     );
     m.setPaintProperty('regions-line', 'line-color', inkOf(p));
@@ -999,7 +1005,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
         m.setPaintProperty(id, 'raster-brightness-min', picture.min);
         m.setPaintProperty(id, 'raster-brightness-max', picture.max);
         // A map underneath: its own calming, and the user's saturation on top of it.
-        const own = id.startsWith('base-under-') ? (provider.under?.[parseInt(id.slice(11), 10)]?.saturation ?? 0) : 0;
+        const own = id.startsWith('base-under-') ? (provider?.under?.[parseInt(id.slice(11), 10)]?.saturation ?? 0) : 0;
         m.setPaintProperty(id, 'raster-saturation', Math.max(-1, Math.min(1, own + picture.grey + o.saturation)));
       }
   }
@@ -1267,9 +1273,10 @@ function steadyCentre(m: MlMap) {
  * fetches the rest. On a first load in Norway this halves the base map's downloads. Which layer draws which tile is
  * core's (mapStack.ts), the same rule offline packs keep to. Where one of our own tile sets covers a country, the maps
  * under it are skipped the same way and cut out of the tiles across its border, so they don't show while ours loads
- * (`tileUnder`), unless the set is known to be missing; packs keep them.
+ * (`tileUnder`), unless the set is known to be missing. `from`: the network, or the offline pack open.
  */
-const rasters = new Map<string, TileLayer>();
+type Placed = { layer: TileLayer; from: MapTiles };
+const rasters = new Map<string, Placed>();
 /** The base map's vector maps (vector/), by source: each is many layers, where a raster map is one. */
 const vectors = new Map<string, { tileset: string; saturation: number; parts: string[] }>();
 /** The layers of names and signs on the map now, by source: what a tap can find (nameAt.ts). */
@@ -1348,20 +1355,23 @@ maplibregl.addProtocol('whitelark-rock', async (params, abort) => {
 async function baseTile(id: string, z: number, x: number, y: number, signal: AbortSignal) {
   const r = rasters.get(id);
   if (!r) throw new Error(`No base map layer called ${id}`);
-  const place = tilePlace(r, z, x, y, false);
+  const { layer: l, from } = r,
+    place = tilePlace(l, z, x, y, false);
   // A vector tile isn't cut at the border: its ground ends where its data does. None there: an empty one.
-  if (isTileset(r.tiles) && r.tiles.vector)
+  if (isVector(l.tiles))
     return {
-      data: (place !== 'skip' && (await mapTile(r.tiles, z, x, y, signal))) || new ArrayBuffer(0),
+      data: (place !== 'skip' && (await from.tile(l, z, x, y, signal))) || new ArrayBuffer(0),
     };
   const box = mercatorBox(z, x, y),
-    drawn = place === 'skip' ? [] : (r.drawnBy?.(box, z) ?? []),
-    gone = await Promise.all(drawn.map(isMissing)),
-    { skip, cut } = tileUnder(r, box, z, (s) => drawn.some((d, i) => d.tiles === s && gone[i]));
-  if (place === 'skip' || skip) return { data: await createImageBitmap(new ImageData(1, 1)) }; // a new one each time: MapLibre uses it up
-  const data = await mapTile(r.tiles, z, x, y, signal);
+    drawn = place === 'skip' ? [] : (l.drawnBy?.(box, z) ?? []),
+    gone = await Promise.all(drawn.map((d) => from.missing(d))),
+    { skip, cut } = tileUnder(l, box, z, (s) => drawn.some((d, i) => d.tiles === s && gone[i]));
+  const blank = async () => ({ data: await createImageBitmap(new ImageData(1, 1)) }); // a new one each time: MapLibre uses it up
+  if (place === 'skip' || skip) return blank();
+  const data = await from.tile(l, z, x, y, signal);
+  if (!data && from !== onlineTiles) return blank(); // the pack has none there: the maps under it show
   if (!data) throw new Error(`No tile for ${id} at ${z}/${x}/${y}`);
-  const own = place === 'clip' ? await clipTile(data, r.area!, box) : data;
+  const own = place === 'clip' ? await clipTile(data, l.area!, box) : data;
   if (!cut.length) return { data: own };
   return { data: cutOut(own instanceof ImageBitmap ? own : await createImageBitmap(new Blob([own])), cut, box) };
 }
@@ -1381,6 +1391,8 @@ const farOut = (id: string) => `${id}:far`;
 /** Every raster layer the base map may have. */
 const BASE_PICTURES = BASE_LAYERS.flatMap((id) => [id, overRelief(id), farOut(id)]);
 
+const isOver = (l: StackLayer) => typeof l.role === 'object' && 'over' in l.role;
+
 /** Keeps names that lie over the hillshade off the picture maps above theirs, which have names of their own: a filter
  *  for each country's outline with its margin. */
 const clearOf = (above: StackLayer[]) =>
@@ -1397,14 +1409,13 @@ const clearOf = (above: StackLayer[]) =>
   );
 
 /**
- * The online base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the
- * ones above are empty (Kartverket outside Norway, swisstopo outside its box). None in pack mode.
- */
-/**
+ * The base map: raster sources + layers, swapped when the provider changes. The maps underneath show where the ones
+ * above are empty (Kartverket outside Norway, swisstopo outside its box). From an offline pack (`pack`), the same layers
+ * for the maps it holds, their tiles only from it. None for an older pack (applyBase's `topo-pack`).
  * `detail` 2: each tile drawn at half its size, so the map asks for the next zoom's tiles and a map pixel is a screen
  * pixel on a sharp screen (the base map's text at half size).
  */
-function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1 | 2 = 1) {
+function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1 | 2 = 1, pack?: OpenPack) {
   for (const id of BASE_LAYERS) {
     for (const part of vectors.get(id)?.parts ?? []) if (m.getLayer(part)) m.removeLayer(part);
     for (const layer of [id, overRelief(id), farOut(id)]) if (m.getLayer(layer)) m.removeLayer(layer);
@@ -1418,19 +1429,22 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
   onBaseMap = m;
   vectors.clear();
   if (!provider) return;
-  const before = m.getLayer('topo-pack') ? 'topo-pack' : 'hillshade';
-  const stack = stackLayers(provider);
+  const before = pack ? 'hillshade-pack' : 'hillshade',
+    from = pack ? packMapTiles(pack) : onlineTiles,
+    held = new Map(pack?.manifest.maps?.map((q) => [q.map, q]));
+  const stack = stackLayers(provider).filter((l) => !pack || (held.has(l.map.id) && !isOver(l)));
   for (const l of stack) {
     const id =
       l.role === 'own' ? 'base' : 'under' in l.role ? `base-under-${l.role.under}` : `base-over-${l.role.over}`;
     // Tiles only where the map has data (Kartverket: Norway and Svalbard, not asked for over Switzerland).
-    const { tileSize, minzoom, maxzoom } = l.tiles,
-      b = l.bounds;
+    const { tileSize } = l.tiles,
+      [minzoom, maxzoom] = held.get(l.map.id)?.zooms ?? [l.tiles.minzoom, l.tiles.maxzoom],
+      b = pack?.manifest.bbox ?? l.bounds;
     // Through our own protocol (tileFetch.ts) unless MapLibre can fetch the provider's address itself.
     const url = directUrl(l.tiles),
-      own = !url || !!l.filled || !!l.area || !!l.drawnBy;
-    if (own) rasters.set(id, l);
-    if (isTileset(l.tiles) && l.tiles.vector) {
+      own = !!pack || !url || !!l.filled || !!l.area || !!l.drawnBy;
+    if (own) rasters.set(id, { layer: l, from });
+    if (isVector(l.tiles)) {
       m.addSource(id, {
         type: 'vector',
         tiles: [`whitelark-tile://${id}/{z}/{x}/{y}`],
@@ -1470,20 +1484,26 @@ function applyBasemap(m: MlMap, provider?: ReturnType<typeof basemap>, detail: 1
     addSource(id);
     const drawnFrom = l.drawnFrom && l.drawnFrom - DRAWN_EARLY;
     if (drawnFrom) {
-      rasters.set(farOut(id), { ...l, drawnBy: undefined });
+      rasters.set(farOut(id), { layer: { ...l, drawnBy: undefined }, from });
       addSource(farOut(id));
       m.addLayer({ id: farOut(id), type: 'raster', source: farOut(id), maxzoom: drawnFrom }, before);
     }
     // A map with its own relief that takes over from our drawing: from there it lies over our hillshade.
-    const from = l.ownReliefFrom;
+    const reliefFrom = l.ownReliefFrom;
     m.addLayer(
-      { id, type: 'raster', source: id, ...(drawnFrom && { minzoom: drawnFrom }), ...(from && { maxzoom: from }) },
+      {
+        id,
+        type: 'raster',
+        source: id,
+        ...(drawnFrom && { minzoom: drawnFrom }),
+        ...(reliefFrom && { maxzoom: reliefFrom }),
+      },
       before,
     );
-    if (from) {
+    if (reliefFrom) {
       const order = m.getLayersOrder();
       m.addLayer(
-        { id: overRelief(id), type: 'raster', source: id, minzoom: from },
+        { id: overRelief(id), type: 'raster', source: id, minzoom: reliefFrom },
         order[order.indexOf('hillshade') + 1],
       );
     }
@@ -1505,7 +1525,7 @@ function applyNames(m: MlMap, on: boolean) {
     rasters.delete(id);
     named.delete(id);
     if (!on) return;
-    rasters.set(id, l);
+    rasters.set(id, { layer: l, from: onlineTiles });
     named.set(id, namesIn(parts));
     m.addSource(id, {
       type: 'vector',
@@ -1528,7 +1548,7 @@ function applyNames(m: MlMap, on: boolean) {
  */
 function applyRock(m: MlMap, on: boolean) {
   for (const l of m.getStyle().layers)
-    if ('source-layer' in l && l['source-layer'] === 'hachure' && rasters.get(l.source)?.map.id === 'bev-topo')
+    if ('source-layer' in l && l['source-layer'] === 'hachure' && rasters.get(l.source)?.layer.map.id === 'bev-topo')
       m.setLayoutProperty(l.id, 'visibility', vis(!on));
   for (const r of ROCK) {
     const id = `rock-${r.id}`,
@@ -1552,7 +1572,7 @@ function applyRock(m: MlMap, on: boolean) {
 }
 
 /**
- * Base map, terrain and analysis sources: online, or from an offline pack.
+ * Terrain and analysis sources: online, or from an offline pack; with an older pack, its map too (one picture layer).
  * In pack mode nothing here touches the network.
  */
 function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
@@ -1567,21 +1587,25 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
   if (pack) {
     const { bbox, zooms } = pack.manifest;
     const bounds: [number, number, number, number] = [bbox.west, bbox.south, bbox.east, bbox.north];
-    pmtiles.add(pack.archives.topo);
-    pmtiles.add(pack.archives.dem);
-    const url = (k: 'topo' | 'dem') => `pmtiles://${pack.archives[k].source.getKey()}/{z}/{x}/{y}`;
-    m.addSource('topo-pack', {
-      type: 'raster',
-      tiles: [url('topo')],
-      tileSize: size,
-      bounds,
-      minzoom: zooms.topo[0],
-      maxzoom: zooms.topo[1],
-      attribution: pack.manifest.attribution?.topo ?? '© Kartverket',
-    });
+    const url = (a: PMTiles) => {
+      pmtiles.add(a);
+      return `pmtiles://${a.source.getKey()}/{z}/{x}/{y}`;
+    };
+    if (pack.archives.topo && zooms.topo) {
+      m.addSource('topo-pack', {
+        type: 'raster',
+        tiles: [url(pack.archives.topo)],
+        tileSize: size,
+        bounds,
+        minzoom: zooms.topo[0],
+        maxzoom: zooms.topo[1],
+        attribution: pack.manifest.attribution?.topo ?? '© Kartverket',
+      });
+      m.addLayer({ id: 'topo-pack', type: 'raster', source: 'topo-pack' }, 'hillshade');
+    }
     m.addSource('dem-pack', {
       type: 'raster-dem',
-      tiles: [url('dem')],
+      tiles: [url(pack.archives.dem)],
       encoding: 'terrarium',
       tileSize: 256,
       bounds,
@@ -1589,7 +1613,6 @@ function applyBase(m: MlMap, pack?: OpenPack, detail: 1 | 2 = 1) {
       maxzoom: zooms.dem[1],
       attribution: pack.manifest.attribution?.dem ?? 'DTM 10 m © Kartverket',
     });
-    m.addLayer({ id: 'topo-pack', type: 'raster', source: 'topo-pack' }, 'hillshade');
     m.addLayer(
       {
         id: 'hillshade-pack',

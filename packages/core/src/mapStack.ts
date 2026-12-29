@@ -130,8 +130,8 @@ const sameCountry = (a: BasemapProvider, b: BasemapProvider) =>
   !!a.map?.outline && a.map.outline.name === b.map?.outline?.name;
 
 /**
- * Our own tile sets above a layer, over the tiles that meet their countries. Not a fill: a pack has no vector tiles, and
- * a self-hosted stack may not have the set, so whoever fetches asks for that first (`tileUnder`). The world map gives way
+ * Our own tile sets above a layer, over the tiles that meet their countries. Not a fill: a
+ * self-hosted stack may not have the set, so whoever fetches asks for that first (`tileUnder`). The world map gives way
  * to every set of ours; another map of a country only to our drawing of that country (outlines of two countries overlap
  * by up to 3 km), and not to our pictures, as it is what shows if they fail.
  */
@@ -177,7 +177,7 @@ function drawnTest(
 
 /** Our tile sets the app asks about once each, before a layer under them is left out: the coarsest tile over the middle
  *  of the country's largest part. A set holds all of its country, so without that tile there is no set. */
-export function probeTile({ tiles, area }: Drawn): { z: number; x: number; y: number } {
+export function probeTile({ tiles, area }: Pick<Drawn, 'tiles' | 'area'>): { z: number; x: number; y: number } {
   const ring = area.shape.rings.reduce((a, b) => (b.length > a.length ? b : a)),
     b = shapeBox({ ...area.shape, rings: [ring] }),
     lon = (b.west + b.east) / 2,

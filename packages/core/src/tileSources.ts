@@ -30,7 +30,7 @@ export type TilesetTiles = TileGrid & {
    * digits and dashes. No provider behind it: where it has no tile, the map under it shows.
    */
   tileset: string;
-  /** Vector tiles, drawn by the app (apps/app/src/map/vector/), not pictures. Never in a pack: `packable: false`. */
+  /** Vector tiles, drawn by the app (apps/app/src/map/vector/), not pictures. A pack keeps them as they are. */
   vector?: true;
   /** Vector tiles only: the map zoom the drawing ends at where paper maps are preferred, as its country's paper map takes
    *  over from there. Else it is drawn at every zoom. */
@@ -56,6 +56,9 @@ export type TileSource = ProviderTiles | TilesetTiles | ArchiveTiles | RelayTile
 
 /** One of our prebuilt tile sets. */
 export const isTileset = (t: TileSource): t is TilesetTiles => 'tileset' in t;
+
+/** One of our sets that the app draws itself. */
+export const isVector = (t: TileSource): t is TilesetTiles => isTileset(t) && !!t.vector;
 
 /** A provider's tile archive (PMTiles). */
 export const isArchive = (t: TileSource): t is ArchiveTiles => 'pmtiles' in t;

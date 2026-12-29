@@ -374,7 +374,11 @@ export function App() {
   }, [theme]);
   // The map as shown: the view's choice of vector or paper maps, and its look, which the night theme goes over.
   const mapId = preferred(look.basemap, look.paperMaps),
-    mapLook = theme === 'night' ? 'night' : pack || look.basemap === 'topo' ? look.mapLook : 'standard';
+    packed = pack?.manifest,
+    packImagery = packed?.maps ? basemap(packed.basemap!).kind === 'satellite' : packed?.imagery,
+    /** For the map's controls: with a pack open, its own base map. */
+    mapState = packed ? { ...look, basemap: packImagery ? 'satellite' : 'topo' } : look,
+    mapLook = theme === 'night' ? 'night' : mapState.basemap === 'topo' ? look.mapLook : 'standard';
   useEffect(() => saveCurrent(look), [look]);
   useEffect(() => saveTheme(theme), [theme]);
   useEffect(() => onThemeElsewhere(setTheme), []);
@@ -1474,7 +1478,7 @@ export function App() {
         )}
       </Section>
 
-      <FeaturesPanel area={view ?? bundle.area.bbox} state={look} onChange={set} packMode={!!pack} />
+      <FeaturesPanel area={view ?? bundle.area.bbox} state={mapState} onChange={set} packMode={!!pack} />
 
       <FeatureChoices
         state={look}
@@ -1534,7 +1538,7 @@ export function App() {
         active={pack}
         onUse={setPack}
         view={liveCamera?.bounds}
-        basemap={look.basemap}
+        basemap={mapId}
         models={Object.keys(manifest?.models ?? {})}
         box={packBox}
         onBox={(b) => {
@@ -2145,7 +2149,7 @@ export function App() {
               setSettings(undefined);
               openPerson(id);
             }}
-            map={{ state: look, onChange: set, packMode: !!pack, night: theme === 'night' }}
+            map={{ state: mapState, onChange: set, packMode: !!pack, night: theme === 'night' }}
             legend={legend}
           />
         </Guard>

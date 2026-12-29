@@ -22,7 +22,7 @@ All of it is swisstopo's open government data: free for any use, with the credit
 | **Vector tiles, base** (used)   | 1.0 GB            | Everything but the rock: contour lines every 10 m, trails with their grade, names with their place and importance |
 | **Vector tiles, relief** (used) | 1.5 GB            | **The national map's drawn rock, stroke by stroke**, and its scree in grades of density                           |
 | swissTLM3D                      | 2.9 GB as FileGDB | The landscape model behind them; no contour lines and no drawing                                                  |
-| National map, pictures          | from the server   | The paper map; stays as the choice under Paper, and in offline packs                                              |
+| National map, pictures          | from the server   | The paper map; stays as the choice under Paper, also in offline packs                                             |
 
 The tiles go to zoom 14 and cover Switzerland and Liechtenstein, cut and simplified for each zoom by swisstopo. So the builder goes through them
 tile by tile, renames things to what the app draws, and cuts them at the border.

@@ -124,10 +124,11 @@ export function sampleLayer(
 /** Ray casting: is (lon, lat) inside a closed ring of [lon, lat] points? */
 export function pointInRing(lon: number, lat: number, ring: [number, number][]): boolean {
   let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i],
-      [xj, yj] = ring[j];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  let b = ring[ring.length - 1];
+  for (const a of ring) {
+    // No destructuring: a pack's plan asks this for thousands of tiles against outlines of thousands of points.
+    if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+    b = a;
   }
   return inside;
 }

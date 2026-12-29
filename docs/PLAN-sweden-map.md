@@ -107,6 +107,5 @@ false wall up to 41 m high, running north–south east of Kebnekaise. The number
 - A. **From Topografi 10**, not the 1:50,000 (the user, 2026-12-21).
 - B. **All of Sweden** (the user, 2026-12-21).
 - C. **Mapterhorn's terrain in Sweden** (the user, 2026-12-21), done.
-- D. **Offline packs** hold pictures, so our map can't be in them until they take vector tiles (Italy's decision E). Until
-  then an area in Sweden has no map offline: OpenTopoMap may not be kept, and Kartverket's tiles are empty there. The
-  app doesn't say so before the download, because it counts those empty tiles as a map. It was so before this map too.
+- D. **Offline packs** hold our map since 2026-12-28 (`docs/PLAN-offline-vector.md`). Before that an area in Sweden had no
+  map offline.
