@@ -1547,9 +1547,9 @@ function applyNames(m: MlMap, on: boolean) {
 }
 
 /**
- * The rock drawn from LiDAR: over its country's map but for the height numbers on the contour lines, under the relief
- * shading, so put back when the base map changes. Austria's map holds BEV's own rock at the Reißkofel: that gives way, or
- * the two drawings lie on top of each other.
+ * The rock drawn from LiDAR: over its country's ground, under that map's 100 m contour lines (never part of the rock),
+ * trails and names; so put back when the base map changes. Austria's map holds BEV's own rock at the Reißkofel: that gives
+ * way, or the two drawings lie on top of each other.
  */
 function applyRock(m: MlMap, on: boolean, look: MapLook) {
   for (const l of m.getStyle().layers)
@@ -1572,14 +1572,14 @@ function applyRock(m: MlMap, on: boolean, look: MapLook) {
       attribution: r.attribution,
       bounds: [b.west, b.south, b.east, b.north],
     });
-    const numbers = m
+    const contours = m
       .getStyle()
       .layers.filter(
         (l) =>
-          l.id.endsWith(':contour-label') && 'source' in l && rasters.get(l.source as string)?.layer.map.id === r.map,
+          l.id.endsWith(':contour-index') && 'source' in l && rasters.get(l.source as string)?.layer.map.id === r.map,
       )
       .at(-1);
-    for (const part of parts) m.addLayer(part, numbers?.id ?? 'hillshade');
+    for (const part of parts) m.addLayer(part, contours?.id ?? 'hillshade');
   }
 }
 

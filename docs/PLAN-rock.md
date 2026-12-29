@@ -38,7 +38,7 @@ depiction" (ETH Zürich 2017, https://doi.org/10.3929/ethz-b-000201368).
 5. **Elements:** the rest is split into small faces of about 40 m, each with one direction, one tone and one kind of stroke.
 6. **Fill:** strokes along the slope on most rock. Faces over about 47°, or steeper than around them, get short lines along the slope (20 to 56 m,
    in rows 26 m apart) with strokes that hang from them and end short of the next. Thicker and closer in the shade.
-   The 100 m contour lines are drawn as ink among them, a rock stroke thick, with a little white around and strokes hanging from them.
+   The 100 m contour lines are not part of the drawing: they get a clear strip, 11 m wide at zoom 14, and the map's own lie on top in their own colour.
 7. **No stroke crosses another:** each claims the room around it, and later ones stop there.
 
 Steps 4 to 7 follow swisstopo's rules as its own cartographer wrote them down with ETH: Jenny, Gilgen, Geisthövel, Marston and Hurni,
@@ -71,10 +71,10 @@ Zermatt, Churfirsten, Engadin), in numbers and as pictures side by side. At zoom
 
 | On rock, away from the 100 m contour lines | swisstopo  | Ours now   |
 | ------------------------------------------ | ---------- | ---------- |
-| Ink (share of the ground), by slope        | 32 to 37 % | 30 to 34 % |
-| Ink in the shade, in the sun               | 43, 26 %   | 38, 24 %   |
+| Ink (share of the ground), by slope        | 32 to 37 % | 31 to 34 % |
+| Ink in the shade, in the sun               | 43, 26 %   | 39, 25 %   |
 | Metres between lines                       | 9 to 11    | 11 to 12   |
-| Strokes that run downhill, by slope        | 36 to 51 % | 26 to 43 % |
+| Strokes that run downhill, by slope        | 36 to 51 % | 26 to 42 % |
 | Lines along the slope in runs over 50 m    | 13 %       | 9 %        |
 | Tangles (four strokes or more) a km        | 4.5        | 1.0        |
 
@@ -85,15 +85,15 @@ Zermatt, Churfirsten, Engadin), in numbers and as pictures side by side. At zoom
 - **Still different:** our strokes are further apart and more regular than a hand's. A mapmaker picks out what matters on a face, joins its lines and
   leaves white where the light falls; ours fills every face alike. swisstopo also draws gentle rock, boulders and karst that we leave
   out, and we draw some steep grass (no bare ground was used in this comparison).
-- **File size** (measured before the contour lines were drawn; the Reißkofel's file is 6 % larger since), the rock alone at zoom 14, packed: ours is 536 kB where swisstopo's is 904 kB (11 tiles inside the six patches; swisstopo also
+- **File size** (measured before the contour lines got their strip; the Reißkofel's file is 8 % smaller since), the rock alone at zoom 14, packed: ours is 536 kB where swisstopo's is 904 kB (11 tiles inside the six patches; swisstopo also
   draws gentle rock there). At the Reißkofel ours is 393 kB and BEV's 180 kB: a coarser drawing, for 1:50 000.
 - **Its long lines are contour lines** (seen by the user, 2026-12-28): swisstopo's rock holds the 100 m contour lines as ink, merged with the strokes. Of
   its lines along the slope over 100 m long, 84 % lie within 10 m of height of one (chance: 20 %); of those of 10 to 25 m, 13 to 19 %.
   We had taken them for ledges and drew long lines at any height, which read as false contour lines. Now ours are short, and the comparison leaves out 7 m to each side of each contour line.
-- **Dark contour lines on rock** (chosen by the user, 2026-12-28), as swisstopo's paper map has them. They lie in the rock's own tiles, from the same
-  heights as the strokes, so no country's map is built again and they come and go with the rock. The map's own brown line stays under them: on steep
-  rock in Austria it lies 4 m to the side in the middle, over 11 m for a tenth (BEV's are from its 1:50 000 map). It is faint beside the ink. If it
-  disturbs somewhere, the other way is to mark rock in the country's own tiles, as Switzerland's are (`stone`).
+- **Contour lines kept apart from the rock** (the user, 2026-12-29). Drawn dark, as ink among the strokes like swisstopo's, they were tried first and
+  looked messy: nothing told them from gullies and ridges. Now the map's own 100 m lines lie over the rock in brown, with trails and names, and the
+  strip under them is clear of strokes. On steep rock in Austria the map's line lies 4 m beside ours in the middle, over 11 m for a tenth (BEV's are
+  from its 1:50 000 map), so here and there it leaves the strip.
 
 **Where the rock is.** swisstopo's rock is the truth the plan below asked for:
 

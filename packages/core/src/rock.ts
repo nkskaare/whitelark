@@ -6,7 +6,7 @@ import type { TilesetTiles } from './tileSources';
 export type RockArea = {
   id: string;
   name: string;
-  /** The topo map it is drawn over: the height numbers on that map's contour lines stay on top. */
+  /** The topo map it is drawn over: that map's 100 m contour lines, trails and names stay on top. */
   map: string;
   bounds: BBox;
   attribution: string;
