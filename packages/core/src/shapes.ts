@@ -114,6 +114,11 @@ export function boxAgainstShape(s: Shape, b: BBox, growKm: number): 'inside' | '
 
 /** Does the segment a–b ([lon, lat]) touch the box? Liang–Barsky clipping. */
 function segmentMeetsBox(a: [number, number], b: [number, number], g: BBox): boolean {
+  // Most segments lie wholly to one side: told at once, as a pack's plan asks this millions of times.
+  if (a[0] < g.west && b[0] < g.west) return false;
+  if (a[0] > g.east && b[0] > g.east) return false;
+  if (a[1] < g.south && b[1] < g.south) return false;
+  if (a[1] > g.north && b[1] > g.north) return false;
   const dx = b[0] - a[0],
     dy = b[1] - a[1];
   let t0 = 0,

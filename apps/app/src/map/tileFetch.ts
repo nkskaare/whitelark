@@ -10,6 +10,7 @@ import {
   relayTileUrl,
   tilesetTileUrl,
   type Drawn,
+  type TileLayer,
   type TileSource,
 } from '@whitelark/core';
 import { PMTiles } from 'pmtiles';
@@ -56,29 +57,32 @@ async function ourApiTile(address: string, h: Health, signal?: AbortSignal): Pro
   }
 }
 
+type OurSet = Pick<Drawn, 'tiles' | 'area'>;
 /** Is each set missing, asked once: by name. A failure is no answer, and is forgotten. */
 const asked = new Map<string, Promise<boolean>>();
 /**
- * Is one of our sets known to be missing: never uploaded, as a self-hosted stack may have it? Only a 404 for its probe
- * tile (some 10–100 KB, needed zoomed out anyway) says so. While our API fails the set counts as there: the maps
- * under it would only flash up until ours is back.
+ * Is one of our sets missing: never uploaded, as a self-hosted stack may have it? Only a 404 for its probe tile (some
+ * 10–100 KB, needed zoomed out anyway) says so. Throws when our API fails.
  */
-export function isMissing(d: Drawn): Promise<boolean> {
+export function askMissing(d: OurSet): Promise<boolean> {
   const { tileset } = d.tiles;
   let a = asked.get(tileset);
   if (!a) {
     const { z, x, y } = probeTile(d);
     a = ourApiTile(tilesetTileUrl(TILESETS_BASE, tileset, z, x, y), setsHealth).then(
       (t) => !t,
-      () => {
+      (e) => {
         asked.delete(tileset);
-        return false;
+        throw e;
       },
     );
     asked.set(tileset, a);
   }
   return a;
 }
+/** Is a set known to be missing? While our API fails it counts as there: the maps under it would only flash up until
+ *  ours is back. */
+export const isMissing = (d: OurSet): Promise<boolean> => askMissing(d).catch(() => false);
 
 /** One reader per archive: it keeps the archive's directories, so each later tile is one range request. */
 const archives = new Map<string, PMTiles>();
@@ -131,7 +135,19 @@ export async function mapTile(
   return s.heights ? asTerrarium(data, s.tileSize) : data;
 }
 
-/** As `mapTile`, with no tile where our API fails: for packs, which then keep the maps under it. */
+/** Where the base map's tiles come from: the network, or the offline pack open (data/packStore.ts). */
+export interface MapTiles {
+  /** A layer's tile, as `mapTile`. */
+  tile(l: TileLayer, z: number, x: number, y: number, signal: AbortSignal): Promise<ArrayBuffer | undefined>;
+  /** Is one of our sets known to be missing, so that the maps under it show? */
+  missing(d: OurSet): Promise<boolean>;
+}
+export const onlineTiles: MapTiles = {
+  tile: (l, z, x, y, signal) => mapTile(l.tiles, z, x, y, signal),
+  missing: isMissing,
+};
+
+/** As `mapTile`, with no tile where our API fails: for the terrain, where the next source then stands in. */
 export const fetchTile: typeof mapTile = (...tile) =>
   mapTile(...tile).catch((e) => {
     if (e instanceof ApiDown) return undefined;

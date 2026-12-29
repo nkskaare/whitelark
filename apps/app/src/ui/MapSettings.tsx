@@ -83,7 +83,7 @@ const MAP_COLOURS = [
 export function MapSettings(p: MapSettingsProps) {
   const { state, onChange, packMode, night } = p,
     { opacity } = state,
-    topo = packMode || state.basemap === 'topo';
+    topo = state.basemap === 'topo';
   return (
     <>
       <BaseMapTiles {...p} />

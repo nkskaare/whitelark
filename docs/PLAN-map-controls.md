@@ -53,7 +53,7 @@ _Decided_: what the user asked for (2026-12-28). _Proposed_: to confirm in the n
 
 1. **Done:** the button, the tab, opacity and colour in it, the list of maps.
 2. **Done:** Vector or Paper (D, E): `paperMaps` in the view, a second Auto stack `topo-paper` in core (`maps/derive.ts`), so the test that walks the
-   borders covers it too. Offline packs hold pictures either way, and are the same.
+   borders covers it too. Offline packs hold the kind picked (`PLAN-offline-vector.md`).
 3. **Done:** the looks Standard, Winter and Night (G, H, I): `mapLook` in the view.
 4. **Done:** High contrast: white ground, black names, darker and wider contour lines and paths.
 5. Maps of one's own, if wanted (question 2).

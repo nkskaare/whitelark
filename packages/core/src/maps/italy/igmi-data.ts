@@ -1,8 +1,7 @@
 // Italy's topo map drawn by us from IGMI's national database (DBSN), as vector tiles we build and host
 // (pipeline/packs/build_igmi_map.py, docs/PLAN-italy-map.md): contour lines, rock, scree, heights, paths, sharp at
 // every zoom and without the logo of IGMI's own tiles. Its ground ends where our data ends, so IGMI's own map (under
-// it) shows in the slivers along the border, and where our tile set is missing. Offline packs keep pictures, so
-// they take IGMI's own map.
+// it) shows in the slivers along the border, and where our tile set is missing.
 import type { MapSource } from '../types';
 import { ITALY_DRAWN } from './outline';
 
@@ -17,7 +16,7 @@ export class IgmiData implements MapSource {
   readonly terms = {
     licence: { name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/' },
     source: 'https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/',
-    packable: false,
+    packable: true,
     note: 'Our tiles are a database made from it: under the ODbL too',
   };
   readonly outline = ITALY_DRAWN;
@@ -25,7 +24,10 @@ export class IgmiData implements MapSource {
   readonly growKm = 1;
   readonly hillshade = true;
   readonly variants: MapSource['variants'] = {
-    topo: { tiles: { tileset: 'igmi-topo', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 } },
+    topo: {
+      tiles: { tileset: 'igmi-topo', vector: true, tileSize: 512, minzoom: 4, maxzoom: 14 },
+      packKb: { 7: 60, 8: 220, 9: 190, 10: 70, 11: 75, 12: 48, 13: 33, 14: 20 },
+    },
   };
   readonly under = ['igmi'];
   readonly note = 'Vector map based on data from IGMI';

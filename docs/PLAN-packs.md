@@ -121,6 +121,10 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
 - 2026-12-20: **the prebuilt packs' builder is gone** (the user): `pipeline/packs/build_pack.py` removed. The folder
   keeps `build_bev_map.py` (the `bev-oek` tile set) and its name for now. Packs installed from it still open.
 
+- 2026-12-28: **a map is no longer flattened into one picture** (`docs/PLAN-offline-vector.md`): each map in the box has an
+  archive of its own (`<id>.map-<map>.pmtiles`), our vector maps too. Decision B's "layers flattened into one tile" and
+  "What a pack holds" below describe packs made before that.
+
 ## What exists
 
 | What                  | Where                                                                 | How it works                                                                                                                                                                                                                                                                                                      |

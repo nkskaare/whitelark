@@ -109,10 +109,8 @@ for data, without naming them); the same question is open for Austria (`docs/PLA
 - G. **Place names from the Géoplateforme's geocoding**, as a French adapter behind the search plan's interface,
   after that plan is merged (PR #19). Its decision 5 left Austria out for having no API; France has one, open.
 - H. **Observations: none for now.** Ask data-avalanche.org whether they offer a feed (roadmap).
-- I. **Offline packs: Plan IGN goes in a pack once its terms allow it** (`packable` in `basemaps.ts` follows the
-  terms, `docs/PLAN-packs.md`). Packs are built on the device from any box; until then a box in France keeps its
-  terrain and forecast, and its map is blank offline. The terms for tiles kept on a device are to read first (open
-  question 1).
+- I. **Offline packs** hold our drawing of IGN's data since 2026-12-28 (`docs/PLAN-offline-vector.md`); its licence, Etalab
+  2.0, allows it. Before that a box in France was blank offline.
 
 ## What the box pays (France and Italy together)
 

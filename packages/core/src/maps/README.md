@@ -50,7 +50,8 @@ What we learned making them:
    - `{ relay, upstream }`: through our Worker (`/api/relay/<relay>`), for a provider without CORS or behind a key.
    - `{ tileset }`: a tile set we build and host (`pipeline/packs`, `/api/tilesets/<tileset>`). With `vector: true` it
      holds vector tiles, and the app needs a drawing for it (`apps/app/src/map/vector/look.ts`). Inside its
-     country no other map is loaded or shown, also while it loads (see below); offline packs hold the pictures.
+     country no other map is loaded or shown, also while it loads (see below). Offline packs keep its tiles as they are, so a tile set drawn in another way needs a
+     new name: packs made from the old one then say that they must be made again.
      Its names and signs can then also be shown over the satellite maps, with nothing more to do.
      `drawnTo` ends the drawing at a zoom in `topo-paper`, where the map under it is better from there (`austria/bev-topo.ts`). If that map has
      relief of its own (`hillshade: false`), it then lies over our hillshade and the neighbours' maps: its outline must be exact.

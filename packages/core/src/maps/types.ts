@@ -40,6 +40,9 @@ export type Overlay = {
   attribution?: string;
 };
 
+/** A map's tile in a pack, KB: a picture's at zoom 12 and coarser, 13, 14, 15 and finer; a vector tile's by zoom. */
+export type PackKb = [number, number, number, number] | Record<number, number>;
+
 /** One edition of a map: its topo, grey, satellite or winter map. */
 export type Variant = {
   tiles: TileSource;
@@ -53,8 +56,8 @@ export type Variant = {
   hillshade?: boolean;
   /** In offline packs, when it differs from the map's terms (swisstopo's winter map: web tiles only). */
   packable?: boolean;
-  /** Pack bytes per tile, KB at zoom 12 and coarser, 13, 14, 15 and finer (packs.ts); default 30. */
-  packKb?: [number, number, number, number];
+  /** How big its tiles are in a pack (packs.ts); default 30 KB. */
+  packKb?: PackKb;
   over?: Overlay[];
 };
 

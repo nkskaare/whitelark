@@ -96,8 +96,7 @@ A to D are done as written. E and F wait for the user.
   raster layer. This is the largest piece: the footprint cut, the grey edition, packs and the pack size all assume
   pictures.
 - D. **The style is ours**, shared by later countries whose data is open but whose map is not.
-- E. **Offline packs** take the vector tiles, zooms 8–14, instead of IGMI's pictures to zoom 16. Until then packs keep
-  IGMI's pictures (`packable: false` on ours).
+- E. **Offline packs** take the vector tiles instead of IGMI's pictures: done 2026-12-28 (`docs/PLAN-offline-vector.md`).
 - F. **Rebuilt by hand** when IGMI publishes new files.
 
 ## Steps
