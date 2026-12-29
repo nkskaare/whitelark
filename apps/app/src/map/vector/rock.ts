@@ -10,7 +10,7 @@ import type { MapLook } from './looks';
  */
 export const offersRock = (map: BasemapProvider) => import.meta.env.DEV && (takesRock(map) || map.kind === 'satellite');
 
-/** Strokes and contour lines alike, in each look. */
+/** The strokes' colour in each look. */
 export const ROCK_INK: Record<MapLook, string> = {
   standard: '#3d3833',
   winter: '#3d3833',
