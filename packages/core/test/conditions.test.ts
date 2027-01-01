@@ -224,3 +224,23 @@ test('a manifest from before runs said what they hold: that weather is left out'
   const m = readableManifest(old as unknown as ConditionsManifest);
   assert.deepEqual([Object.keys(m.models), Object.keys(m.daily!)], [['m'], ['a']]);
 });
+
+test('what a device may drop: only files of runs, days and core files the manifest no longer names', async () => {
+  const { dailyPath, namedBy, tilePath } = await import('../src/tiles');
+  const m = manifest({ daily: { d: daily('2026-11-25', '2026-12-10') } });
+  const before = new Date(T0 - 6 * H).toISOString(),
+    gone = new Date(T0 - 12 * H).toISOString();
+  m.models.m.runs = [times[0], before];
+  m.cores = { slf: { path: 'core/slf/2/core.json.gz', generatedAt: times[0] } };
+  const named = namedBy(m),
+    t = { level: 3, x: 1, y: 2 };
+  assert.equal(named(tilePath('m', times[0], 'wind', t)), true);
+  assert.equal(named(tilePath('m', before, 'wind', t)), true, 'a run still listed');
+  assert.equal(named(tilePath('m', gone, 'wind', t)), false);
+  assert.equal(named(tilePath('other', times[0], 'wind', t)), false, 'a model no longer built');
+  assert.equal(named(dailyPath('d', '2026-12-10', t)), true);
+  assert.equal(named(dailyPath('d', '2026-12-09', t)), false);
+  assert.equal(named('core/slf/2/core.json.gz'), true);
+  assert.equal(named('core/slf/1/core.json.gz'), false);
+  for (const p of ['manifest.json', 'cells?bbox=1,2,3,4', 'stations']) assert.equal(named(p), true, p);
+});

@@ -201,7 +201,7 @@ const leadingNumber = (s: Name) => {
   const m = /^\s*(\d)/.exec(s ?? '');
   return m ? +m[1] : undefined;
 };
-/** Drop undefined fields, so the bundle stays small. */
+/** Drop undefined fields, so the core file stays small. */
 function compact<T extends object>(o: T): T {
   for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k];
   return o;

@@ -193,7 +193,7 @@ The conditions stack runs on one machine today (`infra/`). When it moves to the 
     three places (0.1–0.3 m apart), but that can't be known everywhere, so all zooms are kept.
   - **Until then, quick wins without a server:** spread the requests over S3's four host names (24 connections
     instead of 6), and `<link rel="preconnect">` to the tile servers at start (about 0.5 s each).
-  - **Warm starts:** keep tiles between visits in the Cache API (as the conditions bundle is), so a second start
+  - **Warm starts:** keep tiles between visits in the Cache API (as the weather tiles are), so a second start
     needs few downloads.
 - **Weather tiles on the CDN too** (asked 2026-12-13): the conditions API's tiles go through the same CDN as the maps
   and terrain, so most requests never reach our API or bucket. They already suit it: a tile named by its run
@@ -293,7 +293,7 @@ are touch gestures beyond the footer handle, bottom-sheet cards and safe areas.
 
 ## Later: our own conditions archive, and avalanche prediction models
 
-Today nothing is stored: every ingest re-fetches the last 14 days from the providers (Open-Meteo stitches past model
+Today nothing is stored: every daily build re-fetches the last 14 days from the providers (Open-Meteo stitches past model
 runs together, up to ~3 months back; seNorge goes back to 1957; Varsom forecasts and regObs observations have their own
 archives). That's enough for the app, but not for learning anything from the data.
 
@@ -307,7 +307,7 @@ An archive of our own, filled by the same adapters on a schedule:
   reanalysis (1940→), seNorge (1957→), Varsom forecasts (~2012→), regObs (~2013→).
 - **Storage:** columnar files (Parquet or Zarr, partitioned by area and month) queried with DuckDB to start; a
   time-series database only if it gets busy. Cheap, portable, and works for both the app's needs and model training.
-- **Uses:** faster ingest (fetch only what's new), longer history in the app (whole season), and training data.
+- **Uses:** faster builds (fetch only what's new), longer history in the app (whole season), and training data.
 
 **Prediction models** on top of it, in increasing ambition:
 

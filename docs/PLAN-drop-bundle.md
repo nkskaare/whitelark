@@ -25,7 +25,10 @@ fallback "until a later plan drops it": this is that plan.
     tells it at once.
   - Done ahead: the messages of decisions A and D (step 4), and from step 5 the app's `bundleStore.ts` and `DataPanel`,
     which nothing used any more, and the clearing of their cache and setting.
-  - Next: the clearing of decision C (step 4), then the rest of step 5.
+- 2027-01-01: **steps 4 and 5 done.** A new manifest from the service clears the tiles and core files it no longer names
+  (`namedBy` in core, `dropOldFiles` in the app); the cells of places looked at stay, one answer a place. `services/ingest`
+  and all that belonged to it is removed. Left: `grid()` and `daily()` of the weather adapters, and their ports, which
+  only the ingest called. The rollout below is the maintainer's.
 
 ## Today
 

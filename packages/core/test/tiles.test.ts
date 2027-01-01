@@ -25,7 +25,6 @@ import {
   childrenOf,
   runContents,
 } from '../src/tiles';
-import { AREAS } from '../src/areas';
 import { sampleField } from '../src/grid';
 import type { WeatherGrid, WeatherVariable } from '../src/domain';
 
@@ -68,7 +67,7 @@ test('levels: all of Norway in 4 × 4 tiles at the coarsest level, an area at th
   assert.equal(tilesFor(NORWAY, 5).length, 16); // the global lattice isn't cut to Norway (3 × 3 before 2026-12-14)
   assert.equal(levelFor(NORWAY), 5);
   assert.equal(levelFor(NORWAY, 4), 5); // never coarser than the coarsest level
-  assert.equal(levelFor(AREAS[0].bbox), 3);
+  assert.equal(levelFor({ south: 60.65, west: 7.6, north: 61.85, east: 9.3 }), 3);
 });
 
 test('one level up: a smooth fit, the strongest gust, wind as a vector', () => {

@@ -109,17 +109,18 @@ A new country or source is a new adapter, not a new app: see
 
 ```bash
 pnpm install
-pnpm ingest   # Varsom, Regobs, 4 weather models, 14 days of history + seNorge snow → apps/app/public/data/<area>/ (~40 s)
-pnpm dev      # http://localhost:5199
+pnpm dev      # http://localhost:5199: the map; for the weather, see below
 pnpm wind     # the local wind model service, http://localhost:5200 (optional; reached through the stack's Worker)
 pnpm test     # unit tests (core, adapters): node:test via tsx
 pnpm typecheck
 ```
 
-The weather for whole countries comes from the conditions stack, which runs in Docker: see
-[infra/README.md](infra/README.md). Without it, the app shows the map
-but no weather or avalanche forecasts; `WORKER_URL` points the dev server at a stack running elsewhere. For the iOS app,
-see [apps/app/README.md](apps/app/README.md#ios-capacitor).
+Weather and avalanche forecasts come from the conditions stack. Without one, the app shows the map only. Two ways:
+
+- **Your own**, in Docker: see [infra/README.md](infra/README.md). `pnpm dev` finds it on port 8787.
+- **One running elsewhere**: `WORKER_URL=https://<its address> pnpm dev`.
+
+For the iOS app, see [apps/app/README.md](apps/app/README.md#ios-capacitor).
 
 ### Offline packs
 
@@ -137,7 +138,6 @@ builds the pack (map, terrain, forecast and avalanche data for the box). See
 | `packages/windmodel`  | The local wind model's solver, pure TypeScript                                                                       | [README](packages/windmodel/README.md)             |
 | `packages/log`        | The log the app, the Worker and the services share, and what may be in it                                            | [README](packages/log/README.md)                   |
 | `services/conditions` | The builder: weather tiles, daily products, stations and the avalanche data's core files, made ahead into the bucket | [README](services/conditions/README.md)            |
-| `services/ingest`     | Writes one area's conditions bundle, for offline and for running without the stack                                   | [README](services/ingest/README.md)                |
 | `services/wind`       | HTTP service that runs the wind model for a box                                                                      | [README](packages/windmodel/README.md#the-service) |
 | `services/edge`       | The Worker: the hosted app, and the whole `/api`, from the bucket (also run locally)                                 | [README](services/edge/README.md)                  |
 | `infra`               | Docker Compose for the whole conditions stack                                                                        | [README](infra/README.md)                          |

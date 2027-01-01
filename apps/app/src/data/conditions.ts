@@ -1,6 +1,6 @@
 // Conditions from the conditions service (services/conditions): the manifest (which model run is the latest), the
 // national core file (avalanche regions, forecasts, observations) and weather tiles. Tiles and core files never change
-// at their address, so once in the Cache API they are kept and work offline; the manifest is asked for again each
+// at their address, so once in the Cache API they are kept, and work offline, until the manifest no longer names them; it is asked for again each
 // time and the last copy used when offline.
 import {
   ALOFT_TOP,
@@ -17,6 +17,7 @@ import {
   dailyPath,
   levelFor,
   mergeGrids,
+  namedBy,
   parentOf,
   readableManifest,
   sampleField,
@@ -103,6 +104,25 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
   }
 }
 
+let droppedFor = '';
+/**
+ * With a new manifest in, clear the tiles and core files it no longer names from the device. Those of every run it still
+ * lists stay: another tab may be reading them. Never with a pack's manifest, which names only the pack's own.
+ */
+async function dropOldFiles(m: ConditionsManifest) {
+  if (m.generatedAt === droppedFor) return;
+  droppedFor = m.generatedAt;
+  try {
+    const cache = await caches.open(CACHE),
+      base = new URL(`${CONDITIONS_API}/`, location.href).href,
+      named = namedBy(m);
+    for (const { url } of await cache.keys())
+      if (url.startsWith(base) && !named(url.slice(base.length))) await cache.delete(url);
+  } catch (err) {
+    log.warn('old conditions files were not cleared', { err });
+  }
+}
+
 /**
  * The manifest: asked for again after a minute at most (the service's own max-age), every 5 minutes while the app is
  * in front, and on coming back to it. An answer with the same `generatedAt` keeps the one held, so nothing redraws.
@@ -111,9 +131,11 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
 export const manifestQuery = queryOptions({
   queryKey: ['manifest'],
   queryFn: async () => {
+    const online = !packRead;
     const r = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false);
     const m = r && (await readJson<ConditionsManifest>(r));
     if (!m) throw new Error('no manifest');
+    if (online) void dropOldFiles(m);
     return readableManifest(m);
   },
   staleTime: 60e3,

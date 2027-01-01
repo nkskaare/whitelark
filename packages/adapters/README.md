@@ -31,7 +31,7 @@ Earth), with 10 km around them.
    the build areas its footprint reaches; a new weather model also goes in an area's `prefer.weather` if the area
    has its own order.
 3. Add one line to `src/registry.ts` that makes the adapter (with its key from the server's environment, if it needs
-   one). The conditions service and the ingest create their sources from there.
+   one). The conditions service creates its sources from there.
 
 The app needs no change: a new weather model shows up in the model picker. Base maps keep their own list with coverage
 and, in the Auto stacks, a footprint (`packages/core/src/basemaps.ts`). Check the licence first (open, with a clear credit), and keep keyed sources on our
@@ -79,7 +79,7 @@ source's own words. `closedSources` in the registry makes them.
 | Miljødirektoratet | `norway/restrictions.ts`  | ArcGIS layer "ferdselsforbud" of the restrictions in protected areas, by box, GeoJSON. Dates and rule are read out of one text that also has the bans on aircraft. Answers status 200 with an `error` when it fails. NLOD 2.0. |
 | FOEN and cantons  | `switzerland/wildlife.ts` | geo.admin.ch (`layers.ts`): wildlife zones and federal game reserves; areas and ways in one layer. Seasons partly in words. Ways "with restrictions" don't count as open.                                                      |
 
-For search (`docs/PLAN-search.md`), run in the Worker (`services/edge/src/search.ts`), not in the ingest. Each one
+For search (`docs/PLAN-search.md`), run in the Worker (`services/edge/src/search.ts`), not in the builder. Each one
 implements core's `PlaceSearch` and maps the source's kinds to `PlaceKind` with a table next to it, keeping the
 source's own word (`sourceKind`). `placeSearches` in the registry makes them; the source's footprint in core's `SOURCES`
 (`placeSources`) says which country uses it.

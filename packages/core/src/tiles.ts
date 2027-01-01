@@ -724,3 +724,21 @@ export function readableManifest(m: ConditionsManifest): ConditionsManifest {
   const daily = Object.entries(m.daily ?? {}).filter(([, x]) => x.from && x.to);
   return { ...m, models: Object.fromEntries(models), daily: Object.fromEntries(daily) };
 }
+
+/**
+ * May a manifest's reader still ask for this file (a path under the conditions API)? No for a tile of a model run or a
+ * day the manifest no longer lists, or a core file it no longer names: a device can drop those. Yes for anything else.
+ */
+export function namedBy(m: ConditionsManifest): (path: string) => boolean {
+  const sets = new Set<string>();
+  for (const [id, x] of Object.entries(m.models))
+    for (const run of [x.run, ...(x.runs ?? [])]) sets.add(`tiles/${id}/${runKey(run)}`);
+  for (const [id, x] of Object.entries(m.daily ?? {}))
+    for (const day of [x.day, ...(x.days ?? [])]) sets.add(`daily/${id}/${dayKey(day)}`);
+  const cores = new Set([m.core, ...Object.values(m.cores ?? {})].map((c) => c?.path));
+  return (path) => {
+    if (path.startsWith('core/')) return cores.has(path);
+    if (!/^(tiles|daily)\//.test(path)) return true;
+    return sets.has(path.split('/', 3).join('/'));
+  };
+}

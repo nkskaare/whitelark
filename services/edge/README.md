@@ -54,9 +54,7 @@ Once:
    for k in S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY; do pnpm exec wrangler secret put $k; done
    ```
 
-Then `pnpm deploy:web`: it runs `pnpm ingest` (set `OPEN_METEO_URL` to your own Open-Meteo, the public API's hourly
-limit runs out), builds the app and uploads what changed. A bundle with no weather model is not deployed.
-`SKIP_INGEST=1` keeps the last bundle; `--dry-run` checks without uploading. Cache headers for the app's files are in
+Then `pnpm deploy:web`: it builds the app and uploads what changed. `--dry-run` checks without uploading. Cache headers for the app's files are in
 `apps/app/public/_headers`.
 
 ### Request logs

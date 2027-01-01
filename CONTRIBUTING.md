@@ -18,11 +18,11 @@ enable` sets it up).
 
 ```bash
 pnpm install
-pnpm ingest      # fetch live data for the local area (about 40 s); the app shows little without it
 pnpm dev         # the app on http://localhost:5199
 ```
 
-The conditions stack (weather tiles for whole countries) runs in Docker: see [infra/README.md](infra/README.md).
+This shows the map. Weather and avalanche forecasts come from the conditions stack, which runs in Docker: see
+[infra/README.md](infra/README.md). `WORKER_URL` points `pnpm dev` at one running elsewhere.
 
 ## Before you open a pull request
 

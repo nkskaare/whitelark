@@ -24,14 +24,14 @@ Risks to watch:
 - Background GPS tracking needs a native plugin, not the web geolocation API.
 - Escape hatch: if the WebView fails, the data layer and tiles stay the same and only the map view is rewritten natively.
 
-### 2. Offline-first: area packs + small synced data bundles
+### 2. Offline-first: area packs + small conditions files
 
 The app must work with no reception. Two kinds of data:
 
-| Kind                                | Content                                                               | Format on device                                                                      | Updates                     |
-| ----------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------- |
-| **Area packs** (large, static)      | Base map, elevation data for 3D terrain (DEM), terrain-analysis tiles | **PMTiles** files on the phone's storage, read by MapLibre via the `pmtiles` protocol | Rarely (months)             |
-| **Condition bundles** (small, live) | Avalanche forecast, regObs observations, weather time series          | Versioned JSON → **SQLite** on device                                                 | Every 15–60 min when online |
+| Kind                               | Content                                                               | Format on device                                                                      | Updates                              |
+| ---------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------ |
+| **Area packs** (large, static)     | Base map, elevation data for 3D terrain (DEM), terrain-analysis tiles | **PMTiles** files on the phone's storage, read by MapLibre via the `pmtiles` protocol | Rarely (months)                      |
+| **Conditions files** (small, live) | Avalanche forecast, regObs observations, weather tiles                | Files named by a manifest, in the Cache API; a pack holds its own copy                | The manifest every 5 min when online |
 
 - Everything shown carries an "as of" time. Old data is shown, never hidden, but marked stale.
   Example: yesterday's forecast with a warning badge.
@@ -55,7 +55,7 @@ The terrain tiles also give the slope-angle map and route statistics.
 
 ```
                  ┌──────────────────────────┐
- Varsom API ───▶ │ ingest worker (TS, cron) │ ──▶ condition bundles (JSON) ─┐
+ Varsom API ───▶ │ conditions builder (TS)  │ ──▶ conditions files ─────────┐
  regObs API ───▶ │  normalise → own schema  │                               ├──▶ object storage + CDN ──▶ app
  MET API    ───▶ └──────────────────────────┘                               │
                  ┌──────────────────────────┐                               │
@@ -65,7 +65,7 @@ The terrain tiles also give the slope-angle map and route statistics.
 ```
 
 - The worker proxies and caches all upstream APIs. Clients never call MET, NVE or regObs directly.
-  This respects MET's terms (identifying User-Agent, caching) and lets one bundle serve offline use.
+  This respects MET's terms (identifying User-Agent, caching) and lets the same files serve offline use.
 - Hosting: Cloudflare R2 + a Worker with a cron trigger, or any S3-compatible storage + CDN. Cheap and stateless.
 - Accounts are optional and a Worker of their own with their own database (D1): `docs/PLAN-accounts.md`. Nothing else has a
   database. Add Postgres/PostGIS if we get our own observations.
@@ -100,10 +100,10 @@ We copy that idea: ship numbers, render on the device. That's also what makes it
 
 ```
 apps/app            Vite + React + MapLibre GL JS + Capacitor (web, iOS, Android)
-packages/core       domain types, ports, bundle format, terrain + danger logic (pure)
+packages/core       domain types, ports, tile format, terrain + danger logic (pure)
 packages/adapters   one file per upstream API, by provider's country: global/, norway/, sweden/ (+ common/)
 packages/log        the log all programs share (pino), and what may be in a line
-services/ingest     TS worker: Varsom + regObs + MET → bundles
+services/conditions the builder: Varsom + regObs + weather models → files in the bucket
 pipeline/terrain    Python: DEM → terrain-RGB PMTiles + slope/aspect/elevation PMTiles; base map packs
 ```
 
