@@ -14,6 +14,8 @@ import {
   dayOf,
   fieldAt,
   groupOf,
+  hasLayer,
+  ranked,
   passesOf,
   photosAlong,
   pointInRing,
@@ -23,7 +25,7 @@ import {
   timeScale,
   windAt,
   type BBox,
-  type WeatherGrid,
+  type DailyGrid,
   type DailyVariable,
   type ElevationBand,
   type LatLon,
@@ -32,6 +34,7 @@ import {
   type Observation,
   type Pass,
   type Route,
+  type RunContents,
   type TileGroup,
   type WeatherVariable,
   forecastDay,
@@ -60,7 +63,6 @@ import { rendererFor } from './map/fieldRenderers';
 import { ViewBar } from './ui/ViewBar';
 import { useViews } from './useViews';
 import { AUTO_MODEL, loadCurrent, loadTheme, onThemeElsewhere, saveCurrent, saveTheme, type ViewState } from './views';
-import { cacheApiBundleStore, loadSkipped, saveSkipped, type LoadedBundle } from './data/bundleStore';
 import {
   ALOFT_COARSEST,
   dailyProductsFor,
@@ -73,8 +75,8 @@ import {
   useManifest,
   useWeatherInView,
   type Cells,
+  type WeatherAt,
 } from './data/conditions';
-import { DataPanel } from './DataPanel';
 import type { OpenPack } from './data/packStore';
 import { packConditionsReader } from './data/packWeather';
 import { OfflinePanel } from './OfflinePanel';
@@ -149,6 +151,7 @@ const PerfPanel = lazy(() => import('./perf/PerfPanel'));
 
 const HOUR = 3600e3;
 const NO_POINTS: LatLon[] = [];
+const NO_DAILY: DailyGrid[] = [];
 
 /** A card of the side panel and what it was about, to go back to. */
 type CardStep = {
@@ -206,28 +209,18 @@ function useNarrow() {
 
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T | null) ?? fallback;
 
-/** Does a model's forecast lack a weather layer? */
-const lacks = (g: WeatherGrid, id: WeatherLayerId) =>
-  isGridField(id) && [FIELDS[id].hourly, FIELDS[id].second?.hourly].some((v) => v && !g.values[v]);
+/** Does a model's run lack a weather layer? */
+const lacks = (run: RunContents, id: WeatherLayerId) => isGridField(id) && !hasLayer(run, id);
 
-/** The area's bundle with the cells read around a point or route in place of its grids, and the model's grid there. */
-function withCells<B extends { weather: WeatherGrid[] }>(
-  bundle: B | undefined,
-  grid: WeatherGrid | undefined,
-  c: Cells | undefined,
-  modelId: string,
-) {
-  if (!bundle || !c?.weather.length) return { bundle, grid };
-  return {
-    bundle: { ...bundle, weather: c.weather, daily: c.daily },
-    grid: c.weather.find((g) => g.model.id === modelId) ?? c.weather[0],
-  };
-}
+/** The cells read around a point or route, with the model's grid among them; `none`: what to say without one. */
+const weatherAt = (c: Cells | undefined, modelId: string, none: string): WeatherAt => ({
+  models: c?.weather ?? [],
+  grid: c?.weather.find((g) => g.model.id === modelId) ?? c?.weather[0],
+  daily: c?.daily ?? [],
+  none,
+});
 
 export function App() {
-  const [loaded, setLoaded] = useState<LoadedBundle>();
-  const [error, setError] = useState<string>();
-  const [skip, setSkip] = useState(loadSkipped);
   // How the map looks (base map, layers, field): one object, so it can be saved as a view and restored.
   const [look, setLookRaw] = useState<ViewState>(loadCurrent);
   // The terrain filter turned on with no rules starts with one (30–60°, any aspect), so it shows something at once.
@@ -548,11 +541,6 @@ export function App() {
     show('point');
   };
 
-  useEffect(() => {
-    saveSkipped(skip);
-    cacheApiBundleStore.load('jotunheimen-hemsedal', skip).then(setLoaded, (e) => setError(String(e)));
-  }, [skip]);
-
   // The conditions service: the manifest (latest model runs), the core files near the map and weather tiles in view.
   // Nothing from the network in pack mode; refreshed while the app is in front. A pack built from a box has its own
   // conditions (docs/PLAN-packs.md, step 4): every read answers from it. Set during render, before any query of this
@@ -568,38 +556,27 @@ export function App() {
   );
   /** Conditions from the service, or from the pack open. */
   const conditionsOn = !pack || !!packWeather;
-  const manifest = useManifest(!!pack, packConditions);
+  const { manifest, loading: manifestLoading } = useManifest(!!pack, packConditions, packWeather?.fetchedAt);
   const core = useCore(manifest, liveCamera?.bounds ?? START_BOX);
 
-  // Avalanche regions, forecasts and observations of the parts near the map when the core files are in; else the
-  // area's.
-  const bundle = useMemo(
-    () =>
-      loaded && core
-        ? { ...loaded.bundle, regions: core.regions, forecasts: core.forecasts, observations: core.observations }
-        : loaded?.bundle,
-    [loaded, core],
-  );
-  // Auto: the model the registry prefers where the map is (its centre), among the models we have.
+  // Where the map is (its centre).
   const mapAt = liveCamera ? { lat: liveCamera.center[1], lon: liveCamera.center[0] } : undefined;
-  // The models to pick from: the service's (what it builds, any region), then any only the area's bundle has.
+  // The models to pick from: those the service builds, or the pack's one.
   const models = useMemo(() => {
-    const out = new Map<string, { id: string; name: string; resolutionKm?: number }>();
-    for (const id of Object.keys(manifest?.models ?? {})) {
+    const out: { id: string; name: string; resolutionKm?: number; run: RunContents }[] = [];
+    for (const [id, run] of Object.entries(manifest?.models ?? {})) {
       if (packWeather && id !== packWeather.model) continue; // a pack holds one model (its aloft model's wind aloft only)
       const s = sourceInfo(id);
-      if (s) out.set(id, { id, name: s.name, resolutionKm: s.resolutionKm });
+      if (s) out.push({ id, name: s.name, resolutionKm: s.resolutionKm, run });
     }
-    if (!packWeather) for (const g of bundle?.weather ?? []) if (!out.has(g.model.id)) out.set(g.model.id, g.model);
-    return [...out.values()];
-  }, [manifest, bundle, packWeather]);
-  const autoModel = pickSource('weather', mapAt, (id) => models.some((m) => m.id === id))?.id;
-  // A layer that model doesn't have comes from one that does.
-  const autoGrid = bundle?.weather.find((g) => g.model.id === autoModel);
-  const otherModel =
-    field && autoGrid && lacks(autoGrid, field) ? bundle?.weather.find((g) => !lacks(g, field))?.model.id : undefined;
-  const modelId = look.modelId === AUTO_MODEL ? (otherModel ?? autoModel ?? models[0]?.id ?? '') : look.modelId;
-  const grid = bundle?.weather.find((g) => g.model.id === modelId) ?? bundle?.weather[0];
+    return out;
+  }, [manifest, packWeather]);
+  const modelsHere = ranked('weather', mapAt, (id) => models.some((m) => m.id === id)).map(
+    (s) => models.find((m) => m.id === s.id)!,
+  );
+  // Auto: the best model here, or for a layer it doesn't have, the best of those that do.
+  const auto = (field && modelsHere.find((m) => !lacks(m.run, field))) ?? modelsHere[0] ?? models[0];
+  const modelId = models.some((m) => m.id === look.modelId) ? look.modelId : (auto?.id ?? '');
 
   // Wind aloft in 3D: over 3D terrain, with the wind direction on.
   const aloftOn = look.wind3d.on && look.layers.arrows && look.layers.terrain3d;
@@ -614,16 +591,14 @@ export function App() {
     return [...g].sort();
   }, [field, layers.arrows]);
   const view = liveCamera?.bounds;
-  // Tiles follow the model picked whenever the service has it, also one the area's bundle doesn't (ICON-CH).
-  const tileModel = manifest?.models[modelId] ? modelId : (grid?.model.id ?? modelId);
   // Wind aloft from the model in use when it has pressure levels; else the region's source for wind aloft (ICON-CH has
   // none: ICON in Switzerland).
-  const aloftModel = sourceInfo(tileModel)?.ports.includes('aloft')
-    ? tileModel
-    : (pickSource('aloft', mapAt, (id) => !!manifest?.models[id])?.id ?? tileModel);
+  const aloftModel = sourceInfo(modelId)?.ports.includes('aloft')
+    ? modelId
+    : (pickSource('aloft', mapAt, (id) => !!manifest?.models[id])?.id ?? modelId);
   // Drawn from what is in memory at once, then again once the missing tiles are in (data/conditions.ts).
-  const tiles = useWeatherInView(manifest, tileModel, view, tileGroups, conditionsOn);
-  const tileGrid = tiles && tiles.grid.model.id === tileModel ? tiles.grid : undefined;
+  const tiles = useWeatherInView(manifest, modelId, view, tileGroups, conditionsOn);
+  const tileGrid = tiles && tiles.grid.model.id === modelId ? tiles.grid : undefined;
 
   // Daily history and the snow model in view, for the layer shown (and the wind arrows in the past).
   const dailyProducts = useMemo(() => {
@@ -634,35 +609,30 @@ export function App() {
     return dailyProductsFor(vars);
   }, [field, layers.arrows]);
   const dailyTiles = useDailyInView(manifest, dailyProducts, view, conditionsOn);
-  /** What the map layers read: the area's bundle with the daily tiles in view in place of its own daily grids. */
-  const mapBundle = useMemo(() => {
-    if (!bundle || !dailyTiles) return bundle;
-    const have = new Set(dailyTiles.daily.map((d) => d.product.id));
-    return { ...bundle, daily: [...dailyTiles.daily, ...(bundle.daily ?? []).filter((d) => !have.has(d.product.id))] };
-  }, [bundle, dailyTiles]);
-  /** The tiles where they hold the variable, else the area's grid (while tiles load, or for a layer they lack). */
-  const gridFor = (v: WeatherVariable | undefined) => (tileGrid && v && tileGrid.values[v] ? tileGrid : grid);
-  const tilesKey = tileGrid ? tiles!.key : bundle?.generatedAt;
+  const daily = dailyTiles?.daily ?? NO_DAILY;
+  /** The tiles in view, where they hold the variable. */
+  const gridFor = (v: WeatherVariable | undefined) => (tileGrid && v && tileGrid.values[v] ? tileGrid : undefined);
 
   // History off (a setting): the track starts 6 h before now, and the forecast gets the width.
   const range = useMemo(() => {
-    if (!bundle) return undefined;
-    const r = timeRange(bundle, tileGrid ?? grid);
+    const r = timeRange(manifest, modelId);
     return look.history ? r : { ...r, start: Math.max(r.start, Math.min(r.now, r.forecastStart) - 6 * HOUR) };
-  }, [bundle, tileGrid?.times[0], tileGrid?.times.length, grid, look.history]);
+  }, [manifest, modelId, look.history]);
+  /** Hours the forecast has, from `from` on: a daily value must not stand in for them while the tiles load. */
+  const inForecast = (until: number) => until > range.forecastStart - HOUR;
   /** The time track's scale, and the graphs' under it: with history on, now is in the middle. */
-  const track = useMemo(() => range && timeScale(range, look.history), [range, look.history]);
+  const track = useMemo(() => timeScale(range, look.history), [range, look.history]);
   // tExact may fall between hours (the sun animates in 10-minute steps); everything else reads the hour.
-  const tExact = range ? Math.min(range.end, Math.max(range.start, time)) : time;
+  const tExact = Math.min(range.end, Math.max(range.start, time));
   const t = Math.floor(tExact / HOUR) * HOUR;
 
   // The avalanche forecast for the slider's day (nearest day with a forecast).
-  const fcDays = useMemo(() => [...new Set(bundle?.forecasts.map(forecastDay))].sort(), [bundle]);
+  const fcDays = useMemo(() => [...new Set(core.forecasts.map(forecastDay))].sort(), [core]);
   const day = dayOf(t);
   const fcDay = fcDays.includes(day) ? day : day < fcDays[0] ? fcDays[0] : fcDays[fcDays.length - 1];
   const forecasts = useMemo(
-    () => (look.avalanche ? (bundle?.forecasts.filter((f) => forecastDay(f) === fcDay) ?? []) : []),
-    [bundle, fcDay, look.avalanche],
+    () => (look.avalanche ? core.forecasts.filter((f) => forecastDay(f) === fcDay) : []),
+    [core, fcDay, look.avalanche],
   );
 
   // Weather stations: on the map with the value the weather layer shows, at the slider's hour (or the latest).
@@ -688,20 +658,25 @@ export function App() {
   const fieldFor = useMemo(
     () =>
       byTime((tt: number) =>
-        mapBundle && gridField ? fieldAt(mapBundle, gridField, fieldGrid, tt, signedWindow, estimator) : undefined,
+        !gridField ||
+        (spec?.hourly &&
+          !fieldGrid &&
+          inForecast(tt + (spec.kind === 'amount' ? Math.max(0, -signedWindow) : 0) * HOUR))
+          ? undefined
+          : fieldAt(daily, gridField, fieldGrid, tt, signedWindow, estimator),
       ),
-    [mapBundle, gridField, fieldGrid, signedWindow],
+    [daily, gridField, fieldGrid, signedWindow, range.forecastStart],
   );
   const result = fieldFor(t);
   // Weather layers the map draws itself. Precipitation per hour has no forecast before the run: radar there.
-  const radarOn = field === 'radar' || (field === 'precip' && !result && t < (range?.forecastStart ?? 0));
+  const radarOn = field === 'radar' || (field === 'precip' && !result && t < range.forecastStart);
   const radar = useRadarFrames(radarOn);
   const radarFrame = radarOn ? frameAt(radar.frames, t) : undefined;
   const sunHour = Math.round(t / HOUR) * HOUR;
   const cloudGrid = gridFor('cloudCover');
   const sunCloud = useMemo(
-    () => (bundle && field === 'sun' ? fieldAt(bundle, 'cloud', cloudGrid, sunHour, 1) : undefined),
-    [bundle, field, cloudGrid, sunHour],
+    () => (field === 'sun' ? fieldAt(NO_DAILY, 'cloud', cloudGrid, sunHour, 1) : undefined),
+    [field, cloudGrid, sunHour],
   );
   const prefs = usePrefs(),
     sunModel = sunModelOf(prefs.sunModel);
@@ -711,7 +686,7 @@ export function App() {
   const mapSun =
     field === 'sun'
       ? {
-          key: `${sunTime}/${sunModel}/${modelId}/${tilesKey}/${scalesVersion()}`,
+          key: `${sunTime}/${sunModel}/${modelId}/${tiles?.key}/${scalesVersion()}`,
           time: sunTime,
           model: sunModel,
           cloud: sunCloud,
@@ -724,7 +699,7 @@ export function App() {
   const sky = useSky(skyAt && { lat: +skyAt.lat.toFixed(3), lon: +skyAt.lon.toFixed(3) });
   const sunAlong = useMemo(() => {
     const grid = cloudGrid;
-    if (!sky || !range || !grid) return undefined;
+    if (!sky || !grid) return undefined;
     const times = grid.times.map((x) => Date.parse(x)),
       cloud = grid.values.cloudCover;
     const cloudAt = (tt: number) => {
@@ -763,7 +738,7 @@ export function App() {
   // of the tiles), or after 1.5 s if a draw never reports.
   const sunStep = useRef<number | undefined>(undefined);
   const nextSunStep = (drawn: number) => {
-    if (!playing || !sunFine || !range || drawn !== sunTime) return;
+    if (!playing || !sunFine || drawn !== sunTime) return;
     clearTimeout(sunStep.current);
     sunStep.current = window.setTimeout(() => {
       const now = Math.min(range.end, Math.max(range.start, getTime()));
@@ -788,34 +763,21 @@ export function App() {
     return () => clearTimeout(id);
   });
   const windGrid = gridFor('windDirection');
-  // Turned on, the wind's fine tiles come back from memory a moment after the switch: until then (at most 2 s) the
-  // arrows wait instead of showing the coarse grid first, so they fade in once, fine.
-  // Read in the render that turns it on (a state set by an effect would come one render late).
-  const windSwitch = useRef({ on: layers.arrows, at: 0 });
-  if (windSwitch.current.on !== layers.arrows) windSwitch.current = { on: layers.arrows, at: performance.now() };
-  const windHeld =
-    layers.arrows && performance.now() - windSwitch.current.at < 2000 && !!tileGrid && windGrid !== tileGrid;
-  const [, windWaited] = useState(0);
-  useEffect(() => {
-    if (!windHeld) return;
-    const id = window.setTimeout(() => windWaited((n) => n + 1), 2000);
-    return () => clearTimeout(id);
-  }, [windHeld]);
   const windFor = useMemo(
-    () => byTime((tt: number) => (mapBundle ? windAt(mapBundle, windGrid, tt) : undefined)),
-    [mapBundle, windGrid],
+    () => byTime((tt: number) => (!windGrid && inForecast(tt) ? undefined : windAt(daily, windGrid, tt))),
+    [daily, windGrid, range.forecastStart],
   );
   const wind = windFor(t);
 
   // The map's weather layer and wind for a time: the map asks with the exact time (MapAtTime), at once.
   const mapLayersAt = (raw: number) => {
-    const tt = Math.floor((range ? Math.min(range.end, Math.max(range.start, raw)) : raw) / HOUR) * HOUR;
+    const tt = Math.floor(Math.min(range.end, Math.max(range.start, raw)) / HOUR) * HOUR;
     const result = fieldFor(tt),
       wind = windFor(tt);
     const field_: FieldLayer | undefined = result &&
       scale &&
       gridField && {
-        key: `${field}/${modelId}/${tt}/${signedWindow}/${result.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}/${scalesVersion()}`,
+        key: `${field}/${modelId}/${tt}/${signedWindow}/${result.grid === tileGrid ? tiles?.key : ''}/${dailyTiles?.key}/${scalesVersion()}`,
         layer: gridField,
         grid: result.grid,
         values: result.values,
@@ -841,43 +803,35 @@ export function App() {
               }
             : undefined,
       };
-    const arrows: ArrowLayer | undefined =
-      !wind || windHeld
-        ? undefined
-        : {
-            key: `${modelId}/${wind.kind === 'history' ? dayOf(tt) : tt}/${wind.grid === tileGrid ? tilesKey : bundle?.generatedAt}/${dailyTiles?.key}`,
-            ...wind,
-          };
+    const arrows: ArrowLayer | undefined = !wind
+      ? undefined
+      : {
+          key: `${modelId}/${wind.kind === 'history' ? dayOf(tt) : tt}/${wind.grid === tileGrid ? tiles?.key : ''}/${dailyTiles?.key}`,
+          ...wind,
+        };
     return { field: field_, arrows };
   };
 
   // Wind aloft from the national tiles when zoomed in to a region or closer (level 0 or 1: coarser cells say little
-  // about a mountain); else the area's bundle, inside the area.
+  // about a mountain).
   const { view: aloftView, loading: aloftLoading } = useAloftInView(
     manifest,
     aloftModel,
     view,
     conditionsOn && aloftOn,
   );
-  const aloftTiles = useMemo(() => {
+  const aloftGrid = useMemo(() => {
     const g = aloftView?.grid,
       a = g && aloftFromValues(g);
     return a ? { ...g, aloft: a } : undefined;
   }, [aloftView]);
-  const camIn = (() => {
-    const cc = liveCamera?.center,
-      b = bundle?.area.bbox;
-    return !cc || !b || (cc[0] >= b.west && cc[0] <= b.east && cc[1] >= b.south && cc[1] <= b.north);
-  })();
-  // Offline too, another model's where the one in use has none.
-  const aloftGrid = aloftTiles ?? (camIn ? (grid?.aloft ? grid : bundle?.weather.find((g) => g.aloft)) : undefined);
   // The 3D columns stand on the ground arrows' cells, so each ground arrow lifts into its own column.
   const aloft = useAloft(aloftGrid, t, look.wind3d, liveCamera?.bounds, liveCamera?.zoom ?? 8, aloftOn, wind);
   // The altitude slider fades in when wind aloft comes on, and out when it goes.
   const aloftFade = useFade(aloftOn && !!aloftGrid?.aloft);
 
   // The picked point and the route read every model and the daily values at their own cells from the service, so
-  // the cards, their graphs and a route's timing work anywhere; the area's bundle answers in pack mode or offline.
+  // the cards, their graphs and a route's timing work anywhere.
   const pickBox = pick && { south: pick.lat, west: pick.lon, north: pick.lat, east: pick.lon };
   const routeBox = useMemo(() => {
     const ps = route?.points ?? [];
@@ -888,18 +842,29 @@ export function App() {
   }, [route?.points]);
   const pickRead = useCells(pickBox, manifest, conditionsOn),
     routeRead = useCells(routeBox, manifest, conditionsOn);
-  const pickCells = useMemo(() => withCells(bundle, grid, pickRead, modelId), [bundle, grid, pickRead, modelId]);
-  const routeCells = useMemo(() => withCells(bundle, grid, routeRead, modelId), [bundle, grid, routeRead, modelId]);
+  const noWeather =
+    manifestLoading || pickRead.loading
+      ? 'Loading the weather…'
+      : pack || !online
+        ? 'No weather saved here'
+        : !manifest || pickRead.failed
+          ? 'The weather did not load'
+          : 'No weather forecast here';
+  const pickWeather = useMemo(
+    () => weatherAt(pickRead.cells, modelId, noWeather),
+    [pickRead.cells, modelId, noWeather],
+  );
+  const routeGrid = weatherAt(routeRead.cells, modelId, '').grid;
   const terrain = useTerrain(pick, pack?.manifest.id ?? 'online');
   const centre = liveCamera?.center;
-  const centreRegion = centre && bundle?.regions.find((r) => pointInRing(centre[0], centre[1], r.polygon));
+  const centreRegion = centre && core.regions.find((r) => pointInRing(centre[0], centre[1], r.polygon));
   const placeInView = centreRegion?.name;
   /** Regions that reach into the map: the forecast list shows these (all of Norway is in the core file). */
   const regionsInView = useMemo(() => {
     const v = liveCamera?.bounds;
-    if (!v || !bundle) return undefined;
+    if (!v) return undefined;
     return new Set(
-      bundle.regions
+      core.regions
         .filter(
           (r) =>
             r.polygon.some(([lon, lat]) => lat >= v.south && lat <= v.north && lon >= v.west && lon <= v.east) ||
@@ -907,8 +872,8 @@ export function App() {
         )
         .map((r) => r.id),
     );
-  }, [bundle, JSON.stringify(liveCamera?.bounds)]);
-  const timing = useRouteTiming(route, routeProfile, routeCells.bundle, routeCells.grid, t);
+  }, [core, JSON.stringify(liveCamera?.bounds)]);
+  const timing = useRouteTiming(route, routeProfile, core, routeGrid, t);
   const setCursor = (i: number | undefined) => {
     setRouteCursorIdx(i);
   };
@@ -916,7 +881,7 @@ export function App() {
   const cursorPoint = routeCursorIdx === undefined ? undefined : routeProfile?.[routeCursorIdx];
   const routeCursor = useMemo(() => cursorPoint && { lat: cursorPoint.lat, lon: cursorPoint.lon }, [cursorPoint]);
 
-  const pickRegion = pick && bundle?.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
+  const pickRegion = pick && core.regions.find((r) => pointInRing(pick.lon, pick.lat, r.polygon));
   // The picked point's avalanche danger, on the footer's one-line row (insight on: `forecasts` is empty when off).
   const pickFc = pickRegion && forecasts.find((f) => f.regionId === pickRegion.id);
   const pickDanger = pickFc && (
@@ -941,7 +906,6 @@ export function App() {
   // Desktop hotkeys (list and help text: ui/hotkeys.ts). Before the early returns: hooks run on every render.
   const groupNow = layerGroup(field);
   useHotkeys((e) => {
-    if (!range || !track) return false;
     const k = e.key,
       digit = '1234567890'.indexOf(k);
     const toggleLayer = (id: keyof typeof layers) =>
@@ -984,7 +948,7 @@ export function App() {
       toggleLayer(
         ({ s: 'slope', a: 'aspect', d: 'danger', o: 'observations', r: 'regions' } as const)[k.toLowerCase() as 's'],
       );
-    else if ((k === 'b' || k === 'B') && bundle && !pack) {
+    else if ((k === 'b' || k === 'B') && !pack) {
       set({ basemap: basemap(look.basemap).kind === 'topo' ? 'satellite' : 'topo' });
     } else if (k === 't' || k === 'T') toggleLayer('terrain3d');
     else if (k === 'l' || k === 'L') toggleMenu();
@@ -1023,55 +987,44 @@ export function App() {
     hadCard.current = sheetCard;
   }, [sheetCard]);
 
-  // Every hook above this line: the early returns below would otherwise skip some (React error #300).
-  if (error)
-    return (
-      <div className="panel" style={{ padding: 16 }}>
-        Could not load data: {error}. Run <code>pnpm ingest</code>.
-      </div>
-    );
-  // The time slider needs a weather model; a bundle made while every weather source failed has none.
-  if (bundle && !bundle.weather.length)
-    return (
-      <div className="panel" style={{ padding: 16 }}>
-        <p>
-          No weather forecast came with the data this time
-          {bundle.errors.length ? ` (failed: ${bundle.errors.map((e) => e.source).join(', ')})` : ''}. Try again in a
-          while.
-        </p>
-        <Chip onClick={() => location.reload()}>Try again</Chip>
-      </div>
-    );
-  if (!bundle || !grid || !range || !track) return <LoadingScreen />;
+  // The age of the forecast shown; old when the model should have had two newer runs.
+  const shownRun = manifest?.models[modelId],
+    dataAt = packWeather?.fetchedAt ?? shownRun?.builtAt,
+    stale = !!dataAt && Date.now() - Date.parse(dataAt) > Math.max(6 * HOUR, 2000 * (shownRun?.everySec ?? 0));
+  /** With no weather at all, why: in the menu, over the layers. */
+  const weatherOff =
+    models.length || manifestLoading
+      ? undefined
+      : pack
+        ? packWeather
+          ? 'Update this offline area’s weather to see it.'
+          : 'This offline area holds no weather. Make it again to get it.'
+        : online
+          ? 'The weather service did not answer.'
+          : 'Offline, with no weather saved.';
 
-  const stale = Date.now() - Date.parse(bundle.generatedAt) > 6 * HOUR;
-
-  const modelName = (id: string) =>
-    models.find((m) => m.id === id)?.name ?? bundle.weather.find((g) => g.model.id === id)?.model.name ?? id;
-  // Why a layer can't be shown (greyed): no model we have holds it. When only Auto's lacks it, another is used (modelId).
+  const modelName = (id: string) => sourceInfo(id)?.name ?? id;
+  // Why a layer can't be shown (greyed): no model here holds it. When only Auto's lacks it, another is used (modelId).
   const missing = (id: WeatherLayerId): string | undefined =>
-    bundle.weather.some((g) => !lacks(g, id)) ? undefined : `No forecast here has ${FIELD_SYMBOLS[id].label}`;
-  const cc = liveCamera?.center,
-    b0 = bundle.area.bbox;
-  const inArea = !cc || (cc[0] >= b0.west && cc[0] <= b0.east && cc[1] >= b0.south && cc[1] <= b0.north);
-  // Wind aloft comes from the national tiles when zoomed in (levels 3–4), else from the area's bundle inside the area.
-  const aloftLevel = manifest && view && !pack ? levelFor(view) : undefined;
-  // The national tiles hold the next two days (ALOFT_HOURS).
-  const aloftEnds = aloftTiles?.times.length ? Date.parse(aloftTiles.times[aloftTiles.times.length - 1]) : undefined;
+    !modelsHere.length || modelsHere.some((m) => !lacks(m.run, id))
+      ? undefined
+      : `No forecast here has ${FIELD_SYMBOLS[id].label}`;
+  // The tiles hold the next two days (ALOFT_HOURS).
+  const aloftEnds = aloftGrid?.times.length ? Date.parse(aloftGrid.times[aloftGrid.times.length - 1]) : undefined;
   const aloftMissing: string | undefined =
-    aloftEnds !== undefined && t > aloftEnds
-      ? 'Wind aloft covers the next two days'
-      : aloftGrid
-        ? undefined
-        : aloftLevel !== undefined
-          ? aloftLevel > ALOFT_COARSEST
-            ? 'Zoom in to a region to see wind aloft'
+    aloftEnds !== undefined
+      ? t > aloftEnds
+        ? 'Wind aloft covers the next two days'
+        : undefined
+      : manifest && !manifest.models[aloftModel]
+        ? 'No forecast here has wind aloft'
+        : view && levelFor(view) > ALOFT_COARSEST
+          ? 'Zoom in to a region to see wind aloft'
+          : !aloftOn
+            ? undefined
             : aloftLoading
               ? 'Loading wind aloft…'
-              : undefined
-          : !inArea
-            ? `Wind aloft offline is only in ${bundle.area.name}`
-            : 'No forecast here has wind aloft';
+              : 'No wind aloft here';
   const DangerIcon = OVERLAY_SYMBOLS.danger.icon,
     ObsIcon = OVERLAY_SYMBOLS.observations.icon;
 
@@ -1319,15 +1272,15 @@ export function App() {
             Whitelark <small title="The avalanche region at the map centre">{placeInView}</small>
           </h1>
           <div className={stale ? 'stamp stale' : 'stamp'}>
-            {loaded!.from === 'offline-copy' && <TbWifiOff title="Offline copy" />}
-            data {ago(bundle.generatedAt)} old{bundle.errors.length > 0 && ` · ${bundle.errors.length} source errors`}
+            {!online && !pack && <TbWifiOff title="Offline: what was saved last" />}
+            {dataAt ? `data ${ago(dataAt)} old` : manifestLoading ? 'loading data…' : 'no weather data'}
           </div>
         </div>
         <ViewBar views={views} />
       </header>
 
       <BaseMapPanel
-        area={view ?? bundle.area.bbox}
+        area={view ?? START_BOX}
         state={look}
         onChange={set}
         packMode={!!pack}
@@ -1335,6 +1288,7 @@ export function App() {
       />
 
       <Section id="weather" title="Weather layers">
+        {weatherOff && <p className="hint">{weatherOff}</p>}
         {/* One weather layer at a time: tap or slide to pick, tap the picked one to turn it off. */}
         <div className="ibar weather-row">
           <Segmented
@@ -1409,9 +1363,9 @@ export function App() {
           </div>
         )}
         {groupNow?.id === 'wind' && look.wind3d.on && aloftMissing && <p className="hint">{aloftMissing}</p>}
-        {groupNow?.id === 'wind' && look.wind3d.on && !aloftMissing && aloftView && aloftModel !== tileModel && (
+        {groupNow?.id === 'wind' && look.wind3d.on && !aloftMissing && aloftView && aloftModel !== modelId && (
           <p className="hint">
-            Wind aloft from {modelName(aloftModel)} ({modelName(tileModel)} has none)
+            Wind aloft from {modelName(aloftModel)} ({modelName(modelId)} has none)
           </p>
         )}
         {spec?.kind === 'amount' &&
@@ -1478,7 +1432,7 @@ export function App() {
         )}
       </Section>
 
-      <FeaturesPanel area={view ?? bundle.area.bbox} state={mapState} onChange={set} packMode={!!pack} />
+      <FeaturesPanel area={view ?? START_BOX} state={mapState} onChange={set} packMode={!!pack} />
 
       <FeatureChoices
         state={look}
@@ -1502,8 +1456,9 @@ export function App() {
           id="forecast"
           title={
             <>
-              <DangerIcon size={14} /> Avalanche forecast ·{' '}
-              {new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}
+              <DangerIcon size={14} /> Avalanche forecast
+              {fcDay &&
+                ` · ${new Date(`${fcDay}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}`}
             </>
           }
         >
@@ -1547,7 +1502,6 @@ export function App() {
           setPackBox(b);
         }}
       />
-      <DataPanel index={loaded!.index} skip={skip} kept={loaded!.kept} onChange={setSkip} />
     </>
   );
 
@@ -1629,7 +1583,7 @@ export function App() {
         if (ready) saveRoute(on);
         else setEditing(on);
       }}
-      observations={insight ? bundle.observations : undefined}
+      observations={insight && manifest ? core.observations : undefined}
       onObservation={openNearObs}
       stations={nearStations(r.points)}
       avalanche={routeAvalanche}
@@ -1716,15 +1670,15 @@ export function App() {
   const pointCard = (p: NonNullable<typeof pick>, pages?: React.ComponentProps<typeof PointCard>['pages']) => (
     <PointCard
       back={back}
-      bundle={pickCells.bundle!}
-      grid={pickCells.grid!}
+      regions={core.regions}
+      weather={pickWeather}
       point={p}
       time={t}
       windowH={signedWindow}
       forecasts={forecasts}
       demKey={pack?.manifest.id ?? 'online'}
       onClose={closeCard}
-      observations={insight ? bundle.observations : undefined}
+      observations={insight && manifest ? core.observations : undefined}
       onObservation={openNearObs}
       stations={nearStations(p, terrain?.elevation)}
       routes={
@@ -1753,8 +1707,7 @@ export function App() {
       latest={st.latest?.[station.id]}
       time={t}
       windowH={signedWindow}
-      bundle={pickCells.bundle!}
-      grid={pickCells.grid!}
+      weather={pickWeather}
       demKey={pack?.manifest.id ?? 'online'}
       back={back}
       onClose={closeCard}
@@ -1797,11 +1750,11 @@ export function App() {
 
   // The graphs under the timeline follow what the side panel shows; otherwise the last picked thing.
   const drawer =
-    listTab || personTab ? undefined : station && track && (stationTab || (!pointTab && !routeTab)) ? (
+    listTab || personTab ? undefined : station && (stationTab || (!pointTab && !routeTab)) ? (
       <StationDrawer
         station={station}
         series={stationSeries}
-        grid={pickCells.grid!}
+        grid={pickWeather.grid}
         scale={track}
         onTime={setTimeFromChart}
       />
@@ -1819,8 +1772,7 @@ export function App() {
       />
     ) : pick ? (
       <PointDrawer
-        bundle={pickCells.bundle!}
-        grid={pickCells.grid!}
+        weather={pickWeather}
         scale={track}
         point={pick}
         elevation={terrain?.elevation}
@@ -1936,10 +1888,10 @@ export function App() {
 
   return (
     <>
-      <LoadingScreen done />
+      <LoadingScreen done={!!mapCtl} />
       <MapAtTime
         at={mapLayersAt}
-        bundle={bundle}
+        core={core}
         forecasts={forecasts}
         terrainFilter={look.terrainFilter}
         filterMix={look.filterMix}

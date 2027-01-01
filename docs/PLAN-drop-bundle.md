@@ -13,7 +13,19 @@ fallback "until a later plan drops it": this is that plan.
   (ICON-CH's cloud base). The hours include where the steps widen to 3 hours, which the time track needs. A model has
   them from its first run built by the new builder. A run with no
   values at all no longer replaces the last one. Tested through the builder with a stand-in source; a real build is still
-  to be seen (Open-Meteo's public API was over its daily limit here). Next: step 2.
+  to be seen (Open-Meteo's public API was over its daily limit here).
+- 2027-01-01: **steps 2 and 3 done**, checked in the browser with made-up weather, and real avalanche forecasts and
+  stations. What differs from the plan below:
+  - No `Conditions` type: `fieldAt` and `windAt` take the daily grids, `timeRange` and `hasLayer` the manifest. Nothing
+    needed the whole.
+  - Daily products say their first and last day (`from`, `to` in `ManifestDaily`), for where the time track starts.
+  - `readableManifest` leaves out the weather of a manifest from before the new fields (the last copy on a device, an
+    older pack), instead of failing on it.
+  - The map told its camera only once all its tiles were in, and the weather waited for that (the bundle hid it). It now
+    tells it at once.
+  - Done ahead: the messages of decisions A and D (step 4), and from step 5 the app's `bundleStore.ts` and `DataPanel`,
+    which nothing used any more, and the clearing of their cache and setting.
+  - Next: the clearing of decision C (step 4), then the rest of step 5.
 
 ## Today
 

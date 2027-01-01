@@ -50,7 +50,7 @@ Let these weigh in on design choices:
 
 ```bash
 pnpm install
-pnpm ingest      # fetch live data into apps/app/public/data (≈ 40 s); needed before the app shows anything
+pnpm ingest      # one area's data into apps/app/public/data; the app no longer reads it (docs/PLAN-drop-bundle.md, step 5)
 pnpm dev         # app on http://localhost:5199 (.claude/launch.json entry "app")
 pnpm test        # node:test via tsx, in core and adapters
 pnpm typecheck   # every package
@@ -159,7 +159,7 @@ Writing style in the UI and docs: plain, short sentences, the user's words, no j
   levels from −3 to 2: add 3.
 - **Open-Meteo syncs** (`infra/open-meteo/docker-compose.yml`): each data set in exactly one sync. Two syncs on the
   same data set over different boxes skip each other's box, and the server then reads empty values.
-- **Offline:** conditions bundle in the Cache API, map packs in OPFS. Nothing in pack mode may hit the network.
+- **Offline:** conditions files seen before in the Cache API, map packs in OPFS. Nothing in pack mode may hit the network.
 
 ## Choosing a country's base map
 

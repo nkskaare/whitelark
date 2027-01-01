@@ -278,8 +278,18 @@ test("a pack's conditions: one model's tiles, aloft, daily products and core par
       ecmwf: model('2026-12-20T06:00:00.000Z', 3, [NORWAY_BOX, ALPS_BOX]),
     },
     daily: {
-      senorge: { day: '2026-12-20', days: ['2026-12-20'], name: 'seNorge', builtAll: [NORWAY_BOX], builtAt: '' },
+      senorge: {
+        from: '2026-12-06',
+        to: '2026-12-22',
+        day: '2026-12-20',
+        days: ['2026-12-20'],
+        name: 'seNorge',
+        builtAll: [NORWAY_BOX],
+        builtAt: '',
+      },
       snowgrid: {
+        from: '2026-12-06',
+        to: '2026-12-22',
         day: '2026-12-20',
         days: ['2026-12-20'],
         name: 'SNOWGRID',

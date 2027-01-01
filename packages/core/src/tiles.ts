@@ -606,7 +606,9 @@ export type ManifestDaily = {
   /** The day of the latest build (Oslo time) and the ones before it still kept (newest first). */
   day: string;
   days: string[];
-  /** Days from here on are forecasts. */
+  /** The first and last day its tiles hold (YYYY-MM-DD); days from `forecastFrom` on are forecasts. */
+  from: string;
+  to: string;
   forecastFrom?: string;
   name: string;
   /** Where it was built: the first region's box (older apps read this), and every region's. */
@@ -712,3 +714,13 @@ export type ConditionsManifest = {
   /** The release the builder that last wrote this runs (WHITELARK_VERSION), absent outside a released image. */
   builder?: string;
 };
+
+/**
+ * A manifest with only what says what it holds (`hours` of a model, `from` of a daily product). One kept on the device
+ * from before builders wrote that (the last copy, an offline pack's) can't be read: its weather is left out.
+ */
+export function readableManifest(m: ConditionsManifest): ConditionsManifest {
+  const models = Object.entries(m.models).filter(([, x]) => x.hours && x.vars);
+  const daily = Object.entries(m.daily ?? {}).filter(([, x]) => x.from && x.to);
+  return { ...m, models: Object.fromEntries(models), daily: Object.fromEntries(daily) };
+}

@@ -39,8 +39,8 @@ type Props = {
   width: number;
   scale: TimeScale;
   series?: StationSeries;
-  /** The forecast at the station's spot. */
-  grid: WeatherGrid;
+  /** The forecast at the station's spot, where there is one. */
+  grid?: WeatherGrid;
   onTime: (t: number) => void;
 };
 
@@ -66,9 +66,10 @@ export function StationTimeline({ width: W, scale, series, grid, onTime }: Props
       mDepth = m('snowDepth');
 
     // Forecast at the station.
-    const ft = grid.times.map(Date.parse),
+    const ft = (grid?.times ?? []).map(Date.parse),
       fx = ft.map(x);
-    const f = (v: WeatherVariable) => (pos ? grid.times.map((_, i) => sampleGrid(grid, v, i, pos.lat, pos.lon)) : []);
+    const f = (v: WeatherVariable) =>
+      pos && grid ? grid.times.map((_, i) => sampleGrid(grid, v, i, pos.lat, pos.lon)) : [];
     const fTemp = f('temperature'),
       fWind = f('windSpeed'),
       fGust = f('windGust'),

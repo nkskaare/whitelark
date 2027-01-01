@@ -8,11 +8,10 @@ import {
   scaleColor,
   weatherSymbolText,
   windAt,
-  type AreaBundle,
   type FieldLayerId,
   type LatLon,
-  type WeatherGrid,
 } from '@whitelark/core';
+import type { WeatherAt } from '../data/conditions';
 import { useScales } from '../scales';
 import { InfoTip } from './InfoTip';
 import { FIELD_SYMBOLS } from './symbols';
@@ -23,16 +22,14 @@ import './WeatherHere.css';
 const WINDOW_TEXT: Record<number, string> = { 24: '24 h', 72: '3 d', 168: '7 d', 336: '14 d' };
 
 export function WeatherHere({
-  bundle,
-  grid,
+  weather: { grid, daily, none },
   at: point,
   elevation: z,
   time,
   windowH,
   about,
 }: {
-  bundle: AreaBundle;
-  grid: WeatherGrid;
+  weather: WeatherAt;
   at: LatLon;
   /** The place's own height: freezing level and cloud are given against it. */
   elevation?: number;
@@ -42,15 +39,22 @@ export function WeatherHere({
   about?: string;
 }) {
   const S = useScales();
+  if (!grid)
+    return (
+      <div className="vals-head">
+        <b>Weather</b>
+        <span className="about">{none}</span>
+      </div>
+    );
   const at = (id: FieldLayerId) => {
-    const r = fieldAt(bundle, id, grid, time, windowH);
+    const r = fieldAt(daily, id, grid, time, windowH);
     return r ? sampleField(r.grid, r.values, point.lat, point.lon) : undefined;
   };
-  const wind = windAt(bundle, grid, time);
+  const wind = windAt(daily, grid, time);
   const windDir = wind ? sampleField(wind.grid, wind.dir, point.lat, point.lon) : NaN;
   const fl = at('freezingLevel');
   const past = time < Date.parse(grid.times[0]) - 3600e3;
-  const cloudAt = fieldAt(bundle, 'cloudBase', grid, time, windowH);
+  const cloudAt = fieldAt(daily, 'cloudBase', grid, time, windowH);
   const cb = cloudAt ? sampleField(cloudAt.grid, cloudAt.values, point.lat, point.lon) : NaN;
   const ct = cloudAt?.upper ? sampleField(cloudAt.grid, cloudAt.upper, point.lat, point.lon) : NaN;
   const inCloud = z != null && Number.isFinite(cb) && z >= cb && !(Number.isFinite(ct) && z > ct);

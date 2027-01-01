@@ -117,7 +117,8 @@ pnpm typecheck
 ```
 
 The weather for whole countries comes from the conditions stack, which runs in Docker: see
-[infra/README.md](infra/README.md). Without it, the app uses the area's bundle from `pnpm ingest`. For the iOS app,
+[infra/README.md](infra/README.md). Without it, the app shows the map
+but no weather or avalanche forecasts; `WORKER_URL` points the dev server at a stack running elsewhere. For the iOS app,
 see [apps/app/README.md](apps/app/README.md#ios-capacitor).
 
 ### Offline packs

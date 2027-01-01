@@ -1,5 +1,5 @@
-// The loading screen: the icon fades in with the name under it. Shown while the first data loads (App's early
-// return); once the app is ready, App renders it once more with `done`, and it fades out over the map and goes away.
+// The loading screen: the icon fades in with the name under it. Shown until the map is made (`done`), then it fades out
+// over it and goes away. It waits for no data: weather and forecasts fill in as they come.
 import { useState } from 'react';
 import icon from '../../icon.svg?url';
 import './LoadingScreen.css';

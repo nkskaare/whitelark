@@ -1,6 +1,7 @@
 // One time model for every map layer. Given an instant t (and a window for amounts), pick the right data:
 // hourly model forecast where it exists, daily history before that, the snow model for snowpack state.
-import type { AreaBundle, DailyGrid, DailyVariable, WeatherGrid, WeatherVariable } from './domain';
+import type { DailyGrid, DailyVariable, WeatherGrid, WeatherVariable } from './domain';
+import type { ConditionsManifest, RunContents } from './tiles';
 import { combineDays } from './daily';
 import type { GridGeometry } from './grid';
 import type { ScaleId } from './scales';
@@ -106,17 +107,33 @@ export type TimeRange = {
   coarseFrom?: number;
 };
 
-/** The span the time slider covers: daily history start → end of the hourly forecast. */
-export function timeRange(b: AreaBundle, grid?: WeatherGrid): TimeRange {
+/** The track's span while no data says how far it reaches: as the builder's usual history and forecast. */
+const PAST = 14 * DAY,
+  AHEAD = 7 * DAY;
+
+/**
+ * The span the time slider covers: daily history start → end of the model's forecast, as the manifest gives them. So
+ * it is the same whichever layer is on, and needs no tile. Before the manifest is in, or offline without one: two weeks
+ * back to a week ahead.
+ */
+export function timeRange(m: ConditionsManifest | undefined, model: string): TimeRange {
   const now = Date.now();
-  const days = (b.daily ?? []).flatMap((d) => d.days);
-  const hourly = grid?.times.map(Date.parse) ?? [];
-  const start = days.length ? Math.min(...days.map(dayStart)) : (hourly[0] ?? now);
-  const forecastStart = hourly[0] ?? now;
-  const end = Math.max(hourly[hourly.length - 1] ?? now, ...days.map((d) => dayStart(d) + DAY - HOUR));
-  const coarseFrom = hourly.find((t, i) => hourly[i + 1] - t > HOUR);
-  return { start, now, forecastStart, end, coarseFrom };
+  const hours = m?.models[model]?.hours,
+    daily = Object.values(m?.daily ?? {});
+  if (!hours && !daily.length) return { start: now - PAST, now, forecastStart: now, end: now + AHEAD };
+  const forecastStart = hours ? Date.parse(hours.from) : now;
+  return {
+    start: Math.min(forecastStart, ...daily.map((d) => dayStart(d.from))),
+    now,
+    forecastStart,
+    end: Math.max(hours ? Date.parse(hours.to) : now, ...daily.map((d) => dayStart(d.to) + DAY - HOUR)),
+    coarseFrom: hours?.coarseFrom ? Date.parse(hours.coarseFrom) : undefined,
+  };
 }
+
+/** Does a model's run have what a weather layer draws? (Layers of daily values only don't come from a model.) */
+export const hasLayer = (run: RunContents, id: FieldLayerId): boolean =>
+  [FIELDS[id].hourly, FIELDS[id].second?.hourly].every((v) => !v || run.vars.includes(v));
 
 export type FieldResult = {
   grid: GridGeometry;
@@ -287,7 +304,7 @@ const FIELD_KINDS: Record<FieldSpec['kind'], FieldKind> = {
  * (FIELD_KINDS). Returns undefined when no data covers t (e.g. cloud cover in the past).
  */
 export function fieldAt(
-  b: AreaBundle,
+  daily: DailyGrid[],
   layer: FieldLayerId,
   grid: WeatherGrid | undefined,
   t: number,
@@ -295,7 +312,7 @@ export function fieldAt(
   estimator: PhaseEstimator = phaseEstimator(),
 ): FieldResult | undefined {
   const spec = FIELDS[layer];
-  const hist = spec.daily ? (b.daily ?? []).find((d) => d.values[spec.daily!]) : undefined;
+  const hist = spec.daily ? daily.find((d) => d.values[spec.daily!]) : undefined;
   const forecastStart = grid ? Date.parse(grid.times[0]) - HOUR : Infinity;
   return FIELD_KINDS[spec.kind]({ spec, t, grid, hist, windowH, estimator, forecastStart });
 }
@@ -308,16 +325,14 @@ export type ArrowsResult = {
 };
 
 /** Wind arrows at t: the hourly forecast, or the day's prevailing strong wind in history. */
-export function windAt(b: AreaBundle, grid: WeatherGrid | undefined, t: number): ArrowsResult | undefined {
+export function windAt(daily: DailyGrid[], grid: WeatherGrid | undefined, t: number): ArrowsResult | undefined {
   if (grid && t >= Date.parse(grid.times[0]) - HOUR) {
     const i = nearestHour(grid, t);
     const dir = grid.values.windDirection?.[i],
       spd = grid.values.windSpeed?.[i];
     if (i >= 0 && dir && spd) return { grid, dir, spd, kind: 'forecast' };
   }
-  const wg: DailyGrid | undefined = (b.daily ?? []).find(
-    (d) => d.values.windDirectionDominant && d.values.windSpeedMax,
-  );
+  const wg: DailyGrid | undefined = daily.find((d) => d.values.windDirectionDominant && d.values.windSpeedMax);
   const di = wg?.days.indexOf(dayOf(t)) ?? -1;
   if (!wg || di < 0) return undefined;
   const dir = combineDays(wg, 'windDirectionDominant', [di]),

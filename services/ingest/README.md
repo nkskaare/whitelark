@@ -5,8 +5,8 @@ pnpm ingest [areaId]   # from the repo root, ≈ 40 s
 ```
 
 Runs the adapters for one area (`AREAS` in core; today `jotunheimen-hemsedal`) and writes its **conditions bundle** to
-`apps/app/public/data/<area>/`. The app keeps the bundle in the Cache API; it answers offline, in pack mode, and when
-the conditions service isn't running.
+`apps/app/public/data/<area>/`. The app no longer reads it: this service goes in step 5 of
+[docs/PLAN-drop-bundle.md](../../docs/PLAN-drop-bundle.md).
 
 What is in it: avalanche forecasts, observations, a 7-day forecast from up to four models on a ~9 × 8 km grid (hourly
 for 72 h, then 3-hourly; amounts summed over each step), wind aloft, and daily values for the last 14 days and the next

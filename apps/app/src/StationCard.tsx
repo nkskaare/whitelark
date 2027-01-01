@@ -11,7 +11,6 @@ import {
   nearbyStations,
   rgbaCss,
   scaleColor,
-  type AreaBundle,
   type LatLon,
   type ScaleId,
   type Station,
@@ -23,6 +22,7 @@ import {
   type WeatherGrid,
 } from '@whitelark/core';
 import { useQuery } from '@tanstack/react-query';
+import type { WeatherAt } from './data/conditions';
 import { stationSeriesQuery } from './data/stations';
 import { STALE_H, stationText } from './stations';
 import { StationTimeline } from './ui/StationTimeline';
@@ -115,8 +115,7 @@ export function StationCard({
   latest,
   time,
   windowH,
-  bundle,
-  grid,
+  weather,
   demKey,
   back,
   onClose,
@@ -128,8 +127,7 @@ export function StationCard({
   /** The hours that new snow is added up over. */
   windowH: number;
   /** The model's values at the station. */
-  bundle: AreaBundle;
-  grid: WeatherGrid;
+  weather: WeatherAt;
   /** Changes when the elevation source does: terrain is read again. */
   demKey: string;
   back?: CardBack;
@@ -191,15 +189,14 @@ export function StationCard({
         )}
       </div>
       <WeatherHere
-        bundle={bundle}
-        grid={grid}
+        weather={weather}
         at={here}
         elevation={Number.isFinite(station.elevation) ? station.elevation : terrain?.elevation}
         time={time}
         windowH={windowH}
         about={`${time > now ? 'forecast' : 'from the model'}, ${WHEN.format(time)}`}
       />
-      <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
+      <SunDay sky={sky} time={time} scale={S.sun} cloud={weather.grid} />
       <div className="muted credit">
         {station.exposure && (
           <>
@@ -228,7 +225,8 @@ export function StationDrawer({
 }: {
   station: Station;
   series?: StationSeries;
-  grid: WeatherGrid;
+  /** The forecast at the station, where there is one. */
+  grid?: WeatherGrid;
   scale: TimeScale;
   onTime: (t: number) => void;
 }) {
@@ -241,7 +239,7 @@ export function StationDrawer({
           <b>{station.name}</b>
           {Number.isFinite(station.elevation) ? ` · ${Math.round(station.elevation)} m` : ''}
           <br />
-          Until now: measured. After: {grid.model.name} at this spot (the model's ground height).
+          Until now: measured.{grid && ` After: ${grid.model.name} at this spot (the model's ground height).`}
         </>
       }
       keys={[

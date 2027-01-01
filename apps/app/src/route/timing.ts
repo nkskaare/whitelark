@@ -7,7 +7,7 @@ import {
   pausesH,
   routeStats,
   withPauses,
-  type AreaBundle,
+  type CorePart,
   type Route,
   type WeatherGrid,
 } from '@whitelark/core';
@@ -19,7 +19,7 @@ export type RouteTiming = ReturnType<typeof useRouteTiming>;
 export function useRouteTiming(
   route: Route | undefined,
   profile: RouteProfilePoint[] | undefined,
-  bundle: AreaBundle | undefined,
+  core: CorePart,
   grid: WeatherGrid | undefined,
   start: number,
 ) {
@@ -33,8 +33,8 @@ export function useRouteTiming(
   );
   const legs = useMemo(() => (profile && moving ? legStats(profile, moving) : []), [profile, moving]);
   const along = useMemo(
-    () => (profile && hours && bundle && grid ? conditionsAlong(bundle, grid, profile, hours, start) : undefined),
-    [bundle, grid, profile, hours, start],
+    () => (profile && hours ? conditionsAlong(core, grid, profile, hours, start) : undefined),
+    [core, grid, profile, hours, start],
   );
   const legEnds = useMemo(() => {
     if (!profile) return [];

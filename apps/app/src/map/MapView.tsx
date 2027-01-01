@@ -11,6 +11,7 @@ import { Protocol, type PMTiles } from 'pmtiles';
 // MapLibre 6 finds its worker next to its own module, but only for http(s) pages. In the iOS app the page is
 // capacitor://localhost, so we embed the worker source and start it from a blob: URL instead (works everywhere).
 import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
+import type { LoadedPart } from '../data/conditions';
 import { packMapTiles, type OpenPack } from '../data/packStore';
 import {
   basemap,
@@ -32,7 +33,6 @@ import {
   sampleFieldCubic,
   scaleColor,
   type Activity,
-  type AreaBundle,
   type BBox,
   type AvalancheForecast,
   type FieldLayerId,
@@ -184,7 +184,8 @@ export type ArrowLayer = {
 export type MapControls = { map: MlMap; geo: maplibregl.GeolocateControl; attribution: HTMLElement };
 
 type Props = {
-  bundle: AreaBundle;
+  /** Avalanche regions and observations near the map. */
+  core: LoadedPart;
   forecasts: AvalancheForecast[]; // for the selected day
   /** The terrain filter's rules (drawn when layers.filter is on). */
   terrainFilter: TerrainRule[];
@@ -520,6 +521,8 @@ export function MapView(p: Props) {
       props.current.onCameraChange?.(c);
       saveCamera(c);
     });
+    // At once: the weather in view must not wait for the base map's tiles. Again when it stands still (3D moves it a little).
+    props.current.onCameraChange?.(camera());
     m.once('idle', () => props.current.onCameraChange?.(camera()));
     m.on('sourcedata', (e) => {
       if (
@@ -609,7 +612,7 @@ export function MapView(p: Props) {
       m.on('click', 'obs', (e) => {
         if (props.current.placing || props.current.route?.editable) return;
         const id = e.features?.[0]?.properties?.id;
-        const o = props.current.bundle.observations.find((x) => x.id === id);
+        const o = props.current.core.observations.find((x) => x.id === id);
         if (o) props.current.onObservation(o);
       });
       // Stations: under the observations (a report beats a station when both sit at the same spot).
@@ -1051,9 +1054,10 @@ function sync(m: MlMap, p: Props, first: boolean) {
     m.fitBounds([bb.west, bb.south, bb.east, bb.north], { padding: 40, pitch: 55, duration: 1500 });
   }
 
-  const fcKey = p.forecasts.map((f) => `${f.regionId}:${f.validFrom}`).join();
+  // The regions too: they come in after the map is made, and there may be no forecast.
+  const fcKey = [...p.core.regions.map((r) => r.id), ...p.forecasts.map((f) => `${f.regionId}:${f.validFrom}`)].join();
   if (changed('forecasts', fcKey) || first) {
-    dangerContext.regions = p.bundle.regions;
+    dangerContext.regions = p.core.regions;
     dangerContext.forecasts = p.forecasts;
     dangerContext.version++;
     (m.getSource('danger') as maplibregl.RasterTileSource).setTiles([
@@ -1061,7 +1065,7 @@ function sync(m: MlMap, p: Props, first: boolean) {
     ]);
     (m.getSource('regions') as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: p.bundle.regions.map((r) => {
+      features: p.core.regions.map((r) => {
         const f = p.forecasts.find((x) => x.regionId === r.id);
         return {
           type: 'Feature',
@@ -1072,12 +1076,12 @@ function sync(m: MlMap, p: Props, first: boolean) {
     });
   }
 
-  // By the observations themselves: the core files near the map come and go as it moves (a new part, the same bundle).
-  const obsKey = `${p.bundle.generatedAt}/${p.bundle.observations.length}/${p.bundle.observations[0]?.id ?? ''}`;
+  // By the observations themselves: the core files near the map come and go as it moves (a new part, the same time).
+  const obsKey = `${p.core.generatedAt}/${p.core.observations.length}/${p.core.observations[0]?.id ?? ''}`;
   if (changed('obs', obsKey) || first)
     (m.getSource('obs') as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: p.bundle.observations.map((o) => ({
+      features: p.core.observations.map((o) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [o.position.lon, o.position.lat] },
         properties: { id: o.id, kind: o.kinds[0] },
