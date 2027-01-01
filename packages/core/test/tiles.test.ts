@@ -23,6 +23,7 @@ import {
   finestLevel,
   parentOf,
   childrenOf,
+  runContents,
 } from '../src/tiles';
 import { AREAS } from '../src/areas';
 import { sampleField } from '../src/grid';
@@ -256,4 +257,21 @@ test('levels 0 (1 km) to 5 (36 km), and each model goes as fine as its own grid'
   const valley = { south: 46.75, west: 9.75, north: 46.85, east: 9.95 };
   assert.equal(levelFor(valley, 16, 0), 0);
   assert.equal(levelFor(valley, 16), 3, 'coarse models stop at 3');
+});
+
+test('what a run holds: variables with values, and the hours they span', () => {
+  const hour = (h: number) => new Date(Date.UTC(2027, 0, 1, h)).toISOString();
+  // Hourly to 2, then every third hour; nothing after 5. The cloud base is named, but the model has none.
+  const a = tile({ level: 5, x: 1, y: 1 }, { temperature: (_a, _o, t) => (t > 3 ? NaN : t), cloudBase: () => NaN }, 5);
+  a.times = [0, 1, 2, 5, 8].map(hour);
+  const sea = { ...tile({ level: 5, x: 2, y: 1 }, {}), times: [], values: {} };
+  assert.deepEqual(runContents([sea, a]), {
+    vars: ['temperature'],
+    hours: { from: hour(0), to: hour(5), coarseFrom: hour(2) },
+  });
+  // All hourly: no coarser part.
+  const b = tile({ level: 5, x: 1, y: 1 }, { windSpeed: () => 4 }, 2);
+  b.times = [0, 1].map(hour);
+  assert.equal(runContents([b])!.hours.coarseFrom, undefined);
+  assert.equal(runContents([sea]), undefined, 'no values anywhere');
 });

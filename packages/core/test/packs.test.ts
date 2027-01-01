@@ -265,6 +265,8 @@ test("a pack's conditions: one model's tiles, aloft, daily products and core par
     runs: [run, '2026-12-20T06:00:00.000Z'],
     availableAt: run,
     everySec: 3600,
+    vars: ['temperature' as const],
+    hours: { from: run, to: run },
     builtAll: built,
     finest,
   });
@@ -296,6 +298,7 @@ test("a pack's conditions: one model's tiles, aloft, daily products and core par
   assert.equal(c.aloft, 'ecmwf');
   assert.deepEqual(Object.keys(c.manifest.models).sort(), ['ecmwf', 'met-nordic']);
   assert.deepEqual(c.manifest.models['met-nordic'].builtAll, [HEMSEDAL]);
+  assert.deepEqual(c.manifest.models['met-nordic'].vars, ['temperature'], 'what the model has comes along');
   assert.deepEqual(Object.keys(c.manifest.daily ?? {}), ['senorge']);
   assert.deepEqual(Object.keys(c.manifest.cores ?? {}).sort(), ['regobs', 'varsom']);
   assert.equal(c.manifest.core?.path, 'core/varsom/a.json');

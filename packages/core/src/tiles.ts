@@ -619,7 +619,36 @@ export type ManifestDaily = {
   format?: string;
 };
 
-export type ManifestModel = {
+/** What a model run holds, so the app knows before any tile is in (docs/PLAN-drop-bundle.md, decision B). */
+export type RunContents = {
+  /** The hourly variables with values anywhere. A model may lack some: ICON-CH has no cloud base or top. */
+  vars: WeatherVariable[];
+  /** The first and last hour with values (ISO UTC), and the last hourly one where the steps then widen to 3 hours. */
+  hours: { from: string; to: string; coarseFrom?: string };
+};
+
+/**
+ * What a run holds, read from its tiles (the builder gives the coarsest level's: few, and together they cover all).
+ * A tile names every variable of its group, all missing where the model has none, so only values count. Undefined
+ * when no tile has any.
+ */
+export function runContents(grids: TileGrid[]): RunContents | undefined {
+  const vars = new Set<WeatherVariable>();
+  const times = new Set<string>();
+  for (const g of grids)
+    for (const [v, steps] of Object.entries(g.values) as [WeatherVariable, number[][]][])
+      steps.forEach((row, t) => {
+        if (!row.some(Number.isFinite)) return;
+        vars.add(v);
+        times.add(g.times[t]);
+      });
+  const at = [...times].sort();
+  if (!at.length) return undefined;
+  const coarseFrom = at.find((t, i) => Date.parse(at[i + 1]) - Date.parse(t) > 3600e3);
+  return { vars: [...vars].sort(), hours: { from: at[0], to: at[at.length - 1], coarseFrom } };
+}
+
+export type ManifestModel = RunContents & {
   /** The latest run with tiles, and the ones before it still kept (newest first). */
   run: string;
   runs: string[];

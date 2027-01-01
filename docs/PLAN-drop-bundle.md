@@ -6,7 +6,14 @@ fallback "until a later plan drops it": this is that plan.
 
 ## Status
 
-- 2027-01-01: drafted from a read of the code; nothing built or measured yet. Decisions A–F wait for the user.
+- 2027-01-01: drafted from a read of the code. Decisions A–F **confirmed** by the user, B without a fallback for older
+  builders: this is pre-release, and things may break.
+- 2027-01-01: **step 1 done.** Each model in the manifest has `vars` and `hours` (`RunContents` in core), read from the
+  run's coarsest tiles, where only values count: a tile names every variable of its group, also those the model lacks
+  (ICON-CH's cloud base). The hours include where the steps widen to 3 hours, which the time track needs. A model has
+  them from its first run built by the new builder. A run with no
+  values at all no longer replaces the last one. Tested through the builder with a stand-in source; a real build is still
+  to be seen (Open-Meteo's public API was over its daily limit here). Next: step 2.
 
 ## Today
 
@@ -43,22 +50,22 @@ Not part of this: where the map opens. That is the last place on this device, el
 3. **The manifest says what each model has**, so nothing has to be guessed from a grid (decision B).
 4. **The bundle, its maker and its settings go**: the code, the deploy step, the docs, and the copy on people's devices.
 
-## Decisions (to confirm)
+## Decisions (confirmed 2027-01-01)
 
 - **A. Offline without a pack: what this device has already fetched, and a hint.** The manifest, core files, tiles and
   cells seen are already kept in the Cache API and answer offline. Where there is nothing, the map shows with "No
   weather saved here" and a way to make an offline area. This loses one thing: Jotunheimen's weather offline for
   someone who never opened it there.
-- **B. The builder adds to the manifest, per model: the variables it has, and its first and last hour.** All optional.
-  With an older builder, the app takes the time track from the tiles in view, else from 14 days back to 7 days ahead,
-  and treats a layer as available until its tiles say otherwise. The other way, without touching the builder: always
-  load one coarse tile group just to learn the hours. That is more to download, and still leaves the variables unknown.
+- **B. The builder adds to the manifest, per model: the variables it has, and its first and last hour.** Always there:
+  no fallback for a manifest without them (the user). The other way, without touching the builder: always load one coarse
+  tile group just to learn the hours. That is more to download, and still leaves the variables unknown.
 - **C. Old weather tiles are cleared from the device.** Today nothing removes them: each run has its own addresses in
   `whitelark-conditions-v3`, so the cache grows with every run seen. As it becomes the only offline copy outside packs,
   it should be tidy: when a new manifest is in, drop tiles and core files it no longer names. Keep the runs it still
   lists, since another open tab may be reading them.
 - **D. Packs without weather show the map only**, with a line saying to make the area again. These are the maintainer's
-  prebuilt packs from before December 2026, no longer offered.
+  prebuilt packs from before December 2026, no longer offered. A pack with weather from before step 1 has a
+  manifest without the new fields: it needs "Update weather" once.
 - **E. "Conditions data kept offline" goes, with nothing in its place.** Packs are how someone chooses what to keep.
 - **F. Running the app from a checkout needs the conditions stack, or another Worker.** Today `pnpm ingest && pnpm dev`
   is enough to see weather. After this, `pnpm dev` alone shows the map, and weather needs Docker Compose (`infra/`) or
@@ -71,10 +78,10 @@ Not part of this: where the map opens. That is the last place on this device, el
 Each step leaves the app working, and can be its own pull request.
 
 1. **Manifest.** The fields of decision B in `ManifestModel` (`packages/core/src/tiles.ts`), written by the builder
-   (`services/conditions`), with tests. Released first, so that the hosted builder has them before the app asks.
-2. **Core without an area.** `Conditions` in place of `AreaBundle`; `timeRange` works from the manifest, the grids
-   there are, or the default span; a `hasLayer(model, layer)` from the manifest. Tests for: nothing loaded, an old
-   manifest, no weather layer on, a pack.
+   (`services/conditions`), with tests. Released first: the app of step 3 needs every model built once by the
+   new builder.
+2. **Core without an area.** `Conditions` in place of `AreaBundle`; `timeRange` and a new
+   `hasLayer(model, layer)` work from the manifest. Tests for: nothing loaded, no weather layer on, a pack.
 3. **The app off the bundle.** In `App.tsx`:
    - remove the load and the early returns that wait for it or report its errors;
    - the map's layers read tiles only, and show nothing until there are some;
@@ -99,7 +106,8 @@ Each step leaves the app working, and can be its own pull request.
 
 ## Rolling out
 
-- **Builder before app.** The app works with an old manifest (decision B), only less precisely.
+- **Builder before app.** The app of step 3 doesn't work with an old manifest (decision B): deploy it once every model
+  has a run from the new builder (ECMWF's come every 6 hours).
 - **Older apps.** An iOS test build, or a tab left open, still asks for `/data/jotunheimen-hemsedal/`. With a saved copy
   it goes on with that, ageing; without one it shows its error. Update test devices together with the deploy.
 
