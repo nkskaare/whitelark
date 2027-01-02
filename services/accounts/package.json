@@ -9,15 +9,15 @@
     "migrate:local": "wrangler d1 migrations apply ACCOUNTS_DB --local"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261216.1",
+    "@cloudflare/workers-types": "^5.20261227.1",
     "@types/node": "^26",
     "tsx": "^4",
-    "wrangler": "^4.174.0"
+    "wrangler": "^4.177.0"
   },
   "dependencies": {
     "@whitelark/core": "workspace:*",
     "@whitelark/log": "workspace:*",
-    "better-auth": "1.7.31",
-    "hono": "5.0.3"
+    "better-auth": "1.7.32",
+    "hono": "5.0.6"
   }
 }
