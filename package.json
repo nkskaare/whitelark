@@ -18,11 +18,11 @@
     "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; else echo \"Not a git checkout: git hooks not installed\"; fi"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "lefthook": "2.3.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "packageManager": "pnpm@10.30.1"
 }
