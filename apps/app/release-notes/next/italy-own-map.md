@@ -1,2 +1,0 @@
-- Italy: a sharper vector topo map, based on data from IGMI. Mountain huts and bivouacs have a sign and their name. Springs and waterfalls are marked.
-- Italy's map draws slope edges in brown with teeth on the low side, bigger scree dots, and rock ticks that fill the space between the contour lines up close, as on IGMI's own sheets.

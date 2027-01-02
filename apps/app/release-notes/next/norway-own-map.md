@@ -1,1 +1,0 @@
-- Norway has a new vector topo map, based on data from Kartverket: sharp at every zoom, with contour lines every 5 m up close, ski slopes, marked winter routes and ski tracks. Svalbard keeps Kartverket's own map.

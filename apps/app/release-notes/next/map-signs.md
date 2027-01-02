@@ -1,1 +1,0 @@
-- The signs on the vector maps (huts, springs, crosses and the like) no longer go missing at times.

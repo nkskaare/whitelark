@@ -1,9 +1,0 @@
-- Routes have a menu of their own, with a list of your routes and their length, climb and time, a new route, and GPX import. Open it with "My routes" in the menu while Routes is on, or pin it to the rail in the settings.
-- Which routes show on the map is picked in the menu, in a section under the weather layers while Routes is on. It folds away.
-- While you change a route's points, the card leaves out observations and stations nearby. They are back when you are done.
-- Tap the map to see routes nearby, your own and others, or to draw a new route from that spot.
-- New views, and Touring, start with ski tours and ski tracks on the map, so Norway has some from the start. Snowshoeing is one tap away in the menu.
-- Official routes have a check mark, and are drawn as strongly as the most popular routes other users share.
-- Say what your own route is for (ski tour, hike, bike ride and so on), on its card. It then gets the pace and the usual season for that, and its line in your list.
-- While you change your own route, each point has a pause in minutes and a button to remove it, in the table on its card. Arrival times and the weather along the way count the pauses in.
-- Signed in, "Hearted" in the same section shows only the routes you gave a heart, of the activities and months picked.

@@ -1,5 +1,0 @@
-- The app no longer loads Jotunheimen's weather first, wherever you are.
-- Cards open at once, and their weather fills in when it has loaded.
-- Offline areas saved before this version need "Update weather" once to show their weather.
-- Old weather is cleared from your device when newer weather comes in.
-- "Conditions data kept offline" is gone from the settings: save an offline area instead.

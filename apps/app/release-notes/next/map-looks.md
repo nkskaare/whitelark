@@ -1,3 +1,0 @@
-- Settings → Maps: choose Vector or Paper maps, where a country has both. Vector is the default; for Austria's paper map up close, pick Paper.
-- Settings → Maps: the topo map has looks. Winter has white ground and clear winter routes; High contrast is for strong sun; Night is dark. Each view keeps its own.
-- The Night theme shows a dark map with light names, in every country.

@@ -1,4 +1,0 @@
-- Austria's topo map is readable at every zoom: a vector map based on data from BEV.
-- In Italy and Sweden, the topo map no longer loads other maps hidden under it.
-- The vector maps have an explanation of their signs: the "i" at the base map in the menu.
-- Austria's terrain (3D, slopes, hillshade) is finer and closer to the real heights.

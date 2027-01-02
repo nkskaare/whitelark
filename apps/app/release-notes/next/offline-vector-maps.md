@@ -1,3 +1,0 @@
-- Offline areas now hold the vector maps: France and Sweden are no longer blank offline, and the other countries look as they do online, in the look you pick. Tapping a name or sign works offline too. Areas you already have keep their old map: make them again to get the new one.
-- An offline area holds the kind of map you have picked, Vector or Paper. A very large area may only fit with Paper.
-- A download that fails part way now stops, and can be continued, instead of leaving holes in the map.

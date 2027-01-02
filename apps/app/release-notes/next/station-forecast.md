@@ -1,1 +1,0 @@
-- A weather station's card shows the forecast for its spot under what it measured.

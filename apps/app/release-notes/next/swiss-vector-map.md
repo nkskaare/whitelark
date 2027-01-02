@@ -1,1 +1,0 @@
-- Switzerland and Liechtenstein: a vector map based on data from swisstopo, with its drawn rock, scree and graded trails. swisstopo's own map is under Paper.
