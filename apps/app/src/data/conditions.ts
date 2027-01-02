@@ -1,6 +1,6 @@
 // Conditions from the conditions service (services/conditions): the manifest (which model run is the latest), the
 // national core file (avalanche regions, forecasts, observations) and weather tiles. Tiles and core files never change
-// at their address, so once in the Cache API they are kept and work offline; the manifest is asked for again each
+// at their address, so once in the Cache API they are kept, and work offline, until the manifest no longer names them; it is asked for again each
 // time and the last copy used when offline.
 import {
   ALOFT_TOP,
@@ -17,7 +17,9 @@ import {
   dailyPath,
   levelFor,
   mergeGrids,
+  namedBy,
   parentOf,
+  readableManifest,
   sampleField,
   tileGeometry,
   unpack,
@@ -102,6 +104,25 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
   }
 }
 
+let droppedFor = '';
+/**
+ * With a new manifest in, clear the tiles and core files it no longer names from the device. Those of every run it still
+ * lists stay: another tab may be reading them. Never with a pack's manifest, which names only the pack's own.
+ */
+async function dropOldFiles(m: ConditionsManifest) {
+  if (m.generatedAt === droppedFor) return;
+  droppedFor = m.generatedAt;
+  try {
+    const cache = await caches.open(CACHE),
+      base = new URL(`${CONDITIONS_API}/`, location.href).href,
+      named = namedBy(m);
+    for (const { url } of await cache.keys())
+      if (url.startsWith(base) && !named(url.slice(base.length))) await cache.delete(url);
+  } catch (err) {
+    log.warn('old conditions files were not cleared', { err });
+  }
+}
+
 /**
  * The manifest: asked for again after a minute at most (the service's own max-age), every 5 minutes while the app is
  * in front, and on coming back to it. An answer with the same `generatedAt` keeps the one held, so nothing redraws.
@@ -110,10 +131,12 @@ async function cachedFetch(url: string, immutable: boolean): Promise<Response | 
 export const manifestQuery = queryOptions({
   queryKey: ['manifest'],
   queryFn: async () => {
+    const online = !packRead;
     const r = await cachedFetch(`${CONDITIONS_API}/manifest.json`, false);
     const m = r && (await readJson<ConditionsManifest>(r));
     if (!m) throw new Error('no manifest');
-    return m;
+    if (online) void dropOldFiles(m);
+    return readableManifest(m);
   },
   staleTime: 60e3,
   refetchInterval: 5 * 60e3,
@@ -124,26 +147,30 @@ export const manifestQuery = queryOptions({
 
 /**
  * The manifest; nothing from the network in pack mode. A pack with its own conditions (`packConditions`: its id, once
- * setPackConditions is set) gives its manifest; another pack keeps the last one held.
+ * setPackConditions is set; `packFetched`: when they were fetched) gives its manifest; a pack without has none.
  */
-export const useManifest = (pack: boolean, packConditions?: string) =>
-  useQuery(
+export function useManifest(pack: boolean, packConditions?: string, packFetched?: string) {
+  const q = useQuery(
     packConditions
       ? {
           ...manifestQuery,
-          queryKey: ['manifest', 'pack', packConditions],
+          queryKey: ['manifest', 'pack', packConditions, packFetched ?? ''],
           refetchInterval: false,
           staleTime: Infinity,
         }
       : { ...manifestQuery, enabled: !pack },
-  ).data;
+  );
+  const on = !pack || !!packConditions;
+  return { manifest: on ? q.data : undefined, loading: on && q.isLoading };
+}
 
 /** A packed JSON file, whether or not the browser already unpacked it (Content-Encoding). */
 async function readJson<T>(res: Response): Promise<T> {
   return JSON.parse(new TextDecoder().decode(await unpack(compression, new Uint8Array(await res.arrayBuffer()))));
 }
 
-type LoadedPart = CorePart & { generatedAt: string };
+export type LoadedPart = CorePart & { generatedAt: string };
+const NO_CORE: LoadedPart = { regions: [], forecasts: [], observations: [], generatedAt: '' };
 
 /** One part's core file. Core files never change at their address: kept for good. */
 const partQuery = (c: CoreEntry) =>
@@ -159,7 +186,7 @@ const partQuery = (c: CoreEntry) =>
 
 /**
  * The core files near the map, merged into one. While a part's newer file loads, its last one stays; a part that
- * can't be read is left out. Nothing until one part is in.
+ * can't be read is left out. Empty until one part is in.
  */
 export function useCore(m: ConditionsManifest | undefined, near: BBox | undefined) {
   const parts = m ? coresNear(m, near) : [];
@@ -172,7 +199,7 @@ export function useCore(m: ConditionsManifest | undefined, near: BBox | undefine
   });
   const key = shown.map((d) => d.generatedAt + d.regions.length + d.observations.length).join();
   // `key` stands for the parts shown: a new array each render, the same files
-  return useMemo(() => mergeParts(shown), [key]);
+  return useMemo(() => mergeParts(shown) ?? NO_CORE, [key]);
 }
 
 /**
@@ -589,16 +616,16 @@ async function getCells(b: BBox, m: ConditionsManifest): Promise<Cells | undefin
     `${CONDITIONS_API}/cells?bbox=${r(b.south)},${r(b.west)},${r(b.north)},${r(b.east)}`,
     false,
   );
-  if (!res) return undefined;
-  const c = await res.json().catch(() => undefined);
-  return c?.weather ? (c as Cells) : undefined;
+  const c = await res?.json().catch(() => undefined);
+  if (!c?.weather) throw new Error('no cells'); // the query's error: not the same as a place without a forecast
+  return c as Cells;
 }
 
 /**
  * The cells around a point or a route (rounded to about 100 m), asked for again when the manifest changes; the last
- * answer for the same box stays while that loads. Undefined when off (pack mode), or until the first answer.
+ * answer for the same box stays while that loads. None when off (a pack without weather), or until the first answer.
  */
-export function useCells(b: BBox | undefined, m: ConditionsManifest | undefined, on: boolean): Cells | undefined {
+export function useCells(b: BBox | undefined, m: ConditionsManifest | undefined, on: boolean) {
   const box = b && [b.south, b.west, b.north, b.east].map((x) => x.toFixed(3)).join(',');
   const q = useQuery({
     queryKey: ['cells', box, m?.generatedAt, packRead?.id],
@@ -606,5 +633,16 @@ export function useCells(b: BBox | undefined, m: ConditionsManifest | undefined,
     placeholderData: (last, lastQuery) => (lastQuery?.queryKey[1] === box ? last : undefined),
     gcTime: 5 * 60e3,
   });
-  return on && box ? (q.data ?? undefined) : undefined;
+  const cells = on && box ? (q.data ?? undefined) : undefined;
+  return { cells, loading: on && !!box && !cells && q.isFetching, failed: on && !!box && !cells && q.isError };
 }
+
+/** The weather at a picked point, a station or a route, as the cards and graphs take it. */
+export type WeatherAt = {
+  /** Every model there, and the one shown; none while it loads, or where there is none. */
+  models: WeatherGrid[];
+  grid?: WeatherGrid;
+  daily: DailyGrid[];
+  /** Without a grid: why, in a few words. */
+  none: string;
+};

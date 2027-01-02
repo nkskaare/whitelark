@@ -7,13 +7,6 @@ export type BBox = { south: number; west: number; north: number; east: number };
 /** Every piece of fetched data says where it came from and when. */
 export type Provenance = { source: string; fetchedAt: string };
 
-export type Area = {
-  id: string;
-  name: string;
-  bbox: BBox;
-  center: LatLon;
-};
-
 // ---------- Avalanche ----------
 
 /** Order matches the 8-sector compass: N, NE, E, SE, S, SW, W, NW. */
@@ -195,7 +188,7 @@ export type WeatherGrid = Provenance & {
   /** ISO UTC. Steps may widen (hourly, then 3-hourly). Amounts (precipitation, rain, snowfall) are totals since the previous time. */
   times: string[];
   values: Partial<Record<WeatherVariable, number[][]>>;
-  /** Wind aloft on pressure levels, at the same times and cells. Missing in older bundles. */
+  /** Wind aloft on pressure levels, at the same times and cells. Missing where a model has none. */
   aloft?: WindAloft;
 };
 
@@ -256,44 +249,10 @@ export type DailyGrid = Provenance & {
   values: Partial<Record<DailyVariable, number[][]>>;
 };
 
-// ---------- Bundle shipped to the app ----------
+// ---------- Core files: avalanche data by part (ConditionsManifest.cores) ----------
 
-export type AreaBundle = {
-  version: 1;
-  generatedAt: string;
-  area: Area;
+export type CorePart = {
   regions: ForecastRegion[];
   forecasts: AvalancheForecast[];
   observations: Observation[];
-  weather: WeatherGrid[];
-  /** Missing in bundles written before daily conditions existed. */
-  daily?: DailyGrid[];
-  errors: { source: string; message: string }[];
 };
-
-// ---------- Bundle as parts: the device picks which to download and keep ----------
-
-export type BundlePartKind = 'core' | 'weather' | 'daily';
-
-export type BundlePart = {
-  /** 'core', 'weather:<modelId>', 'daily:<productId>'. */
-  id: string;
-  kind: BundlePartKind;
-  label: string;
-  /** What the part covers, e.g. '7 days, hourly to 72 h' or '14 days back, 2 ahead'. */
-  detail: string;
-  file: string;
-  /** Download size (gzipped). */
-  bytes: number;
-};
-
-/** data/<area>/index.json. Core is always needed; everything else is optional. */
-export type BundleIndex = {
-  version: 2;
-  generatedAt: string;
-  area: Area;
-  errors: AreaBundle['errors'];
-  parts: BundlePart[];
-};
-
-export type CorePart = Pick<AreaBundle, 'regions' | 'forecasts' | 'observations'>;

@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ingest": "pnpm --filter @whitelark/ingest start",
     "dev": "pnpm --filter @whitelark/app dev",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",

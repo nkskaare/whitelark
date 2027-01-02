@@ -77,6 +77,8 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       '/api': {
         target: process.env.WORKER_URL ?? 'http://localhost:8787',
+        // A hosted one answers to its own name only.
+        changeOrigin: !!process.env.WORKER_URL?.startsWith('https:'),
         configure: (proxy) => {
           proxy.on('error', (_, req, res) => {
             if (req.url?.startsWith('/api/tilesets/') && 'writeHead' in res && !res.headersSent)
@@ -92,7 +94,7 @@ export default defineConfig(({ mode }) => ({
     // The browsers we build for: Vite's default ("baseline widely available") but with iOS 16.0, the iOS app's own
     // minimum, in place of 16.4. CSS nesting is turned into plain rules for these (docs/PLAN-css-split.md).
     target: ['chrome111', 'edge111', 'firefox114', 'safari16', 'ios16'],
-    // public/ holds data and _headers (Cloudflare). The native app downloads data instead of shipping it.
+    // public/ holds _headers (Cloudflare), the icons and the share picture: for the web only.
     copyPublicDir: mode !== 'native',
   },
 }));

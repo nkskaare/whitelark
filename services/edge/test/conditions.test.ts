@@ -103,6 +103,8 @@ const manifest: ConditionsManifest = {
       runs: [run],
       availableAt: run,
       everySec: 21600,
+      vars: ['temperature'],
+      hours: { from: run, to: run },
       built: NORWAY,
       builtAll: [NORWAY],
       finest: 3,

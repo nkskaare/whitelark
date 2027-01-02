@@ -125,6 +125,9 @@ This is step 4 of `docs/PLAN-footprints.md`; steps 1–3 (footprints, build area
   archive of its own (`<id>.map-<map>.pmtiles`), our vector maps too. Decision B's "layers flattened into one tile" and
   "What a pack holds" below describe packs made before that.
 
+- 2027-01-01: **the fixed area's bundle of decision G is gone** (`docs/PLAN-drop-bundle.md`). A pack without weather shows
+  the map only.
+
 ## What exists
 
 | What                  | Where                                                                 | How it works                                                                                                                                                                                                                                                                                                      |

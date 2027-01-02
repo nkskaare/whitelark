@@ -19,8 +19,11 @@ To skip the disclaimer while developing, start with `VITE_DISCLAIMER=off pnpm de
 - **Weather tiles** built ahead by the conditions builder for each region ([services/conditions](../../services/conditions/README.md))
   and served by the Worker, read by `data/conditions.ts`, decoded in a worker. The point card and routes ask
   `/api/conditions/cells` for every model at the finest cells around them.
-- **The area's bundle** from `pnpm ingest` ([services/ingest](../../services/ingest/README.md)): kept in the Cache API,
-  it answers offline and in pack mode.
+- **The manifest** (`useManifest`) says what there is before any of it is loaded: the models, the variables and hours of
+  each run, and the days of daily values. The time track, Auto and the greyed layers go by it. The app opens without
+  waiting for it; the map, cards and graphs fill in as their data comes, and say so when there is none
+  (`docs/PLAN-drop-bundle.md`). Offline, the last manifest and the tiles seen before answer from the Cache API;
+  a new manifest clears the tiles and core files it no longer names (`dropOldFiles`).
 - **Map and terrain tiles** straight from each provider (`map/tileFetch.ts`), or from a provider's PMTiles archive by
   range (swisstopo's, for packs); our prebuilt tile sets from our own
   `/api/tilesets/<name>/{z}/{x}/{y}` (the Worker).

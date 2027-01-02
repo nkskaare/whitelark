@@ -606,7 +606,9 @@ export type ManifestDaily = {
   /** The day of the latest build (Oslo time) and the ones before it still kept (newest first). */
   day: string;
   days: string[];
-  /** Days from here on are forecasts. */
+  /** The first and last day its tiles hold (YYYY-MM-DD); days from `forecastFrom` on are forecasts. */
+  from: string;
+  to: string;
   forecastFrom?: string;
   name: string;
   /** Where it was built: the first region's box (older apps read this), and every region's. */
@@ -619,7 +621,36 @@ export type ManifestDaily = {
   format?: string;
 };
 
-export type ManifestModel = {
+/** What a model run holds, so the app knows before any tile is in (docs/PLAN-drop-bundle.md, decision B). */
+export type RunContents = {
+  /** The hourly variables with values anywhere. A model may lack some: ICON-CH has no cloud base or top. */
+  vars: WeatherVariable[];
+  /** The first and last hour with values (ISO UTC), and the last hourly one where the steps then widen to 3 hours. */
+  hours: { from: string; to: string; coarseFrom?: string };
+};
+
+/**
+ * What a run holds, read from its tiles (the builder gives the coarsest level's: few, and together they cover all).
+ * A tile names every variable of its group, all missing where the model has none, so only values count. Undefined
+ * when no tile has any.
+ */
+export function runContents(grids: TileGrid[]): RunContents | undefined {
+  const vars = new Set<WeatherVariable>();
+  const times = new Set<string>();
+  for (const g of grids)
+    for (const [v, steps] of Object.entries(g.values) as [WeatherVariable, number[][]][])
+      steps.forEach((row, t) => {
+        if (!row.some(Number.isFinite)) return;
+        vars.add(v);
+        times.add(g.times[t]);
+      });
+  const at = [...times].sort();
+  if (!at.length) return undefined;
+  const coarseFrom = at.find((t, i) => Date.parse(at[i + 1]) - Date.parse(t) > 3600e3);
+  return { vars: [...vars].sort(), hours: { from: at[0], to: at[at.length - 1], coarseFrom } };
+}
+
+export type ManifestModel = RunContents & {
   /** The latest run with tiles, and the ones before it still kept (newest first). */
   run: string;
   runs: string[];
@@ -683,3 +714,31 @@ export type ConditionsManifest = {
   /** The release the builder that last wrote this runs (WHITELARK_VERSION), absent outside a released image. */
   builder?: string;
 };
+
+/**
+ * A manifest with only what says what it holds (`hours` of a model, `from` of a daily product). One kept on the device
+ * from before builders wrote that (the last copy, an offline pack's) can't be read: its weather is left out.
+ */
+export function readableManifest(m: ConditionsManifest): ConditionsManifest {
+  const models = Object.entries(m.models).filter(([, x]) => x.hours && x.vars);
+  const daily = Object.entries(m.daily ?? {}).filter(([, x]) => x.from && x.to);
+  return { ...m, models: Object.fromEntries(models), daily: Object.fromEntries(daily) };
+}
+
+/**
+ * May a manifest's reader still ask for this file (a path under the conditions API)? No for a tile of a model run or a
+ * day the manifest no longer lists, or a core file it no longer names: a device can drop those. Yes for anything else.
+ */
+export function namedBy(m: ConditionsManifest): (path: string) => boolean {
+  const sets = new Set<string>();
+  for (const [id, x] of Object.entries(m.models))
+    for (const run of [x.run, ...(x.runs ?? [])]) sets.add(`tiles/${id}/${runKey(run)}`);
+  for (const [id, x] of Object.entries(m.daily ?? {}))
+    for (const day of [x.day, ...(x.days ?? [])]) sets.add(`daily/${id}/${dayKey(day)}`);
+  const cores = new Set([m.core, ...Object.values(m.cores ?? {})].map((c) => c?.path));
+  return (path) => {
+    if (path.startsWith('core/')) return cores.has(path);
+    if (!/^(tiles|daily)\//.test(path)) return true;
+    return sets.has(path.split('/', 3).join('/'));
+  };
+}

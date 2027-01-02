@@ -12,14 +12,14 @@ import {
   pointInRing,
   ruleColor,
   ruleName,
-  type AreaBundle,
   type AvalancheForecast,
+  type ForecastRegion,
   type Observation,
   type TerrainCell,
   type TerrainRule,
-  type WeatherGrid,
 } from '@whitelark/core';
 import { TbAngle, TbArrowNarrowUp, TbMapPin, TbMountain, TbRoute } from 'react-icons/tb';
+import type { WeatherAt } from './data/conditions';
 import { useSky } from './sunHours';
 import { SunDay } from './ui/SunDay';
 import { WeatherHere } from './ui/WeatherHere';
@@ -36,8 +36,8 @@ import './PointCard.css';
 const fmtM = (m: number) => `${Math.round(m).toLocaleString('nb-NO')} m`;
 
 type Props = {
-  bundle: AreaBundle;
-  grid: WeatherGrid;
+  regions: ForecastRegion[];
+  weather: WeatherAt;
   /** The point; tapped on a name or a sign, with what it is. */
   point: MapPick;
   time: number;
@@ -83,8 +83,8 @@ export function useTerrain(point: { lat: number; lon: number } | undefined, demK
 }
 
 export function PointCard({
-  bundle,
-  grid,
+  regions,
+  weather,
   point,
   time,
   windowH,
@@ -105,7 +105,7 @@ export function PointCard({
   const sky = useSky(point);
   const dangerBg = (level: number) => S.danger.stops.find(([v]) => v === level)?.[1] ?? 'var(--soft)';
 
-  const region = bundle.regions.find((r) => pointInRing(point.lon, point.lat, r.polygon));
+  const region = regions.find((r) => pointInRing(point.lon, point.lat, r.polygon));
   const fc = region && forecasts.find((f) => f.regionId === region.id);
   const matches = useMemo(() => (terrain && fc ? matchingProblems(terrain, fc.problems, 0) : []), [terrain, fc]);
   const steep = terrain ? terrain.slopeDeg >= 30 : false;
@@ -197,15 +197,8 @@ export function PointCard({
       {/* At a glance: the hour's weather as one symbol, first in the terrain row, at its icons' size, its words beside it. */}
       <TerrainRow terrain={terrain} />
 
-      <WeatherHere
-        bundle={bundle}
-        grid={grid}
-        at={point}
-        elevation={terrain?.elevation}
-        time={time}
-        windowH={windowH}
-      />
-      <SunDay sky={sky} time={time} scale={S.sun} cloud={grid} />
+      <WeatherHere weather={weather} at={point} elevation={terrain?.elevation} time={time} windowH={windowH} />
+      <SunDay sky={sky} time={time} scale={S.sun} cloud={weather.grid} />
 
       {still.filter}
     </>

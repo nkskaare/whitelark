@@ -234,25 +234,6 @@ importers:
         specifier: ^4.174.0
         version: 4.174.0(@types/node@26.6.12)
 
-  services/ingest:
-    dependencies:
-      '@whitelark/adapters':
-        specifier: workspace:*
-        version: link:../../packages/adapters
-      '@whitelark/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@whitelark/log':
-        specifier: workspace:*
-        version: link:../../packages/log
-    devDependencies:
-      '@types/node':
-        specifier: ^26
-        version: 26.6.12
-      tsx:
-        specifier: ^4
-        version: 4.23.15
-
   services/wind:
     dependencies:
       '@whitelark/adapters':

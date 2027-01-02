@@ -1,8 +1,9 @@
 // Fields at a time: precipitation per hour (rain and snow), and amounts over past or coming hours.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldAt, forecastDay } from '../src/conditions';
-import type { AreaBundle, WeatherGrid } from '../src/domain';
+import { dayStart, fieldAt, forecastDay, hasLayer, timeRange } from '../src/conditions';
+import type { DailyGrid, WeatherGrid } from '../src/domain';
+import type { ConditionsManifest } from '../src/tiles';
 
 const H = 3600e3,
   T0 = Date.parse('2026-12-09T12:00:00Z');
@@ -23,24 +24,23 @@ const grid: WeatherGrid = {
     freezingLevel: [[800], [900], [1000], [1200]],
   },
 };
-const bundle = { weather: [grid], daily: [] } as unknown as AreaBundle;
 
 test('precipitation per hour: snow and rain side by side, a 3-hour step divided by 3', () => {
-  const a = fieldAt(bundle, 'precip', grid, T0 + H, 1)!;
+  const a = fieldAt([], 'precip', grid, T0 + H, 1)!;
   assert.deepEqual([a.values[0], a.second![0]], [2, 0.5]);
-  const b = fieldAt(bundle, 'precip', grid, T0 + 5 * H, 1)!;
+  const b = fieldAt([], 'precip', grid, T0 + 5 * H, 1)!;
   assert.deepEqual([b.values[0], b.second![0]], [1, 2]);
-  assert.equal(fieldAt(bundle, 'precip', grid, T0 - 5 * H, 1), undefined); // before the forecast
+  assert.equal(fieldAt([], 'precip', grid, T0 - 5 * H, 1), undefined); // before the forecast
 });
 
 test('amounts: past hours end at t, coming hours start after it', () => {
-  assert.equal(fieldAt(bundle, 'snow', grid, T0 + 2 * H, 2)!.values[0], 2); // hours ending 13:00 and 14:00
-  assert.equal(fieldAt(bundle, 'snow', grid, T0, -2)!.values[0], 2); // 13:00 and 14:00 again, from 12:00
-  assert.equal(fieldAt(bundle, 'rain', grid, T0, -5)!.values[0], 7.5);
+  assert.equal(fieldAt([], 'snow', grid, T0 + 2 * H, 2)!.values[0], 2); // hours ending 13:00 and 14:00
+  assert.equal(fieldAt([], 'snow', grid, T0, -2)!.values[0], 2); // 13:00 and 14:00 again, from 12:00
+  assert.equal(fieldAt([], 'rain', grid, T0, -5)!.values[0], 7.5);
 });
 
 test('precipitation on the terrain: all of it per hour, with the freezing level at that hour', () => {
-  const a = fieldAt(bundle, 'precipTerrain', grid, T0 + 5 * H, 1)!;
+  const a = fieldAt([], 'precipTerrain', grid, T0 + 5 * H, 1)!;
   assert.deepEqual([a.values[0], a.inputs!.freezingLevel![0]], [3, 1200]);
 });
 
@@ -72,7 +72,7 @@ test('instant: the forecast at its hour, the day’s value in history, nothing o
     days: ['2026-12-08'],
     values: { temperatureMax: [[5]] },
   };
-  const b = { weather: [g], daily: [daily] } as unknown as AreaBundle;
+  const b = [daily] as DailyGrid[];
   const f = fieldAt(b, 'temperature', g, T0 + H, 1)!;
   assert.deepEqual([f.values[0], f.source.kind], [-2, 'forecast']);
   const h = fieldAt(b, 'temperature', g, Date.parse('2026-12-08T12:00'), 1)!;
@@ -91,7 +91,7 @@ test('state: the snow model’s latest value dated 06:00 at or before t', () => 
     days: ['2026-12-08', '2026-12-09'],
     values: { snowDepth: [[40], [45]] },
   };
-  const b = { weather: [], daily: [daily] } as unknown as AreaBundle;
+  const b = [daily] as DailyGrid[];
   assert.equal(fieldAt(b, 'snowDepth', undefined, Date.parse('2026-12-09T05:00'), 1)!.values[0], 40);
   assert.equal(fieldAt(b, 'snowDepth', undefined, Date.parse('2026-12-09T07:00'), 1)!.source.kind, 'snow-model');
   assert.equal(fieldAt(b, 'snowDepth', undefined, Date.parse('2026-12-09T07:00'), 1)!.values[0], 45);
@@ -167,4 +167,80 @@ test("a forecast's day: the middle of its validity, for 17:00-to-17:00 bulletins
     '2026-12-18',
     'Varsom',
   );
+});
+
+const manifest = (over: Partial<ConditionsManifest> = {}): ConditionsManifest => ({
+  generatedAt: times[0],
+  models: {
+    m: {
+      run: times[0],
+      runs: [times[0]],
+      availableAt: times[0],
+      everySec: 3600,
+      vars: ['temperature', 'snowfall'],
+      hours: { from: times[0], to: times[3], coarseFrom: times[2] },
+    },
+  },
+  ...over,
+});
+const daily = (from: string, to: string) => ({ day: to, days: [to], from, to, name: 'D', builtAt: times[0] });
+
+test('the time track from the manifest: history to the end of the forecast, whatever is drawn', () => {
+  const r = timeRange(manifest({ daily: { a: daily('2026-11-25', '2026-12-10') } }), 'm');
+  assert.equal(r.start, dayStart('2026-11-25'));
+  assert.equal(r.forecastStart, T0);
+  assert.equal(r.coarseFrom, T0 + 2 * H);
+  assert.equal(r.end, dayStart('2026-12-10') + 23 * H, 'the daily product reaches further than this short forecast');
+  // No daily product there: from the forecast's first hour to its last.
+  const f = timeRange(manifest(), 'm');
+  assert.deepEqual([f.start, f.end], [T0, T0 + 5 * H]);
+});
+
+test('the time track with nothing loaded, or no model: two weeks back, a week ahead', () => {
+  for (const m of [undefined, manifest({ models: {} })]) {
+    const r = timeRange(m, 'm');
+    assert.deepEqual([r.now - r.start, r.end - r.now], [14 * 24 * H, 7 * 24 * H]);
+    assert.equal(r.forecastStart, r.now);
+  }
+});
+
+test('which layers a run has: every hourly value it draws, and daily layers always', () => {
+  const run = manifest().models.m;
+  assert.equal(hasLayer(run, 'temperature'), true);
+  assert.equal(hasLayer(run, 'snow'), true);
+  assert.equal(hasLayer(run, 'precip'), false, 'snow but no rain');
+  assert.equal(hasLayer(run, 'cloudBase'), false);
+  assert.equal(hasLayer(run, 'snowDepth'), true, 'from the snow model');
+});
+
+test('a manifest from before runs said what they hold: that weather is left out', async () => {
+  const { readableManifest } = await import('../src/tiles');
+  const old = manifest({ daily: { a: daily('2026-11-25', '2026-12-10') } }) as unknown as {
+    models: Record<string, object>;
+    daily: Record<string, object>;
+  };
+  old.models.old = { run: times[0], runs: [times[0]] };
+  old.daily.old = { day: '2026-12-09', days: [] };
+  const m = readableManifest(old as unknown as ConditionsManifest);
+  assert.deepEqual([Object.keys(m.models), Object.keys(m.daily!)], [['m'], ['a']]);
+});
+
+test('what a device may drop: only files of runs, days and core files the manifest no longer names', async () => {
+  const { dailyPath, namedBy, tilePath } = await import('../src/tiles');
+  const m = manifest({ daily: { d: daily('2026-11-25', '2026-12-10') } });
+  const before = new Date(T0 - 6 * H).toISOString(),
+    gone = new Date(T0 - 12 * H).toISOString();
+  m.models.m.runs = [times[0], before];
+  m.cores = { slf: { path: 'core/slf/2/core.json.gz', generatedAt: times[0] } };
+  const named = namedBy(m),
+    t = { level: 3, x: 1, y: 2 };
+  assert.equal(named(tilePath('m', times[0], 'wind', t)), true);
+  assert.equal(named(tilePath('m', before, 'wind', t)), true, 'a run still listed');
+  assert.equal(named(tilePath('m', gone, 'wind', t)), false);
+  assert.equal(named(tilePath('other', times[0], 'wind', t)), false, 'a model no longer built');
+  assert.equal(named(dailyPath('d', '2026-12-10', t)), true);
+  assert.equal(named(dailyPath('d', '2026-12-09', t)), false);
+  assert.equal(named('core/slf/2/core.json.gz'), true);
+  assert.equal(named('core/slf/1/core.json.gz'), false);
+  for (const p of ['manifest.json', 'cells?bbox=1,2,3,4', 'stations']) assert.equal(named(p), true, p);
 });

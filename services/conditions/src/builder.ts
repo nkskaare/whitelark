@@ -14,12 +14,14 @@ import {
   PREBUILT_GROUPS,
   TILE_FORMAT,
   parentOf,
+  runContents,
   runKey,
   sourceInfo,
   tileKey,
   tilesFor,
   type BBox,
   type ConditionsManifest,
+  type RunContents,
   type TileId,
 } from '@whitelark/core';
 import {
@@ -75,7 +77,7 @@ async function pool<T extends TileId | { id: TileId }>(
 
 const unique = (ids: TileId[]) => [...new Map(ids.map((t) => [tileKey(t), t])).values()];
 
-async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[]) {
+async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[]): Promise<RunContents> {
   const t0 = Date.now(),
     before = { ...(ctx.tiles.byModel.get(model) ?? { fetched: 0, fitted: 0, empty: 0, read: 0, calls: 0 }) },
     finest = finestOf(model),
@@ -99,6 +101,12 @@ async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[])
       await pool(about, jobs, config.build.concurrency, ({ id, group }) => ctx.tiles.makeFitted(model, run, group, id));
     }
     tFitted = Date.now();
+    // What the run holds, for the manifest. A run with no values (every fetch failed) must not replace the last one.
+    const top = await Promise.all(
+      level.flatMap((id) => GROUPS.map((group) => ctx.tiles.read(model, run, group, id).then((t) => t?.grid))),
+    );
+    const contents = runContents(top.filter((g) => !!g));
+    if (!contents) throw new Error('no values in the run');
     // Wind aloft: only the levels the 3D wind view shows, and the next two days.
     if (aloft) {
       let level = unique(boxes.flatMap((b) => tilesFor(b, ALOFT_LEVEL)));
@@ -112,6 +120,7 @@ async function buildRun(ctx: Context, model: string, run: string, boxes: BBox[])
     }
     tAloft = Date.now();
     ok = true;
+    return contents;
   } finally {
     const w = await ctx.tiles.endRun(model, run, ok);
     if (ok) {
@@ -152,7 +161,7 @@ function updateManifest(ctx: Context, change: (m: ConditionsManifest) => void): 
 }
 
 /** A new run of one model: built, then put in the manifest, then older runs deleted. */
-async function buildModel(
+export async function buildModel(
   ctx: Context,
   model: string,
   run: string,
@@ -161,12 +170,13 @@ async function buildModel(
 ) {
   building.add(model);
   try {
-    await buildRun(ctx, model, run, ahead);
+    const contents = await buildRun(ctx, model, run, ahead);
     let runs: string[] = [];
     await updateManifest(ctx, (manifest) => {
       const m = manifest.models[model];
       runs = [run, ...(m?.runs ?? []).filter((r) => r !== run)].slice(0, config.build.keepRuns);
       manifest.models[model] = {
+        ...contents,
         run,
         runs,
         availableAt: latest.availableAt,

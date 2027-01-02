@@ -54,6 +54,9 @@ clocks and don't follow it.
 - A tile's address includes its run, so it is sent as immutable and the app's Cache API keeps it for good (offline
   too). In the bucket, a run's tiles of one group are one PMTiles archive (`shared/tileStorage.ts`); the Worker
   answers single tiles.
+- The **manifest** says for each model which variables its latest run has and which hours it spans (`vars`, `hours`,
+  worked out by `runContents` from the coarsest tiles), so the app knows before it has a tile; for each daily product, the first and last day its tiles hold (`from`, `to`). A run with no values at
+  all is not put in the manifest: the last one stays.
 - **Wind aloft** (`aloft`, for the 3D wind view) is five times the wind group, so it is built only where it is shown:
   at level 3 (9 km), fitted to level 4 (18 km), for the next 48 hours (`ALOFT_LEVEL`, `ALOFT_TOP`, `ALOFT_HOURS`), and
   only for the models with pressure levels of their own (ECMWF, ICON, GFS; MET Nordic's would be ECMWF's columns

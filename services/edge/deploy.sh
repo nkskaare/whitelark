@@ -11,19 +11,6 @@ if [[ -z "${WHITELARK_DOMAIN:-}" && -f infra/.env ]]; then
   WHITELARK_DOMAIN="$(sed -n 's/^WHITELARK_DOMAIN=//p' infra/.env | tail -1)"
 fi
 
-# The area bundle in the build is the one made now (until it moves to R2, step 4). SKIP_INGEST=1 keeps the last one.
-# OPEN_METEO_URL (infra/.env or the environment) uses our own Open-Meteo; the public API's hourly limit runs out fast.
-if [[ -z "${OPEN_METEO_URL:-}" && -f infra/.env ]]; then
-  OPEN_METEO_URL="$(sed -n 's/^OPEN_METEO_URL=//p' infra/.env | tail -1)"
-fi
-if [[ -z "${SKIP_INGEST:-}" ]]; then OPEN_METEO_URL="${OPEN_METEO_URL:-}" pnpm ingest; fi
-# The app needs at least one weather model in the bundle (it waits on the loading screen without): don't deploy one.
-for index in apps/app/public/data/*/index.json; do
-  if ! grep -q '"kind": "weather"' "$index"; then
-    echo "No weather in $index (see its \"errors\"): not deploying. Try again later, or set OPEN_METEO_URL." >&2
-    exit 1
-  fi
-done
 # The site's own address, for search engines and link previews (apps/app/vite.config.ts).
 if [[ -n "${WHITELARK_DOMAIN:-}" ]]; then export VITE_SITE_URL="https://$WHITELARK_DOMAIN"; fi
 # Accounts (services/accounts/README.md): their settings, and who answers for them, shown in the app's settings.

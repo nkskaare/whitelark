@@ -178,6 +178,8 @@ export async function buildDaily(ctx: Context, p: Product, boxes: BBox[]): Promi
   return {
     day,
     days: [day],
+    from: days[0],
+    to: days[days.length - 1],
     forecastFrom,
     name: product.name,
     builtAt: new Date().toISOString(),

@@ -11,6 +11,7 @@ try {
     const k = localStorage.key(i);
     if (k?.startsWith(OLD)) old.push(k);
   }
+  localStorage.removeItem('whitelark.parts.skip'); // which parts of that weather to keep
   for (const k of old) {
     const to = NEW + k.slice(OLD.length);
     if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k)!);
@@ -20,7 +21,7 @@ try {
   /* storage blocked: nothing to move */
 }
 
-// Old caches refill from the network under their new names.
+// Old caches refill from the network under their new names, or are no longer used.
 if (typeof caches !== 'undefined') {
   for (const c of [
     'snowy-bundles-v2',
@@ -28,6 +29,7 @@ if (typeof caches !== 'undefined') {
     'snowy-conditions-v1',
     'snowy-conditions-v2',
     'snowy-stations-v1',
+    'whitelark-bundles-v3', // one area's weather, loaded at every start until 2027-01 (docs/PLAN-drop-bundle.md)
   ])
     caches.delete(c).catch(() => {});
 }

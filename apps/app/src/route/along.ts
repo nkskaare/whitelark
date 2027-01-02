@@ -1,4 +1,5 @@
-// Conditions along a route at each sample's arrival time: weather from the forecast model (place + time), and
+// Conditions along a route at each sample's arrival time: weather from the forecast model (place + time; missing values
+// without one), and
 // whether the slope there matches an avalanche problem in that day's forecast for its region.
 import {
   dayOf,
@@ -6,9 +7,9 @@ import {
   matchingProblems,
   pointInRing,
   sampleAt,
-  type AreaBundle,
   type AvalancheForecast,
   type AvalancheProblem,
+  type CorePart,
   type WeatherGrid,
 } from '@whitelark/core';
 import type { RouteProfilePoint } from './profile';
@@ -31,15 +32,15 @@ export type Along = {
 };
 
 export function conditionsAlong(
-  b: AreaBundle,
-  grid: WeatherGrid,
+  b: CorePart,
+  grid: WeatherGrid | undefined,
   p: RouteProfilePoint[],
   hours: number[],
   start: number,
 ): Along {
   const time = hours.map((h) => start + h * 3600e3);
   const at = (v: Parameters<typeof sampleAt>[1], amount = false) =>
-    p.map((s, i) => sampleAt(grid, v, time[i], s.lat, s.lon, amount));
+    p.map((s, i) => (grid ? sampleAt(grid, v, time[i], s.lat, s.lon, amount) : NaN));
   const region = p.map((s) => b.regions.find((r) => pointInRing(s.lon, s.lat, r.polygon))?.id);
   const fcByKey = new Map<string, AvalancheForecast>(b.forecasts.map((f) => [`${f.regionId}/${forecastDay(f)}`, f]));
   const forecast = p.map((_, i) => (region[i] ? fcByKey.get(`${region[i]}/${dayOf(time[i])}`) : undefined));
